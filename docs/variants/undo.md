@@ -27,6 +27,15 @@ step. If the placement revealed hidden information, such as drawing a card from
 a board bonus, the player must confirm the undo and the irreversible undo is
 recorded in the public game log.
 
-The step journal is currently kept in server memory. A server restart or a
-flow that cannot be replayed deterministically can make one-step undo
-unavailable; action undo remains a separate fallback when enabled.
+The step journal is persisted next to the game save: the root of the action is
+stored as a reference to its save, and the steps themselves live in the
+`game_action_replay` tables. A restart therefore keeps one-step undo available
+for games created with the option.
+
+Restoration is fail-closed. The stored root snapshot and the recorded steps are replayed
+to rebuild the prompt, so prompts that hold deferred actions survive a restart even
+though a plain save/load cannot rebuild them. If a stored step no longer replays,
+the journal is dropped and the game loads without one-step undo; action undo
+remains a separate fallback when enabled. Setting
+`TM_DISABLE_REPLAY_JOURNAL=1` turns the persistence off without a schema
+change.

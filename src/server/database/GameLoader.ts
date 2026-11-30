@@ -11,6 +11,8 @@ import {MultiMap} from 'mnemonist';
 import {timeAsync} from '../utils/timer';
 import {durationToMilliseconds} from '../utils/durations';
 import {CacheConfig} from './CacheConfig';
+import {databaseMetrics} from './MetricsDelegate';
+import {rebuildLiveGameFromJournal} from './ReplayJournal';
 import {Clock} from '../../common/Timer';
 import {EloSyncService} from '../elo/EloSyncService';
 import {appendCanceledLogMessages} from '../logs/appendCanceledLogMessages';
@@ -248,7 +250,8 @@ export class GameLoader implements IGameLoader {
           console.error(`GameLoader:loadGame: game ${gameId} not found`);
           return undefined;
         }
-        const game = Game.deserialize(serializedGame, {saveGame: this.saveGame.bind(this)});
+        let game: IGame = Game.deserialize(serializedGame, {saveGame: this.saveGame.bind(this)});
+        game = await this.restoreReplayJournal(game);
         await this.add(game);
         this.reconcileGame(game);
         console.log(`GameLoader loaded game ${gameId} into memory from database`);
@@ -261,6 +264,47 @@ export class GameLoader implements IGameLoader {
 
     // Otherwise the game ID isn't valid.
     return undefined;
+  }
+
+  /**
+   * Reattaches the persisted one-step undo journal to a freshly loaded game.
+   *
+   * A game without the option, without a journal, or with a journal that no longer matches the
+   * loaded state simply loads without step undo. Nothing here can fail the load.
+   */
+  private async restoreReplayJournal(game: IGame): Promise<IGame> {
+    if (game.gameOptions.undoStepOption !== true) {
+      return game;
+    }
+    let journal;
+    try {
+      journal = await Database.getInstance().readReplayJournal(game.id);
+    } catch (error) {
+      this.countReplayJournal('replayJournalDroppedCorrupt');
+      console.error('GameLoader:readReplayJournal', error);
+      return game;
+    }
+    if (journal === undefined) {
+      return game;
+    }
+    const result = rebuildLiveGameFromJournal(game, journal);
+    if (result.kind === 'restored') {
+      this.countReplayJournal('replayJournalRestored');
+      return result.game;
+    }
+    const counter = result.reason === 'missing_root' ? 'replayJournalDroppedMissingRoot' :
+      result.reason === 'fingerprint' ? 'replayJournalDroppedFingerprint' :
+        'replayJournalDroppedCorrupt';
+    this.countReplayJournal(counter);
+    return game;
+  }
+
+  private countReplayJournal(operation: string): void {
+    try {
+      databaseMetrics.operationCount.inc({operation});
+    } catch (_error) {
+      // Observability must never break loading.
+    }
   }
 
   public async reconcileSurrenderedBots(): Promise<SurrenderBotReconciliationResult> {

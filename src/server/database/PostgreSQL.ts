@@ -13,6 +13,17 @@ import {databaseMetrics, withDatabaseMetrics} from './MetricsDelegate';
 import {ThrottledCache} from './ThrottledCache';
 import {Clock} from '@/common/Timer';
 import {parseInterned} from './parseInterned';
+import {
+  isReplayJournalEnabled,
+  POSTGRES_REPLAY_JOURNAL_DDL,
+  POSTGRES_REPLAY_JOURNAL_MIGRATIONS,
+  postgresReplaceReplayJournalStatements,
+  ReplayJournalHeadRow,
+  ReplayJournalEntryRow,
+  ReplayJournalSnapshot,
+  fromRows,
+  snapshotFromActionReplayState,
+} from './ReplayJournal';
 import {LogMessage} from '@/common/logs/LogMessage';
 import {compressToBrotli, decompressFromBrotli} from './compression';
 import {assertSaveIdWithinLimit} from './HistoryLimits';
@@ -71,6 +82,7 @@ export class PostgreSQL implements IDatabase {
     saveCount: 0,
     saveErrorCount: 0,
     saveConflictUndoCount: 0,
+    saveReplayJournalCount: 0,
     saveConflictNormalCount: 0,
   };
   public metricsScrapeCache: ThrottledCache<void>;
@@ -181,6 +193,9 @@ export class PostgreSQL implements IDatabase {
     CREATE INDEX IF NOT EXISTS custom_card_library_idx_created_time on custom_card_library(created_time);
     `;
     await this.pool.query(sql);
+    for (const statement of [...POSTGRES_REPLAY_JOURNAL_DDL, ...POSTGRES_REPLAY_JOURNAL_MIGRATIONS]) {
+      await this.pool.query(statement);
+    }
 
     // games.game_compressed is already in the CREATE TABLE above for fresh databases;
     // this covers databases where the table already existed without it.
@@ -488,6 +503,8 @@ export class PostgreSQL implements IDatabase {
           }
           await this.insertParticipants(client, {gameId: game.id, participantIds: participantIds});
         }
+
+        await this.saveReplayJournal(client, game);
       });
     } catch (err) {
       this.statistics.saveErrorCount++;
@@ -497,6 +514,66 @@ export class PostgreSQL implements IDatabase {
       console.error('PostgreSQL:saveGame', err);
     }
     this.trim(game);
+  }
+
+  /** Writes or clears the replay journal inside the caller's open transaction. */
+  private async saveReplayJournal(client: pg.PoolClient, game: IGame): Promise<void> {
+    if (game.gameOptions?.undoStepOption !== true || !isReplayJournalEnabled()) {
+      return;
+    }
+    const state = game.actionReplayState;
+    const snapshot = state === undefined || state === null ? undefined : snapshotFromActionReplayState(game.id, state);
+    await this.deleteReplayJournalRows(client, game.id);
+    if (snapshot === undefined) {
+      return;
+    }
+    await this.applyReplayJournal(client, snapshot);
+    this.statistics.saveReplayJournalCount++;
+  }
+
+  /**
+   * Replaces the journal of one game on its own transaction.
+   *
+   * The accepted step is recorded after the move's save completes, so the handler calls this to
+   * persist it without forcing a second full game save.
+   */
+  async writeReplayJournal(snapshot: ReplayJournalSnapshot): Promise<void> {
+    if (!isReplayJournalEnabled()) {
+      return;
+    }
+    await tx(this.pool, async (client) => {
+      await this.applyReplayJournal(client, snapshot);
+    });
+  }
+
+  private async applyReplayJournal(client: pg.Pool | pg.PoolClient, snapshot: ReplayJournalSnapshot): Promise<void> {
+    const statements = postgresReplaceReplayJournalStatements(snapshot, new Date().toISOString());
+    await client.query(statements.headSql, [...statements.headValues]);
+    if (statements.entrySql !== '') {
+      await client.query(statements.entrySql, [...statements.entryValues]);
+    }
+    await client.query('DELETE FROM game_action_replay WHERE game_id = $1 AND seq >= $2', [snapshot.gameId, statements.entryValues.length / 9]);
+  }
+
+  private async deleteReplayJournalRows(client: pg.Pool | pg.PoolClient, gameId: GameId): Promise<void> {
+    await client.query('DELETE FROM game_action_replay WHERE game_id = $1', [gameId]);
+    await client.query('DELETE FROM game_action_replay_head WHERE game_id = $1', [gameId]);
+  }
+
+  async readReplayJournal(gameId: GameId): Promise<ReplayJournalSnapshot | undefined> {
+    if (!isReplayJournalEnabled()) {
+      return undefined;
+    }
+    const headResult = await this.pool.query('SELECT game_id, root_save_id, root_json, current_actor_id, current_prompt_fingerprint, reset_before_next_input, last_step_back_log_start_index, updated_at FROM game_action_replay_head WHERE game_id = $1', [gameId]);
+    if (headResult.rows.length === 0) {
+      return undefined;
+    }
+    const rows = await this.pool.query('SELECT game_id, seq, root_save_id, actor_id, prompt_fingerprint, input_json, log_start_index, continues_through_next_input, created_at FROM game_action_replay WHERE game_id = $1 ORDER BY seq', [gameId]);
+    return fromRows(headResult.rows[0] as ReplayJournalHeadRow, rows.rows as Array<ReplayJournalEntryRow>);
+  }
+
+  async clearReplayJournal(gameId: GameId): Promise<void> {
+    await this.deleteReplayJournalRows(this.pool, gameId);
   }
 
   // Not part of IDatabase, invisible to MetricsDelegate, and invoked fire-and-forget (not awaited) by

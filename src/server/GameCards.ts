@@ -142,7 +142,7 @@ export class GameCards {
       const selected: Array<ICorporationCard> = [];
       const available = this.getCards<ICorporationCard>('corporationCards').map((card) => card.name);
       this.addCustomCards(selected, this.normalizeCustomCardSelection(this.gameOptions.customCorporationsList, available), {respectModuleSelection: true});
-      return filterReplacedCards(selected, this.moduleManifests)
+      return this.filterBannedCards(filterReplacedCards(selected, this.moduleManifests))
         .filter((card) => card.name !== CardName.BEGINNER_CORPORATION);
     }
     const cards = this.getCards<ICorporationCard>('corporationCards')
@@ -173,14 +173,14 @@ export class GameCards {
       // remove it from the deck to avoid possible conflicts (e.g. Valley Trust / New Partner)
       preludes = preludes.filter((c) => c.name !== CardName.MERGER);
     }
-    return filterReplacedCards(preludes, this.moduleManifests);
+    return this.filterBannedCards(filterReplacedCards(preludes, this.moduleManifests));
   }
 
   public getCeoCards() {
     if (this.gameOptions.customCeos.length > 0) {
       const selected: Array<ICeoCard> = [];
       this.addCustomCards(selected, this.gameOptions.customCeos, {respectModuleSelection: true});
-      return filterReplacedCards(selected, this.moduleManifests);
+      return this.filterBannedCards(filterReplacedCards(selected, this.moduleManifests));
     }
     return this.getCards<ICeoCard>('ceoCards');
   }

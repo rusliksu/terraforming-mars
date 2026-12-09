@@ -368,4 +368,41 @@ describe('GameCards', () => {
     expect(names).to.have.members([CardName.FLOYD, CardName.HAL9000]);
     expect(names).to.have.length(2);
   });
+
+  it('bannedCards suppresses a corporation named in the custom corporations list', () => {
+    const gameOptions: GameOptions = {
+      ...DEFAULT_GAME_OPTIONS,
+      corporateEra: true,
+      preludeExtension: true,
+      customCorporationsList: [CardName.INVENTRIX, CardName.POINT_LUNA, CardName.VITOR],
+      bannedCards: [CardName.POINT_LUNA, CardName.VITOR],
+    };
+    const names = new GameCards(gameOptions).getCorporationCards().map(toName);
+    expect(names).to.have.members([CardName.INVENTRIX]);
+    expect(names).to.have.length(1);
+  });
+
+  it('bannedCards suppresses a prelude named in the custom preludes list', () => {
+    const gameOptions: GameOptions = {
+      ...DEFAULT_GAME_OPTIONS,
+      preludeExtension: true,
+      customPreludes: [CardName.ALLIED_BANK, CardName.AQUIFER_TURBINES],
+      bannedCards: [CardName.ALLIED_BANK],
+    };
+    const names = new GameCards(gameOptions).getPreludeCards().map(toName);
+    expect(names).to.have.members([CardName.AQUIFER_TURBINES]);
+    expect(names).to.have.length(1);
+  });
+
+  it('bannedCards suppresses a CEO named in the custom CEOs list', () => {
+    const gameOptions: GameOptions = {
+      ...DEFAULT_GAME_OPTIONS,
+      ceoExtension: true,
+      customCeos: [CardName.FLOYD, CardName.HAL9000],
+      bannedCards: [CardName.FLOYD],
+    };
+    const names = new GameCards(gameOptions).getCeoCards().map(toName);
+    expect(names).to.have.members([CardName.HAL9000]);
+    expect(names).to.have.length(1);
+  });
 });

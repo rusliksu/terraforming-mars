@@ -255,6 +255,42 @@ function Invoke-TmGitBashWrapper {
     }
 }
 
+function Get-TmSshOptionArguments {
+    # Win32-OpenSSH (9.5p2 here) has no ControlMaster, so a dropped connection cannot be reused and
+    # every call is a fresh TCP session. Keepalive keeps long payloads honest; the pollers add
+    # bounded retries for sshd resets, which is what a busy deploy actually hits.
+    return @(
+        "-o", "BatchMode=yes",
+        "-o", "ConnectTimeout=20",
+        "-o", "ServerAliveInterval=15",
+        "-o", "ServerAliveCountMax=4"
+    )
+}
+
+function Test-TmTransientRemoteFailure {
+    param(
+        [string]$Message
+    )
+
+    if ([string]::IsNullOrWhiteSpace($Message)) {
+        return $false
+    }
+    foreach ($pattern in @(
+        "Connection reset",
+        "kex_exchange_identification",
+        "Connection closed by",
+        "Connection timed out",
+        "Operation timed out",
+        "Broken pipe",
+        "Resource temporarily unavailable"
+    )) {
+        if ($Message.IndexOf($pattern, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+            return $true
+        }
+    }
+    return $false
+}
+
 function Invoke-TmSshCommand {
     param(
         [string]$HostAlias,
@@ -267,7 +303,7 @@ function Invoke-TmSshCommand {
         if ([string]::IsNullOrWhiteSpace($sshPath)) {
             throw "ssh.exe was not found."
         }
-        return Invoke-TmExternalCommand -FilePath $sshPath -ArgumentList @($HostAlias, $RemoteCommand) -Context "ssh $HostAlias"
+        return Invoke-TmExternalCommand -FilePath $sshPath -ArgumentList (@(Get-TmSshOptionArguments) + @($HostAlias, $RemoteCommand)) -Context "ssh $HostAlias"
     }
 
     $scriptBody = @(
@@ -293,6 +329,9 @@ function Invoke-TmSshScript {
         $process = [Diagnostics.Process]::new()
         $process.StartInfo = [Diagnostics.ProcessStartInfo]::new()
         $process.StartInfo.FileName = $sshPath
+        foreach ($sshOption in (Get-TmSshOptionArguments)) {
+            [void]$process.StartInfo.ArgumentList.Add($sshOption)
+        }
         [void]$process.StartInfo.ArgumentList.Add($HostAlias)
         [void]$process.StartInfo.ArgumentList.Add("bash -s")
         $process.StartInfo.RedirectStandardInput = $true

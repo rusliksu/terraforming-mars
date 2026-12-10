@@ -80,8 +80,24 @@ function Wait-TmDurableRemoteJob {
     )
 
     $watch = [Diagnostics.Stopwatch]::StartNew()
+    $retryDelaySeconds = 5
     while ($watch.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
-        $statusText = Invoke-TmSshScript -HostAlias $HostAlias -ScriptText (Get-TmDurableJobStatusScript -JobDirectory $JobDirectory)
+        try {
+            $statusText = Invoke-TmSshScript -HostAlias $HostAlias -ScriptText (Get-TmDurableJobStatusScript -JobDirectory $JobDirectory)
+            $retryDelaySeconds = 5
+        } catch {
+            # A reset sshd handshake kills the observer, not the durable remote job. Retrying keeps
+            # the operator from reading "promote failed" while the VPS is still working.
+            $failureMessage = $_.Exception.Message
+            if (-not (Test-TmTransientRemoteFailure -Message $failureMessage)) {
+                throw
+            }
+            $firstLine = ($failureMessage -split [Environment]::NewLine)[0]
+            Write-Host ("Observer ssh dropped ({0}); retrying in {1}s" -f $firstLine, $retryDelaySeconds)
+            Start-Sleep -Seconds $retryDelaySeconds
+            $retryDelaySeconds = [Math]::Min(60, $retryDelaySeconds * 2)
+            continue
+        }
         $status = ($statusText -join "`n") | ConvertFrom-Json
         if ($status.state -eq "completed") {
             $jobLog = ConvertTo-TmBashSingleQuotedValue "$JobDirectory/job.log"
@@ -93,7 +109,7 @@ function Wait-TmDurableRemoteJob {
             throw "Promotion status is unknown: $JobDirectory. Inspect the job and deploy lock; do not start another promotion."
         }
         Write-Host "Promotion still running: $JobDirectory"
-        Start-Sleep -Seconds 5
+        Start-Sleep -Seconds 15
     }
     throw "Stopped waiting for $JobDirectory; the remote operation was NOT cancelled. Reconnect to the same run token."
 }

@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {FloydContinuum} from '../../../src/server/cards/promo/FloydContinuum';
+import {FloydContinuum} from '../../../src/server/cards/extras/FloydContinuum';
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
 import {maxOutOceans, runAllActions, setOxygenLevel, setTemperature, setVenusScaleLevel} from '../../TestingUtils';
@@ -12,7 +12,7 @@ describe('FloydContinuum', () => {
 
   beforeEach(() => {
     card = new FloydContinuum();
-    [game, player] = testGame(1, {venusNextExtension: true});
+    [game, player] = testGame(1, {expansions: {venus: true}});
     player.playedCards.push(card);
   });
 

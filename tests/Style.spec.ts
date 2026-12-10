@@ -544,7 +544,7 @@ describe('Styles', () => {
     const gameHome = read('src/styles/game_home.less');
 
     expect(gameHome).to.contain('@media (max-width: 700px)');
-    expect(gameHome).to.contain('grid-template-areas:\n          "order color name copy"\n          ". . bot copied";');
+    expect(gameHome).to.contain('grid-template-areas:\n          "order  color  name  copy  "\n          ".      .      bot   copied";');
     expect(gameHome).to.contain('.bot-toggle {\n      grid-area: bot;');
     expect(gameHome).to.contain('.game-home-copy {\n      grid-area: copy;');
     expect(gameHome).to.contain('.topmost-game-home');

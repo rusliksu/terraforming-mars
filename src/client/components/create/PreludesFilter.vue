@@ -21,7 +21,7 @@
 import {defineComponent} from 'vue';
 import ModuleItemFilter from './ModuleItemFilter.vue';
 import {CardName} from '@/common/cards/CardName';
-import {Expansion, GameModule, GAME_MODULES, MODULE_NAMES} from '@/common/cards/GameModule';
+import {Expansions, GameModule, GAME_MODULES, MODULE_NAMES} from '@/common/cards/GameModule';
 import {byModule, byType, getCard, getCards, getCardReplacementRules} from '@/client/cards/ClientCardManifest';
 import {getCardReplacementNames} from '@/common/cards/CardReplacementRules';
 import {CardType} from '@/common/cards/CardType';
@@ -53,7 +53,7 @@ export default defineComponent({
   emits: ['prelude-list-changed', 'close'],
   props: {
     embedded: {type: Boolean, default: false},
-    expansions: {type: Object as () => Record<Expansion, boolean>, required: true},
+    expansions: {type: Object as () => Expansions, required: true},
     selected: {type: Array as () => Array<CardName>, required: true},
     selectable: {type: Array as () => Array<CardName>, required: false},
   },

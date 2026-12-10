@@ -1,6 +1,7 @@
 *.ts text eol=lf
 *.js text eol=lf
 *.vue text eol=lf
+*.less text eol=lf
 kitty-specs/**/status.events.jsonl merge=spec-kitty-event-log
 kitty-specs/**/status.json linguist-generated=true
 kitty-specs/**/status.events.jsonl linguist-generated=true

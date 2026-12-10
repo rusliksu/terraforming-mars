@@ -1,6 +1,6 @@
 import {awardManifest} from '../awards/Awards';
 import {BoardName} from '../../common/boards/BoardName';
-import {GameOptions} from '../game/GameOptions';
+import {GameOptions, normalizeExpansionFlags} from '../game/GameOptions';
 import {CONGLOMERATES_MILESTONE_MAP, milestoneManifest} from '../milestones/Milestones';
 import {RandomMAOptionType} from '../../common/ma/RandomMAOptionType';
 import {inplaceShuffle} from '../utils/shuffle';
@@ -11,7 +11,7 @@ import {synergies} from './MilestoneAwardSynergies';
 import {isCompatible, MAManifest} from './MAManifest';
 import {intersection} from '../../common/utils/utils';
 import {CustomMA, validateCustomMA} from '../../common/ma/CustomMA';
-import {Expansion, MODULE_NAMES} from '../../common/cards/GameModule';
+import {Expansions, MODULE_NAMES} from '../../common/cards/GameModule';
 
 type DrawnMilestonesAndAwards = {
   milestones: Array<MilestoneName>,
@@ -55,6 +55,7 @@ const UNLIMITED_SYNERGY: Constraints = {
 };
 
 export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilestonesAndAwards {
+  gameOptions = normalizeExpansionFlags(gameOptions);
   let drawnMilestonesAndAwards: DrawnMilestonesAndAwards = {
     milestones: [],
     awards: [],
@@ -65,7 +66,7 @@ export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilest
     drawnMilestonesAndAwards.awards.push(...awards);
   }
 
-  const requiredQty = gameOptions.venusNextExtension ? 6 : 5;
+  const requiredQty = gameOptions.expansions.venus ? 6 : 5;
 
   switch (gameOptions.randomMA) {
   case RandomMAOptionType.NONE:
@@ -94,13 +95,13 @@ export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilest
         return getRandomMilestonesAndAwards(gameOptions, requiredQty, LIMITED_SYNERGY);
       }
     }
-    if (gameOptions.venusNextExtension) {
+    if (gameOptions.expansions.venus) {
       push(milestoneManifest.expansions['venus'], awardManifest.expansions['venus']);
     }
-    if (gameOptions.aresExtension) {
+    if (gameOptions.expansions.ares) {
       push(milestoneManifest.expansions['ares'], awardManifest.expansions['ares']);
     }
-    if (gameOptions.moonExpansion) {
+    if (gameOptions.expansions.moon) {
       // One MA will reward moon tags, the other will reward moon tiles.
       if (Math.random() > 0.5) {
         push(['One Giant Step'], ['Lunar Magnate']);
@@ -131,7 +132,7 @@ export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilest
     throw new Error('Unknown milestone/award type: ' + gameOptions.randomMA);
   }
 
-  if (gameOptions.conglomeratesExpansion) {
+  if (gameOptions.expansions.conglomerates) {
     drawnMilestonesAndAwards.milestones = drawnMilestonesAndAwards.milestones.map(
       (name) => CONGLOMERATES_MILESTONE_MAP[name] ?? name);
   }
@@ -145,7 +146,7 @@ export function chooseMilestonesAndAwards(gameOptions: GameOptions): DrawnMilest
  * Without it, the game can't be shown, such as the Politician award without Turmoil. `validateCustomMA` does the
  * other checks.
  */
-export function validateCustomMAExpansions(customMA: CustomMA | undefined, expansions: Readonly<Record<Expansion, boolean>>): void {
+export function validateCustomMAExpansions(customMA: CustomMA | undefined, expansions: Readonly<Expansions>): void {
   if (customMA === undefined) {
     return;
   }
@@ -157,7 +158,7 @@ export function validateCustomMAExpansions(customMA: CustomMA | undefined, expan
   }
 }
 
-function maybeThrowMissingExpansion<T extends string>(name: T, manifest: MAManifest<T, unknown>, expansions: Readonly<Record<Expansion, boolean>>): void {
+function maybeThrowMissingExpansion<T extends string>(name: T, manifest: MAManifest<T, unknown>, expansions: Readonly<Expansions>): void {
   const expansion = manifest.all[name].compatibility;
   if (expansion !== undefined && expansions[expansion] !== true) {
     throw new Error(`${name} needs the ${MODULE_NAMES[expansion]} expansion`);
@@ -181,6 +182,7 @@ export const BOARDS_WITHOUT_VOLCANIC_SPACES: ReadonlyArray<BoardName> = [
 const CONGLOMERATES_MILESTONE_VARIANT_NAMES = new Set<MilestoneName>(Object.values(CONGLOMERATES_MILESTONE_MAP));
 
 export function getCandidates(gameOptions: GameOptions): [Array<MilestoneName>, Array<AwardName>] {
+  gameOptions = normalizeExpansionFlags(gameOptions);
   function include<T extends string>(name: T, manifest: MAManifest<T, any>): boolean {
     // Conglomerates-scaled milestone variants are only ever reached by swapping in for a
     // board's fixed slot (see chooseMilestonesAndAwards below) -- never independently drawn.

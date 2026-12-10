@@ -137,7 +137,7 @@ describe('MapEditor', () => {
     const icons = wrapper.findAll('.map-editor-bonus-icon');
     expect(icons.some((i) => i.classes().includes('board-space-bonus--bonustemperature4mc'))).to.be.true;
 
-    vm.tool = 'bonus:' + 18; // TEMPERATURE_4MC
+    vm.tool = 'bonus:' + 18; // TEMPERATURE
     await wrapper.vm.$nextTick();
     await hex().trigger('click');
     await hex().trigger('click');

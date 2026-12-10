@@ -41,7 +41,7 @@ export function calculateVictoryPoints(player: IPlayer) {
   // Victory points from awards and milestones -- in a Conglomerates game these are team-only
   // VP, never folded into an individual player's own total (see
   // ConglomeratesExpansion.calculateTeamVictoryPoints, the sole place they're added up).
-  if (!player.game.gameOptions.conglomeratesExpansion) {
+  if (!player.game.gameOptions.expansions.conglomerates) {
     giveAwards(player, builder);
     for (const milestone of player.game.claimedMilestones) {
       if (milestone.player !== undefined && milestone.player.id === player.id) {
@@ -84,11 +84,11 @@ export function calculateVictoryPoints(player: IPlayer) {
   DeltaProjectExpansion.calculateVictoryPoints(player, builder);
 
   // Underworld Score Bribing
-  if (player.game.gameOptions.underworldExpansion === true) {
+  if (player.game.gameOptions.expansions.underworld === true) {
     const bribe = Math.min(Math.abs(negativeVP), player.underworldData.corruption);
     builder.setVictoryPoints('victoryPoints', bribe, 'Underworld Corruption Bribe');
 
-    if (player.game.gameOptions.conglomeratesExpansion) {
+    if (player.game.gameOptions.expansions.conglomerates) {
       const assist = ConglomeratesExpansion.teammateCorruptionAssist(player, negativeVP, bribe);
       if (assist > 0) {
         builder.setVictoryPoints('victoryPoints', assist, 'Teammate Corruption Bribe');

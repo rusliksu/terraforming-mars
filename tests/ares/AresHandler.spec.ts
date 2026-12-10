@@ -31,7 +31,7 @@ describe('AresHandler', () => {
   let game: IGame;
 
   beforeEach(() => {
-    [game, player, otherPlayer] = testGame(2, {aresExtension: true});
+    [game, player, otherPlayer] = testGame(2, {expansions: {ares: true}});
     game.board = EmptyBoard.newInstance();
   });
 
@@ -302,7 +302,7 @@ describe('AresHandler', () => {
   // Issue #7855: covering a hazard with Reds in power requires paying both the hazard
   // cost and the Reds TR cost, but assertCanPay only checks the hazard cost.
   it('cover mild hazard with Reds in power requires enough for hazard and TR cost', () => {
-    [game, player] = testGame(2, {aresExtension: true, turmoilExtension: true});
+    [game, player] = testGame(2, {expansions: {ares: true, turmoil: true}});
     game.board = EmptyBoard.newInstance();
     setRulingParty(game, PartyName.REDS, 'rp01');
 
@@ -316,7 +316,7 @@ describe('AresHandler', () => {
   });
 
   it('hazard space is not available when Reds in power and player cannot afford hazard and TR cost', () => {
-    [game, player] = testGame(2, {aresExtension: true, turmoilExtension: true});
+    [game, player] = testGame(2, {expansions: {ares: true, turmoil: true}});
     game.board = EmptyBoard.newInstance();
     setRulingParty(game, PartyName.REDS, 'rp01');
 
@@ -410,6 +410,46 @@ describe('AresHandler', () => {
     expect(player.megaCredits).is.eq(8);
     expect(player.terraformRating).eq(20);
   });
+
+  it('Placing an ocean pays the adjacency M€ cost but no hazard production', () => {
+    const firstSpace = game.board.getAvailableSpacesOnLand(player)[0];
+    firstSpace.adjacency = {bonus: [], cost: 2};
+    game.addTile(otherPlayer, firstSpace, {tileType: TileType.NUCLEAR_ZONE});
+    player.megaCredits = 2;
+
+    const adjacentSpace = game.board.getAdjacentSpaces(firstSpace)[0];
+    game.addTile(player, adjacentSpace, {tileType: TileType.OCEAN});
+    runAllActions(game);
+
+    expect(adjacentSpace.tile?.tileType).eq(TileType.OCEAN);
+    expect(player.megaCredits).eq(0);
+  });
+
+  it('Upgrading an ocean pays adjacency costs', () => {
+    const firstSpace = game.board.getAvailableSpacesOnLand(player)[0];
+    firstSpace.adjacency = {bonus: [], cost: 2};
+    game.addTile(otherPlayer, firstSpace, {tileType: TileType.NUCLEAR_ZONE});
+    const adjacentSpace = game.board.getAdjacentSpaces(firstSpace)[0];
+    game.simpleAddTile(player, adjacentSpace, {tileType: TileType.OCEAN});
+    player.megaCredits = 0;
+
+    expect(() => {
+      game.addTile(player, adjacentSpace, {tileType: TileType.OCEAN_CITY});
+    }).to.throw(/Placing here costs 2 M€/);
+  });
+
+  it('Ocean space next to Nuclear Zone is available for a plain ocean', () => {
+    const [game, player] = testGame(2, {expansions: {ares: true}});
+    const oceanSpace = game.board.getAvailableSpacesForOcean(player)[0];
+    const nuclearZoneSpace = game.board.getAdjacentSpaces(oceanSpace).find((s) => s.spaceType === SpaceType.LAND && s.tile === undefined)!;
+    nuclearZoneSpace.adjacency = {bonus: [], cost: 2};
+    game.simpleAddTile(player, nuclearZoneSpace, {tileType: TileType.NUCLEAR_ZONE});
+    player.megaCredits = 0;
+
+    const selectSpace = cast(new PlaceOceanTile(player).execute(), SelectSpace);
+
+    expect(selectSpace.spaces).includes(oceanSpace);
+  });
 });
 
 describe('Hazard tests', () => {
@@ -417,7 +457,7 @@ describe('Hazard tests', () => {
   let game: IGame;
 
   beforeEach(() => {
-    [game, player/* , player2 */] = testGame(2, {aresExtension: true, aresHazards: true});
+    [game, player/* , player2 */] = testGame(2, {expansions: {ares: true}, aresHazards: true});
   });
 
   it('erosion appears after the third ocean', () => {
@@ -556,7 +596,7 @@ describe('Hazard tests', () => {
   });
 
   it('Placing a hazard tile removes underground components', () => {
-    const [game, player] = testGame(2, {aresExtension: true, underworldExpansion: true});
+    const [game, player] = testGame(2, {expansions: {ares: true, underworld: true}});
     const [space1, space2] = game.board.getAvailableSpacesOnLand(player);
 
     space1.undergroundResources = 'card1';

@@ -16,6 +16,7 @@
   --wrybit-cube-tilt: -24deg;
   --wrybit-cube-turn: 0deg;
   --wrybit-detail: 1;
+  --wrybit-lie: 0;
   // Material: translucent acrylic between clear and frosted
   --wrybit-edge: 0.6;
   --wrybit-spec: 0.58;
@@ -222,6 +223,7 @@ each(@reserved-players, {
 // --wrybit-cube-turn (spin) turns the cube clockwise in the picture. The lighting is recalculated instead of rotated along:
 // the light stays at the top left (angle 225° in the picture).
 .player-cube--top {
+  --wrybit-lie: 1;
   --wrybit-cube-tilt: -90deg;
   --wrybit-screen-tilt: 9deg;
   --wrybit-screen-turn: 9deg;
@@ -339,13 +341,6 @@ each(@reserved-players, {
   initial-value: 0;
 }
 
-.player-cube {
-  --wrybit-lie: 0;
-}
-
-.player-cube--top {
-  --wrybit-lie: 1;
-}
 
 .player-cube--animated {
   transition-property: --wrybit-cube-tilt, --wrybit-cube-turn, --wrybit-screen-tilt, --wrybit-screen-turn, --wrybit-cube-size, --wrybit-lie;

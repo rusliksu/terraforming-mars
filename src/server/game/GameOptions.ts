@@ -5,13 +5,45 @@ import {ColonyName} from '../../common/colonies/ColonyName';
 import {GameId} from '../../common/Types';
 import {RandomMAOptionType} from '../../common/ma/RandomMAOptionType';
 import {AgendaStyle} from '../../common/turmoil/Types';
-import {Expansion} from '../../common/cards/GameModule';
+import {DEFAULT_EXPANSIONS, Expansion, Expansions} from '../../common/cards/GameModule';
 import {EscapeVelocityOptions} from '../../common/game/NewGameConfig';
 import {CustomBoardDefinition} from '../../common/boards/CustomBoardDefinition';
 import {SimpleCustomBoardDefinition} from '../../common/boards/SimpleCustomBoardDefinition';
 import {GlobalParametersConfig} from '../../common/GlobalParameterConfig';
 import {CustomMA} from '../../common/ma/CustomMA';
 import {ShowVP} from '../../common/game/ShowVP';
+
+/** Flat expansion flags accepted from older save payloads, API requests and tests, mapped onto `expansions` at game creation. */
+export type LegacyExpansionFlags = {
+  corporateEra?: boolean;
+  venusNextExtension?: boolean;
+  coloniesExtension?: boolean;
+  preludeExtension?: boolean;
+  prelude2Expansion?: boolean;
+  turmoilExtension?: boolean;
+  promoCardsOption?: boolean;
+  communityCardsOption?: boolean;
+  aresExtension?: boolean;
+  moonExpansion?: boolean;
+  pathfindersExpansion?: boolean;
+  ceoExtension?: boolean;
+  starWarsExpansion?: boolean;
+  underworldExpansion?: boolean;
+  deltaProjectExpansion?: boolean;
+  sillyficationExpansion?: boolean;
+  betterMarsExpansion?: boolean;
+  rebalancedExpansion?: boolean;
+  customCardsExpansion?: boolean;
+  conglomeratesExpansion?: boolean;
+  corporateBettermentsExpansion?: boolean;
+  idesOfMarsExpansion?: boolean;
+  robAntillesExpansion?: boolean;
+  morePartiesExpansion?: boolean;
+  venusPhase2Expansion?: boolean;
+  industriesExpansion?: boolean;
+  highOrbitExpansion?: boolean;
+  solarisExpansion?: boolean;
+};
 
 export type GameOptions = {
   /** Marks the expanded card pool; absent in pre-port saves. */
@@ -46,46 +78,18 @@ export type GameOptions = {
   noEloGame: boolean;
   turnBasedGame: boolean;
 
-  // Extensions -- Deprecated, except when importing JSON
-  corporateEra: boolean;
-  venusNextExtension: boolean;
-  coloniesExtension: boolean;
-  preludeExtension: boolean;
-  prelude2Expansion: boolean;
-  turmoilExtension: boolean;
-  promoCardsOption: boolean;
-  communityCardsOption: boolean;
-  aresExtension: boolean;
+  // Expansion options
   aresHazards: boolean;
   aresExtremeVariant: boolean;
   politicalAgendasExtension: AgendaStyle;
   solarPhaseOption: boolean;
   removeNegativeGlobalEventsOption: boolean;
-  moonExpansion: boolean;
-  pathfindersExpansion: boolean;
-  ceoExtension: boolean;
-  starWarsExpansion: boolean;
-  underworldExpansion: boolean;
-  deltaProjectExpansion: boolean;
-  sillyficationExpansion: boolean;
-  betterMarsExpansion: boolean;
-  rebalancedExpansion: boolean;
-  customCardsExpansion: boolean;
-  conglomeratesExpansion: boolean;
-  corporateBettermentsExpansion: boolean;
-  idesOfMarsExpansion: boolean;
-  robAntillesExpansion: boolean;
-  morePartiesExpansion: boolean;
-  venusPhase2Expansion: boolean;
   /** Track limit frozen per game; older saves used 60. */
   venusPhase2Max?: 30 | 60;
-  industriesExpansion: boolean;
-  highOrbitExpansion: boolean;
-  solarisExpansion: boolean;
-  /** One team-index per player (same order as the player list), chosen at game creation. Undefined falls back to pairing by table order. */
+  /** One team-index per player (same order as the player list), chosen at game creation. Undefined falls back by table order. */
   conglomeratesTeamAssignments: Array<number> | undefined;
 
-  expansions: Record<Expansion, boolean>,
+  expansions: Expansions,
 
   // Variants
   draftVariant: boolean;
@@ -126,11 +130,60 @@ export type GameOptions = {
   altVenusBoard: boolean;
   escapeVelocity?: EscapeVelocityOptions;
   twoCorpsVariant: boolean;
+} & LegacyExpansionFlags;
+
+
+const LEGACY_EXPANSION_KEYS = {
+  corporateEra: 'corpera',
+  venusNextExtension: 'venus',
+  coloniesExtension: 'colonies',
+  preludeExtension: 'prelude',
+  prelude2Expansion: 'prelude2',
+  turmoilExtension: 'turmoil',
+  promoCardsOption: 'promo',
+  communityCardsOption: 'community',
+  aresExtension: 'ares',
+  moonExpansion: 'moon',
+  pathfindersExpansion: 'pathfinders',
+  ceoExtension: 'ceo',
+  starWarsExpansion: 'starwars',
+  underworldExpansion: 'underworld',
+  deltaProjectExpansion: 'deltaProject',
+  sillyficationExpansion: 'sillyfication',
+  betterMarsExpansion: 'betterMars',
+  rebalancedExpansion: 'rebalanced',
+  customCardsExpansion: 'customCards',
+  conglomeratesExpansion: 'conglomerates',
+  corporateBettermentsExpansion: 'corporateBetterments',
+  idesOfMarsExpansion: 'idesOfMars',
+  robAntillesExpansion: 'robAntilles',
+  morePartiesExpansion: 'moreParties',
+  venusPhase2Expansion: 'venusPhase2',
+  industriesExpansion: 'industries',
+  highOrbitExpansion: 'highOrbit',
+  solarisExpansion: 'solaris',
+} as const satisfies Record<keyof LegacyExpansionFlags, Expansion>;
+
+/**
+ * Applies legacy flat expansion flags to `expansions`.
+ *
+ * Older saves, API payloads and test fixtures still set the flat flags; an explicitly set flag
+ * wins over the map so mixed callers cannot silently drift.
+ */
+export function normalizeExpansionFlags<T extends Partial<GameOptions>>(options: T): T {
+  const expansions: Expansions = {...DEFAULT_EXPANSIONS, ...options.expansions};
+  for (const [flat, module] of Object.entries(LEGACY_EXPANSION_KEYS) as Array<[keyof LegacyExpansionFlags, Expansion]>) {
+    const value = options[flat];
+    if (value !== undefined) {
+      expansions[module] = value;
+    }
+  }
+  (options as GameOptions).expansions = expansions;
+  return options;
 }
 
 export const DEFAULT_GAME_OPTIONS: GameOptions = {
   altVenusBoard: false,
-  aresExtension: false,
   aresHazards: true,
   aresExtremeVariant: false,
   boardName: BoardName.THARSIS,
@@ -141,11 +194,7 @@ export const DEFAULT_GAME_OPTIONS: GameOptions = {
   bannedCards: [],
   bannedColonies: [],
   includedCards: [],
-  ceoExtension: false,
   clonedGamedId: undefined,
-  coloniesExtension: false,
-  communityCardsOption: false,
-  corporateEra: true,
   customCeos: [],
   customColoniesList: [],
   customCorporationsList: [],
@@ -153,36 +202,7 @@ export const DEFAULT_GAME_OPTIONS: GameOptions = {
   customPreludes: [],
   draftVariant: false,
   escapeVelocity: undefined,
-  expansions: {
-    corpera: false,
-    promo: false,
-    venus: false,
-    colonies: false,
-    prelude: false,
-    prelude2: false,
-    turmoil: false,
-    community: false,
-    ares: false,
-    moon: false,
-    pathfinders: false,
-    ceo: false,
-    starwars: false,
-    underworld: false,
-    deltaProject: false,
-    sillyfication: false,
-    betterMars: false,
-    rebalanced: false,
-    customCards: false,
-    conglomerates: false,
-    corporateBetterments: false,
-    idesOfMars: false,
-    robAntilles: false,
-    moreParties: false,
-    venusPhase2: false,
-    industries: false,
-    highOrbit: false,
-    solaris: false,
-  },
+  expansions: {...DEFAULT_EXPANSIONS},
   fastModeOption: false,
   includeFanMA: false,
   initialDraftVariant: false,
@@ -190,18 +210,13 @@ export const DEFAULT_GAME_OPTIONS: GameOptions = {
   modularMA: false,
   noEloGame: false,
   turnBasedGame: false,
-  moonExpansion: false,
   moonStandardProjectVariant: false,
   moonStandardProjectVariant1: false,
-  pathfindersExpansion: false,
   privateHands: true,
   requiresDiscordLogin: false,
   politicalAgendasExtension: 'Standard',
   preludeDraftVariant: false,
   ceosDraftVariant: false,
-  preludeExtension: false,
-  prelude2Expansion: false,
-  promoCardsOption: false,
   randomMA: RandomMAOptionType.NONE,
   requiresMoonTrackCompletion: false,
   removeNegativeGlobalEventsOption: false,
@@ -214,29 +229,11 @@ export const DEFAULT_GAME_OPTIONS: GameOptions = {
   startingCeos: constants.CEO_CARDS_DEALT_PER_PLAYER,
   startingCorporations: constants.CORPORATION_CARDS_DEALT_PER_PLAYER,
   startingPreludes: constants.PRELUDE_CARDS_DEALT_PER_PLAYER,
-  starWarsExpansion: false,
-  turmoilExtension: false,
-  underworldExpansion: false,
-  deltaProjectExpansion: false,
-  sillyficationExpansion: false,
-  betterMarsExpansion: false,
-  rebalancedExpansion: false,
-  customCardsExpansion: false,
-  conglomeratesExpansion: false,
-  corporateBettermentsExpansion: false,
-  idesOfMarsExpansion: false,
-  robAntillesExpansion: false,
-  morePartiesExpansion: false,
-  venusPhase2Expansion: false,
   venusPhase2Max: 30,
-  industriesExpansion: false,
-  highOrbitExpansion: false,
-  solarisExpansion: false,
   conglomeratesTeamAssignments: undefined,
   automa: false,
   undoOption: false,
   undoStepOption: false,
   aiAnalysis: false,
-  venusNextExtension: false,
   twoCorpsVariant: false,
 };

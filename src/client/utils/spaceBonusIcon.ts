@@ -19,7 +19,7 @@ const SPACE_BONUS_CSS: Partial<Record<SpaceBonus, string>> = {
   [SpaceBonus.DELEGATE]: 'delegate',
   [SpaceBonus.OCEAN]: 'bonusocean',
   [SpaceBonus._TEMPERATURE_3MC]: 'bonustemperature',
-  [SpaceBonus.TEMPERATURE_4MC]: 'bonustemperature4mc',
+  [SpaceBonus.TEMPERATURE]: 'bonustemperature4mc',
   [SpaceBonus.COLONY]: 'colony',
   [SpaceBonus.ASTEROID]: 'asteroid',
   [SpaceBonus.FLOATER]: 'floater',

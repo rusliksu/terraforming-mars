@@ -353,13 +353,13 @@ describe('SistemasSeebeck', () => {
     const trader = new TradeWithEnergy(player);
     expect(trader.canUse()).is.true;
     trader.trade(colony);
-    expect(colony.visitor).is.undefined;
+    expect(colony.visitors).is.empty;
     runAllActions(game);
     const payment = cast(player.popWaitingFor(), AndOptions);
     payment.process({type: 'and', responses: [{type: 'amount', amount: 0}, {type: 'amount', amount: 1}]}, player);
     expect(stormcraft.resourceCount).eq(0);
     expect(player.energy).eq(0);
-    expect(colony.visitor).eq(player.id);
+    expect(colony.visitors).deep.eq([player.id]);
   });
 
   it('can spend energy alongside Stormcraft floaters as heat', () => {

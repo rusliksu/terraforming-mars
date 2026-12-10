@@ -22,7 +22,7 @@ export class Backstabbing extends Card implements IProjectCard {
   }
 
   public override bespokeCanPlay(player: IPlayer): boolean {
-    return player.game.gameOptions.turmoilExtension;
+    return player.game.gameOptions.expansions.turmoil;
   }
 
   public override bespokePlay(player: IPlayer) {

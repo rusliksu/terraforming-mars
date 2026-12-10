@@ -97,8 +97,8 @@ export class Server {
     const dealer = game.turmoil?.globalEventDealer;
     return {
       corporations: sizes(game.corporationDeck),
-      preludes: options.preludeExtension ? sizes(game.preludeDeck) : undefined,
-      ceos: options.ceoExtension ? sizes(game.ceoDeck) : undefined,
+      preludes: options.expansions.prelude ? sizes(game.preludeDeck) : undefined,
+      ceos: options.expansions.ceo ? sizes(game.ceoDeck) : undefined,
       globalEvents: dealer === undefined ? undefined : sizes(dealer.deck),
     };
   }
@@ -125,7 +125,7 @@ export class Server {
       gameOptions: this.getGameOptionsAsModel(game.gameOptions),
       generation: game.getGeneration(),
       globalsPerGeneration: game.gameIsOver() ? game.globalsPerGeneration : [],
-      highOrbitMarket: game.gameOptions.highOrbitExpansion ? game.highOrbitMarket : undefined,
+      highOrbitMarket: game.gameOptions.expansions.highOrbit ? game.highOrbitMarket : undefined,
       isSoloModeWin: game.isSoloModeWin(),
       isTerraformed: game.marsIsTerraformed(),
       lastSoloGeneration: game.lastSoloGeneration(),
@@ -233,7 +233,7 @@ export class Server {
           score: milestone.getScore(player),
           claimable: !closed && milestone.canClaim(player),
         }));
-        if (game.gameOptions.conglomeratesExpansion) {
+        if (game.gameOptions.expansions.conglomerates) {
           teamScores = ConglomeratesExpansion.getTeamScores(
             game,
             (player) => milestone.getScore(player),
@@ -268,7 +268,7 @@ export class Server {
         color: player.color,
         score: scorer.get(player),
       }));
-      const teamScores = game.gameOptions.conglomeratesExpansion ?
+      const teamScores = game.gameOptions.expansions.conglomerates ?
         ConglomeratesExpansion.getTeamScores(game, (player) => scorer.get(player)) : undefined;
 
       awardModels.push({
@@ -402,7 +402,7 @@ export class Server {
     model.deltaProject = player.deltaProjectData;
     model.epsilonDample = player.epsilonDampleData;
 
-    if (modelIsForThisPlayer && game.gameOptions.coloniesExtension) {
+    if (modelIsForThisPlayer && game.gameOptions.expansions.colonies) {
       model.colonyTradeContext = player.colonies.getTradeContext();
     }
 
@@ -567,43 +567,14 @@ export class Server {
       altVenusBoard: options.altVenusBoard,
       aresExtremeVariant: options.aresExtremeVariant,
       boardName: options.boardName,
-      globalParameters: options.venusPhase2Expansion ?
+      globalParameters: options.expansions.venusPhase2 ?
         resolveGlobalParameters(options.globalParameters, true, options.venusPhase2Max) : options.globalParameters,
       customBoardRows: options.customBoard?.rows,
       bannedCards: options.bannedCards,
       bannedColonies: options.bannedColonies ?? [],
+      ...(options.escapeVelocity === undefined || options.escapeVelocity === null ? {} : {escapeVelocity: options.escapeVelocity}),
       draftVariant: options.draftVariant,
-      escapeVelocity: options.escapeVelocity ?? undefined,
-      expansions: {
-        corpera: options.corporateEra,
-        promo: options.promoCardsOption,
-        venus: options.venusNextExtension,
-        colonies: options.coloniesExtension,
-        prelude: options.preludeExtension,
-        prelude2: options.prelude2Expansion,
-        turmoil: options.turmoilExtension,
-        community: options.communityCardsOption,
-        ares: options.aresExtension,
-        moon: options.moonExpansion,
-        pathfinders: options.pathfindersExpansion,
-        ceo: options.ceoExtension,
-        starwars: options.starWarsExpansion,
-        underworld: options.underworldExpansion,
-        deltaProject: options.deltaProjectExpansion,
-        sillyfication: options.sillyficationExpansion,
-        betterMars: options.betterMarsExpansion,
-        rebalanced: options.rebalancedExpansion,
-        customCards: options.customCardsExpansion,
-        conglomerates: options.conglomeratesExpansion,
-        corporateBetterments: options.corporateBettermentsExpansion,
-        idesOfMars: options.idesOfMarsExpansion,
-        robAntilles: options.robAntillesExpansion,
-        moreParties: options.morePartiesExpansion,
-        venusPhase2: options.venusPhase2Expansion,
-        industries: options.industriesExpansion,
-        highOrbit: options.highOrbitExpansion,
-        solaris: options.solarisExpansion,
-      },
+      expansions: options.expansions,
       fastModeOption: options.fastModeOption,
       includedCards: options.includedCards,
       includeFanMA: options.includeFanMA,

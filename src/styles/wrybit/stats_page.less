@@ -20,6 +20,8 @@
 // Without a search field the header needs only one row, even when narrow
 .stats {
   --card-list-header: 64px;
+  max-width: 100%;
+  overflow-x: clip;
 }
 
 .stats-header-info {
@@ -656,7 +658,7 @@ each(@players, {
   }
 
   .stats .card-list-header {
-    grid-template-areas: "menu title actions";
+    grid-template-areas: "menu  title  actions";
   }
 
   .stats-columns,
@@ -760,7 +762,7 @@ each(@players, {
 
 // ---------- Victory point sources: stacked bar ----------
 @stats-source-colors: {
-  terraformRating: @button-heat;
+  terraformrating: @button-heat;
   milestones: @bg_action;
   awards: @highlight-gold;
   greenery: @button-success;
@@ -1077,11 +1079,6 @@ each(range(10), {
 
 // Narrow statistics: the source filter chips and the 11-tab navigation can be wider than
 // the viewport. Keep their own scroll containers from widening the page.
-.stats {
-  max-width: 100%;
-  overflow-x: clip;
-}
-
 .stats .stats-tabs {
   max-width: 100%;
   overflow-x: auto;

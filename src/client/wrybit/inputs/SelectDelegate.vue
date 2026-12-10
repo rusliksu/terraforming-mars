@@ -5,7 +5,7 @@
       <input type="radio" :checked="binding.selected === player" :value="player" @change="binding.select(player)">
       <i class="form-icon"></i>
       <span v-if="player === 'NEUTRAL'" v-i18n>Neutral</span>
-      <SelectPlayerRow v-else :player="binding.playerView.players.find((other) => other.color === player)" />
+      <SelectPlayerRow v-else :player="binding.playerView.players.find((other) => other.color === player)!" />
     </label>
     <TabPanelFooterSlot>
       <AppButton v-if="binding.showsave" size="big" hotkey="confirm" @click="binding.save()" :title="$t(binding.playerinput.buttonLabel)" />

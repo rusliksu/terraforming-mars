@@ -164,27 +164,25 @@ export function validateEngineConfig(config: unknown): ValidatedEngineConfig {
     players,
     gameOptions: {
       ...DEFAULT_GAME_OPTIONS,
-      corporateEra: false,
-      preludeExtension: true,
       expansions,
     },
   };
 }
 
-const UNSUPPORTED_EXPANSION_FLAGS: ReadonlyArray<keyof GameOptions> = [
-  'prelude2Expansion',
-  'venusNextExtension',
-  'coloniesExtension',
-  'turmoilExtension',
-  'promoCardsOption',
-  'communityCardsOption',
-  'aresExtension',
-  'moonExpansion',
-  'pathfindersExpansion',
-  'ceoExtension',
-  'starWarsExpansion',
-  'underworldExpansion',
-  'deltaProjectExpansion',
+const UNSUPPORTED_EXPANSION_FLAGS: ReadonlyArray<Exclude<Expansion, 'corpera' | 'prelude'>> = [
+  'prelude2',
+  'venus',
+  'colonies',
+  'turmoil',
+  'promo',
+  'community',
+  'ares',
+  'moon',
+  'pathfinders',
+  'ceo',
+  'starwars',
+  'underworld',
+  'deltaProject',
 ];
 
 /**
@@ -199,17 +197,17 @@ export function assertSupportedSnapshot(snapshot: SerializedGame): void {
   if (options === undefined) {
     throw new UnsupportedEngineConfigError('Snapshot has no gameOptions');
   }
-  if (options.preludeExtension !== true) {
-    throw new UnsupportedEngineConfigError('Snapshot is not a Prelude game');
-  }
-  if (options.corporateEra !== false) {
-    throw new UnsupportedEngineConfigError('Snapshot uses Corporate Era, which is outside this slice');
-  }
   if (options.expansions === undefined || typeof options.expansions !== 'object') {
     throw new UnsupportedEngineConfigError('Snapshot has no expansion map');
   }
+  if (options.expansions.prelude !== true) {
+    throw new UnsupportedEngineConfigError('Snapshot is not a Prelude game');
+  }
+  if (options.expansions.corpera !== false) {
+    throw new UnsupportedEngineConfigError('Snapshot uses Corporate Era, which is outside this slice');
+  }
   for (const flag of UNSUPPORTED_EXPANSION_FLAGS) {
-    if (options[flag] === true) {
+    if (options.expansions[flag] === true) {
       throw new UnsupportedEngineConfigError(`Snapshot uses unsupported option '${String(flag)}'`);
     }
   }

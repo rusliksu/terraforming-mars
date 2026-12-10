@@ -78,6 +78,7 @@ import {INVALID_REQUEST_ID, INVALID_RUN_ID, UNDO_REVEALED_HIDDEN_INFORMATION, Ap
 import {Color} from '@/common/Color';
 import {gameDocumentTitle} from '../utils/documentTitle';
 import {setFaviconStatus, setFaviconTurnFrame} from '@/client/utils/favicon';
+import {getPlayerName} from '@/client/utils/modelUtils';
 import {trySubmitGameShellInput} from '@/client/shell';
 import {redirectToLogin} from '@/client/utils/loginRedirect';
 import AppButton from '@/client/components/common/AppButton.vue';
@@ -187,8 +188,7 @@ export default defineComponent({
       }
     },
     getPlayerName(color: Color): string {
-      const player = this.playerView.players.find((p) => p.color === color);
-      return player ? player.name : color;
+      return getPlayerName(this.playerView, color) ?? color;
     },
     animateTitle() {
       if (!getPreferences().animated_title) {
@@ -559,10 +559,6 @@ export default defineComponent({
     },
     isMainActionPrompt(): boolean {
       return this.waitingfor?.type === 'or' && this.waitingfor.buttonLabel === 'Take action';
-    },
-    playerName(color: Color) {
-      const player = this.playerView.players.find((p) => p.color === color);
-      return player?.name ?? '';
     },
   },
   mounted() {

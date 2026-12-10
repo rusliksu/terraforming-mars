@@ -39,7 +39,7 @@ describe('Wrybit board tabs over our models', () => {
       return stop;
     });
     selectBoardTab('mars');
-    const props = {game: fakeGameModel({colonies: [{name: ColonyName.LUNA, colonies: [], isActive: true, trackPosition: 2, visitor: undefined}]}), players: [], tileView: 'show'} as const;
+    const props = {game: fakeGameModel({colonies: [{name: ColonyName.LUNA, colonies: [], isActive: true, trackPosition: 2, visitors: []}]}), players: [], tileView: 'show'} as const;
     const options = {...globalConfig, props, slots: {mars: '<div data-test="mars-board">Mars</div>', colonies: '<div data-test="colony-board">Luna</div>'}};
     const first = mount(BoardTabs, options);
     const second = mount(BoardTabs, options);

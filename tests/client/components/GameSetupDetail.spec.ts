@@ -10,6 +10,7 @@ import {Expansion} from '@/common/cards/GameModule';
 // icon classes) don't: Corporate Era is "CE", Colonies is "colony", the Moon is "themoon".
 const EXPANSION_ICON_CLASSES: Record<Expansion, string> = {
   corpera: 'CE',
+  extras: 'extras',
   promo: 'promo',
   venus: 'venus',
   colonies: 'colony',

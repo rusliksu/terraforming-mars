@@ -1,3 +1,4 @@
+import {SeededRandom} from '@/common/utils/Random';
 import {expect} from 'chai';
 import {BoardName} from '../../src/common/boards/BoardName';
 import {boardOptions} from '../../src/common/boards/randomBoardOptions';
@@ -30,7 +31,7 @@ function newGameConfigForTest(): NewGameConfig {
   return {
     showVP: 'yours',
     players: [{
-      name: 'Robot',
+      name: 'a',
       color: 'blue',
       beginner: false,
       handicap: 0,
@@ -55,6 +56,7 @@ function newGameConfigForTest(): NewGameConfig {
       starwars: false,
       underworld: false,
       deltaProject: false,
+      extras: false,
     },
     boards: [BoardName.THARSIS],
     seed: 0,
@@ -260,7 +262,7 @@ describe('ApiCreateGame', () => {
     expect(game!.players[0].name).eq('Robot');
     expect(model).not.have.property('botTakeoverToken');
     expect(model.players[0]).not.have.property('botTakeoverToken');
-    expect(game!.rng.seed).eq(config.seed);
+    expect((game!.rng as SeededRandom).seed).eq(config.seed);
     expect(game!.gameOptions.undoStepOption).is.true;
     expect(game!.gameOptions.boardSelection).deep.eq(boardOptions(RandomBoardOption.OFFICIAL));
     expect(boardOptions(RandomBoardOption.OFFICIAL)).contains(game!.gameOptions.boardName);
@@ -986,14 +988,13 @@ describe('ApiCreateGame', () => {
     await Promise.all(([emit, post]));
   }
 
-  const twoPlayers = [{name: 'a', color: 'red', discordId: '100000000000000001'}, {name: 'b', color: 'blue', discordId: '100000000000000002'}];
+  // Unused legacy fixture kept for the porting diff: twoPlayers = [{name: 'a', color: 'red', discordId: '100000000000000001'}, {name: 'b', color: 'blue', discordId: '100000000000000002'}];
 
   it('rejects a custom corporation list smaller than players × starting corporations', async () => {
     await postConfig({
-      players: twoPlayers,
+      ...twoPlayerConfig(),
       startingCorporations: 2,
       customCorporationsList: [CardName.CREDICOR, CardName.ECOLINE, CardName.HELION],
-      customPreludes: [],
     });
     expect(res.statusCode).eq(statusCode.badRequest);
     expect(res.content).contains('at least 4 corporations');
@@ -1001,19 +1002,17 @@ describe('ApiCreateGame', () => {
 
   it('accepts a custom corporation list of exactly players × starting corporations', async () => {
     await postConfig({
-      players: twoPlayers,
+      ...twoPlayerConfig(),
       startingCorporations: 2,
       customCorporationsList: [CardName.CREDICOR, CardName.ECOLINE, CardName.HELION, CardName.INVENTRIX],
-      customPreludes: [],
     });
-    expect(res.statusCode).not.eq(statusCode.badRequest);
+    expect(res.statusCode).eq(statusCode.ok);
   });
 
   it('rejects a custom prelude list smaller than players × starting preludes', async () => {
     await postConfig({
-      players: twoPlayers,
+      ...twoPlayerConfig(),
       startingPreludes: 4,
-      customCorporationsList: [],
       customPreludes: [CardName.ALLIED_BANK, CardName.AQUIFER_TURBINES, CardName.BIOFUELS, CardName.BIOLAB, CardName.BIOSPHERE_SUPPORT, CardName.BUSINESS_EMPIRE, CardName.DOME_FARMING],
     });
     expect(res.statusCode).eq(statusCode.badRequest);
@@ -1022,10 +1021,8 @@ describe('ApiCreateGame', () => {
 
   it('rejects a custom CEO list smaller than players × CEOs dealt', async () => {
     await postConfig({
-      players: twoPlayers,
+      ...twoPlayerConfig(),
       startingCeos: 1,
-      customCorporationsList: [],
-      customPreludes: [],
       customCeos: [CardName.FLOYD, CardName.HAL9000, CardName.KAREN, CardName.GORDON, CardName.ULRICH],
     });
     expect(res.statusCode).eq(statusCode.badRequest);
@@ -1060,10 +1057,9 @@ describe('ApiCreateGame', () => {
   });
 
   it('rejects custom milestones and awards from missing expansions', async () => {
-    const config = twoPlayerConfig();
     await postConfig({
-      ...config,
-      expansions: {...config.expansions, turmoil: false},
+      ...twoPlayerConfig(),
+      expansions: {...twoPlayerConfig().expansions, turmoil: false},
       randomMA: RandomMAOptionType.MANUAL,
       customMA: {...customMA, awards: ['Banker', 'Scientist', 'Thermalist', 'Miner', 'Politician']},
     });

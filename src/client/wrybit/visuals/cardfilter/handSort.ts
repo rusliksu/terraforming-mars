@@ -1,3 +1,4 @@
+import type {PlayerId} from '@/common/Types';
 import {reactive} from 'vue';
 import {CardModel} from '@/common/models/CardModel';
 import {CardOrderStorage} from '@/client/utils/CardOrderStorage';
@@ -17,7 +18,7 @@ export function handSortState(playerId: string): HandSortState {
 }
 
 /** Sort the whole hand with our comparator; Manual restores its previous order and appends new cards. */
-export function sortHand(playerId: string, cards: ReadonlyArray<CardModel>, sortOrder: SortOrder | undefined): void {
+export function sortHand(playerId: PlayerId, cards: ReadonlyArray<CardModel>, sortOrder: SortOrder | undefined): void {
   const state = handSortState(playerId);
   const stored = CardOrderStorage.getCardOrder(playerId);
   const ordered = CardOrderStorage.getOrdered(stored, cards);

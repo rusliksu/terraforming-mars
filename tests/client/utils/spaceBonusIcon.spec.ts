@@ -14,7 +14,7 @@ describe('spaceBonusIcon', () => {
     });
 
     it("maps the two double-wide/official-only bonuses too (Vastitas Borealis Nova's temperature-for-4MC, Deimos Down's asteroid)", () => {
-      expect(spaceBonusCss(SpaceBonus.TEMPERATURE_4MC)).to.eq('bonustemperature4mc');
+      expect(spaceBonusCss(SpaceBonus.TEMPERATURE)).to.eq('bonustemperature4mc');
       expect(spaceBonusCss(SpaceBonus.ASTEROID)).to.eq('asteroid');
     });
 

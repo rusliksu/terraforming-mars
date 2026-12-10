@@ -10,18 +10,21 @@ import {AICentral} from '../../../src/server/cards/base/AICentral';
 import {BribedCommittee} from '../../../src/server/cards/base/BribedCommittee';
 import {MoholeArea} from '../../../src/server/cards/base/MoholeArea';
 import {LavaFlows} from '../../../src/server/cards/base/LavaFlows';
+import {InventionContest} from '@/server/cards/base/InventionContest';
 
 describe('AstraMechanica', () => {
   const canPlayRuns = [
     {playedCards: [], expected: false},
     {playedCards: [CardName.MICRO_MILLS], expected: false},
     {playedCards: [CardName.AI_CENTRAL], expected: false},
-    {playedCards: [CardName.BRIBED_COMMITTEE], expected: true},
-    {playedCards: [CardName.RETURN_TO_ABANDONED_TECHNOLOGY], expected: true},
+    {playedCards: [CardName.BRIBED_COMMITTEE], expected: false},
+    {playedCards: [CardName.RETURN_TO_ABANDONED_TECHNOLOGY], expected: false},
     {playedCards: [CardName.PATENT_MANIPULATION], expected: false},
     {playedCards: [CardName.HOSTILE_TAKEOVER], expected: false},
     {playedCards: [CardName.LAVA_FLOWS], expected: false},
     {playedCards: [CardName.MOHOLE_AREA], expected: false},
+    {playedCards: [CardName.BRIBED_COMMITTEE, CardName.LAVA_FLOWS], expected: false},
+    {playedCards: [CardName.BRIBED_COMMITTEE, CardName.INVENTION_CONTEST], expected: true},
   ] as const;
 
   for (const run of canPlayRuns) {
@@ -41,16 +44,19 @@ describe('AstraMechanica', () => {
     const bribedCommittee = new BribedCommittee();
     const moholeArea = new MoholeArea();
     const lavaFlows = new LavaFlows();
-    player.playedCards.push(microMills, aiCentral, bribedCommittee, moholeArea, lavaFlows);
+    const inventionContest = new InventionContest();
+    player.playedCards.push(microMills, aiCentral, bribedCommittee, moholeArea, lavaFlows, inventionContest);
     player.cardsInHand = [];
     const selectCard = cast(card.play(player), SelectCard);
 
-    expect(selectCard.cards).to.have.members([bribedCommittee]);
+    expect(selectCard.cards).to.have.members([bribedCommittee, inventionContest]);
+    expect(selectCard.config.min).eq(2);
+    expect(selectCard.config.max).eq(2);
 
-    selectCard.cb([bribedCommittee]);
+    selectCard.cb([bribedCommittee, inventionContest]);
 
     expect(player.playedCards.asArray()).to.have.members([microMills, aiCentral, moholeArea, lavaFlows]);
-    expect(player.cardsInHand).to.have.members([bribedCommittee]);
+    expect(player.cardsInHand).to.have.members([bribedCommittee, inventionContest]);
   });
 
   it('returns discard recovery and Ishtar while leaving Astra in play', () => {

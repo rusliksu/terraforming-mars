@@ -22,7 +22,7 @@ export function addExpansionColonySpaces(spaces: Array<Space>, gameOptions: Game
   for (const entry of expansionSpaceColonies) {
     // Special case for Venera Base when Pathfinders is included, but Turmoil or Venus is not
     if (entry.card === CardName.VENERA_BASE) {
-      const pathfindersTurmoilVenusInPlay = gameOptions.pathfindersExpansion && gameOptions.turmoilExtension && gameOptions.venusNextExtension;
+      const pathfindersTurmoilVenusInPlay = gameOptions.expansions.pathfinders && gameOptions.expansions.turmoil && gameOptions.expansions.venus;
       if (gameOptions.includedCards.includes(entry.card) || pathfindersTurmoilVenusInPlay) {
         spaces.push(colonySpace(entry.name));
       }
@@ -32,7 +32,7 @@ export function addExpansionColonySpaces(spaces: Array<Space>, gameOptions: Game
     // once Venus Phase 2 is enabled (see VenusSurfaceBoard.ts) -- this is the Mars-board
     // fallback, kept for games (or the classic Venus Next expansion alone) that don't have
     // Venus Phase 2 on.
-    if ((entry.card === CardName.STRATOPOLIS || entry.card === CardName.MAXWELL_BASE) && gameOptions.venusPhase2Expansion) {
+    if ((entry.card === CardName.STRATOPOLIS || entry.card === CardName.MAXWELL_BASE) && gameOptions.expansions.venusPhase2) {
       continue;
     }
     if (gameOptions.expansions[entry.expansion] || gameOptions.includedCards.includes(entry.card)) {

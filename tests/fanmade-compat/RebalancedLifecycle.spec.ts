@@ -88,8 +88,8 @@ describe('Rebalanced lifecycle', () => {
       CardName.APPLIED_SCIENCE,
     ].sort());
     const restored = Game.deserialize(JSON.parse(JSON.stringify(game.serialize())), {viewOnly: true});
-    expect(restored.gameOptions.rebalancedExpansion).is.true;
-    expect(restored.gameOptions.prelude2Expansion).is.true;
+    expect(restored.gameOptions.expansions.rebalanced).is.true;
+    expect(restored.gameOptions.expansions.prelude2).is.true;
     expect(restored.players[0].dealtPreludeCards.map((card) => card.name)).deep.eq(player.dealtPreludeCards.map((card) => card.name));
     expect(restored.players[0].dealtCorporationCards.map((card) => card.name)).deep.eq(player.dealtCorporationCards.map((card) => card.name));
   });
@@ -152,7 +152,7 @@ describe('Rebalanced lifecycle', () => {
     expect(saved.gameOptions).not.have.property('rebalancedExpansion');
     expect(saved.gameOptions.expansions).not.have.property('rebalanced');
     const restored = Game.deserialize(saved, {simulation: true});
-    expect(restored.gameOptions.rebalancedExpansion).is.false;
+    expect(restored.gameOptions.expansions.rebalanced).is.false;
     expect(Server.getGameModel(restored).gameOptions.expansions.rebalanced).is.false;
     expect(restored.projectDeck.serialize()).deep.eq(saved.projectDeck);
     expect(restored.players[0].megaCredits).eq(43);
@@ -172,7 +172,7 @@ describe('Rebalanced lifecycle', () => {
     delete legacyOptions.rebalancedExpansion;
     delete legacyExpansions.rebalanced;
     const restored = Game.deserialize(saved, {viewOnly: true});
-    expect(restored.gameOptions.rebalancedExpansion).is.false;
+    expect(restored.gameOptions.expansions.rebalanced).is.false;
     const restoredCard = restored.players[0].playedCards.get(CardName.MARS_UNIVERSITY);
     expect(restoredCard?.cost).eq(8);
     expect(restoredCard?.getVictoryPoints(restored.players[0])).eq(1);

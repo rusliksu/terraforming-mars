@@ -27,7 +27,7 @@ export class VenusPhase2Expansion {
 
   // If Venus Phase 2 is enabled, execute this callback, otherwise do nothing.
   public static ifVenusPhase2<T>(game: IGame, cb: (data: VenusPhase2Data) => T): T | undefined {
-    if (game.gameOptions.venusPhase2Expansion) {
+    if (game.gameOptions.expansions.venusPhase2) {
       if (game.venusPhase2Data === undefined) {
         console.log(`Assertion failure: game.venusPhase2Data is undefined for ${game.id}`);
       } else {
@@ -39,7 +39,7 @@ export class VenusPhase2Expansion {
 
   // If Venus Phase 2 is enabled, return the game's VenusPhase2Data instance, otherwise throw.
   public static venusPhase2Data(game: IGame): VenusPhase2Data {
-    if (game.gameOptions.venusPhase2Expansion === true && game.venusPhase2Data !== undefined) {
+    if (game.gameOptions.expansions.venusPhase2 === true && game.venusPhase2Data !== undefined) {
       return game.venusPhase2Data;
     }
     throw new Error('Assertion error: Using a Venus Phase 2 feature when the expansion is undefined.');

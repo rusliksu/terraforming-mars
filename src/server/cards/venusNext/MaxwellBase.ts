@@ -52,7 +52,7 @@ export class MaxwellBase extends ActionCard implements IActionCard {
   }
 
   public override bespokeCanPlay(player: IPlayer, _canAffordOptions: CanAffordOptions): boolean {
-    if (player.game.gameOptions.venusPhase2Expansion) {
+    if (player.game.gameOptions.expansions.venusPhase2) {
       const venusSurface = VenusPhase2Expansion.venusPhase2Data(player.game).venusSurface;
       return venusSurface.getSpaceOrThrow(VENUS_MAXWELL_BASE).tile === undefined;
     }
@@ -60,7 +60,7 @@ export class MaxwellBase extends ActionCard implements IActionCard {
   }
 
   public override bespokePlay(player: IPlayer): PlayerInput | undefined {
-    if (player.game.gameOptions.venusPhase2Expansion) {
+    if (player.game.gameOptions.expansions.venusPhase2) {
       VenusPhase2Expansion.addReservedCityTile(player, VENUS_MAXWELL_BASE, this.name);
       return undefined;
     }

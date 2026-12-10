@@ -46,13 +46,13 @@ describe('Rebalanced reference and options', () => {
   it('defaults Rebalanced off for new and legacy games', () => {
     expect(EXPANSIONS).includes('rebalanced');
     expect(Reflect.get(DEFAULT_EXPANSIONS, 'rebalanced')).eq(false);
-    expect(Reflect.get(DEFAULT_GAME_OPTIONS, 'rebalancedExpansion')).eq(false);
+    expect(DEFAULT_GAME_OPTIONS.expansions.rebalanced).eq(false);
     const [game] = testGame(1);
     const saved = JSON.parse(JSON.stringify(game.serialize()));
     delete saved.gameOptions.rebalancedExpansion;
     delete saved.gameOptions.expansions.rebalanced;
     const restored = Game.deserialize(saved, {viewOnly: true});
-    expect(Reflect.get(restored.gameOptions, 'rebalancedExpansion')).eq(false);
+    expect(restored.gameOptions.expansions.rebalanced).eq(false);
   });
 
   it('preserves explicit opt-in through game creation and reload', () => {

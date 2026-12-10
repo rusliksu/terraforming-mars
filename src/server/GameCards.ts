@@ -1,19 +1,21 @@
-import {COLONIES_CARD_MANIFEST} from './cards/colonies/ColoniesCardManifest';
 import {PRELUDE_CARD_MANIFEST} from './cards/prelude/PreludeCardManifest';
-import {PROMO_CARD_MANIFEST} from './cards/promo/PromoCardManifest';
 import {BASE_CARD_MANIFEST, CORP_ERA_CARD_MANIFEST} from './cards/StandardCardManifests';
-import {TURMOIL_CARD_MANIFEST} from './cards/turmoil/TurmoilCardManifest';
 import {VENUS_CARD_MANIFEST} from './cards/venusNext/VenusCardManifest';
-import {COMMUNITY_CARD_MANIFEST} from './cards/community/CommunityCardManifest';
+import {COLONIES_CARD_MANIFEST} from './cards/colonies/ColoniesCardManifest';
+import {TURMOIL_CARD_MANIFEST} from './cards/turmoil/TurmoilCardManifest';
 import {ARES_CARD_MANIFEST} from './cards/ares/AresCardManifest';
+import {PROMO_CARD_MANIFEST} from './cards/promo/PromoCardManifest';
+import {COMMUNITY_CARD_MANIFEST} from './cards/community/CommunityCardManifest';
 import {MOON_CARD_MANIFEST} from './cards/moon/MoonCardManifest';
 import {PATHFINDERS_CARD_MANIFEST} from './cards/pathfinders/PathfindersCardManifest';
 import {CEO_CARD_MANIFEST} from './cards/ceos/CeoCardManifest';
+
 import {CardManifest, ModuleManifest} from './cards/ModuleManifest';
+import {ALL_MODULE_MANIFESTS} from '@/server/cards/AllManifests';
 import {CardName} from '../common/cards/CardName';
 import {ICard} from './cards/ICard';
 import {CardFactorySpec, isCompatibleWith} from './cards/CardFactorySpec';
-import {GameOptions} from './game/GameOptions';
+import {GameOptions, normalizeExpansionFlags} from './game/GameOptions';
 import {ICorporationCard} from './cards/corporation/ICorporationCard';
 import {isIProjectCard, IProjectCard} from './cards/IProjectCard';
 import {IStandardProjectCard} from './cards/IStandardProjectCard';
@@ -34,10 +36,10 @@ import {VENUS_PHASE_2_CARD_MANIFEST} from './cards/venusPhase2/VenusPhase2CardMa
 import {INDUSTRIES_CARD_MANIFEST} from './cards/industries/IndustriesCardManifest';
 import {HIGH_ORBIT_CARD_MANIFEST} from './cards/highOrbit/HighOrbitCardManifest';
 import {SOLARIS_CARD_MANIFEST} from './cards/solaris/SolarisCardManifest';
+import {EXTRAS_CARD_MANIFEST} from './cards/extras/ExtrasCardManifest';
 import {DataDrivenCard} from './cards/DataDrivenCard';
 import {getAllCustomCardDefinitions} from './cards/CustomCardRegistry';
 import {GameModule} from '../common/cards/GameModule';
-import {ALL_MODULE_MANIFESTS} from './cards/AllManifests';
 import {filterReplacedCards, getCardReplacementNames} from '@/common/cards/CardReplacementRules';
 import {REBALANCED_CARD_MANIFEST} from './cards/rebalanced/RebalancedCardManifest';
 
@@ -71,39 +73,40 @@ export class GameCards {
   private readonly moduleManifests: Array<ModuleManifest>;
 
   public constructor(gameOptions: GameOptions) {
-    this.gameOptions = gameOptions;
+    this.gameOptions = normalizeExpansionFlags(gameOptions);
 
     const manifests: Array<[boolean, ModuleManifest]> = [
       [true, BASE_CARD_MANIFEST],
-      [gameOptions.corporateEra, CORP_ERA_CARD_MANIFEST],
-      [gameOptions.preludeExtension, PRELUDE_CARD_MANIFEST],
-      [gameOptions.prelude2Expansion, PRELUDE2_CARD_MANIFEST],
-      [gameOptions.venusNextExtension, VENUS_CARD_MANIFEST],
-      [gameOptions.coloniesExtension, COLONIES_CARD_MANIFEST],
-      [gameOptions.turmoilExtension, TURMOIL_CARD_MANIFEST],
-      [gameOptions.aresExtension, ARES_CARD_MANIFEST],
-      [gameOptions.promoCardsOption, PROMO_CARD_MANIFEST],
-      [gameOptions.communityCardsOption, COMMUNITY_CARD_MANIFEST],
-      [gameOptions.moonExpansion, MOON_CARD_MANIFEST],
-      [gameOptions.pathfindersExpansion, PATHFINDERS_CARD_MANIFEST],
-      [gameOptions.ceoExtension, CEO_CARD_MANIFEST],
-      [gameOptions.starWarsExpansion, STAR_WARS_CARD_MANIFEST],
-      [gameOptions.underworldExpansion, UNDERWORLD_CARD_MANIFEST],
-      [gameOptions.sillyficationExpansion, SILLYFICATION_CARD_MANIFEST],
-      [gameOptions.betterMarsExpansion && gameOptions.pathfindersExpansion, BETTER_MARS_CARD_MANIFEST],
-      [gameOptions.rebalancedExpansion, REBALANCED_CARD_MANIFEST],
-      [gameOptions.conglomeratesExpansion, CONGLOMERATES_CARD_MANIFEST],
-      [gameOptions.corporateBettermentsExpansion, CORPORATE_BETTERMENTS_CARD_MANIFEST],
-      [gameOptions.idesOfMarsExpansion, IDES_OF_MARS_CARD_MANIFEST],
-      [gameOptions.robAntillesExpansion, ROB_ANTILLES_CARD_MANIFEST],
+      [gameOptions.expansions.corpera, CORP_ERA_CARD_MANIFEST],
+      [gameOptions.expansions.prelude, PRELUDE_CARD_MANIFEST],
+      [gameOptions.expansions.prelude2, PRELUDE2_CARD_MANIFEST],
+      [gameOptions.expansions.venus, VENUS_CARD_MANIFEST],
+      [gameOptions.expansions.colonies, COLONIES_CARD_MANIFEST],
+      [gameOptions.expansions.turmoil, TURMOIL_CARD_MANIFEST],
+      [gameOptions.expansions.ares, ARES_CARD_MANIFEST],
+      [gameOptions.expansions.promo, PROMO_CARD_MANIFEST],
+      [gameOptions.expansions.community, COMMUNITY_CARD_MANIFEST],
+      [gameOptions.expansions.moon, MOON_CARD_MANIFEST],
+      [gameOptions.expansions.pathfinders, PATHFINDERS_CARD_MANIFEST],
+      [gameOptions.expansions.ceo, CEO_CARD_MANIFEST],
+      [gameOptions.expansions.starwars, STAR_WARS_CARD_MANIFEST],
+      [gameOptions.expansions.underworld, UNDERWORLD_CARD_MANIFEST],
+      [gameOptions.expansions.sillyfication, SILLYFICATION_CARD_MANIFEST],
+      [gameOptions.expansions.betterMars && gameOptions.expansions.pathfinders, BETTER_MARS_CARD_MANIFEST],
+      [gameOptions.expansions.rebalanced, REBALANCED_CARD_MANIFEST],
+      [gameOptions.expansions.conglomerates, CONGLOMERATES_CARD_MANIFEST],
+      [gameOptions.expansions.corporateBetterments, CORPORATE_BETTERMENTS_CARD_MANIFEST],
+      [gameOptions.expansions.idesOfMars, IDES_OF_MARS_CARD_MANIFEST],
+      [gameOptions.expansions.robAntilles, ROB_ANTILLES_CARD_MANIFEST],
       // DeltaProject's own card (the prelude) is force-dealt directly in Game.ts, not drawn
       // from this pool - but other cards depending on the expansion (e.g. Epsilon Dample,
       // via its `compatibility: 'deltaProject'`) still need this manifest present here.
-      [gameOptions.deltaProjectExpansion, DELTA_PROJECT_CARD_MANIFEST],
-      [gameOptions.venusPhase2Expansion, VENUS_PHASE_2_CARD_MANIFEST],
-      [gameOptions.industriesExpansion, INDUSTRIES_CARD_MANIFEST],
-      [gameOptions.highOrbitExpansion, HIGH_ORBIT_CARD_MANIFEST],
-      [gameOptions.solarisExpansion, SOLARIS_CARD_MANIFEST],
+      [gameOptions.expansions.deltaProject, DELTA_PROJECT_CARD_MANIFEST],
+      [gameOptions.expansions.venusPhase2, VENUS_PHASE_2_CARD_MANIFEST],
+      [gameOptions.expansions.industries, INDUSTRIES_CARD_MANIFEST],
+      [gameOptions.expansions.highOrbit, HIGH_ORBIT_CARD_MANIFEST],
+      [gameOptions.expansions.solaris, SOLARIS_CARD_MANIFEST],
+      [gameOptions.expansions.extras, EXTRAS_CARD_MANIFEST],
     ];
 
     this.moduleManifests = manifests
@@ -126,7 +129,7 @@ export class GameCards {
     let cards = this.getCards<IProjectCard>('projectCards');
     this.addCustomCards(cards, this.gameOptions.includedCards);
     this.addCustomCardLibrary(cards);
-    if (this.gameOptions.rebalancedExpansion) {
+    if (this.gameOptions.expansions.rebalanced) {
       cards = filterReplacedCards(cards, this.moduleManifests);
     }
     const highOrbitCardNames = new Set<CardName>(CardManifest.keys(HIGH_ORBIT_CARD_MANIFEST.projectCards));
@@ -162,7 +165,7 @@ export class GameCards {
       // by preparing a deck of preludes.
       if (preludes.length === 0) {
         preludes = this.instantiate(PRELUDE_CARD_MANIFEST.preludeCards);
-      } else if (this.gameOptions.rebalancedExpansion && !this.gameOptions.preludeExtension &&
+      } else if (this.gameOptions.expansions.rebalanced && !this.gameOptions.expansions.prelude &&
           preludes.every((card) => REBALANCED_CARD_MANIFEST.preludeCards[card.name] !== undefined)) {
         // Valley Trust needs the complete fallback deck even when only replacement preludes were selected.
         preludes.push(...this.filterBannedCards(this.instantiate(PRELUDE_CARD_MANIFEST.preludeCards)));
@@ -173,7 +176,8 @@ export class GameCards {
       // remove it from the deck to avoid possible conflicts (e.g. Valley Trust / New Partner)
       preludes = preludes.filter((c) => c.name !== CardName.MERGER);
     }
-    return this.filterBannedCards(filterReplacedCards(preludes, this.moduleManifests));
+    return this.filterBannedCards(filterReplacedCards(preludes, this.moduleManifests))
+      .filter((card) => card.name !== CardName.DELTA_PROJECT);
   }
 
   public getCeoCards() {
@@ -208,7 +212,7 @@ export class GameCards {
         continue;
       }
       // Preserve legacy force-adds when Rebalanced is off; replacement priority needs actual compatibility.
-      if ((entry.module === 'rebalanced' || this.gameOptions.rebalancedExpansion) && !this.isCustomCardCompatible(canonicalName, entry)) {
+      if ((entry.module === 'rebalanced' || this.gameOptions.expansions.rebalanced) && !this.isCustomCardCompatible(canonicalName, entry)) {
         continue;
       }
 
@@ -252,61 +256,65 @@ export class GameCards {
     case 'base':
       return true;
     case 'corpera':
-      return this.gameOptions.corporateEra;
+      return this.gameOptions.expansions.corpera;
     case 'promo':
-      return this.gameOptions.promoCardsOption;
+      return this.gameOptions.expansions.promo;
     case 'venus':
-      return this.gameOptions.venusNextExtension;
+      return this.gameOptions.expansions.venus;
     case 'colonies':
-      return this.gameOptions.coloniesExtension;
+      return this.gameOptions.expansions.colonies;
     case 'prelude':
-      return this.gameOptions.preludeExtension;
+      return this.gameOptions.expansions.prelude;
     case 'prelude2':
-      return this.gameOptions.prelude2Expansion;
+      return this.gameOptions.expansions.prelude2;
     case 'turmoil':
-      return this.gameOptions.turmoilExtension;
+      return this.gameOptions.expansions.turmoil;
     case 'community':
-      return this.gameOptions.communityCardsOption;
+      return this.gameOptions.expansions.community;
     case 'ares':
-      return this.gameOptions.aresExtension;
+      return this.gameOptions.expansions.ares;
     case 'moon':
-      return this.gameOptions.moonExpansion;
+      return this.gameOptions.expansions.moon;
     case 'pathfinders':
-      return this.gameOptions.pathfindersExpansion;
+      return this.gameOptions.expansions.pathfinders;
     case 'ceo':
-      return this.gameOptions.ceoExtension;
+      return this.gameOptions.expansions.ceo;
     case 'starwars':
-      return this.gameOptions.starWarsExpansion;
+      return this.gameOptions.expansions.starwars;
     case 'underworld':
-      return this.gameOptions.underworldExpansion;
+      return this.gameOptions.expansions.underworld;
     case 'deltaProject':
-      return this.gameOptions.deltaProjectExpansion;
+      return this.gameOptions.expansions.deltaProject;
     case 'sillyfication':
-      return this.gameOptions.sillyficationExpansion;
+      return this.gameOptions.expansions.sillyfication;
     case 'betterMars':
-      return this.gameOptions.betterMarsExpansion;
+      return this.gameOptions.expansions.betterMars;
     case 'rebalanced':
-      return this.gameOptions.rebalancedExpansion;
+      return this.gameOptions.expansions.rebalanced;
     case 'customCards':
-      return this.gameOptions.customCardsExpansion;
+      return this.gameOptions.expansions.customCards;
     case 'conglomerates':
-      return this.gameOptions.conglomeratesExpansion;
+      return this.gameOptions.expansions.conglomerates;
     case 'corporateBetterments':
-      return this.gameOptions.corporateBettermentsExpansion;
+      return this.gameOptions.expansions.corporateBetterments;
     case 'idesOfMars':
-      return this.gameOptions.idesOfMarsExpansion;
+      return this.gameOptions.expansions.idesOfMars;
     case 'robAntilles':
-      return this.gameOptions.robAntillesExpansion;
+      return this.gameOptions.expansions.robAntilles;
     case 'moreParties':
-      return this.gameOptions.morePartiesExpansion;
+      return this.gameOptions.expansions.moreParties;
     case 'venusPhase2':
-      return this.gameOptions.venusPhase2Expansion;
+      return this.gameOptions.expansions.venusPhase2;
     case 'industries':
-      return this.gameOptions.industriesExpansion;
+      return this.gameOptions.expansions.industries;
     case 'highOrbit':
-      return this.gameOptions.highOrbitExpansion;
+      return this.gameOptions.expansions.highOrbit;
     case 'solaris':
-      return this.gameOptions.solarisExpansion;
+      return this.gameOptions.expansions.solaris;
+    case 'extras':
+      return this.gameOptions.expansions.extras;
+    default:
+      return false;
     }
   }
 
@@ -317,7 +325,7 @@ export class GameCards {
    * approved registry, so it's an all-or-nothing toggle rather than a per-card opt-in.
    */
   private addCustomCardLibrary(cards: Array<IProjectCard>): void {
-    if (!this.gameOptions.customCardsExpansion) {
+    if (!this.gameOptions.expansions.customCards) {
       return;
     }
     const customCards: Array<IProjectCard> = [];

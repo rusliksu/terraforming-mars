@@ -53,7 +53,7 @@ export class Colonies {
 
   public coloniesTradeAction(): AndOptions | undefined {
     const game = this.player.game;
-    if (game.gameOptions.coloniesExtension && this.canTrade()) {
+    if (game.gameOptions.expansions.colonies && this.canTrade()) {
       return this.tradeWithColony(ColoniesHandler.tradeableColonies(game));
     }
     return undefined;
@@ -125,7 +125,7 @@ export class Colonies {
       version: 1,
       remainingActionsThisTurn: Math.max(0, player.availableActionsThisRound - player.actionsTakenThisRound),
       allOpponentsPassed: game.isSoloMode() || passedPlayers.length === game.players.length - 1 && !passedPlayers.includes(player.color),
-      tradeAvailable: game.gameOptions.coloniesExtension && this.canTrade(),
+      tradeAvailable: game.gameOptions.expansions.colonies && this.canTrade(),
       tradeOffset: this.tradeOffset,
       tradeBonusMC: this.getFixedTradeBonusMC(),
       payments,

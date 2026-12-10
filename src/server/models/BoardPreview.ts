@@ -52,10 +52,8 @@ export function createBoardPreview(request: BoardPreviewRequest, random: Random 
   }
   const customBoard = boardName === BoardName.CUSTOM ? decodeCustomBoard(request.customBoardCode ?? '') : undefined;
   const board = GameSetup.newBoard({...DEFAULT_GAME_OPTIONS, boardName, customBoard,
-    shuffleMapOption: request.shuffleMapOption, expansions: {...request.expansions}, includedCards: request.includedCards,
-    coloniesExtension: request.expansions.colonies, venusNextExtension: request.expansions.venus,
-    venusPhase2Expansion: request.expansions.venusPhase2, pathfindersExpansion: request.expansions.pathfinders,
-    turmoilExtension: request.expansions.turmoil}, new SeededRandom(request.seed));
+    shuffleMapOption: request.shuffleMapOption, expansions: {...request.expansions}, includedCards: request.includedCards},
+  new SeededRandom(request.seed));
   const model: BoardPreviewModel = {boardName, spaces: Server.getSpaces(board), randomExample};
   if (customBoard !== undefined) {
     model.customBoardRows = customBoard.rows;

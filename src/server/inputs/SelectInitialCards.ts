@@ -57,7 +57,7 @@ export class SelectInitialCards extends OptionsInput<undefined> {
     }
 
     const preludeHandicap = normalizePreludeHandicap(player.preludeHandicap);
-    if (game.gameOptions.preludeExtension && preludeHandicap > 0) {
+    if (game.gameOptions.expansions.prelude && preludeHandicap > 0) {
       this.push('prelude',
         new SelectCard(titles.SELECT_PRELUDE_TITLE, undefined, player.dealtPreludeCards, {min: preludeHandicap, max: preludeHandicap})
           .andThen((preludeCards) => {
@@ -69,7 +69,7 @@ export class SelectInitialCards extends OptionsInput<undefined> {
           }));
     }
 
-    if (game.gameOptions.ceoExtension) {
+    if (game.gameOptions.expansions.ceo) {
       this.push('ceo',
         new SelectCard(titles.SELECT_CEO_TITLE, undefined, player.dealtCeoCards, {min: 1, max: 1}).andThen((ceoCards) => {
           if (ceoCards.length !== 1) {

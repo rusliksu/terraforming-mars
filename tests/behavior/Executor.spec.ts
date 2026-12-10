@@ -66,7 +66,7 @@ describe('Executor', () => {
   let executor: Executor;
 
   beforeEach(() => {
-    [game, player, player2, player3] = testGame(3, {turmoilExtension: true, venusNextExtension: true, underworldExpansion: true});
+    [game, player, player2, player3] = testGame(3, {expansions: {turmoil: true, venus: true, underworld: true}});
 
     fake = fakeCard({name: 'Fake Card' as CardName});
     executor = new Executor();
@@ -704,8 +704,7 @@ describe('Executor', () => {
     runAllActions(game);
     const selectPlayer = cast(player.popWaitingFor(), SelectPlayer);
 
-    // Omits self.
-    expect(selectPlayer.players).deep.eq([player, player2, player3]);
+    expect(selectPlayer.players).deep.eq([player2, player3, player]);
 
     selectPlayer.cb(player3);
 

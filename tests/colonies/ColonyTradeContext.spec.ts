@@ -23,7 +23,7 @@ describe('Own-player colony trade context', () => {
     const luna = new Luna();
     luna.trackPosition = 2;
     luna.colonies.push(opponent.id);
-    luna.visitor = opponent.id;
+    luna.visitors = [opponent.id];
     game.colonies = [ceres, luna];
     return {game, player, opponent, ceres, luna};
   }

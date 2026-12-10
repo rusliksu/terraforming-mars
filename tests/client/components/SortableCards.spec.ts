@@ -58,7 +58,7 @@ describe('SortableCards', () => {
         }, {
           name: CardName.CARTEL,
         }],
-        playerId: 'foo',
+        playerId: 'pfoo',
       },
     });
     expect(cardsInOrder(sortable)).to.deep.eq([CardName.ANTS, CardName.CARTEL]);
@@ -66,7 +66,7 @@ describe('SortableCards', () => {
     await dragCard(sortable, 0, 1, 'right');
 
     expect(cardsInOrder(sortable)).to.deep.eq([CardName.CARTEL, CardName.ANTS]);
-    expect(CardOrderStorage.getCardOrder('foo')).to.deep.eq({
+    expect(CardOrderStorage.getCardOrder('pfoo')).to.deep.eq({
       [CardName.ANTS]: 2,
       [CardName.CARTEL]: 1,
     });
@@ -84,7 +84,7 @@ describe('SortableCards', () => {
         }, {
           name: CardName.DECOMPOSERS,
         }],
-        playerId: 'foo',
+        playerId: 'pfoo',
       },
     });
     const draggers = sortable.findAll('[draggable=true]');
@@ -100,7 +100,7 @@ describe('SortableCards', () => {
       CardName.CARTEL,
       CardName.BIRDS,
     ]);
-    expect(CardOrderStorage.getCardOrder('foo')).to.deep.eq({
+    expect(CardOrderStorage.getCardOrder('pfoo')).to.deep.eq({
       [CardName.ANTS]: 1,
       [CardName.DECOMPOSERS]: 2,
       [CardName.CARTEL]: 3,
@@ -120,7 +120,7 @@ describe('SortableCards', () => {
         }, {
           name: CardName.DECOMPOSERS,
         }],
-        playerId: 'foo',
+        playerId: 'pfoo',
       },
     });
     const draggers = sortable.findAll('[draggable=true]');
@@ -136,7 +136,7 @@ describe('SortableCards', () => {
       CardName.ANTS,
       CardName.DECOMPOSERS,
     ]);
-    expect(CardOrderStorage.getCardOrder('foo')).to.deep.eq({
+    expect(CardOrderStorage.getCardOrder('pfoo')).to.deep.eq({
       [CardName.CARTEL]: 1,
       [CardName.BIRDS]: 2,
       [CardName.ANTS]: 3,
@@ -156,7 +156,7 @@ describe('SortableCards', () => {
         }, {
           name: CardName.DECOMPOSERS,
         }],
-        playerId: 'foo',
+        playerId: 'pfoo',
       },
     });
     const draggers = sortable.findAll('[draggable=true]');
@@ -183,7 +183,7 @@ describe('SortableCards', () => {
       CardName.BIRDS,
       CardName.DECOMPOSERS,
     ]);
-    expect(CardOrderStorage.getCardOrder('foo')).to.deep.eq({
+    expect(CardOrderStorage.getCardOrder('pfoo')).to.deep.eq({
       [CardName.CARTEL]: 1,
       [CardName.ANTS]: 2,
       [CardName.BIRDS]: 3,
@@ -203,7 +203,7 @@ describe('SortableCards', () => {
         }, {
           name: CardName.DECOMPOSERS,
         }],
-        playerId: 'foo',
+        playerId: 'pfoo',
       },
     });
     const draggers = sortable.findAll('[draggable=true]');
@@ -245,7 +245,7 @@ describe('SortableCards', () => {
     ]);
   });
   it('puts new cards at end of order and removes old', async () => {
-    CardOrderStorage.updateCardOrder('foo', {
+    CardOrderStorage.updateCardOrder('pfoo', {
       [CardName.ANTS]: 2,
       [CardName.CARTEL]: 1,
       [CardName.DECOMPOSERS]: 3,
@@ -260,7 +260,7 @@ describe('SortableCards', () => {
         }, {
           name: CardName.BIRDS,
         }],
-        playerId: 'foo',
+        playerId: 'pfoo',
       },
     });
     let cards = sortable.findAllComponents({
@@ -280,7 +280,7 @@ describe('SortableCards', () => {
     expect(cards[0].props().card.name).to.eq(CardName.ANTS);
     expect(cards[1].props().card.name).to.eq(CardName.BIRDS);
     expect(cards[2].props().card.name).to.eq(CardName.CARTEL);
-    expect(CardOrderStorage.getCardOrder('foo')).to.deep.eq({
+    expect(CardOrderStorage.getCardOrder('pfoo')).to.deep.eq({
       [CardName.ANTS]: 1,
       [CardName.CARTEL]: 3,
       [CardName.BIRDS]: 2,
@@ -291,7 +291,7 @@ describe('SortableCards', () => {
       ...globalConfig,
       props: {
         cards: [{name: CardName.ANTS}, {name: CardName.CARTEL}],
-        playerId: 'foo',
+        playerId: 'pfoo',
       },
     });
 
@@ -320,7 +320,7 @@ describe('SortableCards', () => {
         }, {
           name: CardName.CARTEL,
         }],
-        playerId: 'foo',
+        playerId: 'pfoo',
       },
     });
     expect(sortable.find('input[type="checkbox"]').exists()).to.eq(false);

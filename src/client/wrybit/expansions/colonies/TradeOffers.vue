@@ -8,14 +8,14 @@
         :aria-pressed="binding.selected === colony.model.name" :title="$t(colony.metadata.trade.description)" @click="binding.select(colony.model.name)">
         <span class="trade-colony__offer-head">
           <span class="trade-colony__offer-planet"><ColonyPlanet :name="colony.model.name" />
-            <TradeShip v-if="colony.model.visitor !== undefined" class="trade-colony__offer-ship" :color="colony.model.visitor" :size="30" />
+            <TradeShip v-if="colony.model.visitors.length > 0" class="trade-colony__offer-ship" :color="colony.model.visitors[0]" :size="30" />
           </span>
           <b>{{ $t(colony.model.name) }}</b>
         </span>
         <span class="trade-colony__gain">{{ colony.tradeValue ?? '—' }}<span :class="{'colonies-board__production': colony.tradeIcon.production}">
           <img v-if="colony.tradeIcon.src !== undefined" :src="'assets/' + colony.tradeIcon.src" alt=""><b v-else>{{ $t(colony.tradeIcon.label ?? '') }}</b>
         </span></span>
-        <small>{{ $t(!colony.model.isActive ? 'inactive' : colony.model.visitor !== undefined ? 'taken' : colony.metadata.trade.description) }}</small>
+        <small>{{ $t(!colony.model.isActive ? 'inactive' : colony.model.visitors.length > 0 ? 'taken' : colony.metadata.trade.description) }}</small>
       </button>
     </div>
   </div>

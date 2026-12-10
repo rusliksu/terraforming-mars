@@ -3,6 +3,7 @@ import type {Expansion} from '@/common/cards/GameModule';
 
 const ICONS: Record<Expansion, string> = {
   corpera: 'expansion-icon-CE',
+  extras: 'expansion-icon-extras',
   rebalanced: 'expansion-icon-rebalanced',
   prelude: 'expansion-icon-prelude',
   prelude2: 'expansion-icon-prelude2',

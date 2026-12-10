@@ -64,10 +64,8 @@
   border-radius: @players-table-radius;
   // Blur the galaxy background behind the rows so it doesn't shine through harshly
   backdrop-filter: blur(@players-table-blur);
-}
 
-// Rows: the icons are the information players scan first, so keep them close to their natural size.
-.players-table-row {
+  // Rows: the icons are the information players scan first, so keep them close to their natural size.
   .resource-icon {
     zoom: 1;
   }
@@ -392,7 +390,7 @@ each(@players, {
   border-radius: 0 4px 4px 0;
   background: #fff;
   color: #000;
-  font: bold 14px/23px Prototype, sans-serif;
+  font: bold 14px / 23px Prototype, sans-serif;
   text-align: center;
 }
 

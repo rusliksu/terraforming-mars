@@ -73,6 +73,7 @@ import {gameLocaleToIntlLocale} from '@/client/utils/LocaleUtils';
 import {range} from '@/common/utils/utils';
 import {renderIcons, renderMarkdown} from '@/client/markdown/markdown';
 import {CardResource} from '@/common/CardResource';
+import {getPlayerName} from '@/client/utils/modelUtils';
 import {AI_FEEDBACK_EMOJI} from '@/common/ai/AiFeedback';
 import {AI_RATING_CHOICES} from '@/client/components/logpanel/aiAnalysis/aiRatingChoices';
 
@@ -171,8 +172,7 @@ export default defineComponent({
       return '<span class="log-card '+ className + '">' + this.$t(suffixFreeCardName) + tagHTML + costHTML +'</span>';
     },
     getPlayerName(color: Color) {
-      const player = this.viewModel.players.find((player) => player.color === color);
-      return player?.name ?? color;
+      return getPlayerName(this.viewModel, color) ?? color;
     },
     partySlug(party: string): string {
       return party.toLowerCase().split(' ').join('_');

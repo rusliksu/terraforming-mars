@@ -45,9 +45,10 @@ export class ChooseCards extends DeferredAction {
     let max = options.keepMax ?? cards.length;
     let msg: string | Message = message('Select ${0} card(s) to keep', (b) => b.number(max));
     if (options.paying) {
-      const spendableMegacredits = this.player.spendableMegacredits();
-      const affordableCards = Math.max(0, Math.floor(spendableMegacredits / this.player.cardCost));
-      max = Math.min(max, affordableCards);
+      if (player.cardCost > 0) {
+        const affordableCards = Math.floor(player.spendableMegacredits() / player.cardCost);
+        max = Math.min(max, affordableCards);
+      }
       if (max === 0) {
         msg = 'You cannot afford any cards';
       } else if (max < this.cards.length) {

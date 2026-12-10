@@ -6,7 +6,7 @@ import {PlayerId} from '../common/Types';
 import {AiLevel, isAiLevel} from '../common/ai/AiLevel';
 import {notifyAiPlayerWaiting} from './ai/aiHook';
 import {MILESTONE_COST, PRODUCTION_MINIMUMS, REDS_RULING_POLICY_COST} from '../common/constants';
-import {cardsFromJSON, ceosFromJSON, corporationCardsFromJSON, newCorporationCard, newProjectCard, preludesFromJSON} from './createCard';
+import {ceosFromJSON, corporationCardsFromJSON, newCorporationCard, newProjectCard, preludesFromJSON} from './createCard';
 import {CardName} from '../common/cards/CardName';
 import {CardType} from '../common/cards/CardType';
 import {Color, normalizePlayerNameForColor} from '../common/Color';
@@ -18,6 +18,7 @@ import {SpendableResource, SPENDABLE_RESOURCES, SPENDABLE_CARD_RESOURCES, Spenda
 import {IAward} from './awards/IAward';
 import {ICard, isIActionCard, IActionCard} from './cards/ICard';
 import {IMilestone} from './milestones/IMilestone';
+import {BaseMerchant} from '@/server/milestones/BaseMerchant';
 import {IProjectCard} from './cards/IProjectCard';
 import {OrOptions} from './inputs/OrOptions';
 import {PartyHooks} from './turmoil/parties/PartyHooks';
@@ -585,8 +586,22 @@ export class Player implements IPlayer {
     provider?.onInsuranceClaim?.(this, undefined);
   }
 
+  public resolveNeutralPlayerAttack(
+    title: string | Message,
+    options?: {buttonLabel?: string, onAttack?: () => void}): SelectOption | undefined {
+    const attack = () => {
+      options?.onAttack?.();
+      this.resolveInsuranceInSoloGame();
+      return undefined;
+    };
+    if (this.game.monsInsuranceOwner !== this) {
+      return attack();
+    }
+    return new SelectOption(title, options?.buttonLabel).andThen(attack);
+  }
+
   public getColoniesCount() {
-    if (!this.game.gameOptions.coloniesExtension) {
+    if (!this.game.gameOptions.expansions.colonies) {
       return 0;
     }
 
@@ -790,7 +805,7 @@ export class Player implements IPlayer {
     this.energy += this.production.energy;
     this.heat += this.production.heat;
 
-    if (this.game.gameOptions.conglomeratesExpansion) {
+    if (this.game.gameOptions.expansions.conglomerates) {
       ConglomeratesExpansion.gainCoordination(this, 2, {log: true});
       ConglomeratesExpansion.resetTeamActionCosts(this);
     }
@@ -1460,7 +1475,7 @@ export class Player implements IPlayer {
       if (vanAllen !== undefined) {
         vanAllen.stock.add(Resource.MEGACREDITS, 3, {log: true, from: {card: CardName.VANALLEN}});
       }
-      if (this.game.gameOptions.conglomeratesExpansion) {
+      if (this.game.gameOptions.expansions.conglomerates) {
         ConglomeratesExpansion.gainCoordination(this, 1, {log: true});
       }
     };
@@ -1470,12 +1485,7 @@ export class Player implements IPlayer {
     } else {
       const baseCost = this.milestoneCost();
       const cost = baseCost + ((milestone.name === 'Briber') ? 12 : 0);
-      let reserveUnits = Units.EMPTY;
-      if (milestone.name === 'Merchant') {
-        reserveUnits = Units.every(2);
-      } else if (milestone.name === 'Merchant3') {
-        reserveUnits = Units.every(3);
-      }
+      const reserveUnits = (milestone instanceof BaseMerchant) ? milestone.reserveUnits : Units.EMPTY;
       this.game.defer(new SelectPaymentDeferred(this, cost, {title: 'Select how to pay for milestone', reserveUnits: reserveUnits})).andThen(() => {
         recordClaim();
       });
@@ -1495,7 +1505,7 @@ export class Player implements IPlayer {
     if (this.playedCards.has(CardName.VANALLEN) || this.playedCards.has(CardName.NIRGAL_ENTERPRISES)) {
       return 0;
     }
-    const base = this.game.gameOptions.conglomeratesExpansion ? Math.ceil(MILESTONE_COST * 1.5) : MILESTONE_COST;
+    const base = this.game.gameOptions.expansions.conglomerates ? Math.ceil(MILESTONE_COST * 1.5) : MILESTONE_COST;
     return this.isStagedProtestsActive() ? base + 8 : base;
   }
 
@@ -1512,7 +1522,7 @@ export class Player implements IPlayer {
     return new SelectOption(award.name, 'Fund - ' + '(' + award.name + ')').andThen(() => {
       this.game.defer(new SelectPaymentDeferred(this, this.awardFundingCost(), {title: 'Select how to pay for award'}));
       this.game.fundAward(this, award);
-      if (this.game.gameOptions.conglomeratesExpansion) {
+      if (this.game.gameOptions.expansions.conglomerates) {
         ConglomeratesExpansion.gainCoordination(this, 1, {log: true});
       }
       return undefined;
@@ -1922,7 +1932,7 @@ export class Player implements IPlayer {
   // same way as every other design here -- its only documented exception is no Infrastructure
   // tag and no Space>Infrastructure requirement (see PlanetaryOutpost.ts).
   public getHighOrbitInfrastructureOptions(): Array<PlayerInput> {
-    if (!this.game.gameOptions.highOrbitExpansion) {
+    if (!this.game.gameOptions.expansions.highOrbit) {
       return [];
     }
     const result: Array<PlayerInput> = [];
@@ -2166,7 +2176,7 @@ export class Player implements IPlayer {
     // Convert Heat. Vanilla Kelvinists kp03 swaps in a 6-heat variant in this slot -- a More
     // Parties game reuses the 'kp03' id for an unrelated policy, so this only applies outside
     // that expansion (see TurmoilHandler.partyAction for the reworked kp03's own action).
-    if (!this.game.gameOptions.morePartiesExpansion && PartyHooks.shouldApplyPolicy(this, PartyName.KELVINISTS, 'kp03')) {
+    if (!this.game.gameOptions.expansions.moreParties && PartyHooks.shouldApplyPolicy(this, PartyName.KELVINISTS, 'kp03')) {
       if (KELVINISTS_POLICY_3.canAct(this)) {
         action.options.push(KELVINISTS_POLICY_3.action(this));
       }
@@ -2775,8 +2785,7 @@ export class Player implements IPlayer {
     player.deltaProjectData = d.deltaProject;
     player.epsilonDampleData = d.epsilonDample;
     player.cardsInHand = restoreDynamicCards(d.cardsInHand, d.projectCardStates?.cardsInHand);
-    // I don't like "as IPreludeCard" but this is pretty safe.
-    player.preludeCardsInHand = cardsFromJSON(d.preludeCardsInHand) as Array<IPreludeCard>;
+    player.preludeCardsInHand = preludesFromJSON(d.preludeCardsInHand);
     player.ceoCardsInHand = new Set(ceosFromJSON(d.ceoCardsInHand));
     player.playedCards.deserialize(d.playedCards);
     player.draftedCards = restoreDynamicCards(d.draftedCards, d.projectCardStates?.draftedCards);

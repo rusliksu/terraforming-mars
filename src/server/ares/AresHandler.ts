@@ -20,12 +20,13 @@ import {PartyHooks} from '../turmoil/parties/PartyHooks';
 import {message} from '../logs/MessageBuilder';
 import {Units} from '../../common/Units';
 import {PRODUCTION_MINIMUMS} from '../../common/constants';
+import {sum} from '@/common/utils/utils';
 
 export class AresHandler {
   private constructor() {}
 
   public static ifAres(game: IGame, cb: (aresData: AresData) => void) {
-    if (game.gameOptions.aresExtension) {
+    if (game.gameOptions.expansions.ares) {
       if (game.aresData === undefined) {
         throw new Error('Assertion failure: game.aresData is undefined');
       }
@@ -160,34 +161,28 @@ export class AresHandler {
   }
 
   public static computePlacementCosts(player: IPlayer, board: Board, space: Space, subjectToHazardAdjacency: boolean): AdjacencyCost {
-    if (player.tableau.has(CardName.ATHENA)) {
-      subjectToHazardAdjacency = false;
-    }
-
     let megaCreditCost = 0;
     const productionCost: AresProductionCost = {...EMPTY_ARES_PRODUCTION_COST};
-    board.getAdjacentSpaces(space).forEach((adjacentSpace) => {
-      megaCreditCost += adjacentSpace.adjacency?.cost || 0;
-      // TODO(kberg): offset costs with heat and MC bonuses.
-      // for (const bonus of adjacency.bonus) {
-      //   case (bonus) {
-      //     switch SpaceBonus.MEGACREDITS:
-      //       costs.stock.megacredits--;
-      //     switch SpaceBonus.MEGACREDITS:
-      //       costs.stock.megacredits--;
-      //   }
-      // }
-      if (subjectToHazardAdjacency === true) {
-        const severity = hazardSeverity(adjacentSpace.tile?.tileType);
-        if (severity !== 'none') {
-          productionCost[severity]++;
-        }
-      }
-    });
 
+    // Adjacency M€ costs apply to every placement, including ocean tiles: the flag above only
+    // exempts oceans from the hazard *production* they would otherwise trigger.
+    const adjacentSpaces = board.getAdjacentSpaces(space);
+    megaCreditCost += sum(adjacentSpaces.map((s) => s.adjacency?.cost ?? 0));
+
+    // Cost for placing on top of a hazard.
     const severity = hazardSeverity(space.tile?.tileType);
     megaCreditCost += HAZARD_STEPS[severity] * 8;
     const tr = HAZARD_STEPS[severity];
+
+    // Costs for placing next to hazards and Nuclear Zone (Ares)
+    if (subjectToHazardAdjacency && !player.tableau.has(CardName.ATHENA)) {
+      adjacentSpaces.forEach((adjacentSpace) => {
+        const adjacentSeverity = hazardSeverity(adjacentSpace.tile?.tileType);
+        if (adjacentSeverity !== 'none') {
+          productionCost[adjacentSeverity]++;
+        }
+      });
+    }
 
     return {megacredits: megaCreditCost, production: productionCost, tr};
   }

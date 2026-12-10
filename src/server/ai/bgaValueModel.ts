@@ -59,7 +59,7 @@ export function bgaFeatures(player: IPlayer, opponent: IPlayer): Array<number> {
   }
   const global: Record<string, number> = {
     generation: game.generation, temperature: game.getTemperature(), oxygen: game.getOxygenLevel(),
-    oceans: game.board.getOceanSpaces().length, prelude: game.gameOptions.preludeExtension ? 1 : 0,
+    oceans: game.board.getOceanSpaces().length, prelude: game.gameOptions.expansions.prelude ? 1 : 0,
   };
   return MODEL.features.map((name) => {
     const [prefix, base] = name.includes('_') ? name.split('_') : ['', name];
@@ -115,7 +115,7 @@ export function bgaMultiFeatures(player: IPlayer, opponent: IPlayer): Array<numb
   const ownFleet = player.colonies.getFleetSize();
   const otherFleet = opponent.colonies.getFleetSize();
   let coloniesOnBoard = 0;
-  if (game.gameOptions.coloniesExtension) {
+  if (game.gameOptions.expansions.colonies) {
     game.colonies.forEach((colony) => {
       coloniesOnBoard += colony.colonies.length;
     });
@@ -123,7 +123,7 @@ export function bgaMultiFeatures(player: IPlayer, opponent: IPlayer): Array<numb
   return bgaFeatures(player, opponent).concat([
     ownColonies, otherColonies, ownColonies - otherColonies,
     ownFleet, otherFleet, ownFleet - otherFleet,
-    coloniesOnBoard, game.gameOptions.coloniesExtension ? 1 : 0,
+    coloniesOnBoard, game.gameOptions.expansions.colonies ? 1 : 0,
   ]);
 }
 

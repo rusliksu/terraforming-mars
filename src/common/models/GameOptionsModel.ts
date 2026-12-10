@@ -3,11 +3,11 @@ import {GlobalParametersConfig} from '../GlobalParameterConfig';
 import {RandomMAOptionType} from '../ma/RandomMAOptionType';
 import {AgendaStyle} from '../turmoil/Types';
 import {CardName} from '../cards/CardName';
-import {Expansion} from '../cards/GameModule';
 import {EscapeVelocityOptions} from '../game/NewGameConfig';
 import {ColonyName} from '../colonies/ColonyName';
 import {GameId} from '../Types';
 import {ShowVP} from '../game/ShowVP';
+import {Expansions} from '@/common/cards/GameModule';
 
 export type GameOptionsModel = {
   aresExtremeVariant: boolean,
@@ -21,7 +21,7 @@ export type GameOptionsModel = {
   customBoardRows?: number,
   bannedCards: ReadonlyArray<CardName>;
   bannedColonies: ReadonlyArray<ColonyName>;
-  expansions: Record<Expansion, boolean>,
+  expansions: Expansions,
   draftVariant: boolean,
   escapeVelocity?: EscapeVelocityOptions,
   fastModeOption: boolean,

@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {GeologicalExpedition} from '../../../src/server/cards/pathfinders/GeologicalExpedition';
-import {NewHolland} from '../../../src/server/cards/promo/NewHolland';
+import {NewHolland} from '../../../src/server/cards/extras/NewHolland';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';

@@ -27,7 +27,7 @@ describe('Game.grantSpaceBonus with a custom board', () => {
   });
 
   it('charges the custom temperature bonus cost', () => {
-    game.grantSpaceBonus(player, SpaceBonus.TEMPERATURE_4MC);
+    game.grantSpaceBonus(player, SpaceBonus.TEMPERATURE);
     const deferred = cast(game.deferredActions.pop(), SelectPaymentDeferred);
     expect(deferred.amount).to.eq(9);
   });

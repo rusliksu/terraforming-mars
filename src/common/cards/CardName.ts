@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-syntax
 export enum CardName {
   // Standard projects:
   SELL_PATENTS_STANDARD_PROJECT = 'Sell Patents',
@@ -588,6 +589,7 @@ export enum CardName {
   BOOM_TOWN = 'Boom Town',
   SHIPMENT_TO_EARTH = 'Shipment to Earth',
 
+  // Extras
   // Promo cards from Dutch Open
   FLOYD_CONTINUUM = 'Floyd Continuum',
   NEW_HOLLAND = 'New Holland',

@@ -1,7 +1,6 @@
 import {CardName} from '../../../common/cards/CardName';
 import {ModuleManifest} from '../ModuleManifest';
 import {DeltaProject} from './DeltaProject';
-import {QuantumResearch} from './QuantumResearch';
 import {DeltaSurge} from './DeltaSurge';
 import {CorporateEspionage} from './CorporateEspionage';
 import {DeltaWorks} from './DeltaWorks';
@@ -22,7 +21,6 @@ export const DELTA_PROJECT_CARD_MANIFEST = new ModuleManifest({
     [CardName.DELTA_PROJECT]: {Factory: DeltaProject, instantiate: false},
   },
   projectCards: {
-    [CardName.QUANTUM_RESEARCH]: {Factory: QuantumResearch},
     [CardName.DELTA_SURGE]: {Factory: DeltaSurge},
     [CardName.CORPORATE_ESPIONAGE]: {Factory: CorporateEspionage},
     [CardName.DELTA_WORKS]: {Factory: DeltaWorks},

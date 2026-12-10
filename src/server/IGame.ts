@@ -26,7 +26,7 @@ import {Turmoil} from './turmoil/Turmoil';
 import {AresData} from '../common/ares/AresData';
 import {MoonData} from './moon/MoonData';
 import {VenusPhase2Data} from './venusPhase2/VenusPhase2Data';
-import {SeededRandom} from '../common/utils/Random';
+import {GameRandom} from '../common/utils/Random';
 import {PathfindersData} from './pathfinders/PathfindersData';
 import {GameOptions} from './game/GameOptions';
 import {CorporationDeck, PreludeDeck, ProjectDeck, CeoDeck} from '@/server/cards/Decks';
@@ -71,7 +71,7 @@ export interface IGame extends Logger {
   simulationMode: boolean;
   /** Host dependencies. Undefined keeps legacy server/test behavior. */
   readonly engine?: EngineRuntime;
-  readonly rng: SeededRandom;
+  readonly rng: GameRandom;
   readonly spectatorId: SpectatorId;
   deferredActions: DeferredActionsQueue;
   /** Run every deferred action, including any added while running them, and then call `cb`. */

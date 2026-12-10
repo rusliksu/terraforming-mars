@@ -77,7 +77,7 @@ export class RadicalGeoengineering extends GlobalEvent implements IGlobalEvent {
         return undefined;
       }));
     }
-    if (game.gameOptions.venusNextExtension && game.getVenusScaleLevel() < params.venus.max) {
+    if (game.gameOptions.expansions.venus && game.getVenusScaleLevel() < params.venus.max) {
       options.push(new SelectOption('Raise the Venus scale 1 step').andThen(() => {
         game.increaseVenusScaleLevel(player, 1);
         game.defer(new SimpleDeferredAction(
@@ -105,7 +105,7 @@ export class RadicalGeoengineering extends GlobalEvent implements IGlobalEvent {
         return undefined;
       }));
     }
-    if (excluding !== GlobalParameter.VENUS && game.gameOptions.venusNextExtension &&
+    if (excluding !== GlobalParameter.VENUS && game.gameOptions.expansions.venus &&
         game.getVenusScaleLevel() > params.venus.min) {
       options.push(new SelectOption('Lower the Venus scale 1 step').andThen(() => {
         game.increaseVenusScaleLevel(player, -1);

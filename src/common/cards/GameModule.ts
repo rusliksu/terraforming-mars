@@ -14,6 +14,7 @@ export const EXPANSIONS = [
   'starwars',
   'underworld',
   'deltaProject',
+  'extras',
   'sillyfication',
   'betterMars',
   'rebalanced',
@@ -33,9 +34,10 @@ export const GAME_MODULES = [
   'base',
   ...EXPANSIONS,
 ] as const;
-export type GameModule = typeof GAME_MODULES[number];
 
-export type Expansion = Exclude<GameModule, 'base'>;
+export type GameModule = typeof GAME_MODULES[number];
+export type Expansion = typeof EXPANSIONS[number];
+export type Expansions = Record<Expansion, boolean>;
 
 export const MODULE_NAMES = {
   base: 'Base',
@@ -54,6 +56,7 @@ export const MODULE_NAMES = {
   starwars: 'Star Wars',
   underworld: 'Underworld',
   deltaProject: 'Delta Project',
+  extras: 'Extras',
   sillyfication: 'Sillyfication',
   betterMars: 'BetterMars',
   rebalanced: 'Rebalanced',
@@ -85,6 +88,7 @@ export const DEFAULT_EXPANSIONS = {
   starwars: false,
   underworld: false,
   deltaProject: false,
+  extras: false,
   sillyfication: false,
   betterMars: false,
   rebalanced: false,

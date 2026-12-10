@@ -8,8 +8,8 @@ import {globalConfig} from '@tests/client/components/getLocalVue';
 import {fakeGameModel, fakePublicPlayerModel} from '@tests/client/components/testHelpers';
 
 describe('source colonies board with our live metadata', () => {
-  const luna: ColonyModel = {name: ColonyName.LUNA, colonies: ['pearl'], trackPosition: 4, isActive: true, visitor: undefined};
-  const mercury: ColonyModel = {name: ColonyName.MERCURY, colonies: [], trackPosition: 5, isActive: true, visitor: 'red'};
+  const luna: ColonyModel = {name: ColonyName.LUNA, colonies: ['pearl'], trackPosition: 4, isActive: true, visitors: []};
+  const mercury: ColonyModel = {name: ColonyName.MERCURY, colonies: [], trackPosition: 5, isActive: true, visitors: ['red']};
   const players = [fakePublicPlayerModel({name: 'Owner', color: 'pearl', fleetSize: 2}),
     fakePublicPlayerModel({name: 'Visitor', color: 'red', fleetSize: 1, tradesThisGeneration: 1})];
 
@@ -43,7 +43,7 @@ describe('source colonies board with our live metadata', () => {
       expect(wrapper.findAll('.colonies-board__berth').map((berth) => berth.text())).deep.eq(['Owner', 'Owner']);
 
       await wrapper.setProps({game: fakeGameModel({colonies: [{...luna, trackPosition: 6, colonies: ['pearl', 'red']},
-        {...mercury, trackPosition: 3, visitor: undefined}]})});
+        {...mercury, trackPosition: 3, visitors: []}]})});
       expect(tile.get('.colony-card-title-span').text()).contains('Luna');
       expect(wrapper.findAll('.colonies-board__card')).has.length(2);
       expect(mercuryTile.find('.colony-spaceship').exists()).is.false;

@@ -18,8 +18,8 @@ import {globalConfig} from '@tests/client/components/getLocalVue';
 import {fakeGameModel, fakePlayerViewModel, fakePublicPlayerModel} from '@tests/client/components/testHelpers';
 
 describe('source trade over permanent native composite inputs', () => {
-  const luna: ColonyModel = {name: ColonyName.LUNA, colonies: ['red'], isActive: true, trackPosition: 4, visitor: undefined};
-  const titan: ColonyModel = {name: ColonyName.TITAN, colonies: [], isActive: false, trackPosition: 2, visitor: undefined};
+  const luna: ColonyModel = {name: ColonyName.LUNA, colonies: ['red'], isActive: true, trackPosition: 4, visitors: []};
+  const titan: ColonyModel = {name: ColonyName.TITAN, colonies: [], isActive: false, trackPosition: 2, visitors: []};
   function form(title = 'Trade with a colony tile') {
     const playerinput: AndOptionsModel = {type: 'and', title, buttonLabel: 'Trade', options: [
       {type: 'or', title: 'Pay trade fee', buttonLabel: 'Pay', options: [

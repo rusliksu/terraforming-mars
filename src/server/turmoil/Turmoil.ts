@@ -92,16 +92,16 @@ export const MORE_PARTIES_ALL = {
 const PARTIES_IN_PLAY = 6;
 
 function isPartyCompatible(name: PartyName, options: GameOptions): boolean {
-  return name !== PartyName.SPOME || options.moonExpansion;
+  return name !== PartyName.SPOME || options.expansions.moon;
 }
 
 // Selects the party classes for a game: More Parties' 12-party pool, Better Mars' Mars First
 // variant, or the untouched official set.
 function getPartyTable(gameOptions: GameOptions): Record<PartyName, PartyFactory> {
-  if (gameOptions.morePartiesExpansion) {
+  if (gameOptions.expansions.moreParties) {
     return MORE_PARTIES_ALL;
   }
-  return gameOptions.betterMarsExpansion ? BETTER_MARS_PARTIES : ALL_PARTIES;
+  return gameOptions.expansions.betterMars ? BETTER_MARS_PARTIES : ALL_PARTIES;
 }
 
 const STANDARD_PARTY_ORDER: ReadonlyArray<PartyName> = [
@@ -109,7 +109,7 @@ const STANDARD_PARTY_ORDER: ReadonlyArray<PartyName> = [
 ];
 
 function createParties(gameOptions: GameOptions): ReadonlyArray<IParty> {
-  if (!gameOptions.morePartiesExpansion) {
+  if (!gameOptions.expansions.moreParties) {
     const table = getPartyTable(gameOptions);
     return STANDARD_PARTY_ORDER.map((name) => new table[name]());
   }
@@ -209,7 +209,7 @@ export class Turmoil {
 
   private drawStartingEvent(game: IGame): IGlobalEvent | undefined {
     let event = this.globalEventDealer.draw(game);
-    while (game.gameOptions.morePartiesExpansion && event !== undefined &&
+    while (game.gameOptions.expansions.moreParties && event !== undefined &&
         !isPartyCompatible(event.revealedDelegate, game.gameOptions)) {
       this.globalEventDealer.discard(event);
       event = this.globalEventDealer.draw(game);
@@ -401,7 +401,7 @@ export class Turmoil {
     }
     if (!this.parties.some((party) => party.name === partyName)) {
       // More Parties events can introduce parties outside the six currently in play.
-      if (!game.gameOptions.morePartiesExpansion || !isPartyCompatible(partyName, game.gameOptions)) {
+      if (!game.gameOptions.expansions.moreParties || !isPartyCompatible(partyName, game.gameOptions)) {
         return;
       }
       this.swapInParty(partyName, game);
@@ -474,7 +474,7 @@ export class Turmoil {
     // Behold the Emperor Hook prevents changing the ruling party.
     if (game.beholdTheEmperor !== true) {
       this.rulingParty = this.dominantParty;
-      if (game.gameOptions.conglomeratesExpansion) {
+      if (game.gameOptions.expansions.conglomerates) {
         ConglomeratesExpansion.rewardRulingTeam(game, this.rulingParty);
       }
     }

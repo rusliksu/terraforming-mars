@@ -40,7 +40,7 @@ export class SpacePirates extends Card implements IProjectCard {
 
   public override bespokeCanPlay(player: IPlayer): boolean {
     const game = player.game;
-    return game.gameOptions.coloniesExtension === true &&
+    return game.gameOptions.expansions.colonies === true &&
       game.tradeEmbargo !== true &&
       ColoniesHandler.tradeableColonies(game).length > 0;
   }

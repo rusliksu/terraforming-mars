@@ -18,7 +18,7 @@ describe('source colony choice with our data and controller', () => {
   it('uses our canonical descriptions, refreshes occupancy and retains selection across modes', async () => {
     const previousTab = boardTabState.active;
     selectBoardTab('mars');
-    const colony: ColonyModel = {name: ColonyName.LUNA, colonies: ['pearl'], isActive: true, trackPosition: 4, visitor: undefined};
+    const colony: ColonyModel = {name: ColonyName.LUNA, colonies: ['pearl'], isActive: true, trackPosition: 4, visitors: []};
     const game = fakeGameModel({colonies: [colony]});
     const input = {type: 'colony' as const, title: 'Choose colony', buttonLabel: 'Select', coloniesModel: [colony]};
     const registry = shallowRef<InputPresentationRegistry | undefined>({colony: markRaw(SourceColony)});

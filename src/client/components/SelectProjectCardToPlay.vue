@@ -2,16 +2,18 @@
   <component v-if="projectPresentation !== undefined" :is="projectPresentation" :binding="presentationBinding" v-bind="$attrs" />
   <div v-else class="payments-cont" v-bind="$attrs">
     <div v-if="showtitle === true">{{ $t(playerinput.title) }}</div>
-    <label v-for="availableCard in cards" class="payments_cards" :key="availableCard.name">
-      <input v-if="!availableCard.isDisabled" class="hidden" type="radio" v-model="cardName" :value="availableCard.name">
-      <Card class="cardbox" :card="availableCard" />
-      <div v-if="availableCard.additionalProjectCosts?.conglomeratesCost !== undefined" class="card-warning"
-        v-i18n="[availableCard.additionalProjectCosts.conglomeratesCost]"
-        data-test="conglomerates-cost"
-      >
-        This currently costs ${0} Coordination
-      </div>
-    </label>
+    <template v-for="c in cards" :key="c.name">
+      <label v-if="isVisible(c)" class="payments_cards">
+        <input v-if="!c.isDisabled" class="hidden" type="radio" v-model="cardName" :value="c.name">
+        <Card class="cardbox" :card="c" />
+        <div v-if="c.additionalProjectCosts?.conglomeratesCost !== undefined" class="card-warning"
+          v-i18n="[c.additionalProjectCosts.conglomeratesCost]"
+          data-test="conglomerates-cost"
+        >
+          This currently costs ${0} Coordination
+        </div>
+      </label>
+    </template>
     <template v-if="card !== undefined && card.additionalProjectCosts">
       <div v-if="card.additionalProjectCosts.aeronGenomicsResources" class="card-warning"
         v-i18n="[$t(card.name), card.additionalProjectCosts.aeronGenomicsResources, 'animals', $t(CardName.AERON_GENOMICS)]"
@@ -200,6 +202,10 @@ export default defineComponent({
     this.updateAvailableUnits();
   },
   methods: {
+    /* Disabled hand cards are shown only in the experimental UI. Standard projects are always shown. */
+    isVisible(card: CardModel): boolean {
+      return this.experimentalUI || !card.isDisabled || card.standardProjectCanPayWith !== undefined;
+    },
     getCard() {
       const card = this.cards.find((c) => c.name === this.cardName);
       if (card === undefined) {

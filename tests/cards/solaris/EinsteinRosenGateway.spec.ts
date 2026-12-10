@@ -56,7 +56,7 @@ describe('EinsteinRosenGateway', () => {
     const selectColony = cast(action, SelectColony);
     selectColony.cb(ganymede);
 
-    expect(ganymede.visitor).eq(player.id);
+    expect(ganymede.visitors).deep.eq([player.id]);
   });
 
   it('scores 3 VP per Galactic tag owned, including this', () => {

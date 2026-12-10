@@ -2,7 +2,7 @@ import {AutomationCompatibility} from '../../common/models/AutomationCompatibili
 import {BoardName} from '../../common/boards/BoardName';
 import {DEFAULT_GLOBAL_PARAMETERS} from '../../common/GlobalParameterConfig';
 import {CardName} from '../../common/cards/CardName';
-import {GameOptions} from '../game/GameOptions';
+import {GameOptions, normalizeExpansionFlags} from '../game/GameOptions';
 import {ALL_MODULE_MANIFESTS} from '../cards/AllManifests';
 import {isCustomCardName} from '../cards/CustomCardRegistry';
 
@@ -20,9 +20,10 @@ const EXTENDED_POOLS = {
 
 /** Uses setup only: never infer public capabilities from a private hand or draft. */
 export function getAutomationCompatibility(options: Partial<GameOptions>, newGame = false): AutomationCompatibility {
+  options = normalizeExpansionFlags({...options});
   const unsupported = new Set<string>();
   for (const module of FANMADE_MODULES) {
-    if (options.expansions?.[module] || options[`${module}Expansion`]) {
+    if (options.expansions?.[module]) {
       unsupported.add(module);
     }
   }
@@ -44,7 +45,7 @@ export function getAutomationCompatibility(options: Partial<GameOptions>, newGam
   ]);
   for (const module of Object.keys(EXTENDED_POOLS) as Array<keyof typeof EXTENDED_POOLS>) {
     if (EXTENDED_POOLS[module].some((name) => included.has(name)) ||
-      ((newGame || options.fanmadeCardPool) && (options.expansions?.[module] || options[`${module}Expansion`]))) {
+      ((newGame || options.fanmadeCardPool) && options.expansions?.[module])) {
       unsupported.add(`${module}:fanmadeCards`);
     }
   }

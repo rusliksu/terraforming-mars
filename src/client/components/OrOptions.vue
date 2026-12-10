@@ -1,7 +1,7 @@
 <template>
   <component v-if="orPresentation !== undefined" :is="orPresentation" :binding="presentationBinding" v-bind="$attrs" />
   <div v-else class="wf-options" v-bind="$attrs">
-    <label v-if="showtitle"><div>{{ $t(playerinput.title) }}</div></label>
+    <label v-if="showtitle"><div><PlayerInputTitle :title="playerinput.title" :playerView="playerView" /></div></label>
     <label v-if="playerinput.warning !== undefined" class="card-warning"><div>({{ $t(playerinput.warning) }})</div></label>
     <div v-for="(option, idx) in displayedOptions"
       :key="idx"
@@ -10,7 +10,7 @@
       <label class="form-radio" ref="optionLabels">
         <input v-model="selectedOption" type="radio" :name="radioElementName" :value="option" @change="selectOption(idx)">
         <i class="form-icon"></i>
-        <span>{{ $t(option.title) }}</span>
+        <PlayerInputTitle :title="option.title" :playerView="playerView" />
       </label>
       <div v-if="selectedIdx === idx" style="margin-left: 30px">
         <PresentationHost :hosts="childHost" />
@@ -40,6 +40,7 @@ import {INPUT_DEPTH, INPUT_FOOTER, OrOptionsBinding, useInputPresentation} from 
 import {afterSave, useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
 import type {InputCollector, MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
 import AppButton from '@/client/components/common/AppButton.vue';
+import PlayerInputTitle from '@/client/components/PlayerInputTitle.vue';
 import {isHTMLElement} from '@/client/utils/vueUtils';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {OrOptionsModel, PlayerInputModel, SelectSpaceModel} from '@/common/models/PlayerInputModel';
@@ -90,6 +91,7 @@ export default defineComponent({
     AppButton,
     InputPortal,
     PresentationHost,
+    PlayerInputTitle,
   },
   computed: {
     displayedOptions(): Array<PlayerInputModel> {

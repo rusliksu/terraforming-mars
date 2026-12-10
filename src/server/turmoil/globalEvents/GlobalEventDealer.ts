@@ -81,44 +81,7 @@ export class GlobalEventDealer {
 
     const gameOptions = game.gameOptions;
     // TODO(kberg): Merge with GameCards.
-    const includes: Record<GameModule, boolean> = {
-      base: true,
-      corpera: gameOptions.corporateEra,
-      prelude: gameOptions.preludeExtension,
-      prelude2: gameOptions.prelude2Expansion,
-      venus: gameOptions.venusNextExtension,
-      colonies: gameOptions.coloniesExtension,
-      turmoil: gameOptions.turmoilExtension,
-      ares: gameOptions.aresExtension,
-      promo: gameOptions.promoCardsOption,
-      community: gameOptions.communityCardsOption,
-      moon: gameOptions.moonExpansion,
-      pathfinders: gameOptions.pathfindersExpansion,
-      ceo: gameOptions.ceoExtension,
-      starwars: gameOptions.starWarsExpansion,
-      underworld: gameOptions.underworldExpansion,
-      deltaProject: gameOptions.deltaProjectExpansion,
-      sillyfication: gameOptions.sillyficationExpansion,
-      betterMars: gameOptions.betterMarsExpansion,
-      rebalanced: gameOptions.rebalancedExpansion,
-      // Neither has a ModuleManifest/global events of its own -- included only to satisfy Record<GameModule, boolean>.
-      customCards: gameOptions.customCardsExpansion,
-      // No ModuleManifest/global events of its own -- included only to satisfy Record<GameModule, boolean>.
-      conglomerates: gameOptions.conglomeratesExpansion,
-      // No ModuleManifest/global events of its own -- included only to satisfy Record<GameModule, boolean>.
-      corporateBetterments: gameOptions.corporateBettermentsExpansion,
-      idesOfMars: gameOptions.idesOfMarsExpansion,
-      robAntilles: gameOptions.robAntillesExpansion,
-      moreParties: gameOptions.morePartiesExpansion,
-      // No ModuleManifest/global events of its own -- included only to satisfy Record<GameModule, boolean>.
-      venusPhase2: gameOptions.venusPhase2Expansion,
-      // No ModuleManifest/global events of its own -- included only to satisfy Record<GameModule, boolean>.
-      industries: gameOptions.industriesExpansion,
-      // No ModuleManifest/global events of its own -- included only to satisfy Record<GameModule, boolean>.
-      highOrbit: gameOptions.highOrbitExpansion,
-      // No ModuleManifest/global events of its own -- included only to satisfy Record<GameModule, boolean>.
-      solaris: gameOptions.solarisExpansion,
-    };
+    const includes: Record<GameModule, boolean> = {base: true, ...gameOptions.expansions};
 
     for (const manifest of ALL_MODULE_MANIFESTS) {
       if (includes[manifest.module] !== true) {

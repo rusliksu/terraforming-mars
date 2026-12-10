@@ -45,6 +45,7 @@ import {sortActiveCards} from '@/client/utils/ActiveCardsSortingOrder';
 import {SelectCardResponse} from '@/common/inputs/InputResponse';
 import {Warning} from '@/common/cards/Warning';
 import {CardSelectionBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import {partition} from '@/common/utils/utils';
 
 type Owner = {
   name: string;
@@ -136,6 +137,8 @@ export default defineComponent({
             this.owners.set(card.name, owner);
           }
         });
+        // A player rarely wants to remove resources from their own cards, so those come last.
+        cards = partition(cards, (card) => !this.isOwnCard(card)).flat();
       }
       return cards;
     },
@@ -185,6 +188,9 @@ export default defineComponent({
     },
     getOwner(card: CardModel): Owner {
       return this.owners.get(card.name) ?? {name: 'unknown', color: 'neutral'};
+    },
+    isOwnCard(card: CardModel): boolean {
+      return this.getOwner(card).color === this.playerView.thisPlayer.color;
     },
     isCardActivated(card: CardModel): boolean {
       // Copied from PlayerMixin.

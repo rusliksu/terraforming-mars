@@ -1,7 +1,7 @@
-import {Expansion, GameModule} from '../../common/cards/GameModule';
+import {Expansion} from '@/common/cards/GameModule';
 import {OneOrArray} from '../../common/utils/types';
 import {asArray} from '../../common/utils/utils';
-import {GameOptions} from '../game/GameOptions';
+import {GameOptions, normalizeExpansionFlags} from '../game/GameOptions';
 
 /**
  * Defines conditions for creating a card in a game, including conditions
@@ -22,44 +22,6 @@ export function isCompatibleWith(cf: CardFactorySpec<unknown>, gameOptions: Game
   if (cf.compatibility === undefined) {
     return true;
   }
-  const expansions: Array<GameModule> = asArray(cf.compatibility);
-  return expansions.every((expansion) => {
-    switch (expansion) {
-    case 'venus':
-      return gameOptions.venusNextExtension;
-    case 'colonies':
-      return gameOptions.coloniesExtension;
-    case 'turmoil':
-      return gameOptions.turmoilExtension;
-    case 'prelude':
-      return gameOptions.preludeExtension;
-    case 'prelude2':
-      return gameOptions.prelude2Expansion;
-    case 'moon':
-      return gameOptions.moonExpansion;
-    case 'pathfinders':
-      return gameOptions.pathfindersExpansion;
-    case 'ares':
-      return gameOptions.aresExtension;
-    case 'ceo':
-      return gameOptions.ceoExtension;
-    case 'starwars':
-      return gameOptions.starWarsExpansion;
-    case 'underworld':
-      return gameOptions.underworldExpansion;
-    case 'deltaProject':
-      return gameOptions.deltaProjectExpansion;
-    case 'moreParties':
-      return gameOptions.morePartiesExpansion;
-    case 'industries':
-      return gameOptions.industriesExpansion;
-    case 'highOrbit':
-      return gameOptions.highOrbitExpansion;
-    case 'betterMars':
-      return gameOptions.betterMarsExpansion;
-    case 'rebalanced':
-      return gameOptions.rebalancedExpansion;
-    }
-    throw new Error(`Unhandled expansion type ${expansion}`);
-  });
+  gameOptions = normalizeExpansionFlags(gameOptions);
+  return asArray(cf.compatibility).every((expansion) => gameOptions.expansions[expansion]);
 }

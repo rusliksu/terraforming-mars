@@ -3,7 +3,9 @@
 ## General
 - Formatting is ESLint's job. Run `npm run lint:fix`. This guide covers only what lint can't check.
 - Follow the style of the code around the file. If this is a new file, follow the style of the code in the
-  directory.
+  directory. Where the surrounding code already has a consistent pattern, it takes priority over the rules
+  below. That includes style, layout, formatting, comments, testing, both in quality and quantity.
+  - If there's a migration of some sort, then you may be asked to change things in review.
 
 ## Utilities
 - Before hand-rolling a helper, look in `src/common/utils/utils.ts`. It already has `sum`, `range`,
@@ -19,12 +21,9 @@
 
 ## Collections
 - Describe array types as `Array<T>`, not `T[]`.
-- Prefer readonly container types — `ReadonlyArray<T>`, `ReadonlySet<T>`, `ReadonlyMap<K, V>`, etc.
+- Prefer readonly container types — `ReadonlyArray<T>`, `ReadonlySet<T>`, `ReadonlyMap<K, V>`, etc.,
+  as part of APIs and public methods that escape the file.
 - Avoid unnecessary spread operators. Be certain any defensive copy of `[...x]` is necessary.
-
-## Enums, namespaces
-- Avoid creating new enums and namespaces. Instead, declare a `const` array of string literals and derive the
-  type from it. `src/common/Color.ts` is a good example.
 
 ## Imports
 - Use `@/` imports in new code. The existing uses of `../` are also fine. Just don't do a wholesale rewrite.
@@ -47,12 +46,14 @@
     - Comments for structural entities must describe what the object represents using a clear noun phrase.
     - Do not start with verbs like "Handles" or "Manages".
     - Rule: Use a singular noun phrase.
+    - Exception: a class or type named for what it does (usually an -er/-or name like `Resolver`, `Placer`,
+      `Scorer`) is documented like a function, e.g. "Scores a space for one tiebreaker."
     - Format: Describe the entity's purpose, followed by any critical operational constraints.
 
   - Verbs: Functions and Methods
     - Comments for functional operations must describe what the action executes using an active, third-person
       singular verb (e.g., "Fetches", "Calculates", "Validates").
-    - Rule: Begin with an active verb. Never use passive phrases like "Is used to...".
+    - Rule: Begin with an active verb. Avoid passive phrases like "Is used to...".
     - Can omit the leading word "Returns", but capitalize the first word.
     - Format: State the action, document non-obvious parameters and non-obvious returns.
 
@@ -61,10 +62,6 @@
       of the variable.
     - Rule: Use short noun or adjective phrases.
     - Format: For booleans, explicitly state what a true value indicates.
-
-  - Enums and Namespaces:
-    - Don't add any new enums or namespaces, but document each one as if it were a noun type.
-    - Document enum members like variables.
 
   - /** for testing */ is an acceptable and complete comment, and can be a leading comment to the fuller description.
 
@@ -84,12 +81,40 @@
 
 ## Tests
 - One top-level `describe` per spec file. Nested describes are the exception, not the norm.
-- Build games with `testGame`: `const [game, player, player2] = testGame(2, {venusNextExtension: true});`
+- Build games with `testGame`: `const [game, player, player2] = testGame(2, {expansions: {venus: true}});`
 - Resolve deferred actions with `runAllActions(game)`, then take the next input with `player.popWaitingFor()`.
 - Narrow a player input with `cast(input, SelectSpace)` rather than `as`.
 - 100% test coverage is a troublesome pattern. For instance, if something wasn't logged and
   now it is, that is not worth a test, unless the logging change itself has some meaningful
   change.
+
+### Writing tests in a loop
+- Iterate over `it`, not over `describe`.
+- Start each test case on its own line; never put several cases on one line. A large case may span several lines.
+- When a run has several inputs, put the test's outcomes in an `expected` attribute (or similar name, eg 'expect',
+  'expectedSteel'.) If there are multiple expected values, make it a dictionary.
+- For simpler tests with one or two inputs, `expected` is optional; a descriptive name is fine (eg `{nomadSpace: '09', hazardSpace: '08'}` in `AresSetup`).
+- Give each run a distinct `it` title, so a failure points to the case in the array.
+  - For example a string describing it (eg `PointsPerTag.spec.ts`),
+  - Or simple inputs (eg the client `Milestone.spec.ts`),
+  - Or an index (eg `MilestoneAwardSelector.spec.ts`).
+  - Otherwise, use `JSON.stringify(run)`.
+- Prefer a `CardName` to a card instance when describing a run, and create the card inside the test. It keeps `JSON.stringify` readable and gives each test a fresh card.
+- As an example, here's a test in `Spire`.
+
+```
+for (const run of [
+  {cardName: CardName.TESLARACT, expected: 1}, // 2 tags, not an EVENT
+  {cardName: CardName.SF_MEMORIAL, expected: 0}, // 1 tag, not an EVENT
+  {cardName: CardName.ISHTAR_EXPEDITION, expected: 1}, // EVENT with 1 tag; EVENT counts as +1
+] as const) {
+  it('onCardPlayed ' + JSON.stringify(run), () => {
+    const playedCard = newCard(run.cardName);
+    card.onCardPlayed(player, playedCard);
+    expect(card.resourceCount).to.eq(run.expected);
+  });
+}
+```
 
 ## Vue
 - In Vue templates, pass boolean props explicitly (`:prop="true"`/`:prop="false"`), never the bare
@@ -107,4 +132,4 @@
 ## Escape hatches
 - Do not use the non-null assertion `!`. It is an ESLint error in `src`, and is only allowed in tests.
   Narrowing with an `if` is usually the best answer.
-- Do not add `eslint-disable` comments. There is exactly one in the codebase; let's keep it that way.
+- Do not add `eslint-disable` comments unless you're working toward tighting eslint.

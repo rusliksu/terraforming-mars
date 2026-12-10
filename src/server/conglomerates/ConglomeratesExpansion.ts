@@ -170,7 +170,7 @@ export class ConglomeratesExpansion {
     // A team can only exist inside a real game, so checking teammates first (which tolerates a
     // gameless player) avoids dereferencing player.game before we know it's actually set.
     const teammates = player.teammates();
-    if (teammates.length === 0 || !player.game.gameOptions.conglomeratesExpansion) {
+    if (teammates.length === 0 || !player.game.gameOptions.expansions.conglomerates) {
       return getScore(player) >= threshold;
     }
     const combined = getScore(player) + sum(teammates.map(getScore));
@@ -359,7 +359,7 @@ export class ConglomeratesExpansion {
   }
 
   public static getTeamModels(game: IGame): Array<ConglomeratesTeamModel> {
-    if (!game.gameOptions.conglomeratesExpansion) {
+    if (!game.gameOptions.expansions.conglomerates) {
       return [];
     }
     return game.conglomerates.teams.map((team, index) => {
@@ -386,7 +386,7 @@ export class ConglomeratesExpansion {
    * would double-count, so this takes just one member's value instead.
    */
   public static getTeamScores(game: IGame, getScore: (player: IPlayer) => number, alreadyTeamScoped: boolean = false): Array<ConglomeratesTeamScore> {
-    if (!game.gameOptions.conglomeratesExpansion) {
+    if (!game.gameOptions.expansions.conglomerates) {
       return [];
     }
     return game.conglomerates.teams.map((team) => {

@@ -37,6 +37,7 @@ export const RULEBOOK_URLS: Record<GameModule, string> = {
   industries: `${FORK_WIKI}/Industries`,
   highOrbit: `${FORK_WIKI}/High-Orbit`,
   solaris: `${FORK_WIKI}/Solaris`,
+  extras: `${WIKI}/Extras`,
 };
 
 export const WIKI_URLS = {

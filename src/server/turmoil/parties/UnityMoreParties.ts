@@ -48,7 +48,7 @@ class UnityMorePartiesPolicy02 implements IPolicy {
   readonly description = 'Action: pay 10 M€ to gain a trade fleet';
 
   canAct(player: IPlayer): boolean {
-    return player.game.gameOptions.coloniesExtension && player.canAfford(10);
+    return player.game.gameOptions.expansions.colonies && player.canAfford(10);
   }
 
   action(player: IPlayer) {

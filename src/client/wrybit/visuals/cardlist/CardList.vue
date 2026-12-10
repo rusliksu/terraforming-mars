@@ -603,7 +603,7 @@ export default defineComponent({
         isActive: this.showMetadata,
         name: colonyName,
         trackPosition: 3,
-        visitor: undefined,
+        visitors: [],
       };
     },
     milestoneModel(name: MilestoneName): ClaimedMilestoneModel {

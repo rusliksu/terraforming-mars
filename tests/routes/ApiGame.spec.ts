@@ -25,7 +25,7 @@ describe('ApiGame', () => {
 
   it('invalid id', async () => {
     const player = TestPlayer.BLACK.newPlayer();
-    scaffolding.ctx.gameLoader.add(Game.newInstance('game-valid-id', [player], player, 'spectatorid'));
+    scaffolding.ctx.gameLoader.add(Game.newInstance('game-valid-id', [player], player.id, 'spectatorid'));
     scaffolding.url = '/api/game?id=invalidId';
     await scaffolding.get(ApiGame.INSTANCE, res);
     expect(res.statusCode).eq(statusCode.badRequest);
@@ -87,6 +87,7 @@ describe('ApiGame', () => {
             'highOrbit': false,
             'idesOfMars': false,
             'industries': false,
+            'extras': false,
             'moon': false,
             'moreParties': false,
             'pathfinders': false,

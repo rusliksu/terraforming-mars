@@ -193,6 +193,7 @@ import {CardModel} from '@/common/models/CardModel';
 import {isActiveCard} from '@/client/cards/CardModelMetadata';
 import {Phase} from '@/common/Phase';
 import {HomeMixin} from '@/client/mixins/HomeMixin';
+import {setDocumentTitle} from '@/client/utils/documentTitle';
 import ExperimentalPlayerNavigation, {PlayerLayoutPanel} from '@/client/components/ExperimentalPlayerNavigation.vue';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {KeyboardNavigation} from '@/client/components/KeyboardNavigation';
@@ -325,6 +326,7 @@ export default defineComponent({
     ExperimentalPlayerNavigation,
   },
   mounted() {
+    setDocumentTitle(this.game.name);
     window.addEventListener('resize', this.updateLayoutWidth);
     if (this.experimentalLayout && hasSpaceInput(this.playerView.waitingFor)) {
       this.navigateLayout('board');

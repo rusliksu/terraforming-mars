@@ -140,6 +140,29 @@ function getQuotaConfigs(): Array<QuotaConfig> {
   return getQuotaConfigsFromEnv('GAME_QUOTA', {limit: 1, perMs: 1}); // Effectively, no limit.
 }
 
+/**
+ * Validates that each custom list can deal every player their starting cards.
+ *
+ * Throws a bad request `RouteError` naming the minimum size when a list is too small. Matches the checks in
+ * CreateGameForm.
+ */
+function validateCustomLists(config: NewGameConfig): void {
+  const playerCount = config.players.length;
+
+  function validateList(list: ReadonlyArray<unknown> | undefined, perPlayerCount: number, type: string): void {
+    if (list === undefined) {
+      return;
+    }
+    const required = playerCount * perPlayerCount;
+    if (list.length > 0 && list.length < required) {
+      throw RouteError.badRequest(`Must select at least ${required} ${type}`);
+    }
+  }
+  validateList(config.customCorporationsList, config.startingCorporations, 'corporations');
+  validateList(config.customPreludes, config.startingPreludes, 'preludes');
+  validateList(config.customCeos, Math.max(config.startingCeos ?? 0, CEO_CARDS_DEALT_PER_PLAYER), 'CEOs');
+}
+
 export class ApiCreateGame extends Handler {
   public static readonly INSTANCE = new ApiCreateGame();
   private quotaHandlers: Array<QuotaHandler>;
@@ -150,29 +173,6 @@ export class ApiCreateGame extends Handler {
   ) {
     super();
     this.quotaHandlers = quotaConfigs.map((config) => new QuotaHandler(config));
-  }
-
-  /**
-   * Validates that each custom list can deal every player their starting cards.
-   *
-   * Throws a bad request `RouteError` naming the minimum size when a list is too small. Matches the checks in
-   * CreateGameForm.
-   */
-  public validateCustomLists(gameReq: NewGameConfig): void {
-    const playerCount = gameReq.players.length;
-
-    function validate(list: ReadonlyArray<unknown> | undefined, perPlayerCount: number, type: string): void {
-      if (list === undefined) {
-        return;
-      }
-      const required = playerCount * perPlayerCount;
-      if (list.length > 0 && list.length < required) {
-        throw RouteError.badRequest(`Must select at least ${required} ${type}`);
-      }
-    }
-    validate(gameReq.customCorporationsList, gameReq.startingCorporations, 'corporations');
-    validate(gameReq.customPreludes, gameReq.startingPreludes, 'preludes');
-    validate(gameReq.customCeos, Math.max(gameReq.startingCeos ?? 0, CEO_CARDS_DEALT_PER_PLAYER), 'CEOs');
   }
 
   /**
@@ -218,7 +218,7 @@ export class ApiCreateGame extends Handler {
       gameReq.expansions = {...DEFAULT_EXPANSIONS, ...gameReq.expansions};
       gameReq.expansions.betterMars &&= gameReq.expansions.pathfinders;
       normalizeLegacyBoardSelection(gameReq);
-      this.validateCustomLists(gameReq);
+      validateCustomLists(gameReq);
       const requiresDiscordLogin = gameReq.requiresDiscordLogin === true;
       if (requiresDiscordLogin && ctx.user === undefined && !this.hasServerIdAccess(ctx)) {
         responses.unauthorized(req, res);
@@ -333,7 +333,6 @@ export class ApiCreateGame extends Handler {
         customMoonBoard,
         customVenusSurfaceBoard,
         globalParameters: customBoard?.globalParameters,
-        aresExtension: gameReq.expansions.ares,
         aresHazards: true, // Not a runtime option.
         aresExtremeVariant: gameReq.aresExtremeVariant,
         automa: false, // No create-game UI yet.
@@ -341,15 +340,10 @@ export class ApiCreateGame extends Handler {
         bannedColonies: gameReq.bannedColonies ?? [],
         boardName: boardName,
         boardSelection: gameReq.boards,
-        ceoExtension: gameReq.expansions.ceo,
         clonedGamedId: gameReq.clonedGamedId ?? undefined,
-        coloniesExtension: gameReq.expansions.colonies,
-        communityCardsOption: gameReq.expansions.community,
-        conglomeratesExpansion: gameReq.expansions.conglomerates,
         conglomeratesTeamAssignments: gameReq.expansions.conglomerates ? gameReq.players.map((p) => p.team ?? 0) : undefined,
         expansions: gameReq.expansions,
         ceosDraftVariant: gameReq.ceosDraftVariant,
-        corporateEra: gameReq.expansions.corpera,
         customCeos: gameReq.customCeos,
         customColoniesList: gameReq.customColoniesList,
         customCorporationsList: gameReq.customCorporationsList,
@@ -366,25 +360,12 @@ export class ApiCreateGame extends Handler {
         // AI games are training games by default: results against the computer never count for ELO.
         noEloGame: gameReq.noEloGame === true || gameReq.players.some((p) => isAiLevel(p.aiLevel)),
         turnBasedGame,
-        moonExpansion: gameReq.expansions.moon,
         moonStandardProjectVariant: gameReq.moonStandardProjectVariant,
-        corporateBettermentsExpansion: gameReq.expansions.corporateBetterments,
-        idesOfMarsExpansion: gameReq.expansions.idesOfMars,
-        industriesExpansion: gameReq.expansions.industries,
-        highOrbitExpansion: gameReq.expansions.highOrbit,
-        solarisExpansion: gameReq.expansions.solaris,
-        robAntillesExpansion: gameReq.expansions.robAntilles,
-        morePartiesExpansion: gameReq.expansions.moreParties,
-        venusPhase2Expansion: gameReq.expansions.venusPhase2,
         moonStandardProjectVariant1: gameReq.moonStandardProjectVariant1,
-        pathfindersExpansion: gameReq.expansions.pathfinders,
         politicalAgendasExtension: gameReq.politicalAgendasExtension,
         privateHands: gameReq.privateHands !== false,
         requiresDiscordLogin,
-        prelude2Expansion: gameReq.expansions.prelude2,
         preludeDraftVariant: gameReq.preludeDraftVariant,
-        preludeExtension: gameReq.expansions.prelude,
-        promoCardsOption: gameReq.expansions.promo,
         randomMA: gameReq.randomMA,
         removeNegativeGlobalEventsOption: gameReq.removeNegativeGlobalEventsOption,
         requiresMoonTrackCompletion: gameReq.requiresMoonTrackCompletion,
@@ -397,19 +378,10 @@ export class ApiCreateGame extends Handler {
         startingCeos: gameReq.startingCeos,
         startingCorporations: gameReq.startingCorporations,
         startingPreludes: gameReq.startingPreludes,
-        starWarsExpansion: gameReq.expansions.starwars,
-        turmoilExtension: gameReq.expansions.turmoil,
         twoCorpsVariant: gameReq.twoCorpsVariant,
-        underworldExpansion: gameReq.expansions.underworld,
-        deltaProjectExpansion: gameReq.expansions.deltaProject,
-        sillyficationExpansion: gameReq.expansions.sillyfication,
-        betterMarsExpansion: gameReq.expansions.betterMars,
-        rebalancedExpansion: gameReq.expansions.rebalanced,
-        customCardsExpansion: gameReq.expansions.customCards,
         undoOption: gameReq.undoOption,
         undoStepOption: gameReq.undoStepOption === true,
         aiAnalysis: gameReq.aiAnalysis === true && gameReq.players.some((p) => isAiLevel(p.aiLevel)),
-        venusNextExtension: gameReq.expansions.venus,
       };
 
       const requireBotCompatibility = (options: Partial<GameOptions>, newGame: boolean) => {
@@ -431,12 +403,12 @@ export class ApiCreateGame extends Handler {
       if (gameOptions.clonedGamedId !== undefined && !gameOptions.clonedGamedId.startsWith('#')) {
         const serialized = await Database.getInstance().getGameVersion(gameOptions.clonedGamedId, 0);
         requireBotCompatibility(serialized.gameOptions, false);
-        game = Cloner.clone(gameId, players, firstPlayerIdx, serialized, ctx.gameLoader.saveGame.bind(ctx.gameLoader));
+        game = Cloner.clone(gameId, spectatorId, players, players[firstPlayerIdx].id, serialized, ctx.gameLoader.saveGame.bind(ctx.gameLoader));
       } else {
         requireBotCompatibility(gameOptions, true);
         const seed = Number.isFinite(gameReq.seed) && gameReq.seed >= 0 && gameReq.seed < 1 ?
           gameReq.seed : Math.random();
-        game = Game.newInstance(gameId, players, players[firstPlayerIdx], spectatorId, gameOptions, seed, ctx.gameLoader.saveGame.bind(ctx.gameLoader));
+        game = Game.newInstance(gameId, players, players[firstPlayerIdx].id, spectatorId, gameOptions, seed, ctx.gameLoader.saveGame.bind(ctx.gameLoader));
       }
 
       // One line per created game: who created it (player ids, names, ai/bot seats), from where

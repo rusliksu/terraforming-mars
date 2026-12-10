@@ -56,19 +56,19 @@ export class TurmoilHandler {
   public static applyOnCardPlayedEffect(player: IPlayer, selectedCard: ICard): void {
     // PoliticalAgendas Greens P3 hook
     if (PartyHooks.shouldApplyPolicy(player, PartyName.GREENS, 'gp03')) {
-      const policy = player.game.gameOptions.morePartiesExpansion ? GREENS_MORE_PARTIES_POLICY_3 : GREENS_POLICY_3;
+      const policy = player.game.gameOptions.expansions.moreParties ? GREENS_MORE_PARTIES_POLICY_3 : GREENS_POLICY_3;
       policy.onCardPlayed(player, selectedCard);
     }
 
     // PoliticalAgendas MarsFirst P2 hook (vanilla only -- More Parties reuses 'mp02' for an
     // unrelated action, see MarsFirstMoreParties)
-    if (!player.game.gameOptions.morePartiesExpansion && PartyHooks.shouldApplyPolicy(player, PartyName.MARS, 'mp02')) {
+    if (!player.game.gameOptions.expansions.moreParties && PartyHooks.shouldApplyPolicy(player, PartyName.MARS, 'mp02')) {
       MARS_FIRST_POLICY_2.onCardPlayed(player, selectedCard);
     }
 
     // More Parties MarsFirst P3 hook (vanilla mp03 is an unrelated steel-value bonus, no
     // onCardPlayed of its own, but gate explicitly anyway for clarity/safety)
-    if (player.game.gameOptions.morePartiesExpansion && PartyHooks.shouldApplyPolicy(player, PartyName.MARS, 'mp03')) {
+    if (player.game.gameOptions.expansions.moreParties && PartyHooks.shouldApplyPolicy(player, PartyName.MARS, 'mp03')) {
       MARS_FIRST_MORE_PARTIES_POLICY_3.onCardPlayed(player, selectedCard);
     }
 
@@ -95,7 +95,7 @@ export class TurmoilHandler {
 
   // More Parties Reds P2 hook (vanilla rp02 is an unrelated tile-placement cost)
   public static applyOnStandardProjectEffect(player: IPlayer): void {
-    if (player.game.gameOptions.morePartiesExpansion && PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp02')) {
+    if (player.game.gameOptions.expansions.moreParties && PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp02')) {
       player.game.defer(new DiscardCards(player, 1, 1, 'Select a card to discard (Turmoil Reds)'));
     }
 
@@ -156,13 +156,13 @@ export class TurmoilHandler {
   public static getTilePlacementCostPolicy(player: IPlayer) {
     // PoliticalAgendas Reds P2 hook (vanilla only -- More Parties reuses 'rp02' for an
     // unrelated standard-project effect, see RedsMoreParties/applyOnStandardProjectEffect)
-    if (!player.game.gameOptions.morePartiesExpansion && PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp02')) {
+    if (!player.game.gameOptions.expansions.moreParties && PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp02')) {
       return REDS_POLICY_2;
     }
 
     // More Parties Reds P3 hook (vanilla rp03 is an unrelated action, no onTilePlaced of its own,
     // but gate explicitly anyway for clarity/safety)
-    if (player.game.gameOptions.morePartiesExpansion && PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp03')) {
+    if (player.game.gameOptions.expansions.moreParties && PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp03')) {
       return REDS_MORE_PARTIES_POLICY_3;
     }
     return undefined;
@@ -177,7 +177,7 @@ export class TurmoilHandler {
 
     // PoliticalAgendas Greens P2 hook
     if (PartyHooks.shouldApplyPolicy(player, PartyName.GREENS, 'gp02')) {
-      const policy = player.game.gameOptions.morePartiesExpansion ? GREENS_MORE_PARTIES_POLICY_2 : GREENS_POLICY_2;
+      const policy = player.game.gameOptions.expansions.moreParties ? GREENS_MORE_PARTIES_POLICY_2 : GREENS_POLICY_2;
       policy.onTilePlaced(player);
     }
 
@@ -191,7 +191,7 @@ export class TurmoilHandler {
     if (parameter === GlobalParameter.TEMPERATURE) {
       // PoliticalAgendas Kelvinists P2 hook (vanilla) / More Parties Kelvinists P1 hook (rework,
       // same effect but moved to a different policy slot)
-      const policyId = player.game.gameOptions.morePartiesExpansion ? 'kp01' : 'kp02';
+      const policyId = player.game.gameOptions.expansions.moreParties ? 'kp01' : 'kp02';
       if (PartyHooks.shouldApplyPolicy(player, PartyName.KELVINISTS, policyId)) {
         player.stock.add(Resource.MEGACREDITS, steps * 3);
         player.game.log('${0} gained ${1}:r:mc: from Turmoil ${2} policy', (b) =>
@@ -200,24 +200,24 @@ export class TurmoilHandler {
     }
 
     // PoliticalAgendas Reds P4 hook (vanilla: any parameter)
-    if (!player.game.gameOptions.morePartiesExpansion && PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp04')) {
+    if (!player.game.gameOptions.expansions.moreParties && PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp04')) {
       player.production.add(Resource.MEGACREDITS, -1 * steps, {log: true});
     }
 
     // More Parties Reds P4 hook: Mars parameters only
-    if (player.game.gameOptions.morePartiesExpansion &&
+    if (player.game.gameOptions.expansions.moreParties &&
         MARS_GLOBAL_PARAMETERS.includes(parameter) &&
         PartyHooks.shouldApplyPolicy(player, PartyName.REDS, 'rp04')) {
       player.production.add(Resource.MEGACREDITS, -1 * steps, {log: true});
     }
 
     // PoliticalAgendas Scientists P3 hook (vanilla: any parameter, draw only)
-    if (!player.game.gameOptions.morePartiesExpansion && PartyHooks.shouldApplyPolicy(player, PartyName.SCIENTISTS, 'sp03')) {
+    if (!player.game.gameOptions.expansions.moreParties && PartyHooks.shouldApplyPolicy(player, PartyName.SCIENTISTS, 'sp03')) {
       player.drawCard(steps);
     }
 
     // More Parties Scientists P3 hook: Mars parameters only, draw then discard per step
-    if (player.game.gameOptions.morePartiesExpansion &&
+    if (player.game.gameOptions.expansions.moreParties &&
         MARS_GLOBAL_PARAMETERS.includes(parameter) &&
         PartyHooks.shouldApplyPolicy(player, PartyName.SCIENTISTS, 'sp03')) {
       player.drawCard(steps);

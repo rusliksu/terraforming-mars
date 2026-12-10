@@ -27,7 +27,7 @@ export class NewFrontier extends Card implements IProjectCard {
 
   public override bespokeCanPlay(player: IPlayer): boolean {
     const game = player.game;
-    if (!game.gameOptions.coloniesExtension || game.colonies.length === 0) {
+    if (!game.gameOptions.expansions.colonies || game.colonies.length === 0) {
       return false;
     }
     return game.colonies.every((colony) => colony.colonies.length > 0);

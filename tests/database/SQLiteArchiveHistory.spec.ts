@@ -76,8 +76,9 @@ const supported = process.platform === 'win32' || (process.platform === 'linux' 
       .deep.eq([{save_id: 0}, {save_id: 3}]);
 
     const initial = await db.getGameVersion(game.id, 0);
-    const cloned = Cloner.clone('game-id-archive-clone', [TestPlayer.BLUE.newPlayer({idSuffix: '-clone'}),
-      TestPlayer.RED.newPlayer({idSuffix: '-clone'})], 0, initial);
+    const clonePlayers = [TestPlayer.BLUE.newPlayer({idSuffix: '-clone'}),
+      TestPlayer.RED.newPlayer({idSuffix: '-clone'})];
+    const cloned = Cloner.clone('game-id-archive-clone', 'spectator-id-archive-clone', clonePlayers, clonePlayers[0].id, initial);
     await cloned.saveGamePromise;
     expect(cloned.id).eq('game-id-archive-clone'); expect(cloned.generation).eq(1);
     expect((await db.getGameVersion(game.id, 0)).id).eq(game.id);

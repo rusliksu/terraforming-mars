@@ -78,7 +78,7 @@ export class EngineFacade {
     const game = Game.newInstance(
       this.dependencies.ids.nextGameId(),
       players,
-      players[0],
+      players[0].id,
       this.dependencies.ids.nextSpectatorId(),
       validated.gameOptions,
       validated.seed,

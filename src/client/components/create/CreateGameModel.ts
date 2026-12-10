@@ -6,7 +6,7 @@ import {AgendaStyle} from '@/common/turmoil/Types';
 import {NewPlayerModel} from '@/common/game/NewGameConfig';
 import {GoalSettings} from './goals/types';
 import {CustomMA} from '@/common/ma/CustomMA';
-import {Expansion} from '@/common/cards/GameModule';
+import {Expansions} from '@/common/cards/GameModule';
 import {BoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
 import {ShowVP} from '@/common/game/ShowVP';
@@ -38,7 +38,7 @@ export type CreateGameModel = {
   escapeVelocityPenalty: number;
   escapeVelocityPeriod: number;
   escapeVelocityThreshold: number;
-  expansions: Record<Expansion, boolean>,
+  expansions: Expansions,
   fastModeOption: boolean;
   firstIndex: number;
   includedCards: Array<CardName>;

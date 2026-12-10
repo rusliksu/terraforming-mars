@@ -64,6 +64,7 @@ const fanExpansions: ReadonlyArray<RulebookEntry> = [
   {module: 'industries', name: 'Industries', iconClass: 'industries', url: RULEBOOK_URLS.industries},
   {module: 'highOrbit', name: 'High Orbit', iconClass: 'highOrbit', url: RULEBOOK_URLS.highOrbit},
   {module: 'solaris', name: 'Solaris', iconClass: 'solaris', url: RULEBOOK_URLS.solaris},
+  {module: 'extras', name: 'Extras', iconClass: 'extras', url: RULEBOOK_URLS.extras},
 ];
 
 export default defineComponent({

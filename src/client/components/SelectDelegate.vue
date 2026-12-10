@@ -6,7 +6,7 @@
       <input type="radio" v-model="selectedPlayer" :value="player">
       <i class="form-icon"></i>
       <span v-if="player === 'NEUTRAL'">Neutral</span>
-      <SelectPlayerRow v-else :player="playerView.players.find((otherPlayer) => otherPlayer.color === player)" />
+      <SelectPlayerRow v-else :player="getPlayer(player)" />
     </label>
     <AppButton v-if="showsave === true" size="big" @click="saveData()" :title="$t(playerinput.buttonLabel)" />
   </div>
@@ -18,11 +18,13 @@ import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
 import {defineComponent} from 'vue';
 import {DelegateBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import AppButton from '@/client/components/common/AppButton.vue';
-import {ColorWithNeutral} from '@/common/Color';
+import {Color, ColorWithNeutral} from '@/common/Color';
 import {SelectDelegateModel} from '@/common/models/PlayerInputModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import SelectPlayerRow from '@/client/components/SelectPlayerRow.vue';
 import {SelectDelegateResponse} from '@/common/inputs/InputResponse';
+import {getPlayer} from '@/client/utils/modelUtils';
+import { definedOrThrow } from '@/common/utils/utils';
 
 interface DataModel {
   selectedPlayer: ColorWithNeutral | undefined;
@@ -76,6 +78,9 @@ export default defineComponent({
       if (this.selectedPlayer !== undefined) {
         reply({type: 'delegate', player: this.selectedPlayer});
       }
+    },
+    getPlayer(color: Color) {
+      return definedOrThrow(getPlayer(this.playerView, color));
     },
   },
 });

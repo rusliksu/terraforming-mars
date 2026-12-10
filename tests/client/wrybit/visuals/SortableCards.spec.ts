@@ -6,10 +6,11 @@ import {CardName} from '@/common/cards/CardName';
 import {CardOrderStorage} from '@/client/utils/CardOrderStorage';
 import {globalConfig} from '@tests/client/components/getLocalVue';
 import type {CardModel} from '@/common/models/CardModel';
+import type {PlayerId} from '@/common/Types';
 
 describe('Wrybit pointer hand sorting', () => {
   const cards = [{name: CardName.BIRDS, calculatedCost: 15}, {name: CardName.HELION}, {name: CardName.ASTEROID, calculatedCost: 7}];
-  const options = {...globalConfig, attachTo: document.body, props: {cards, playerId: 'synthetic-wrybit-sort'}};
+  const options = {...globalConfig, attachTo: document.body, props: {cards, playerId: 'psynthetic-wrybit-sort' as PlayerId}};
 
   it('keeps our sort/storage contract and manual order across remounts', async () => {
     CardOrderStorage.updateCardOrder(options.props.playerId, {});

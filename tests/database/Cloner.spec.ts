@@ -4,9 +4,11 @@ import {blankCustomCard} from '../../src/common/cards/CustomCardDefinition';
 import {expect} from 'chai';
 import {Cloner} from '../../src/server/database/Cloner';
 import {Game} from '../../src/server/Game';
+import {SeededRandom} from '../../src/common/utils/Random';
 import {Player} from '../../src/server/Player';
 import {Turmoil} from '../../src/server/turmoil/Turmoil';
 import {DELEGATES_PER_PLAYER} from '../../src/common/constants';
+import {DEFAULT_EXPANSIONS} from '@/common/cards/GameModule';
 
 describe('Cloner', () => {
   it('remaps player identities without rewriting dynamic card identity or text', () => {
@@ -21,7 +23,7 @@ describe('Cloner', () => {
     player.playedCards.push(new DataDrivenCard(definition));
     game.projectDeck.drawPile = [new DataDrivenCard(definition)];
     const replacement = new Player('replacement', 'red', true, 0, 'p-replacement-id');
-    const cloned = Cloner.clone('g-clone', [replacement], 0, JSON.parse(JSON.stringify(game.serialize())));
+    const cloned = Cloner.clone('g-clone', 's-clone', [replacement], replacement.id, JSON.parse(JSON.stringify(game.serialize())));
     expect(cloned.players[0].id).eq(replacement.id);
     expect(cloned.activePlayer.id).eq(replacement.id);
     expect(cloned.players[0].cardsInHand[0].name).eq(player.id);
@@ -34,14 +36,15 @@ describe('Cloner', () => {
   it('solo game preserved', () => {
     const player = new Player('old-player1', 'yellow', true, 9, 'p-old-player1-id');
     const game = Game.newInstance(
-      'g-old-game-id', [player], player, 'spectatorid', {
-        turmoilExtension: true,
-      }, -5179823149812374);
+      'g-old-game-id', [player], player.id, 'spectatorid', {
+        expansions: {...DEFAULT_EXPANSIONS, turmoil: true},
+      }, new SeededRandom(-5179823149812374));
 
     const newPlayer = new Player('new-player1', 'red', false, 3, 'p-new-player1-id');
-    const newGame = Cloner.clone('g-new-id', [newPlayer], 0, game.serialize());
+    const newGame = Cloner.clone('g-new-id', 's-new-id', [newPlayer], newPlayer.id, game.serialize());
 
     expect(newGame.id).eq('g-new-id');
+    expect(newGame.spectatorId).eq('s-new-id');
     expect(game.getPlayerById('p-old-player1-id')).is.not.undefined;
     expect(() => game.getPlayerById('p-new-player1-id')).to.throw();
     expect(() => newGame.getPlayerById('p-old-player1-id')).to.throw();
@@ -65,7 +68,7 @@ describe('Cloner', () => {
     expect(player.playedCards, 'playedCards').deep.eq(newPlayerZero.playedCards);
     expect(player.draftedCards, 'draftedCards').deep.eq(newPlayerZero.draftedCards);
 
-    expect(game.rng.seed).eq(newGame.rng.seed);
+    expect(game.rng.serialize()).to.deep.eq(newGame.rng.serialize());
     expect(game.gameAge).eq(newGame.gameAge);
     expect(game.undoCount).eq(newGame.undoCount);
     expect(game.projectDeck.discardPile, 'discardPile').to.deep.eq(newGame.projectDeck.discardPile);
@@ -105,7 +108,7 @@ describe('Cloner', () => {
     player.lastTurnReminderNoticeKey = 'g-old-game-id:1:action:p-old-player1-id:0';
 
     const newPlayer = new Player('new-player1', 'red', false, 3, 'p-new-player1-id');
-    const newGame = Cloner.clone('g-new-id', [newPlayer], 0, game.serialize());
+    const newGame = Cloner.clone('g-new-id', 's-new-id', [newPlayer], newPlayer.id, game.serialize());
     const clonedPlayer = newGame.playersInGenerationOrder[0] as Player;
 
     expect(clonedPlayer.telegramID).eq('');
@@ -115,7 +118,7 @@ describe('Cloner', () => {
 
     const telegramPlayer = new Player('new-player1', 'red', false, 3, 'p-new-player2-id');
     telegramPlayer.telegramID = '222';
-    const telegramGame = Cloner.clone('g-new-telegram-id', [telegramPlayer], 0, game.serialize());
+    const telegramGame = Cloner.clone('g-new-telegram-id', 's-new-telegram-id', [telegramPlayer], telegramPlayer.id, game.serialize());
     const clonedTelegramPlayer = telegramGame.playersInGenerationOrder[0] as Player;
 
     expect(clonedTelegramPlayer.telegramID).eq('222');
@@ -127,13 +130,13 @@ describe('Cloner', () => {
   it('automa game keeps MarsBot\'s delegates', () => {
     const player = new Player('old-player1', 'yellow', false, 0, 'p-old-player1-id');
     const game = Game.newInstance(
-      'g-old-game-id', [player], player, 'spectatorid', {
+      'g-old-game-id', [player], player.id, 'spectatorid', {
         automa: true,
-        turmoilExtension: true,
+        expansions: {...DEFAULT_EXPANSIONS, turmoil: true},
       });
 
     const newPlayer = new Player('new-player1', 'red', false, 0, 'p-new-player1-id');
-    const newGame = Cloner.clone('g-new-id', [newPlayer], 0, game.serialize());
+    const newGame = Cloner.clone('g-new-id', 's-new-id', [newPlayer], newPlayer.id, game.serialize());
 
     const botPlayer = newGame.marsBotPlayer!;
     expect(botPlayer.id).eq('p-g-new-id-marsbot');

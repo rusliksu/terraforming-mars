@@ -29,12 +29,12 @@ const css: Record<SpaceBonus, string> = {
   [SpaceBonus.DATA]: 'data',
   [SpaceBonus.SCIENCE]: 'science',
   [SpaceBonus.ENERGY_PRODUCTION]: 'energy-production',
-  [SpaceBonus._TEMPERATURE_3MC]: '', // Deprecated, migrated to TEMPERATURE_4MC.
+  [SpaceBonus._TEMPERATURE_3MC]: '', // Deprecated, migrated to TEMPERATURE.
   [SpaceBonus.ASTEROID]: 'asteroid',
   [SpaceBonus.DELEGATE]: 'delegate',
   [SpaceBonus.COLONY]: 'colony',
   [SpaceBonus._RESTRICTED]: '', // RESTRICTED is just a that a space is empty, not an actual bonus.
-  [SpaceBonus.TEMPERATURE_4MC]: 'bonustemperature4mc',
+  [SpaceBonus.TEMPERATURE]: 'bonustemperature4mc',
   [SpaceBonus.FLOATER]: 'floater',
   [SpaceBonus.STANDARD_RESOURCE]: 'standard-resource',
 };
@@ -66,7 +66,7 @@ export default defineComponent({
     getClass(idx: number, item: GroupedSpaceBonus): string {
       const doubleWideBonuses = [
         SpaceBonus.OCEAN,
-        SpaceBonus.TEMPERATURE_4MC,
+        SpaceBonus.TEMPERATURE,
         SpaceBonus.COLONY,
       ];
       const total = this.items.length;

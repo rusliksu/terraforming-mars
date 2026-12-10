@@ -15,7 +15,7 @@ describe('SearchForLifeUnderground', () => {
 
   beforeEach(() => {
     card = new SearchforLifeUnderground();
-    [game, player] = testGame(2, {underworldExpansion: true});
+    [game, player] = testGame(2, {expansions: {underworld: true}});
   });
 
   it('Can not act if no MC', () => {
@@ -76,7 +76,10 @@ describe('SearchForLifeUnderground', () => {
   });
 
   // Every microbe token depicts at least 1 microbe and so grants a science resource.
-  for (const token of ['microbe2', 'microbe2pertemp'] as const) {
+  for (const token of [
+    'microbe2',
+    'microbe2pertemp',
+  ] as const) {
     it('action succeeds, ' + token, () => {
       player.playedCards.push(card);
       player.megaCredits = 1;

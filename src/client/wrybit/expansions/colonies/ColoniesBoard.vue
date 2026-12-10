@@ -43,7 +43,7 @@ const fees = computed(() => props.viewer?.colonyTradeContext?.payments ?? [
 const berths = computed(() => props.players.flatMap((player) => {
   // Only ships still in the hangar belong here. A ship at a colony is already drawn on that
   // colony tile; repeating it at the bottom looked like a second, available fleet.
-  const away = props.colonies.filter((colony) => colony.visitor === player.color).length;
+  const away = props.colonies.filter((colony) => colony.visitors.includes(player.color)).length;
   const available = Math.max(0, player.fleetSize - away);
   return Array.from({length: available}, (_, index) => ({key: player.color + index,
     color: player.color, name: player.name}));

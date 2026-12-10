@@ -38,7 +38,7 @@ export class PartyRequirement extends CardRequirement {
     }
 
     const party = turmoil.getPartyByName(this.party);
-    if (player.game.gameOptions.conglomeratesExpansion) {
+    if (player.game.gameOptions.expansions.conglomerates) {
       const teammates = player.teammates();
       const delegates = party.delegates.count(player) + sum(teammates.map((teammate) => party.delegates.count(teammate)));
       return delegates >= CONGLOMERATES_MIN_DELEGATES;

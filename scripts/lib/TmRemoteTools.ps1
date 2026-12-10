@@ -291,11 +291,47 @@ function Test-TmTransientRemoteFailure {
     return $false
 }
 
+function Invoke-TmWithTransientRetry {
+    param(
+        [scriptblock]$Action,
+        [string]$Context,
+        [ValidateRange(1, 5)]
+        [int]$MaxAttempts = 3
+    )
+
+    $attempt = 1
+    $delaySeconds = 3
+    while ($true) {
+        try {
+            return & $Action
+        } catch {
+            $failureMessage = $_.Exception.Message
+            if ($attempt -ge $MaxAttempts -or -not (Test-TmTransientRemoteFailure -Message $failureMessage)) {
+                throw
+            }
+            $firstLine = ($failureMessage -split [Environment]::NewLine)[0]
+            Write-Host ("{0}: transient ssh failure ({1}); retry {2}/{3} in {4}s" -f $Context, $firstLine, $attempt, $MaxAttempts, $delaySeconds)
+            Start-Sleep -Seconds $delaySeconds
+            $attempt += 1
+            $delaySeconds = [Math]::Min(15, $delaySeconds * 2)
+        }
+    }
+}
+
 function Invoke-TmSshCommand {
     param(
         [string]$HostAlias,
-        [string]$RemoteCommand
+        [string]$RemoteCommand,
+        [switch]$RetryTransient
     )
+
+    if ($RetryTransient) {
+        $hostForRetry = $HostAlias
+        $commandForRetry = $RemoteCommand
+        return Invoke-TmWithTransientRetry -Context "ssh $HostAlias" -Action {
+            Invoke-TmSshCommand -HostAlias $hostForRetry -RemoteCommand $commandForRetry
+        }
+    }
 
     $transport = Get-TmRemoteTransport -HostAlias $HostAlias
     if ($transport -eq "native") {
@@ -316,8 +352,17 @@ function Invoke-TmSshCommand {
 function Invoke-TmSshScript {
     param(
         [string]$HostAlias,
-        [string]$ScriptText
+        [string]$ScriptText,
+        [switch]$RetryTransient
     )
+
+    if ($RetryTransient) {
+        $hostForRetry = $HostAlias
+        $scriptForRetry = $ScriptText
+        return Invoke-TmWithTransientRetry -Context "ssh $HostAlias bash -s" -Action {
+            Invoke-TmSshScript -HostAlias $hostForRetry -ScriptText $scriptForRetry
+        }
+    }
 
     $normalizedScriptText = ($ScriptText -replace "`r`n", "`n") -replace "`r", "`n"
     $transport = Get-TmRemoteTransport -HostAlias $HostAlias

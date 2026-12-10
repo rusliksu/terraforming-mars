@@ -110,7 +110,7 @@ print(json.dumps(result, separators=(",", ":")))
 PY
 '@
 
-$remoteJson = Invoke-TmSshScript -HostAlias $HostAlias -ScriptText $remoteScript
+$remoteJson = Invoke-TmSshScript -HostAlias $HostAlias -ScriptText $remoteScript -RetryTransient
 $result = (($remoteJson | Out-String).Trim()) | ConvertFrom-Json
 $result | Add-Member -NotePropertyName hostAlias -NotePropertyValue $HostAlias
 $json = $result | ConvertTo-Json -Depth 12

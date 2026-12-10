@@ -2376,7 +2376,12 @@ export class Player implements IPlayer {
 
   private getTurnNoticeKey(): string {
     const actionsBeforeThisTurn = Math.max(0, this.game.getActionCount() - this.actionsTakenThisRound);
-    return `${this.game.id}:${this.game.generation}:${this.game.phase}:${this.id}:${actionsBeforeThisTurn}`;
+    // Draft rounds share one action counter, so without the round in the key a reminder scheduled
+    // for an earlier hand survives the pick and fires into the next hand.
+    const draftRound = this.game.phase === Phase.DRAFTING || this.game.phase === Phase.INITIALDRAFTING
+      ? `:${this.game.initialDraftIteration}:${this.game.draftRound}`
+      : '';
+    return `${this.game.id}:${this.game.generation}:${this.game.phase}:${this.id}:${actionsBeforeThisTurn}${draftRound}`;
   }
 
   private hasActiveTurnNotice(turnNoticeKey: string): boolean {

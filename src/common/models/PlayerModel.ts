@@ -97,6 +97,8 @@ export type PublicPlayerModel = {
   protectedProduction: Record<Resource, Protection>;
   spectatorCards?: SpectatorCardsModel;
   tableau: ReadonlyArray<CardModel>;
+  /** Warmonger cards kept outside the tableau — event and CEO plays the Warmonger award counts. */
+  warmongerCards: number;
   selfReplicatingRobotsCards: Array<CardModel>;
   steel: number;
   steelProduction: number;

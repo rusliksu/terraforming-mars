@@ -58,7 +58,7 @@ function publicPlayer(player: PublicPlayerModel, timer: PublicPlayerModel['timer
       'isActive', 'isBotControlled', 'isSurrendered', 'lastCardPlayed', 'megacredits', 'megacreditProduction',
       'name', 'needsToDraft', 'needsToResearch', 'noTagsCount', 'plants', 'plantProduction', 'steel',
       'steelProduction', 'steelValue', 'tags', 'terraformRating', 'titanium', 'titaniumProduction',
-      'titaniumValue', 'tradesThisGeneration', 'victoryPointsByGeneration']),
+      'titaniumValue', 'tradesThisGeneration', 'victoryPointsByGeneration', 'warmongerCards']),
     id: undefined,
     conglomeratesTeamColor: player.conglomeratesTeamColor,
     conglomeratesData: {

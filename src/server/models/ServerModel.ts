@@ -356,6 +356,9 @@ export class Server {
       titanium: player.titanium,
       titaniumProduction: player.production.titanium,
       titaniumValue: player.getTitaniumValue(),
+      // Warmonger counts cards that left the tableau (events, CEOs), and the client cannot rebuild
+      // that count from public cards alone.
+      warmongerCards: player.warmongerCards,
       tradesThisGeneration: player.colonies.usedTradeFleets,
       underworldData: player.underworldData,
       conglomeratesData: player.conglomeratesData,

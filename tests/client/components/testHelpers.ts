@@ -156,6 +156,7 @@ export function fakePublicPlayerModel(overrides?: RecursivePartial<PublicPlayerM
     needsToDraft: undefined,
     needsToResearch: undefined,
     noTagsCount: 0,
+  warmongerCards: 0,
     plants: 0,
     plantProduction: 0,
     protectedResources: emptyProtection(),

@@ -34,6 +34,7 @@ import {LavaFlows} from '../../src/server/cards/base/LavaFlows';
 import {StripMine} from '../../src/server/cards/base/StripMine';
 import {GiantSolarShade} from '../../src/server/cards/venusNext/GiantSolarShade';
 import {WaterTreatmentComplex} from '../../src/server/cards/moon/WaterTreatmentComplex';
+import {VenusMagnetizer} from '../../src/server/cards/venusNext/VenusMagnetizer';
 import {DarksideMeteorBombardment} from '../../src/server/cards/moon/DarksideMeteorBombardment';
 import {LunaStagingStation} from '../../src/server/cards/moon/LunaStagingStation';
 import {MoonExpansion} from '../../src/server/moon/MoonExpansion';
@@ -422,6 +423,18 @@ describe('Turmoil', () => {
 
     setOxygenLevel(game, constants.MAX_OXYGEN_LEVEL);
     expect(new GreeneryStandardProject().canAct(player)).equal(true);
+  });
+
+  it('Cannot use an action that spends production to raise TR if Reds are ruling and player cannot pay', () => {
+    setRulingParty(turmoil, game, new Reds());
+    const venusMagnetizer = new VenusMagnetizer();
+    player.production.override({energy: 1});
+
+    player.megaCredits = 0;
+    expect(venusMagnetizer.canAct(player)).is.false;
+
+    player.megaCredits = 3;
+    expect(venusMagnetizer.canAct(player)).is.true;
   });
 
   it('Cannot play cards to raise TR directly if Reds are ruling and player cannot pay', () => {

@@ -1905,7 +1905,7 @@
     "src/server/cards/prelude2/ColonyTradeHub.ts": "374469a1808aee17dd65e19e5a0574fa38ccb33b0b2988f65eaeaaaab9377c95",
     "src/server/cards/prelude2/CorridorsOfPower.ts": "387a33465c021b5c9d6b4a6303ea5f156931690cf1619891b50b35ee68b65912",
     "src/server/cards/prelude2/EarlyColonization.ts": "076c11defdf380a9d8e1444d0fdb76d0b7f00150debd5a9b78db24c6b3190f3f",
-    "src/server/cards/prelude2/Ecotec.ts": "f2844b26e3c4249ebfe68e6f747f7c0a41335fda7ea78d4f1aae778b2bd39fbe",
+    "src/server/cards/prelude2/Ecotec.ts": "8200757c659636db9d87ab1402a5fede955084652bc1e5d493ed5a231813349f",
     "src/server/cards/prelude2/EnvoysFromVenus.ts": "d4bb489f8f6c5571efd90100ecaaa34bead10242c0f51c76605e60d180bd6cc6",
     "src/server/cards/prelude2/FloatingRefinery.ts": "cfea75ab081ca758c4c8f9b25c7089a9f2c8e3e5f54310b6a364b336601bbe2c",
     "src/server/cards/prelude2/FloatingTradeHub.ts": "a604357a359603ffc8ddce3097a74137b3222acca579e6ff04e97e32bc0f0cbd",

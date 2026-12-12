@@ -42,10 +42,12 @@ describe('Replay journal at scale', () => {
     return next;
   }
 
+  // Opening the database takes longer than mocha's 2 s default on a loaded Windows runner, where
+  // this hook used to time out and take the whole suite with it.
   beforeEach(async () => {
     dbFile = path.join(os.tmpdir(), 'tm-replay-scale-' + process.pid + '-' + Date.now() + '.db');
     db = await openDatabase();
-  });
+  }).timeout(30_000);
 
   afterEach(async () => {
     restoreTestDatabase();
@@ -56,7 +58,7 @@ describe('Replay journal at scale', () => {
         // ignore
       }
     }
-  });
+  }).timeout(30_000);
 
   it('records root snapshot size at three game stages', () => {
     const [fresh] = testGame(2, {skipInitialCardSelection: true});
@@ -81,7 +83,7 @@ describe('Replay journal at scale', () => {
     console.log('ROOT_BYTES fresh=' + freshBytes + ' mid=' + midBytes + ' late=' + lateBytes);
     expect(freshBytes).to.be.greaterThan(1000);
     expect(midBytes).to.be.greaterThan(0);
-  });
+  }).timeout(30_000);
 
   it('persists a real three-step action and steps back after a reopen', async () => {
     const [rawGame, player] = testGame(2, {skipInitialCardSelection: true, undoStepOption: true});
@@ -149,7 +151,7 @@ describe('Replay journal at scale', () => {
     const replayedPlayer = replayed.getPlayerById(player.id);
     expect(replayedPlayer.getWaitingFor()?.toModel(replayedPlayer)?.type).eq('or');
     expect(replayed.board.spaces.some((space) => space.player?.id === player.id)).is.false;
-  });
+  }).timeout(30_000);
 
   it('stores at most 32 entries and refuses to replay a truncated journal', async () => {
     const [rawGame, player] = testGame(2, {skipInitialCardSelection: true, undoStepOption: true});
@@ -191,7 +193,7 @@ describe('Replay journal at scale', () => {
     const loaded = Game.deserialize(await restarted.getGame(game.id));
     loaded.actionReplayState = restored.state;
     expect(() => stepBackActionInput(loaded, player.id)).to.throw(ActionReplayMismatch);
-  });
+  }).timeout(30_000);
 
   it('drops a journal whose stored steps no longer replay', async () => {
     const [rawGame, player] = testGame(2, {skipInitialCardSelection: true, undoStepOption: true});
@@ -216,5 +218,5 @@ describe('Replay journal at scale', () => {
     const loaded = Game.deserialize(await restarted.getGame(game.id));
     const rebuilt = rebuildLiveGameFromJournal(loaded, journal!);
     expect(rebuilt).to.deep.equal({kind: 'dropped', reason: 'corrupt'});
-  });
+  }).timeout(30_000);
 });

@@ -446,6 +446,14 @@ export interface IPlayer {
   /** Shorthand for deferring evaluating a PlayerInput */
   defer(input: PlayerInput | undefined | void | (() => PlayerInput | undefined | void), priority?: Priority): void;
   setAlliedParty(party: IParty): void;
+
+  /**
+   * Stops turn notices for this player permanently.
+   *
+   * A retired player keeps no pending notice or reminder, so it cannot mail a turn
+   * reminder for a game state that no longer exists.
+   */
+  retireTelegramTurnNotices(): void;
 }
 
 export function isIPlayer(object: unknown): object is IPlayer {

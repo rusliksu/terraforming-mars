@@ -686,4 +686,133 @@ describe('Player telegram state', () => {
       }
     }
   });
+
+  function stubSetTimeout(delays: Array<number | undefined>): typeof setTimeout {
+    return ((_handler: Parameters<typeof setTimeout>[0], timeout?: number) => {
+      delays.push(timeout);
+      return {unref: () => {}} as unknown as ReturnType<typeof setTimeout>;
+    }) as unknown as typeof setTimeout;
+  }
+
+  it('stops reminders once the game instance is replaced', async () => {
+    const originalToken = process.env.TM_BOT_TOKEN;
+    const originalDisabled = process.env.TM_DISABLE_TELEGRAM;
+    const originalStore = process.env.TM_TURN_NOTICE_STORE;
+    const originalSetTimeout = global.setTimeout;
+    const storePath = path.join(os.tmpdir(), `tm-turn-notices-${Date.now()}-${Math.random()}.json`);
+    const delays: Array<number | undefined> = [];
+    process.env.TM_BOT_TOKEN = 'token';
+    process.env.TM_TURN_NOTICE_STORE = storePath;
+    delete process.env.TM_DISABLE_TELEGRAM;
+    const telegram = stubTelegramApi([101, 102]);
+
+    const player1 = new Player('Руслан', 'red', false, 0, 'p-ruslan');
+    const player2 = new Player('Паша', 'blue', false, 0, 'p-pasha');
+    const game = Game.newInstance('g-telegram', [player1, player2], player1, 'spectatorid', {turnBasedGame: true});
+    game.phase = Phase.INITIALDRAFTING;
+    player1.needsToDraft = true;
+
+    try {
+      global.setTimeout = stubSetTimeout(delays);
+      player1.telegramID = '123456';
+      (player1 as any).waitingFor = new SelectOption('Keep');
+      const turnNoticeKey = (player1 as any).getTurnNoticeKey();
+      player1.lastTurnNoticeKey = turnNoticeKey;
+      player1.lastNoticeMessageId = 77;
+
+      (player1 as any).scheduleTurnNoticeReminder(turnNoticeKey);
+      await (player1 as any).sendTurnNoticeReminder(turnNoticeKey);
+      expect((player1 as any).canSendTelegramTurnNotice()).eq(true);
+
+      game.retireTelegramTurnNotices();
+      await (player1 as any).sendTurnNoticeReminder(turnNoticeKey);
+
+      expect((player1 as any).canSendTelegramTurnNotice()).eq(false);
+      expect(telegram.calls.filter((call) => call.path.includes('/sendMessage'))).has.length(1);
+      expect(delays).has.length(1);
+      expect((player1 as any)._pendingTurnNoticeReminderTimer).to.be.undefined;
+    } finally {
+      clearTelegramTimers(player1);
+      telegram.restore();
+      global.setTimeout = originalSetTimeout;
+      fs.rmSync(storePath, {force: true});
+      if (originalToken === undefined) {
+        delete process.env.TM_BOT_TOKEN;
+      } else {
+        process.env.TM_BOT_TOKEN = originalToken;
+      }
+      if (originalDisabled === undefined) {
+        delete process.env.TM_DISABLE_TELEGRAM;
+      } else {
+        process.env.TM_DISABLE_TELEGRAM = originalDisabled;
+      }
+      if (originalStore === undefined) {
+        delete process.env.TM_TURN_NOTICE_STORE;
+      } else {
+        process.env.TM_TURN_NOTICE_STORE = originalStore;
+      }
+    }
+  });
+
+  for (const run of [
+    {label: 'a simulated copy', options: {simulation: true}},
+    {label: 'a view-only copy', options: {viewOnly: true}},
+  ] as const) {
+    it(`does not mail turn notices from ${run.label}`, async () => {
+      const originalToken = process.env.TM_BOT_TOKEN;
+      const originalDisabled = process.env.TM_DISABLE_TELEGRAM;
+      const originalStore = process.env.TM_TURN_NOTICE_STORE;
+      const originalSetTimeout = global.setTimeout;
+      const storePath = path.join(os.tmpdir(), `tm-turn-notices-${Date.now()}-${Math.random()}.json`);
+      const delays: Array<number | undefined> = [];
+      process.env.TM_BOT_TOKEN = 'token';
+      process.env.TM_TURN_NOTICE_STORE = storePath;
+      delete process.env.TM_DISABLE_TELEGRAM;
+      const telegram = stubTelegramApi(101);
+
+      const player1 = new Player('Руслан', 'red', false, 0, 'p-ruslan');
+      const player2 = new Player('Паша', 'blue', false, 0, 'p-pasha');
+      const game = Game.newInstance('g-telegram', [player1, player2], player1, 'spectatorid', {turnBasedGame: true});
+      game.phase = Phase.INITIALDRAFTING;
+      player1.telegramID = '123456';
+      player1.needsToDraft = true;
+      player1.lastNoticeMessageId = 77;
+      player1.lastTurnNoticeKey = (player1 as any).getTurnNoticeKey();
+
+      try {
+        global.setTimeout = stubSetTimeout(delays);
+        const copy = Game.deserialize(game.serialize(), run.options);
+        const copyPlayer = copy.getPlayerById(player1.id) as Player;
+
+        expect(copy.simulationMode).eq(true);
+        expect(copyPlayer.telegramID).eq('123456');
+        expect((copyPlayer as any).canSendTelegramTurnNotice()).eq(false);
+        expect((copyPlayer as any)._pendingTurnNoticeTimer).to.be.undefined;
+        expect((copyPlayer as any)._pendingTurnNoticeReminderTimer).to.be.undefined;
+
+        await (copyPlayer as any).sendTurnNoticeReminder(copyPlayer.lastTurnNoticeKey);
+
+        expect(telegram.calls.filter((call) => call.path.includes('/sendMessage'))).has.length(0);
+      } finally {
+        telegram.restore();
+        global.setTimeout = originalSetTimeout;
+        fs.rmSync(storePath, {force: true});
+        if (originalToken === undefined) {
+          delete process.env.TM_BOT_TOKEN;
+        } else {
+          process.env.TM_BOT_TOKEN = originalToken;
+        }
+        if (originalDisabled === undefined) {
+          delete process.env.TM_DISABLE_TELEGRAM;
+        } else {
+          process.env.TM_DISABLE_TELEGRAM = originalDisabled;
+        }
+        if (originalStore === undefined) {
+          delete process.env.TM_TURN_NOTICE_STORE;
+        } else {
+          process.env.TM_TURN_NOTICE_STORE = originalStore;
+        }
+      }
+    });
+  }
 });

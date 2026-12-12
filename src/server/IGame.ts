@@ -387,6 +387,12 @@ export interface IGame extends Logger {
 
   underworldDraftEnabled: boolean;
   getActionCount(): number;
+  /**
+   * Stops turn notices for every player of this instance.
+   *
+   * A game that stops being the live one for its id keeps no way to mail its players.
+   */
+  retireTelegramTurnNotices(): void;
 }
 
 export function isIGame(object: unknown): object is IGame {

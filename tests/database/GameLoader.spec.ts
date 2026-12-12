@@ -110,6 +110,20 @@ describe('GameLoader', () => {
     expect(instance).to.eq(GameLoader.getInstance());
   });
 
+  it('retires the game instance it replaces', async () => {
+    let retired = 0;
+    game.players[0].retireTelegramTurnNotices = () => {
+      retired++;
+    };
+    await instance.add(game);
+
+    const player = TestPlayer.BLUE.newPlayer();
+    const replacement = Game.newInstance('gameid', [player, TestPlayer.RED.newPlayer()], player.id, 'spectatorid');
+    await instance.add(replacement);
+
+    expect(retired).to.eq(1);
+  });
+
   it('gets undefined when player does not exist', async () => {
     const game = await instance.getGame('player-doesnotexist');
     expect(game).is.undefined;

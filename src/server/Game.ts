@@ -2558,4 +2558,10 @@ export class Game implements IGame, Logger {
   public getActionCount() {
     return sum(this.players.map((p) => p.actionsTakenThisGame));
   }
+
+  public retireTelegramTurnNotices(): void {
+    for (const player of this.players) {
+      player.retireTelegramTurnNotices();
+    }
+  }
 }

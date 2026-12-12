@@ -269,6 +269,8 @@ export class Player implements IPlayer {
   private _pendingTurnNoticeReminderTimer?: ReturnType<typeof setTimeout>;
   private _pendingTurnNoticeReminderKey?: string;
   private _turnNoticeSentThisRound: boolean = false;
+  // True when this player object no longer belongs to its live game and must not send turn notices.
+  private _telegramTurnNoticesRetired: boolean = false;
   public inputRequestedAt?: number;
   public requestId?: string;
   public clock: Clock = new Clock();
@@ -1538,6 +1540,7 @@ export class Player implements IPlayer {
   }
 
   public pass(): void {
+    this.clearPendingTurnNoticeTimers();
     this.game.playerHasPassed(this);
     this.lastCardPlayed = undefined;
     this.autopass = false;
@@ -2049,6 +2052,7 @@ export class Player implements IPlayer {
       }
 
       if (game.hasPassedThisActionPhase(this) || (this.allOtherPlayersHavePassed() === false && this.actionsTakenThisRound >= this.availableActionsThisRound)) {
+        this.clearPendingTurnNoticeTimers();
         this.actionsTakenThisRound = 0;
         // Management Crisis (Solaris, fan): once active for this generation, every future
         // turn this generation starts capped at 1 action instead of the usual 2.
@@ -2397,6 +2401,8 @@ export class Player implements IPlayer {
 
   private canSendTelegramTurnNotice(): boolean {
     return this.telegramID !== '' &&
+      this._telegramTurnNoticesRetired === false &&
+      this.game?.simulationMode !== true &&
       this.game?.gameOptions.turnBasedGame === true &&
       this.isTelegramTurnNoticeActionable();
   }
@@ -2419,6 +2425,27 @@ export class Player implements IPlayer {
       this._pendingTurnNoticeReminderTimer = undefined;
     }
     this._pendingTurnNoticeReminderKey = undefined;
+  }
+
+  /**
+   * Stops turn notices for this player object permanently.
+   *
+   * A retired player keeps no pending notice or reminder, so a game instance that has
+   * been replaced or deleted can never mail a turn reminder again.
+   */
+  public retireTelegramTurnNotices(): void {
+    this._telegramTurnNoticesRetired = true;
+    this._turnNoticeSentThisRound = false;
+    this.clearPendingTurnNoticeTimers();
+  }
+
+  /** Whether the game still holds this exact player object. */
+  private isCurrentPlayerInstance(): boolean {
+    try {
+      return this.game?.getPlayerById(this.id) === this;
+    } catch {
+      return false;
+    }
   }
 
   private scheduleTurnNoticeReminder(turnNoticeKey: string): void {
@@ -2457,6 +2484,10 @@ export class Player implements IPlayer {
   }
 
   private async sendTurnNoticeReminder(turnNoticeKey: string): Promise<void> {
+    if (!this.isCurrentPlayerInstance()) {
+      this.clearPendingTurnNoticeTimers();
+      return;
+    }
     if (!this.canSendTelegramTurnNoticeReminder()) {
       return;
     }
@@ -2528,6 +2559,9 @@ export class Player implements IPlayer {
     if (this.canSendTelegramTurnNotice() && this._turnNoticeSentThisRound === false) {
       this._pendingTurnNoticeTimer = setTimeout(async () => {
         this._pendingTurnNoticeTimer = undefined;
+        if (!this.isCurrentPlayerInstance() || !this.canSendTelegramTurnNotice()) {
+          return;
+        }
         const telegram = telegramModule();
         const sent = await telegram.sendTurnNotice(this, turnNoticeKey);
         if (sent || this.hasActiveTurnNotice(turnNoticeKey)) {

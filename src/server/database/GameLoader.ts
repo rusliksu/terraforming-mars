@@ -193,6 +193,8 @@ export class GameLoader implements IGameLoader {
     const previous = d.games.get(game.id);
     if (previous !== undefined && previous !== game) {
       this.replacedGames.add(previous);
+      // A replaced instance must not keep mailing notices for the state it lost.
+      previous.retireTelegramTurnNotices();
     }
     d.games.set(game.id, game);
     this.cache.touch(game.id);
@@ -290,6 +292,9 @@ export class GameLoader implements IGameLoader {
     const result = rebuildLiveGameFromJournal(game, journal);
     if (result.kind === 'restored') {
       this.countReplayJournal('replayJournalRestored');
+      if (result.game !== game) {
+        game.retireTelegramTurnNotices();
+      }
       return result.game;
     }
     const counter = result.reason === 'missing_root' ? 'replayJournalDroppedMissingRoot' :
@@ -455,6 +460,8 @@ export class GameLoader implements IGameLoader {
       }
       throw err;
     }
+    const games = await this.cache.getGames();
+    games.games.get(gameId)?.retireTelegramTurnNotices();
     this.cache.remove(gameId);
   }
 

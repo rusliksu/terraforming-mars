@@ -62,8 +62,18 @@ export class Executor implements BehaviorExecutor {
     const asTrSource = this.toTRSource(behavior, ctx);
     const game = player.game;
 
-    if (behavior.production && !player.production.canAdjust(ctx.countUnits(behavior.production))) {
-      return false;
+    if (behavior.production !== undefined) {
+      const productionDelta = ctx.countUnits(behavior.production);
+      if (!player.production.canAdjust(productionDelta)) {
+        return false;
+      }
+      // An action that spends production to raise TR still owes the Reds ruling-policy tax.
+      // Without the tax the parameter would rise while the TR step is silently skipped,
+      // which terraforms for free (Venus Magnetizer and similar actions).
+      if (Units.keys.some((key) => productionDelta[key] < 0) &&
+          !player.canAfford({cost: 0, tr: asTrSource})) {
+        return false;
+      }
     }
 
     if (behavior.or) {

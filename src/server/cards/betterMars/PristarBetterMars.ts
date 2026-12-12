@@ -13,6 +13,6 @@ export class PristarBetterMars extends Pristar {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X57'};
+    return {...super.metadata, cardNumber: 'BM57'};
   }
 }

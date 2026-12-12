@@ -89,7 +89,7 @@ describe('BetterMars replacement cards', () => {
   it('each replacement has a unique BetterMars card number', () => {
     const numbers = ALL_REPLACEMENTS.map(([name]) => newCard(name).metadata.cardNumber);
     expect(new Set(numbers).size).to.eq(numbers.length);
-    numbers.forEach((n) => expect(n).to.match(/^X\d+$/));
+    numbers.forEach((n) => expect(n).to.match(/^BM\d+$/));
   });
 
   it('Luna Metropolis:bm counts Moon tags for its M€ production', () => {

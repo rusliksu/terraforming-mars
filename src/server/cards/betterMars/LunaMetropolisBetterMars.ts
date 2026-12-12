@@ -24,7 +24,7 @@ export class LunaMetropolisBetterMars extends LunaMetropolis {
   public override get metadata() {
     return {
       ...super.metadata,
-      cardNumber: 'X55',
+      cardNumber: 'BM55',
       renderData: CardRenderer.builder((b) => {
         b.production((pb) => pb.megacredits(1).slash().tag(Tag.MOON)).br;
         b.city().asterix();

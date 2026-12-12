@@ -13,6 +13,6 @@ export class SelfSufficientSettlementBetterMars extends SelfSufficientSettlement
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X59'};
+    return {...super.metadata, cardNumber: 'BM59'};
   }
 }

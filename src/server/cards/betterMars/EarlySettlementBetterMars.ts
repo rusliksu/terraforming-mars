@@ -13,6 +13,6 @@ export class EarlySettlementBetterMars extends EarlySettlement {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X58'};
+    return {...super.metadata, cardNumber: 'BM58'};
   }
 }

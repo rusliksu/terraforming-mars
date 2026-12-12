@@ -24,7 +24,7 @@ export class MeatIndustryBetterMars extends MeatIndustry {
   public override get metadata() {
     return {
       ...super.metadata,
-      cardNumber: 'X77',
+      cardNumber: 'BM77',
       renderData: CardRenderer.builder((b) => {
         b.effect('When you gain an animal to ANY CARD, gain 1 M€.', (eb) => {
           eb.resource(CardResource.ANIMAL).asterix().startEffect.megacredits(1);

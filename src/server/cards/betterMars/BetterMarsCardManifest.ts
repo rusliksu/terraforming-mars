@@ -22,7 +22,18 @@ import {LunarMiningBetterMars} from './LunarMiningBetterMars';
 import {LunaGovernorBetterMars} from './LunaGovernorBetterMars';
 import {PlanetPr} from '../pathfinders/PlanetPr';
 
-/** Pathfinders card variants, with legacy independent variants retained for saved games. */
+/**
+ * Better Mars variants that add a Mars tag to existing cards in Pathfinders games.
+ *
+ * The following cards get `:bm` replacements when their required expansions are enabled:
+ * - Pathfinders: Eos Chasma National Park, Immigration Shuttles, Martian Rails, Noctis City,
+ *   Noctis Farming, Protected Valley, Mars University, Protected Habitats, Tropical Resort.
+ * - Pathfinders and Prelude: Early Settlement, Self-Sufficient Settlement.
+ * - Pathfinders and Turmoil: Pristar, Martian Media Center.
+ *
+ * Card numbers sit in the module's own `BM` block (BM54-BM69, BM77-BM79), apart from the
+ * official numbers and from the `X` range that promo and the other modules already use.
+ */
 export const BETTER_MARS_CARD_MANIFEST = new ModuleManifest({
   module: 'betterMars',
   corporationCards: {
@@ -58,11 +69,6 @@ export const BETTER_MARS_CARD_MANIFEST = new ModuleManifest({
     [CardName.LUNA_GOVERNOR_BETTER_MARS]: {Factory: LunaGovernorBetterMars, instantiate: false, compatibility: ['colonies', 'moon']},
   },
   cardsToRemove: [],
-  // These replacements each need an extra expansion on top of BetterMars itself (Moon,
-  // Venus, Colonies, Turmoil, Prelude, or Pathfinders - see the Mars-tag comment above).
-  // The base card only actually gets swapped out once its replacement clears that extra
-  // requirement too - otherwise the base card stays, so a game without (say) the Moon
-  // expansion still has a normal Earth-tag Lunar Beam instead of neither version.
   conditionalCardsToRemove: new Map([
     [CardName.PRISTAR, CardName.PRISTAR_BETTER_MARS],
     [CardName.PRISTAR_REBALANCED_BETTER_MARS, CardName.PRISTAR_BETTER_MARS],

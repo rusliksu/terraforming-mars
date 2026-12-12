@@ -13,6 +13,6 @@ export class ImmigrationShuttlesBetterMars extends ImmigrationShuttles {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X61'};
+    return {...super.metadata, cardNumber: 'BM61'};
   }
 }

@@ -13,6 +13,6 @@ export class NoctisFarmingBetterMars extends NoctisFarming {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X64'};
+    return {...super.metadata, cardNumber: 'BM64'};
   }
 }

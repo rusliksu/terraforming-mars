@@ -13,6 +13,6 @@ export class TropicalResortBetterMars extends TropicalResort {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X68'};
+    return {...super.metadata, cardNumber: 'BM68'};
   }
 }

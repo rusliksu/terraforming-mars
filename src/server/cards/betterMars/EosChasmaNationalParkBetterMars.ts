@@ -13,6 +13,6 @@ export class EosChasmaNationalParkBetterMars extends EosChasmaNationalPark {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X60'};
+    return {...super.metadata, cardNumber: 'BM60'};
   }
 }

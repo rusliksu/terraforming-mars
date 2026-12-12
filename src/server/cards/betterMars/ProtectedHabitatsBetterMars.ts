@@ -13,6 +13,6 @@ export class ProtectedHabitatsBetterMars extends ProtectedHabitats {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X67'};
+    return {...super.metadata, cardNumber: 'BM67'};
   }
 }

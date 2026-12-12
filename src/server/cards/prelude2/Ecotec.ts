@@ -43,13 +43,13 @@ export class Ecotec extends CorporationCard implements ICorporationCard {
 
     const microbeCards = player.getResourceCards(CardResource.MICROBE);
     if (microbeCards.length === 0) {
-      player.stock.add(Resource.PLANTS, count, {log: true});
+      player.stock.add(Resource.PLANTS, count, {log: true, from: {card: this}});
       return;
     }
 
     for (let i = 0; i < count; i++) {
       const gainPlant = new SelectOption('Gain plant').andThen(() => {
-        player.stock.add(Resource.PLANTS, 1, {log: true});
+        player.stock.add(Resource.PLANTS, 1, {log: true, from: {card: this}});
         return undefined;
       });
 

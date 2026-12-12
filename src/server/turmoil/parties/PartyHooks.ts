@@ -34,10 +34,12 @@ export class PartyHooks {
    * Return true when `policy` is active.
    */
   static shouldApplyPolicy(player: IPlayer, partyName: PartyName, policyId: PolicyId): boolean {
-    if (player.game.phase !== Phase.ACTION) {
+    // A player built outside a game has no phase and no turmoil: card tests make one to ask
+    // canPlay, and the Reds policy is consulted from canAfford.
+    if (player.game?.phase !== Phase.ACTION) {
       return false;
     }
-    const turmoil = player.game.turmoil;
+    const turmoil = player.game?.turmoil;
     if (!turmoil) {
       return false;
     }

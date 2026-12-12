@@ -65,6 +65,9 @@ assets/elo/elo-data.json
 # Local analytics exports
 artifacts/
 
+# Snapshots of runtime directories taken before the 2026-12 directory move
+*.pre-move-*
+
 # For any local work you don't want caught up in git.
 local/
 
@@ -110,6 +113,7 @@ kitty-ops/ops-index.jsonl
 .dolt/
 *.db
 .beads-credential-key
+.beads.gate.lock
 .beads/proxieddb/
 
 # Spec Kitty: charter bundle derived files (auto-added by `charter generate`)

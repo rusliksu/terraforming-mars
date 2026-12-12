@@ -13,6 +13,14 @@
   top: 0px;
   width: 30px;
   height: 30px;
+  // The marker is a white cube over colony slots that range from dark to light gray.
+  // A thin dark outline keeps the silhouette readable on every colony background.
+  filter:
+    drop-shadow(1px 0 0 rgba(0, 0, 0, 0.85))
+    drop-shadow(-1px 0 0 rgba(0, 0, 0, 0.85))
+    drop-shadow(0 1px 0 rgba(0, 0, 0, 0.85))
+    drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.85))
+    drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.75));
 }
 
 // Reveals the build bonus beneath the marker while choosing where to build a colony.

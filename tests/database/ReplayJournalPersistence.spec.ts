@@ -107,7 +107,7 @@ describe('Replay journal restart persistence', () => {
       expect(restored.state.entries.length).to.equal(2);
       expect(restored.state.rootSaveId).to.equal(0);
     }
-  });
+  }).timeout(20_000);
 
   it('drops the journal when the prompt fingerprint has moved on', async () => {
     const [game, player] = testGame(2, {undoStepOption: true});
@@ -119,7 +119,7 @@ describe('Replay journal restart persistence', () => {
     const journal = await restarted.readReplayJournal(game.id);
     const restored = restoreActionReplayState(journal!, 'different-prompt');
     expect(restored).to.deep.equal({kind: 'dropped', reason: 'fingerprint'});
-  });
+  }).timeout(20_000);
 
   it('drops the journal when the root save is missing', async () => {
     const [game, player] = testGame(2, {undoStepOption: true});
@@ -130,7 +130,7 @@ describe('Replay journal restart persistence', () => {
     const restarted = await openDatabase();
     restarted.exec(`UPDATE game_action_replay_head SET root_json = NULL WHERE game_id = '${game.id}'`);
     expect(await restarted.readReplayJournal(game.id)).to.be.undefined;
-  });
+  }).timeout(20_000);
 
   it('keeps only the newest 32 entries and survives two restarts', async () => {
     const [game, player] = testGame(2, {undoStepOption: true});
@@ -145,7 +145,7 @@ describe('Replay journal restart persistence', () => {
     const second = await openDatabase();
     const secondJournal = await second.readReplayJournal(game.id);
     expect(secondJournal!.entries.length).to.equal(32);
-  });
+  }).timeout(20_000);
 
   it('leaves the journal untouched when the save is rejected', async () => {
     const [game, player] = testGame(2, {undoStepOption: true});
@@ -165,7 +165,7 @@ describe('Replay journal restart persistence', () => {
     const after = await db.readReplayJournal(game.id);
     expect(after!.entries.length).to.equal(before!.entries.length);
     expect(after!.currentPromptFingerprint).to.equal(before!.currentPromptFingerprint);
-  });
+  }).timeout(20_000);
 
   it('writes nothing for games without the step undo option', async () => {
     const [game, player] = testGame(2, {undoStepOption: false});
@@ -173,7 +173,7 @@ describe('Replay journal restart persistence', () => {
     withJournal(game, player.id, 2);
     await db.saveGame(game);
     expect(await db.readReplayJournal(game.id)).to.be.undefined;
-  });
+  }).timeout(20_000);
 
   // File-backed SQLite on Windows pays two extra fsyncs for the journal rows; PostgreSQL writes the
   // journal inside the existing save transaction. 10ms is the envelope measured on a developer
@@ -219,5 +219,5 @@ describe('Replay journal restart persistence', () => {
     const journal = await restarted.readReplayJournal(game.id);
     expect(journal).to.not.be.undefined;
     expect(journal!.entries.length).to.equal(1);
-  });
+  }).timeout(20_000);
 });

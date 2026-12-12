@@ -17,6 +17,6 @@ export class MarsUniversityBetterMars extends MarsUniversity {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X66'};
+    return {...super.metadata, cardNumber: 'BM66'};
   }
 }

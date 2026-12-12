@@ -13,6 +13,6 @@ export class LunarBeamBetterMars extends LunarBeam {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X54'};
+    return {...super.metadata, cardNumber: 'BM54'};
   }
 }

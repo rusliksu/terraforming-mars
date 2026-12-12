@@ -13,6 +13,6 @@ export class NoctisCityBetterMars extends NoctisCity {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X63'};
+    return {...super.metadata, cardNumber: 'BM63'};
   }
 }

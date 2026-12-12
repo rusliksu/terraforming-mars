@@ -13,6 +13,6 @@ export class MartianMediaCenterBetterMars extends MartianMediaCenter {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X69'};
+    return {...super.metadata, cardNumber: 'BM69'};
   }
 }

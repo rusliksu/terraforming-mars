@@ -13,6 +13,6 @@ export class ProtectedValleyBetterMars extends ProtectedValley {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X65'};
+    return {...super.metadata, cardNumber: 'BM65'};
   }
 }

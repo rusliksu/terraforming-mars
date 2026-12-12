@@ -22,7 +22,7 @@ export class LunarMiningBetterMars extends LunarMining {
   public override get metadata() {
     return {
       ...super.metadata,
-      cardNumber: 'X78',
+      cardNumber: 'BM78',
       renderData: CardRenderer.builder((b) => {
         b.production((pb) => {
           pb.titanium(1).slash().tag(Tag.MOON, 2);

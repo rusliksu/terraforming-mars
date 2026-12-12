@@ -17,6 +17,6 @@ export class LunarExportsBetterMars extends LunarExports {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X56'};
+    return {...super.metadata, cardNumber: 'BM56'};
   }
 }

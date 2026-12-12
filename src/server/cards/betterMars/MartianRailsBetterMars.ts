@@ -13,6 +13,6 @@ export class MartianRailsBetterMars extends MartianRails {
   }
 
   public override get metadata() {
-    return {...super.metadata, cardNumber: 'X62'};
+    return {...super.metadata, cardNumber: 'BM62'};
   }
 }

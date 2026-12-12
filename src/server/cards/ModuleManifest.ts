@@ -50,6 +50,16 @@ export const GlobalEventManifest = {
   },
 } as const;
 
+/**
+ * A module's cards, events and explicit card replacements.
+ *
+ * To change an existing card, register a separate variant and list the original in
+ * `cardsToRemove` or `conditionalCardsToRemove`. Append the module's suffix to the
+ * original name (`:bm` for Better Mars) and give the variant a card number in the module's own
+ * prefix block (`BM` for Better Mars): official numbers and the `X` range that promo and the
+ * other modules already fill are both taken.
+ * List every affected card by its original name in the module description.
+ */
 export class ModuleManifest {
   module: GameModule;
   projectCards : CardManifest<IProjectCard>;

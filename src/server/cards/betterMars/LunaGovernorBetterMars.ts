@@ -26,7 +26,7 @@ export class LunaGovernorBetterMars extends Card implements IProjectCard {
 
       requirements: {tag: Tag.MOON, count: 3},
       metadata: {
-        cardNumber: 'X79',
+        cardNumber: 'BM79',
         renderData: CardRenderer.builder((b) => {
           b.production((pb) => pb.megacredits(2));
         }),

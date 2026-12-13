@@ -31,6 +31,7 @@ const ICONS: Record<Expansion, string> = {
   industries: 'expansion-icon-industries',
   highOrbit: 'expansion-icon-highOrbit',
   solaris: 'expansion-icon-solaris',
+  assembler: 'expansion-icon-assembler',
 };
 
 const OFFICIAL: ReadonlyArray<Expansion> = ['corpera', 'prelude', 'prelude2', 'venus', 'colonies', 'turmoil', 'promo'];

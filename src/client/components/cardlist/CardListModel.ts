@@ -53,6 +53,7 @@ const MODULE_ABBREVIATIONS = {
   industries: 'I',
   highOrbit: 'h',
   solaris: 's',
+  assembler: 'A',
   // Extras owns 'x'; the custom card library keeps the uppercase variant.
   extras: 'x',
 } satisfies Record<GameModule, string>;
@@ -130,6 +131,7 @@ export function hashToModel(windowLocationHash: string): CardListModel {
       industries: true,
       highOrbit: true,
       solaris: true,
+      assembler: true,
       extras: true,
     },
     types: {

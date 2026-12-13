@@ -1,3 +1,4 @@
+import {EffectCategory} from '../assembler/EffectCategory';
 import {Units} from '../Units';
 import {CardName} from '../cards/CardName';
 import {CardResource} from '../CardResource';
@@ -31,6 +32,20 @@ export interface CustomCardModel {
     resourceType?: CardResource;
     module: GameModule;
     compatibility: Array<Expansion>;
+    /** Whether the card has a repeatable action (blue cards). Absent means no. */
+    hasAction?: boolean;
+}
+
+/** Assembler (fan): how a card generated during the game was priced. Shown in its info popup. */
+export interface AssembledCardInfo {
+    /** 1 per benefit, effect or action, drawback and requirement, plus 1 per tag after the first. */
+    complexity: number;
+    /** What the card is worth, in M€. Its cost is round(value - 3), plus costAdjust. */
+    value: number;
+    /** category: set when the line is one of the card's parts. */
+    breakdown: ReadonlyArray<{text: string, value: number, category?: EffectCategory}>;
+    /** Set when a preset changed the cost after pricing, e.g. -10. */
+    costAdjust?: number;
 }
 
 export interface CardModel {
@@ -50,4 +65,5 @@ export interface CardModel {
     customCard?: CustomCardModel; // Set only for a Custom Card Maker card -- see CustomCardModel's doc comment.
     combinedDisplayName?: string; // DeimosDoubleDownCopy (sillyfication): the copy's display name, e.g. "<real card name> Copy"
     inSpireResources?: ReadonlyArray<ICardRenderItem>; // InSpire (Pathfinders): the resources currently stored on this card
+    assembled?: AssembledCardInfo; // Assembler (fan): set only for a card generated during the game
 }

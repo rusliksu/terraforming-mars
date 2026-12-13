@@ -204,6 +204,7 @@ const CARD_RESOURCES: ReadonlyArray<IconEntry> = [
   {iconClass: 'card-resource-budget', label: 'Budget', official: false, expansions: ['idesOfMars']},
   {iconClass: 'card-resource-relic', label: 'Relic', official: false, expansions: ['robAntilles']},
   {iconClass: 'card-resource-ore', label: 'Ore', official: false, expansions: ['highOrbit']},
+  {iconClass: 'card-resource-assemble', label: 'Assemble', official: false, expansions: ['assembler']},
 ];
 
 // Resources tracked per-player rather than printed on any card -- documented separately since

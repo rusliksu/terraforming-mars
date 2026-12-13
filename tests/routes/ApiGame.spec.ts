@@ -75,6 +75,7 @@ describe('ApiGame', () => {
           'draftVariant': false,
           'expansions': {
             'ares': false,
+            'assembler': false,
             'betterMars': false,
             'customCards': false,
             'ceo': false,

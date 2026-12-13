@@ -47,6 +47,7 @@
       <component :is="wrybitMode && wrybitReady && wrybitViews.gamesOverview ? wrybitViews.gamesOverview : 'GamesOverview'" v-else-if="screen === 'games-overview'" />
       <component v-else-if="screen === 'cards'" :is="wrybitMode && wrybitReady && wrybitViews.cards ? wrybitViews.cards : 'CardList'" />
       <CardMaker v-else-if="screen === 'card-maker'" />
+      <AssemblerWorkshop v-else-if="screen === 'assembler'" />
       <CardLibrary v-else-if="screen === 'card-library'" />
       <MapEditor v-else-if="screen === 'map-editor'" />
       <MapLibrary v-else-if="screen === 'map-library'" />
@@ -72,6 +73,7 @@ import * as constants from '@/common/constants';
 
 const AdminHome = defineAsyncComponent(() => import(/* webpackChunkName: "admin" */ '@/client/components/admin/AdminHome.vue'));
 const CardList = defineAsyncComponent(() => import(/* webpackChunkName: "card-list" */ '@/client/components/cardlist/CardList.vue'));
+const AssemblerWorkshop = defineAsyncComponent(() => import(/* webpackChunkName: "assembler" */ '@/client/components/assembler/AssemblerWorkshop.vue'));
 const CreateGameForm = defineAsyncComponent(() => import(/* webpackChunkName: "create-game" */ '@/client/components/create/CreateGameForm.vue'));
 const GameEnd = defineAsyncComponent(() => import(/* webpackChunkName: "game-end" */ '@/client/components/GameEnd.vue'));
 const GameHome = defineAsyncComponent(() => import(/* webpackChunkName: "game-home" */ '@/client/components/GameHome.vue'));
@@ -127,6 +129,7 @@ type Screen = 'admin' |
             'load' |
             'login-home' |
             'card-maker' |
+            'assembler' |
             'card-library' |
             'map-editor' |
             'map-library' |
@@ -235,6 +238,7 @@ export default defineComponent({
     MapEditor,
     MapLibrary,
     CardMaker,
+    AssemblerWorkshop,
     CardLibrary,
     CreateGameForm,
     LoadGameForm,
@@ -482,6 +486,8 @@ export default defineComponent({
       app.screen = 'cards';
     } else if (currentPathname === paths.CUSTOM_CARD_MAKER) {
       app.screen = 'card-maker';
+    } else if (currentPathname === paths.ASSEMBLER) {
+      app.screen = 'assembler';
     } else if (currentPathname === paths.CARD_LIBRARY) {
       app.screen = 'card-library';
     } else if (currentPathname === paths.MAP_EDITOR) {

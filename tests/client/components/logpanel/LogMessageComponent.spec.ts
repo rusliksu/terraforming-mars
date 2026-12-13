@@ -12,6 +12,13 @@ import {Resource} from '@/common/Resource';
 import {CardResource} from '@/common/CardResource';
 import {PartyName} from '@/common/turmoil/PartyName';
 
+/** The HTML of a log card: its type color, its name, and its tags. */
+function cardHtml(className: string, name: string, tags: ReadonlyArray<string>): string {
+  return `<span class="log-card ${className}">${name}&nbsp;` +
+    tags.map((tag) => `<div class="log-tag tag-${tag}"></div>`).join(' ') +
+    '</span>';
+}
+
 describe('LogMessageComponent', () => {
   it('mounts without errors', () => {
     const wrapper = shallowMount(LogMessageComponent, {
@@ -22,6 +29,30 @@ describe('LogMessageComponent', () => {
       },
     });
     expect(wrapper.exists()).to.be.true;
+  });
+
+  it('does not put a clock in front of a public line', () => {
+    const wrapper = shallowMount(LogMessageComponent, {
+      ...globalConfig,
+      props: {
+        message: new LogMessage(LogMessageType.DEFAULT, 'Test message', []),
+        viewModel: fakeViewModel(),
+      },
+    });
+
+    expect(wrapper.find('li > span[title]').exists()).is.false;
+  });
+
+  it('keeps the marker on a private line', () => {
+    const wrapper = shallowMount(LogMessageComponent, {
+      ...globalConfig,
+      props: {
+        message: new LogMessage(LogMessageType.DEFAULT, 'Test message', [], 'player-id'),
+        viewModel: fakeViewModel(),
+      },
+    });
+
+    expect(wrapper.find('li > span[title]').text()).is.eq('💬');
   });
 
   it('calls the parent click listener once per click', async () => {
@@ -40,7 +71,7 @@ describe('LogMessageComponent', () => {
     expect(clicks).to.eq(1);
   });
 
-  it('renders CARD type as a single card span', () => {
+  it('renders CARD type as a single card span with its tags', () => {
     const message = new LogMessage(LogMessageType.DEFAULT, '${0}', [
       {type: LogMessageDataType.CARD, value: CardName.ANTS},
     ]);
@@ -54,7 +85,7 @@ describe('LogMessageComponent', () => {
 
     const cardContainer = wrapper.find('.log-card').element.parentElement!;
     expect(cardContainer.innerHTML).to.equal(
-      '<span class="log-card background-color-active">Ants</span>',
+      '<span class="log-card background-color-active">Ants&nbsp;<div class="log-tag tag-microbe"></div></span>',
     );
   });
 
@@ -90,6 +121,25 @@ describe('LogMessageComponent', () => {
     expect(wrapper.find('.markdown-resource.resource-icon--megacredits').exists()).is.true;
     expect(wrapper.text()).contains('[ -2 -14 ]');
   });
+  it('names a tile icon for assistive technology', () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} placed a :i:greenery: at ${1}', [
+      {type: LogMessageDataType.PLAYER, value: 'blue'},
+      {type: LogMessageDataType.SPACE, value: '03'},
+    ]);
+    const wrapper = mount(LogMessageComponent, {
+      ...globalConfig,
+      props: {
+        message,
+        viewModel: fakeViewModel(),
+      },
+    });
+
+    const icon = wrapper.find('.markdown-icon.markdown-icon-greenery');
+    expect(icon.exists()).is.true;
+    expect(icon.attributes('role')).is.eq('img');
+    expect(icon.attributes('aria-label')).is.eq('greenery');
+  });
+
   it('renders global-parameter icons in a message', () => {
     const message = new LogMessage(
       LogMessageType.DEFAULT,
@@ -146,11 +196,11 @@ describe('LogMessageComponent', () => {
 
     const cardsContainer = wrapper.find('.log-card').element.parentElement!;
     expect(cardsContainer.innerHTML).to.equal(
-      '<span class="log-card background-color-automated">Algae</span>' +
+      cardHtml('background-color-automated', 'Algae', ['plant']) +
       ', ' +
-      '<span class="log-card background-color-active">Birds</span>' +
+      cardHtml('background-color-active', 'Birds', ['animal']) +
       ', and ' +
-      '<span class="log-card background-color-corporation">Celestic</span>',
+      cardHtml('background-color-corporation', 'Celestic', ['venus']),
     );
   });
 
@@ -168,11 +218,11 @@ describe('LogMessageComponent', () => {
 
     const cardsContainer = wrapper.find('.log-card').element.parentElement!;
     expect(cardsContainer.innerHTML).to.equal(
-      '<span class="log-card background-color-active">Ants</span>' +
+      cardHtml('background-color-active', 'Ants', ['microbe']) +
       ', ' +
-      '<span class="log-card background-color-corporation">Ecoline</span>' +
+      cardHtml('background-color-corporation', 'Ecoline', ['plant']) +
       ', and ' +
-      '<span class="log-card background-color-active">Birds</span>',
+      cardHtml('background-color-active', 'Birds', ['animal']),
     );
   });
 
@@ -190,11 +240,11 @@ describe('LogMessageComponent', () => {
       // French conjunction list format: "A, B et C" (no Oxford comma)
       const cardsContainer = wrapper.find('.log-card').element.parentElement!;
       expect(cardsContainer.innerHTML).to.equal(
-        '<span class="log-card background-color-automated">Algae</span>' +
+        cardHtml('background-color-automated', 'Algae', ['plant']) +
         ', ' +
-        '<span class="log-card background-color-active">Birds</span>' +
+        cardHtml('background-color-active', 'Birds', ['animal']) +
         ' et ' +
-      '<span class="log-card background-color-corporation">Celestic</span>',
+        cardHtml('background-color-corporation', 'Celestic', ['venus']),
       );
     } finally {
       PreferencesManager.resetForTest();
@@ -215,11 +265,11 @@ describe('LogMessageComponent', () => {
       // Japanese conjunction list format: "A、B、C" (Japanese comma separator)
       const cardsContainer = wrapper.find('.log-card').element.parentElement!;
       expect(cardsContainer.innerHTML).to.equal(
-        '<span class="log-card background-color-automated">Algae</span>' +
+        cardHtml('background-color-automated', 'Algae', ['plant']) +
         '、' +
-        '<span class="log-card background-color-active">Birds</span>' +
+        cardHtml('background-color-active', 'Birds', ['animal']) +
         '、' +
-      '<span class="log-card background-color-corporation">Celestic</span>',
+        cardHtml('background-color-corporation', 'Celestic', ['venus']),
       );
     } finally {
       PreferencesManager.resetForTest();

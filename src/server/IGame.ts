@@ -312,13 +312,13 @@ export interface IGame extends Logger {
    * This only applies to the Mars board. See MoonExpansion.addTile for placing
    * a tile on The Moon.
    */
-  addTile(player: IPlayer, space: Space, tile: Tile): void;
+  addTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean}): void;
   /**
    * Add `tile` to `space` for `player` without triggering any effects.
    *
    * This only applies to the Mars board.
    */
-  simpleAddTile(player: IPlayer, space: Space, tile: Tile): void;
+  simpleAddTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean}): void;
   /**
    * Gives all the bonuses a player may gain when placing a tile on a space.
    *
@@ -351,7 +351,7 @@ export interface IGame extends Logger {
    * `onStandardResource` is called with the resource chosen for a STANDARD_RESOURCE bonus.
    */
   grantSpaceBonus(player: IPlayer, spaceBonus: SpaceBonus, count?: number, onStandardResource?: (resource: Resource) => void): void;
-  addGreenery(player: IPlayer, space: Space, shouldRaiseOxygen?: boolean): void;
+  addGreenery(player: IPlayer, space: Space, shouldRaiseOxygen?: boolean, options?: {logPlacement?: boolean}): void;
   addCity(player: IPlayer, space: Space, cardName?: CardName | undefined): void;
   canAddOcean(): boolean;
   canRemoveOcean(): boolean;

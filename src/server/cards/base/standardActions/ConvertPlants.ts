@@ -8,6 +8,7 @@ import {message} from '../../../logs/MessageBuilder';
 import {InsectPollinators} from '../../idesofmars/InsectPollinators';
 import {Space} from '../../../boards/Space';
 import {TileType} from '../../../../common/TileType';
+import {Resource} from '../../../../common/Resource';
 
 
 export class ConvertPlants extends StandardActionCard {
@@ -66,8 +67,13 @@ export class ConvertPlants extends StandardActionCard {
       player.game.board.getAvailableSpacesForGreenery(player), TileType.GREENERY)
       .andThen((space) => {
         this.actionUsed(player);
-        player.game.addGreenery(player, space);
-        player.plants -= player.plantsNeededForGreenery - InsectPollinators.getDiscount(player, space);
+        const cost = player.plantsNeededForGreenery - InsectPollinators.getDiscount(player, space);
+        // One line says what was paid and where the tile went; the generic tile line would repeat it.
+        player.game.log('${0} spent ${1}:r:plants: to place a :i:greenery: at ${2}', (b) =>
+          b.player(player).number(cost).space(space),
+        {effect: {kind: 'resource', resource: Resource.PLANTS, production: false, amount: -cost, player: player.color}});
+        player.plants -= cost;
+        player.game.addGreenery(player, space, true, {logPlacement: false});
         return undefined;
       });
   }

@@ -3,7 +3,7 @@
     v-if="message !== undefined && message.data !== undefined && message.message !== undefined"
     @click.prevent="$emit('click')"
     :class="classes">
-    <span v-if="(message.type ?? LogMessageType.DEFAULT) === LogMessageType.DEFAULT" :title="when" v-html="icon"></span>
+    <span v-if="icon !== ''" :title="when" v-html="icon"></span>
     <template v-for="(data, idx) in entries" :key="idx">
       <span class="log-plain-text" v-if="typeof(data) === 'string'" v-html="inlineMarkdown(data)"></span>
       <span v-else>
@@ -160,10 +160,10 @@ export default defineComponent({
       if (className === undefined) {
         return suffixFreeCardName;
       }
-      let tagHTML = '';
-      if (attrs?.tags === true) {
-        tagHTML = '&nbsp;' + (card.tags.map((tag) => `<div class="log-tag tag-${tag}"></div>`).join(' '));
-      }
+      // Every card in the log carries its tags, so one card never looks different from line to line.
+      const tagHTML = attrs?.tags === false || card.tags.length === 0 ?
+        '' :
+        '&nbsp;' + (card.tags.map((tag) => `<div class="log-tag tag-${tag}"></div>`).join(' '));
 
       let costHTML = '';
       if (attrs?.cost === true) {
@@ -197,8 +197,9 @@ export default defineComponent({
     when() {
       return new Date(this.message.timestamp).toLocaleString();
     },
+    // Only a private line needs a marker; a clock on every public line repeated the line it began.
     icon() {
-      return this.message.playerId === undefined ? '&#x1f551;' : '&#x1f4ac;';
+      return this.message.playerId === undefined ? '' : '&#x1f4ac;';
     },
     LogMessageType(): typeof LogMessageType {
       return LogMessageType;

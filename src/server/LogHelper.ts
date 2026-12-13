@@ -10,6 +10,13 @@ import {CardResource} from '../common/CardResource';
 import {From} from './logs/From';
 import {SpaceType} from '@/common/boards/SpaceType';
 
+/** Tiles whose log line shows the board artwork instead of the tile's name. */
+const TILE_ICONS: Partial<Record<TileType, string>> = {
+  [TileType.CITY]: ':i:city:',
+  [TileType.GREENERY]: ':i:greenery:',
+  [TileType.OCEAN]: ':i:ocean:',
+};
+
 export class LogHelper {
   static logAddResource(player: IPlayer, card: ICard, qty: number = 1, from?: From): void {
     if (from === undefined) {
@@ -27,8 +34,9 @@ export class LogHelper {
   }
 
   static logTilePlacement(player: IPlayer, space: Space, tileType: TileType) {
-    // Ocean tiles read as the board's ocean icon instead of the word, like the parameter lines.
-    const description = tileType === TileType.OCEAN ? ':i:ocean: tile' : tileTypeToString[tileType] + ' tile';
+    // A tile with artwork reads as the board icon instead of the word, like the parameter lines.
+    const icon = TILE_ICONS[tileType];
+    const description = icon ?? tileTypeToString[tileType] + ' tile';
     this.logBoardTileAction(player, space, description);
   }
 

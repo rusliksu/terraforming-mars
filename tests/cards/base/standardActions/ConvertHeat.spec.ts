@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {ConvertHeat} from '../../../../src/server/cards/base/standardActions/ConvertHeat';
 import {Phase} from '../../../../src/common/Phase';
-import {churn, setTemperature} from '../../../TestingUtils';
+import {churn, formatMessage, setTemperature} from '../../../TestingUtils';
 import {TestPlayer} from '../../../TestPlayer';
 import {PoliticalAgendas} from '../../../../src/server/turmoil/PoliticalAgendas';
 import {Reds} from '../../../../src/server/turmoil/parties/Reds';
@@ -9,6 +9,7 @@ import {MAX_TEMPERATURE} from '../../../../src/common/constants';
 import {testGame} from '../../../TestGame';
 import {IGame} from '../../../../src/server/IGame';
 import {cast} from '../../../../src/common/utils/utils';
+import {Resource} from '../../../../src/common/Resource';
 
 describe('ConvertHeat', () => {
   let card: ConvertHeat;
@@ -43,6 +44,17 @@ describe('ConvertHeat', () => {
     expect(card.canAct(player)).eq(true);
     expect(churn(card.action(player), player)).eq(undefined);
     expect(game.getTemperature()).eq(-28);
+  });
+
+  it('Logs the heat paid and the temperature step in one line', () => {
+    player.heat = 8;
+    expect(churn(card.action(player), player)).eq(undefined);
+
+    expect(game.gameLog.map(formatMessage)).to.include('blue spent 8:r:heat: to raise :i:temperature: 1 step');
+    const costMessage = game.gameLog.find((message) => message.effect?.kind === 'resource');
+    expect(costMessage?.effect).deep.eq({
+      kind: 'resource', resource: Resource.HEAT, production: false, amount: -8, player: 'blue',
+    });
   });
 
   it('Spending heat when the global parameter is at its goal is a valid stall action', () => {

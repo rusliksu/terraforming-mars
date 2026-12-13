@@ -72,8 +72,8 @@ export class ConvertPlants extends StandardActionCard {
         player.game.log('${0} spent ${1}:r:plants: to place a :i:greenery: at ${2}', (b) =>
           b.player(player).number(cost).space(space),
         {effect: {kind: 'resource', resource: Resource.PLANTS, production: false, amount: -cost, player: player.color}});
-        player.plants -= cost;
         player.game.addGreenery(player, space, true, {logPlacement: false});
+        player.plants -= cost;
         return undefined;
       });
   }

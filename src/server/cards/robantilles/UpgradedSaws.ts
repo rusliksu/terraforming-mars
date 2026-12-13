@@ -31,7 +31,7 @@ export class UpgradedSaws extends Card implements IProjectCard {
 
   public onTilePlaced(cardOwner: IPlayer, activePlayer: IPlayer, space: Space) {
     if (cardOwner.id === activePlayer.id && Board.isGreenerySpace(space)) {
-      cardOwner.production.add(Resource.MEGACREDITS, 1, {log: true});
+      cardOwner.production.add(Resource.MEGACREDITS, 1, {log: true, from: {card: this}});
     }
   }
 }

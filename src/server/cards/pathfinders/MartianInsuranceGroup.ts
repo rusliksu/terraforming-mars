@@ -37,7 +37,7 @@ export class MartianInsuranceGroup extends CorporationCard implements ICorporati
 
   public onCardPlayed(player: IPlayer, card: ICard): void {
     if (card.type === CardType.EVENT) {
-      player.production.add(Resource.MEGACREDITS, 1, {log: true});
+      player.production.add(Resource.MEGACREDITS, 1, {log: true, from: {card: this}});
     }
   }
 }

@@ -44,9 +44,9 @@ export class LivestockLobby extends Card implements IProjectCard {
     if (card.resourceType !== CardResource.ANIMAL) {
       return;
     }
-    activePlayer.stock.add(Resource.PLANTS, count, {log: true});
+    activePlayer.stock.add(Resource.PLANTS, count, {log: true, from: {card: this}});
     if (activePlayer.id === cardOwner.id) {
-      cardOwner.stock.add(Resource.MEGACREDITS, count, {log: true});
+      cardOwner.stock.add(Resource.MEGACREDITS, count, {log: true, from: {card: this}});
     }
   }
 }

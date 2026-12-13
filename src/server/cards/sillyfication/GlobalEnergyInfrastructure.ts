@@ -37,7 +37,7 @@ export class GlobalEnergyInfrastructure extends Card implements IProjectCard {
 
   public onCardPlayed(player: IPlayer, card: ICard) {
     if (card.tags.includes(Tag.POWER)) {
-      player.production.add(Resource.ENERGY, 1, {log: true});
+      player.production.add(Resource.ENERGY, 1, {log: true, from: {card: this}});
     }
   }
 }

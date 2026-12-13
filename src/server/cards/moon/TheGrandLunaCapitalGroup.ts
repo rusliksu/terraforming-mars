@@ -57,7 +57,7 @@ export class TheGrandLunaCapitalGroup extends CorporationCard implements ICorpor
     }
     const adjacentSpaces = MoonExpansion.moonData(cardOwner.game).moon.getAdjacentSpaces(space);
     const filtered = adjacentSpaces.filter((space) => MoonExpansion.spaceHasType(space, TileType.MOON_HABITAT));
-    cardOwner.stock.add(Resource.MEGACREDITS, filtered.length * 2, {log: true});
+    cardOwner.stock.add(Resource.MEGACREDITS, filtered.length * 2, {log: true, from: {card: this}});
   }
 
   public override getVictoryPoints(player: IPlayer) {

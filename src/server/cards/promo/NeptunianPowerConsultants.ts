@@ -57,7 +57,7 @@ export class NeptunianPowerConsultants extends Card implements IProjectCard {
           5, {steel: true})
           .andThen((payment) => {
             cardOwner.pay(payment);
-            cardOwner.production.add(Resource.ENERGY, 1, {log: true});
+            cardOwner.production.add(Resource.ENERGY, 1, {log: true, from: {card: this}});
             cardOwner.addResourceTo(this, {qty: 1, log: true});
             return undefined;
           }));

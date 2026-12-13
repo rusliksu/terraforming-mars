@@ -50,7 +50,7 @@ export class SolarFarm extends Card implements IProjectCard {
   // choice is counted here instead of in productionBox.
   public onStandardResourcePlacementBonus(cardOwner: IPlayer, activePlayer: IPlayer, space: Space, resource: Resource) {
     if (cardOwner === activePlayer && resource === Resource.PLANTS && space.tile?.card === this.name) {
-      cardOwner.production.add(Resource.ENERGY, 1, {log: true});
+      cardOwner.production.add(Resource.ENERGY, 1, {log: true, from: {card: this}});
     }
   }
 

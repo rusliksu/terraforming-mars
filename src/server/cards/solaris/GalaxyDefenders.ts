@@ -35,7 +35,7 @@ export class GalaxyDefenders extends Card implements IProjectCard {
   public onCardPlayed(player: IPlayer, card: ICard): void {
     const jovianTags = player.tags.cardTagCount(card, Tag.JOVIAN);
     if (jovianTags > 0) {
-      player.stock.add(Resource.MEGACREDITS, jovianTags, {log: true});
+      player.stock.add(Resource.MEGACREDITS, jovianTags, {log: true, from: {card: this}});
       player.addResourceTo(this, {qty: jovianTags, log: true});
     }
   }

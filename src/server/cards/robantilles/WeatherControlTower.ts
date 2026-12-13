@@ -34,7 +34,7 @@ export class WeatherControlTower extends Card implements IProjectCard {
 
   public onTilePlaced(cardOwner: IPlayer, _activePlayer: IPlayer, space: Space) {
     if (Board.isGreenerySpace(space)) {
-      cardOwner.stock.add(Resource.MEGACREDITS, 2, {log: true});
+      cardOwner.stock.add(Resource.MEGACREDITS, 2, {log: true, from: {card: this}});
     }
   }
 }

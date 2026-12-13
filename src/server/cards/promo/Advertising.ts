@@ -27,7 +27,7 @@ export class Advertising extends Card implements IProjectCard {
 
   public onCardPlayed(player: IPlayer, card: ICard) {
     if (isIProjectCard(card) && card.cost >= 20) {
-      player.production.add(Resource.MEGACREDITS, 1, {log: true});
+      player.production.add(Resource.MEGACREDITS, 1, {log: true, from: {card: this}});
     }
   }
 }

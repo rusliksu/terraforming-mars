@@ -41,7 +41,7 @@ export class SoylentSeedlingSystems extends CorporationCard implements ICorporat
       return;
     }
     if (Board.isGreenerySpace(space)) {
-      cardOwner.addResourceTo(this, {log: true});
+      cardOwner.addResourceTo(this, {log: true, from: {card: this}});
     }
   }
 }

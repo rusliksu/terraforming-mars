@@ -38,7 +38,7 @@ export class SmeltingPods extends Card implements IProjectCard {
     return new OrOptions(
       new SelectOption('Pay 4 steel to increase your heat production 2 steps').andThen(() => {
         player.stock.deduct(Resource.STEEL, 4);
-        player.production.add(Resource.HEAT, 2, {log: true});
+        player.production.add(Resource.HEAT, 2, {log: true, from: {card: this}});
         return undefined;
       }),
       new SelectOption('Do not pay'),

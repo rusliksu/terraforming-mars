@@ -38,8 +38,8 @@ export class SpireTech extends Card implements IProjectCard {
     const count = card.tags.length + (card.type === CardType.EVENT ? 1 : 0);
     if (count >= 2 && this.resourceCount > 0) {
       player.removeResourceFrom(this, 1, {log: true});
-      player.stock.add(Resource.TITANIUM, 1, {log: true});
-      player.stock.add(Resource.MEGACREDITS, 1, {log: true});
+      player.stock.add(Resource.TITANIUM, 1, {log: true, from: {card: this}});
+      player.stock.add(Resource.MEGACREDITS, 1, {log: true, from: {card: this}});
     }
   }
 

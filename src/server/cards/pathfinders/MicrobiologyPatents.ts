@@ -28,7 +28,7 @@ export class MicrobiologyPatents extends Card implements IProjectCard {
 
   public onCardPlayed(player: IPlayer, card: ICard) {
     if (player.tags.cardHasTag(card, Tag.MICROBE)) {
-      player.production.add(Resource.MEGACREDITS, 1, {log: true});
+      player.production.add(Resource.MEGACREDITS, 1, {log: true, from: {card: this}});
     }
   }
 }

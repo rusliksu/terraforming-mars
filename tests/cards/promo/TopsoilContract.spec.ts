@@ -5,7 +5,7 @@ import {Ants} from '../../../src/server/cards/base/Ants';
 import {IGame} from '../../../src/server/IGame';
 import {AerobrakedAmmoniaAsteroid} from '../../../src/server/cards/base/AerobrakedAmmoniaAsteroid';
 import {TestPlayer} from '../../TestPlayer';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 
 describe('TopsoilContract', () => {
@@ -48,5 +48,17 @@ describe('TopsoilContract', () => {
     ants.action(player2);
     runAllActions(game);
     expect(player.megaCredits).to.eq(3);
+  });
+
+  it('names this card as the source of the M€ in the log', () => {
+    player.playedCards.push(card);
+    const tardigrades = new Tardigrades();
+    player.playedCards.push(tardigrades);
+    game.gameLog = [];
+
+    tardigrades.action(player);
+    runAllActions(game);
+
+    expect(game.gameLog.map(formatMessage)).to.include('blue gained 1:r:mc: because of Topsoil Contract');
   });
 });

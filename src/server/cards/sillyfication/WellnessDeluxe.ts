@@ -68,7 +68,7 @@ export class WellnessDeluxe extends CorporationCard implements ICorporationCard 
 
   public onGlobalParameterIncrease(player: IPlayer, parameter: GlobalParameter, steps: number) {
     if (parameter === GlobalParameter.TEMPERATURE) {
-      player.stock.add(Resource.MEGACREDITS, 1 * steps, {log: true});
+      player.stock.add(Resource.MEGACREDITS, 1 * steps, {log: true, from: {card: this}});
     }
   }
 }

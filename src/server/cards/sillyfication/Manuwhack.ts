@@ -36,7 +36,7 @@ export class Manuwhack extends Card implements IProjectCard {
       return;
     }
     for (const p of cardOwner.game.players) {
-      p.stock.add(resource, 1, {log: true});
+      p.stock.add(resource, 1, {log: true, from: {card: this}});
     }
   }
 }

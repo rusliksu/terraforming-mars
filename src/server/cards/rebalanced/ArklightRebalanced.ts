@@ -37,14 +37,14 @@ export class ArklightRebalanced extends CorporationCard implements ICorporationC
   public onNonCardTagAdded(player: IPlayer, tag: Tag): void {
     if (tag === Tag.PLANT) {
       player.addResourceTo(this, {qty: 1, log: true});
-      player.production.add(Resource.MEGACREDITS, 1, {log: true});
+      player.production.add(Resource.MEGACREDITS, 1, {log: true, from: {card: this}});
     }
   }
   public onCardPlayed(player: IPlayer, card: ICard): void {
     const qty = card.tags.filter((cardTag) => cardTag === Tag.ANIMAL || cardTag === Tag.PLANT).length;
     if (qty > 0) {
       player.addResourceTo(this, {qty: qty, log: true});
-      player.production.add(Resource.MEGACREDITS, qty, {log: true});
+      player.production.add(Resource.MEGACREDITS, qty, {log: true, from: {card: this}});
     }
   }
 }

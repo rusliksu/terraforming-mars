@@ -30,6 +30,6 @@ export class ColonyTradeHub extends PreludeCard implements IPreludeCard {
   }
 
   onColonyAddedByAnyPlayer(cardOwner: IPlayer) {
-    cardOwner.stock.add(Resource.MEGACREDITS, 2, {log: true});
+    cardOwner.stock.add(Resource.MEGACREDITS, 2, {log: true, from: {card: this}});
   }
 }

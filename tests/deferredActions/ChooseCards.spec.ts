@@ -78,6 +78,23 @@ describe('ChooseCards', () => {
     expect(bought.data[1].value).to.have.members([aquiferPumping].map(toName));
   });
 
+  it('logs the price paid for the bought cards', () => {
+    const game = player.game;
+    game.gameLog = [];
+    player.cardCost = 3;
+    const selectCard = cast(
+      new ChooseCards(player, [aquiferPumping, ioMiningIndustries], {paying: true}).execute(),
+      SelectCard<IProjectCard>,
+    );
+
+    selectCard.cb([aquiferPumping, ioMiningIndustries]);
+    runAllActions(game);
+
+    const bought = game.gameLog.find((entry) => entry.message === '${0} ${1} ${2} card(s) for ${3}:r:mc:');
+    expect(bought).is.not.undefined;
+    expect(bought?.data[3].value).eq('6');
+  });
+
   it('can buy cards at zero cost with no cash up to the offer limit', () => {
     player.cardCost = 0;
     player.megaCredits = 0;

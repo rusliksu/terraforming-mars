@@ -36,7 +36,7 @@ export class PharmacyOnLuna extends Card implements IProjectCard {
   public onCardPlayedByAnyPlayer(cardOwner: IPlayer, card: ICard, activePlayer: IPlayer) {
     const microbeTags = activePlayer.tags.cardTagCount(card, Tag.MICROBE);
     if (microbeTags > 0) {
-      cardOwner.stock.add(Resource.MEGACREDITS, 2 * microbeTags, {log: true});
+      cardOwner.stock.add(Resource.MEGACREDITS, 2 * microbeTags, {log: true, from: {card: this}});
     }
   }
 

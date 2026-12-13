@@ -60,7 +60,7 @@ export class ViralEnhancers extends Card implements IProjectCard {
       player.defer(
         () => new OrOptions(
           new SelectOption(message('Add resource to card ${0}', (b) => b.card(card)), 'Add resource').andThen(() => {
-            player.addResourceTo(card, {log: true});
+            player.addResourceTo(card, {log: true, from: {card: this}});
             return undefined;
           }),
           new SelectOption('Gain plant').andThen(() => {

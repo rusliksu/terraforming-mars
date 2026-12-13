@@ -43,7 +43,7 @@ export class Ringcom extends CorporationCard implements ICorporationCard {
 
   public onCardPlayedByAnyPlayer(player: IPlayer, card: ICard) {
     if (card.tags.includes(Tag.JOVIAN)) {
-      player.stock.add(Resource.TITANIUM, 1, {log: true});
+      player.stock.add(Resource.TITANIUM, 1, {log: true, from: {card: this}});
     }
   }
 }

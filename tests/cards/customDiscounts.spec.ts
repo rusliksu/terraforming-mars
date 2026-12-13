@@ -44,6 +44,8 @@ const NOT_DISPLAYED: ReadonlyArray<CardName> = [
   CardName.TAG_TAXER,
   CardName.VENUPHILE,
   CardName.WATER_RETAINERS,
+  // Assembler: only the cards it generated get 2 M€ off, the overview does not itemize that.
+  CardName.ASSEMBLY_ROBOTS,
 ];
 
 describe('customDiscounts', () => {

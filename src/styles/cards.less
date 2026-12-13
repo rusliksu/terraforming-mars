@@ -1386,6 +1386,18 @@ input[type="radio"]:checked+.filter-div::after {
   }
 }
 
+// Assembler: a gear emoji, same CSS-only trick as above.
+.expansion-icon-assembler {
+  background-image: none;
+  text-align: center;
+
+  &::before {
+    content: "⚙️";
+    font-size: 18px;
+    line-height: 1.35;
+  }
+}
+
 .expansion-icon-extras {
   background-image: url(./assets/expansion_icons/expansion_icon_extras.png);
 }
@@ -1476,4 +1488,14 @@ input[type="radio"]:checked+.filter-div::after {
   .do-not-drag-and-drop {
     pointer-events: none;
   }
+}
+
+// Assembler (fan): the badge on a card generated during the game.
+.assembler-icon:after {
+  .expansion-icon-base();
+  background: white;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  content: "⚙️";
 }

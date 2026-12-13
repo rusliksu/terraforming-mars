@@ -52,7 +52,7 @@
 import {defineComponent} from 'vue';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import Card from '@/client/components/card/Card.vue';
-import {getCardOrThrow} from '@/client/cards/ClientCardManifest';
+import {getClientCard} from '@/client/cards/CustomCardAdapter';
 import {CardModel} from '@/common/models/CardModel';
 import {CardOrderStorage} from '@/client/utils/CardOrderStorage';
 import {PaymentWidgetMixin} from '@/client/mixins/PaymentWidgetMixin';
@@ -139,7 +139,7 @@ export default defineComponent({
       return this.buildLedger(this.order, this.reserveUnits);
     },
     tags(): ReadonlyArray<Tag> {
-      return this.card !== undefined ? getCardOrThrow(this.card.name).tags : [];
+      return this.card !== undefined ? (getClientCard(this.card)?.tags ?? []) : [];
     },
     reserveUnits(): Units {
       return this.card?.reserveUnits ?? Units.EMPTY;

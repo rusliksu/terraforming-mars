@@ -169,6 +169,7 @@ export class JSONProcessor {
       industries: json_constants.INDUSTRIES_EXPANSION,
       highOrbit: json_constants.HIGH_ORBIT_EXPANSION,
       solaris: json_constants.SOLARIS_EXPANSION,
+      assembler: json_constants.ASSEMBLER_EXPANSION,
     } as const;
     const expansions = json.expansions as Partial<Record<Expansion, boolean>> | undefined;
     if (expansions !== undefined) {

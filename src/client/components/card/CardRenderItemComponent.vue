@@ -269,6 +269,8 @@ export default defineComponent({
         return [cardResource, 'card-resource-corruption'];
       case CardRenderItemType.COORDINATION:
         return [cardResource, 'card-resource-coordination', this.resourceSizeClass];
+      case CardRenderItemType.ASSEMBLE:
+        return [cardResource, 'card-resource-assemble', this.resourceSizeClass];
       case CardRenderItemType.RESOURCE:
         return [cardResource, this.resourceClass, this.resourceSizeClass];
       case CardRenderItemType.TAG:

@@ -257,8 +257,8 @@ function Invoke-TmGitBashWrapper {
 
 function Get-TmSshOptionArguments {
     # Win32-OpenSSH (9.5p2 here) has no ControlMaster, so a dropped connection cannot be reused and
-    # every call is a fresh TCP session. Keepalive keeps long payloads honest; the pollers add
-    # bounded retries for sshd resets, which is what a busy deploy actually hits.
+    # every call is a fresh TCP session. Keepalive keeps long payloads honest, and the wrappers
+    # below retry a connection-level drop by default, which is what a busy deploy actually hits.
     return @(
         "-o", "BatchMode=yes",
         "-o", "ConnectTimeout=20",
@@ -322,14 +322,20 @@ function Invoke-TmSshCommand {
     param(
         [string]$HostAlias,
         [string]$RemoteCommand,
-        [switch]$RetryTransient
+        # Opt-in alias kept for callers that predate retries being the default.
+        [switch]$RetryTransient,
+        # A connection-level drop is retried by default: it never reached the remote command.
+        # Callers repeating a remote side effect that must not run twice can turn it off.
+        [switch]$NoRetryTransient
     )
 
-    if ($RetryTransient) {
+    if (-not $NoRetryTransient) {
         $hostForRetry = $HostAlias
         $commandForRetry = $RemoteCommand
         return Invoke-TmWithTransientRetry -Context "ssh $HostAlias" -Action {
-            Invoke-TmSshCommand -HostAlias $hostForRetry -RemoteCommand $commandForRetry
+            # A failed probe may have cached the gitbash fallback; re-probe native on the retry.
+            $script:TmRemoteTransportCache.Remove($hostForRetry)
+            Invoke-TmSshCommand -HostAlias $hostForRetry -RemoteCommand $commandForRetry -NoRetryTransient
         }
     }
 
@@ -353,14 +359,20 @@ function Invoke-TmSshScript {
     param(
         [string]$HostAlias,
         [string]$ScriptText,
-        [switch]$RetryTransient
+        # Opt-in alias kept for callers that predate retries being the default.
+        [switch]$RetryTransient,
+        # A connection-level drop is retried by default: it never reached the remote command.
+        # Callers repeating a remote side effect that must not run twice can turn it off.
+        [switch]$NoRetryTransient
     )
 
-    if ($RetryTransient) {
+    if (-not $NoRetryTransient) {
         $hostForRetry = $HostAlias
         $scriptForRetry = $ScriptText
         return Invoke-TmWithTransientRetry -Context "ssh $HostAlias bash -s" -Action {
-            Invoke-TmSshScript -HostAlias $hostForRetry -ScriptText $scriptForRetry
+            # A failed probe may have cached the gitbash fallback; re-probe native on the retry.
+            $script:TmRemoteTransportCache.Remove($hostForRetry)
+            Invoke-TmSshScript -HostAlias $hostForRetry -ScriptText $scriptForRetry -NoRetryTransient
         }
     }
 
@@ -429,8 +441,20 @@ function Invoke-TmScpUpload {
         [string]$HostAlias,
         [string]$LocalPath,
         [string]$RemotePath,
-        [switch]$Recursive
+        [switch]$Recursive,
+        [switch]$NoRetryTransient
     )
+
+    if (-not $NoRetryTransient) {
+        $hostForRetry = $HostAlias
+        $localForRetry = $LocalPath
+        $remoteForRetry = $RemotePath
+        $recursiveForRetry = $Recursive
+        return Invoke-TmWithTransientRetry -Context "scp upload to $HostAlias" -Action {
+            $script:TmRemoteTransportCache.Remove($hostForRetry)
+            Invoke-TmScpUpload -HostAlias $hostForRetry -LocalPath $localForRetry -RemotePath $remoteForRetry -Recursive:$recursiveForRetry -NoRetryTransient
+        }
+    }
 
     $transport = Get-TmRemoteTransport -HostAlias $HostAlias
     $remoteSpec = "{0}:{1}" -f $HostAlias, $RemotePath
@@ -470,8 +494,20 @@ function Invoke-TmScpDownload {
         [string]$HostAlias,
         [string]$RemotePath,
         [string]$LocalPath,
-        [switch]$Recursive
+        [switch]$Recursive,
+        [switch]$NoRetryTransient
     )
+
+    if (-not $NoRetryTransient) {
+        $hostForRetry = $HostAlias
+        $remoteForRetry = $RemotePath
+        $localForRetry = $LocalPath
+        $recursiveForRetry = $Recursive
+        return Invoke-TmWithTransientRetry -Context "scp download from $HostAlias" -Action {
+            $script:TmRemoteTransportCache.Remove($hostForRetry)
+            Invoke-TmScpDownload -HostAlias $hostForRetry -RemotePath $remoteForRetry -LocalPath $localForRetry -Recursive:$recursiveForRetry -NoRetryTransient
+        }
+    }
 
     $transport = Get-TmRemoteTransport -HostAlias $HostAlias
     $remoteSpec = "{0}:{1}" -f $HostAlias, $RemotePath

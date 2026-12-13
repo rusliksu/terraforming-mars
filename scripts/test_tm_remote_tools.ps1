@@ -71,6 +71,52 @@ type "%~1"
     if ($sshText -notmatch "ssh 'vps' 'bash -s' < '") {
         throw "Expected gitbash ssh wrapper, got:`n$sshText"
     }
+
+    # A connection-level drop is retried by default; -NoRetryTransient must surface it immediately.
+    $retryCountFile = Join-Path $tempRoot "retry-attempts.txt"
+    $retrySsh = Join-Path $tempRoot "retry-ssh.cmd"
+    @'
+@echo off
+setlocal
+set "COUNT_FILE=%~dp0retry-attempts.txt"
+set "N=0"
+if exist "%COUNT_FILE%" set /p N=<"%COUNT_FILE%"
+set /a N=N+1
+> "%COUNT_FILE%" echo %N%
+if %N% LEQ 1 (
+  echo kex_exchange_identification: read: Connection reset 1>&2
+  exit /b 255
+)
+echo ok
+exit /b 0
+'@ | Set-Content -LiteralPath $retrySsh -Encoding ASCII
+
+    Set-Item Env:TM_REMOTE_TRANSPORT "native"
+    Set-Item Env:TM_NATIVE_SSH_PATH $retrySsh
+    Remove-Item -LiteralPath $retryCountFile -Force -ErrorAction SilentlyContinue
+    $retried = (Invoke-TmSshScript -HostAlias "retryhost" -ScriptText "echo ok" | Out-String)
+    if ($retried -notmatch "ok") {
+        throw "Expected a successful retry, got:`n$retried"
+    }
+    $attempts = [int]((Get-Content -LiteralPath $retryCountFile -Raw).Trim())
+    if ($attempts -ne 2) {
+        throw "Expected exactly one retry (2 attempts), got $attempts"
+    }
+
+    Remove-Item -LiteralPath $retryCountFile -Force -ErrorAction SilentlyContinue
+    $failed = $false
+    try {
+        $null = Invoke-TmSshScript -HostAlias "retryhost2" -ScriptText "echo ok" -NoRetryTransient
+    } catch {
+        $failed = $_.Exception.Message -match "Connection reset"
+    }
+    if (-not $failed) {
+        throw "Expected -NoRetryTransient to surface the connection reset"
+    }
+    $attempts = [int]((Get-Content -LiteralPath $retryCountFile -Raw).Trim())
+    if ($attempts -ne 1) {
+        throw "Expected a single attempt with -NoRetryTransient, got $attempts"
+    }
 } finally {
     Restore-EnvValue -Name "TM_REMOTE_TRANSPORT" -Value $savedEnv.TM_REMOTE_TRANSPORT
     Restore-EnvValue -Name "TM_NATIVE_SSH_PATH" -Value $savedEnv.TM_NATIVE_SSH_PATH

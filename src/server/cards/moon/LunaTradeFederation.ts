@@ -60,7 +60,7 @@ export class LunaTradeFederation extends CorporationCard implements ICorporation
   // }
   public onTilePlaced(cardOwner: IPlayer, activePlayer: IPlayer, space: Space) {
     if (activePlayer === cardOwner && MoonExpansion.spaceHasType(space, TileType.MOON_MINE)) {
-      cardOwner.production.add(Resource.TITANIUM, 1, {log: true});
+      cardOwner.production.add(Resource.TITANIUM, 1, {log: true, from: {card: this}});
     }
   }
 }

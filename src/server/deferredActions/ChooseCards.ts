@@ -81,7 +81,7 @@ export class ChooseCards extends DeferredAction {
               player,
               cost,
               {title: message('Select how to spend ${0} M€ for ${1} cards', (b) => b.number(cost).number(selected.length))})
-              .andThen(() => keepAndRecord(player, selected, unselected, boughtLogType, options)));
+              .andThen(() => keepAndRecord(player, selected, unselected, boughtLogType, options, cost)));
         } else {
           keepAndRecord(player, selected, unselected, options.paying ? boughtLogType : LogType.DREW, options);
         }
@@ -96,16 +96,17 @@ function keepAndRecord(
   discards: ReadonlyArray<IProjectCard>,
   logType: LogType,
   options: ChooseOptions,
+  paid?: number,
 ): void {
   const logStartIndex = player.game.gameLog.length;
-  keep(player, cards, discards, logType);
+  keep(player, cards, discards, logType, paid);
   options.onCardsKept?.(logStartIndex, player.game.gameLog.length);
 }
 
 /**
  * Adds `cards` to the player's hand, discards `discards` to the project deck, and logs the outcome per `logType`.
  */
-export function keep(player: IPlayer, cards: ReadonlyArray<IProjectCard>, discards: ReadonlyArray<IProjectCard>, logType: LogType = LogType.DREW): void {
+export function keep(player: IPlayer, cards: ReadonlyArray<IProjectCard>, discards: ReadonlyArray<IProjectCard>, logType: LogType = LogType.DREW, paid?: number): void {
   player.cardsInHand.push(...cards);
   player.game.projectDeck.discard(...discards);
 
@@ -122,7 +123,12 @@ export function keep(player: IPlayer, cards: ReadonlyArray<IProjectCard>, discar
     break;
   case LogType.DREW:
   case LogType.BOUGHT:
-    player.game.log('${0} ${1} ${2} card(s)', (b) => b.player(player).string(logType).number(cards.length));
+    if (paid !== undefined) {
+      player.game.log('${0} ${1} ${2} card(s) for ${3}:r:mc:', (b) =>
+        b.player(player).string(logType).number(cards.length).number(paid));
+    } else {
+      player.game.log('${0} ${1} ${2} card(s)', (b) => b.player(player).string(logType).number(cards.length));
+    }
     if (logType === LogType.BOUGHT) {
       LogHelper.logPrivateCardSelection(player, logType, cards, discards);
     } else {

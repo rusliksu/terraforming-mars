@@ -38,7 +38,7 @@ export class Robinitta extends Card implements IProjectCard {
       let lowest: Array<SelectOption> = [];
       for (const resource of ALL_RESOURCES) {
         const option = new SelectOption('Increase ' + resource + ' production 1 step').andThen(() => {
-          player.production.add(resource, 1, {log: true});
+          player.production.add(resource, 1, {log: true, from: {card: this}});
           return undefined;
         });
         if (player.production[resource] < minimum) {

@@ -2,6 +2,7 @@ import {PartyName} from '@/common/turmoil/PartyName';
 import {CardName} from '../../common/cards/CardName';
 import {GlobalEventName} from '../../common/turmoil/globalEvents/GlobalEventName';
 import {ICard} from '../cards/ICard';
+import {IColony} from '../colonies/IColony';
 import {IPlayer} from '../IPlayer';
 import {IGlobalEvent} from '../turmoil/globalEvents/IGlobalEvent';
 import {IParty} from '../turmoil/parties/IParty';
@@ -13,6 +14,7 @@ export type From =
   | {player: IPlayer}
   | {card: ICard}
   | {card: CardName}
+  | {colony: IColony}
   | {globalEvent: IGlobalEvent}
   | {globalEvent: GlobalEventName}
   | {party: IParty}

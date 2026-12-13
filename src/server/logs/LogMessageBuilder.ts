@@ -43,6 +43,8 @@ export class LogMessageBuilder extends MessageBuilder {
       } else {
         return this.cardName(from.card);
       }
+    } else if ('colony' in from) {
+      return this.colony(from.colony);
     } else if ('globalEvent' in from) {
       if (typeof(from.globalEvent) === 'object') {
         return this.globalEvent(from.globalEvent);

@@ -1339,8 +1339,10 @@ export class Player implements IPlayer {
     // TODO(kberg): Always pay with SelectPaymentDeferred, which pays with M€ when there's no choice,
     // and log "kept N project cards" in its andThen.
     let deferredCardCost = 0;
+    let paidForCards = 0;
     if (additionalCorp === false && corporationCard.name !== CardName.BEGINNER_CORPORATION) {
       const diff = this.cardsInHand.length * this.cardCost;
+      paidForCards = diff;
       if (corporationCard.name === CardName.LUNA_TRADE_FEDERATION) {
         deferredCardCost = diff;
       } else {
@@ -1362,7 +1364,12 @@ export class Player implements IPlayer {
       this.pendingInitialActions.push(corporationCard);
     }
     if (additionalCorp === false) {
-      this.game.log('${0} kept ${1} project cards', (b) => b.player(this).number(numberOfCardInHand));
+      if (paidForCards > 0) {
+        this.game.log('${0} kept ${1} project cards for ${2}:r:mc:', (b) =>
+          b.player(this).number(numberOfCardInHand).number(paidForCards));
+      } else {
+        this.game.log('${0} kept ${1} project cards', (b) => b.player(this).number(numberOfCardInHand));
+      }
     }
 
     this.onCardPlayed(corporationCard);

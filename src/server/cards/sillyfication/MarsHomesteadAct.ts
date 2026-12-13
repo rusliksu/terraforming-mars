@@ -66,7 +66,7 @@ export class MarsHomesteadAct extends PreludeCard {
     if (boardType !== BoardType.MARS || space.tile === undefined || !CITY_TILES.has(space.tile.tileType)) {
       return;
     }
-    activePlayer.stock.add(Resource.MEGACREDITS, 2, {log: true});
-    cardOwner.production.add(Resource.MEGACREDITS, 1, {log: true});
+    activePlayer.stock.add(Resource.MEGACREDITS, 2, {log: true, from: {card: this}});
+    cardOwner.production.add(Resource.MEGACREDITS, 1, {log: true, from: {card: this}});
   }
 }

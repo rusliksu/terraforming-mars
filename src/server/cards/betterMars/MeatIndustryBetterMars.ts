@@ -37,7 +37,7 @@ export class MeatIndustryBetterMars extends MeatIndustry {
   // per animal is halved, not just the cost/tags.
   public override onResourceAdded(player: IPlayer, card: ICard, count: number) {
     if (card.resourceType === CardResource.ANIMAL) {
-      player.stock.add(Resource.MEGACREDITS, count, {log: true});
+      player.stock.add(Resource.MEGACREDITS, count, {log: true, from: {card: this}});
     }
   }
 }

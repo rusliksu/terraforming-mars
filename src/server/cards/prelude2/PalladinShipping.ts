@@ -49,7 +49,7 @@ export class PalladinShipping extends ActiveCorporationCard implements ICorporat
 
   public onCardPlayed(player: IPlayer, card: ICard) {
     if (card.type === CardType.EVENT && card.tags.includes(Tag.SPACE)) {
-      player.stock.add(Resource.TITANIUM, 1, {log: true});
+      player.stock.add(Resource.TITANIUM, 1, {log: true, from: {card: this}});
     }
   }
 }

@@ -168,7 +168,7 @@ export abstract class Colony implements IColony {
 
     const fixedTradeBonus = player.colonies.getFixedTradeBonusMC();
     if (fixedTradeBonus > 0) {
-      player.stock.add(Resource.MEGACREDITS, fixedTradeBonus, {log: true});
+      player.stock.add(Resource.MEGACREDITS, fixedTradeBonus, {log: true, from: {card: CardName.VENUS_TRADE_HUB}});
     }
 
     // !== false because default is true.
@@ -209,7 +209,7 @@ export abstract class Colony implements IColony {
     switch (bonusType) {
     case ColonyBenefit.ADD_RESOURCES_TO_CARD:
       const cardResource = this.metadata.cardResource;
-      return new AddResourcesToCard(player, cardResource, {count: quantity});
+      return new AddResourcesToCard(player, cardResource, {count: quantity, from: {colony: this}});
 
     case ColonyBenefit.ADD_RESOURCES_TO_VENUS_CARD:
       return new AddResourcesToCard(
@@ -218,6 +218,7 @@ export abstract class Colony implements IColony {
         {
           count: quantity,
           restrictedTag: Tag.VENUS,
+          from: {colony: this},
           title: message('Select Venus card to add ${0} resource(s)', (b) => b.number(quantity)),
         });
 
@@ -262,14 +263,14 @@ export abstract class Colony implements IColony {
       if (resource === undefined) {
         throw new Error('Resource cannot be undefined');
       }
-      player.production.add(resource, quantity, {log: true});
+      player.production.add(resource, quantity, {log: true, from: {colony: this}});
       return undefined;
 
     case ColonyBenefit.GAIN_RESOURCES:
       if (resource === undefined) {
         throw new Error('Resource cannot be undefined');
       }
-      player.stock.add(resource, quantity, {log: true});
+      player.stock.add(resource, quantity, {log: true, from: {colony: this}});
       return undefined;
 
     case ColonyBenefit.GAIN_SCIENCE_TAG:

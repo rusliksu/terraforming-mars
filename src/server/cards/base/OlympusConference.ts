@@ -48,7 +48,7 @@ export class OlympusConference extends Card implements IProjectCard {
       player.defer(() => {
         // Can't remove a resource
         if (this.resourceCount === 0) {
-          player.addResourceTo(this, {log: true});
+          player.addResourceTo(this, {log: true, from: {card: this}});
           return undefined;
         }
         return new OrOptions(
@@ -59,7 +59,7 @@ export class OlympusConference extends Card implements IProjectCard {
             return undefined;
           }),
           new SelectOption('Add a science resource to this card', 'Add resource').andThen(() => {
-            player.addResourceTo(this, {log: true});
+            player.addResourceTo(this, {log: true, from: {card: this}});
             return undefined;
           }),
         ).setTitle('Select an option for Olympus Conference');

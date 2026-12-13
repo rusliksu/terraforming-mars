@@ -34,7 +34,7 @@ export class RooftopGardens extends Card implements IProjectCard {
 
   public onTilePlaced(cardOwner: IPlayer, _activePlayer: IPlayer, space: Space) {
     if (Board.isCitySpace(space)) {
-      cardOwner.stock.add(Resource.PLANTS, 2, {log: true});
+      cardOwner.stock.add(Resource.PLANTS, 2, {log: true, from: {card: this}});
     }
   }
 }

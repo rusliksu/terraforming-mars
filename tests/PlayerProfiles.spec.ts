@@ -20,7 +20,7 @@ describe('Player profiles', () => {
     expect(getPlayerProfileByName('Никита')?.name).eq('Никита');
     expect(getPlayerProfileByName('Никита_Кусков')?.name).eq('Никита');
     expect(getPlayerProfileByName('Nuke')?.name).eq('Nuke');
-    expect(getPlayerProfileByName('Никитос')).eq(undefined);
+    expect(getPlayerProfileByName('Никитос')?.name).eq('Никита');
     expect(getPlayerProfileByName('Владлен Гришаев')?.preferredColor).eq('credicor');
     expect(getPlayerProfileByName('Александр')?.name).eq('Quattrowow');
     expect(getPlayerProfileByName('Саша')?.name).eq('Quattrowow');
@@ -63,6 +63,17 @@ describe('Player profiles', () => {
     expect(profiles.map((profile) => profile.id)).deep.eq(['genuinegold', 'vladlen', 'vvbminsk', 'timur', 'nuke', 'leha', 'qiksa']);
     expect(getPlayerProfileByName('Асмо', profiles)?.name).eq('Леха');
     expect(getPlayerProfileByName('Алексей', profiles)?.name).eq('Qiksa');
+  });
+
+  it('merges two active Elo names of one player into a single canonical profile', () => {
+    const profiles = buildPlayerProfilesFromEloPlayers({
+      nikita: {displayName: 'Никита', games: 12, elo: 1520},
+      nikitos: {displayName: ' НИКИТОС ', games: 5, elo: 1480},
+    });
+
+    expect(profiles.map((profile) => profile.id)).deep.eq(['nikita']);
+    expect(profiles[0].name).eq('Никита');
+    expect(profiles[0].preferredColor).eq('orange');
   });
 
   it('uses observed favorite colors for Elo-built profiles', () => {

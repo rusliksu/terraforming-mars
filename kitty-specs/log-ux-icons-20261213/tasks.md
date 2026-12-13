@@ -47,6 +47,7 @@
 | Client type check | `npx vue-tsc --noEmit -p tsconfig.vue-tsc.json` | exit 0 |
 | i18n audit | `npx tsx src/tools/translation_audit.ts` | exit 0 |
 | Diff whitespace | `git diff --check` | exit 0 |
+| Catalog source guard | `node tools/fanmade-port/check-catalog-source.js` | manifest refreshed with `--write` for the six changed gameplay sources |
 
 Environment gaps (pre-existing, not caused by this change):
 

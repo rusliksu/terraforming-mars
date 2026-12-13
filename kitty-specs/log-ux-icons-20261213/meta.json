@@ -10,5 +10,6 @@
   "target_branch": "main",
   "topology": "single_branch",
   "task_branch": "codex/log-ux-icons",
-  "spec_kitty_invocation_id": "01M9R4CT99RB0RRN3MZ88S34SR"
+  "spec_kitty_invocation_id": "01M9R4CT99RB0RRN3MZ88S34SR",
+  "pr_url": "https://github.com/rusliksu/terraforming-mars/pull/373"
 }

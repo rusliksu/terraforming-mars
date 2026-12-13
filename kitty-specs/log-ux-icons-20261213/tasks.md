@@ -31,7 +31,7 @@
 - [x] focused mocha specs.
 - [x] `npm run lint:server`, `npm run lint:client`, `npm run lint:i18n`, `npm run lint:css`.
 - [x] `npx vitest run` (full client suite).
-- [x] push branch and open draft PR.
+- [x] push branch and open draft PR: https://github.com/rusliksu/terraforming-mars/pull/373
 
 ## Verification Results (2026-12-13)
 

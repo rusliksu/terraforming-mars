@@ -43,6 +43,7 @@ export type LegacyExpansionFlags = {
   industriesExpansion?: boolean;
   highOrbitExpansion?: boolean;
   solarisExpansion?: boolean;
+  assemblerExpansion?: boolean;
 };
 
 export type GameOptions = {
@@ -162,6 +163,7 @@ const LEGACY_EXPANSION_KEYS = {
   industriesExpansion: 'industries',
   highOrbitExpansion: 'highOrbit',
   solarisExpansion: 'solaris',
+  assemblerExpansion: 'assembler',
 } as const satisfies Record<keyof LegacyExpansionFlags, Expansion>;
 
 /**

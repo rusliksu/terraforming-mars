@@ -51,5 +51,7 @@ export async function refreshCustomCardRegistry(): Promise<void> {
 
 /** Structural guard avoids a Card/ModelUtils initialization cycle. */
 export function isDataDrivenCard(card: ICard): card is DataDrivenCard {
-  return 'definition' in card;
+  // Assembled cards also expose a `definition`, but it's an AssembledCardDefinition with no
+  // cardName -- not a CustomCardDefinition -- and must not be serialized as a custom card.
+  return 'definition' in card && 'cardName' in (card.definition as object);
 }

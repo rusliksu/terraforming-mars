@@ -1,3 +1,6 @@
+import {AssembledCardDefinition} from './assembler/AssembledCardDefinition';
+import {registerAssembledCard, upgradeAssembledCard} from './assembler/AssembledCardRegistry';
+import {AssemblerExpansion} from './assembler/AssemblerExpansion';
 import * as constants from '../common/constants';
 import {venusLevelAfterSteps, venusStepsBetween} from './venusNext/venusScale';
 import {BeginnerCorporation} from './cards/corporation/BeginnerCorporation';
@@ -236,6 +239,8 @@ export class Game implements IGame, Logger {
   // High Orbit (fan): see IGame.highOrbitMarket / IGame.highOrbitDeck.
   public highOrbitMarket: Array<HighOrbitMarketRow> = [];
   public highOrbitDeck: Array<CardName> = [];
+  // Assembler (fan): see IGame.assembledCards.
+  public assembledCards: Array<AssembledCardDefinition> = [];
   // Solaris (fan): see IGame.resourceRemovalBlockedThisGeneration.
   public resourceRemovalBlockedThisGeneration: boolean = false;
   public phase: Phase = Phase.RESEARCH;
@@ -492,6 +497,10 @@ export class Game implements IGame, Logger {
     const marsBotPlayer = gameOptions.automa ? AutomaGameSetup.createMarsBotPlayer(id) : undefined;
     const game = new Game(id, name, players, marsBotPlayer, firstPlayerId, activePlayer, spectatorId, gameOptions, rng, board, projectDeck, corporationDeck, preludeDeck, ceoDeck, Array.from(tags), saveGame, engine);
     game.createdTime = engine === undefined ? new Date() : new Date(engine.clock.now());
+    // Assembler (fan): seed the deck with generated cards before anyone is dealt a hand.
+    if (gameOptions.expansions.assembler) {
+      AssemblerExpansion.setup(game);
+    }
     // Initialize Ares data
     if (gameOptions.expansions.ares) {
       game.aresData = AresSetup.initialData(gameOptions.aresHazards, players);
@@ -683,6 +692,7 @@ export class Game implements IGame, Logger {
       cardsPlayedThisGeneration: Array.from(this.cardsPlayedThisGeneration),
       highOrbitMarket: this.highOrbitMarket,
       highOrbitDeck: this.highOrbitDeck,
+      assembledCards: this.assembledCards.length > 0 ? this.assembledCards : undefined,
       resourceRemovalBlockedThisGeneration: this.resourceRemovalBlockedThisGeneration,
       ceoDeck: this.ceoDeck.serialize(),
       colonies: this.colonies.map((colony) => colony.serialize()),
@@ -2347,6 +2357,9 @@ export class Game implements IGame, Logger {
     if (options.viewOnly) {
       d = structuredClone(d);
     }
+    // Assembled cards must be findable by name before anything rebuilds hands, tableaus or decks.
+    d.assembledCards = d.assembledCards?.map(upgradeAssembledCard);
+    d.assembledCards?.forEach(registerAssembledCard);
     const gameOptions = deserializeGameOptions(d);
 
     const players = d.players.map((element) => Player.deserialize(element, {restoreTimerClock: !options.viewOnly}));
@@ -2441,6 +2454,7 @@ export class Game implements IGame, Logger {
     game.cardsPlayedThisGeneration = new Set<CardName>(d.cardsPlayedThisGeneration ?? []);
     game.highOrbitMarket = d.highOrbitMarket ?? [];
     game.highOrbitDeck = d.highOrbitDeck ?? [];
+    game.assembledCards = d.assembledCards ?? [];
     game.resourceRemovalBlockedThisGeneration = d.resourceRemovalBlockedThisGeneration ?? false;
     game.researchedPlayers = new Set<PlayerId>(d.researchedPlayers);
 

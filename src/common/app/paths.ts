@@ -1,5 +1,7 @@
 export const paths = {
   ADMIN: 'admin',
+  API_ASSEMBLER: 'api/assembler',
+  API_ASSEMBLER_VALUES: 'api/assembler/values',
   API_SURRENDER: 'api/surrender',
   API_CLONEABLEGAME: 'api/cloneablegame',
   API_AI_FEEDBACK: 'api/ai-feedback',
@@ -25,6 +27,7 @@ export const paths = {
   API_STATS: 'api/stats',
   API_WAITING_FOR: 'api/waitingfor',
   API_WRYBIT_STATS: 'api/wrybit/stats',
+  ASSEMBLER: 'assembler',
   AUTH_DISCORD_CALLBACK: 'auth/discord/callback',
   AUTOPASS: 'autopass',
   CARD_LIBRARY: 'card-library',

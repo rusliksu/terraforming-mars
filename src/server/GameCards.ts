@@ -36,6 +36,7 @@ import {VENUS_PHASE_2_CARD_MANIFEST} from './cards/venusPhase2/VenusPhase2CardMa
 import {INDUSTRIES_CARD_MANIFEST} from './cards/industries/IndustriesCardManifest';
 import {HIGH_ORBIT_CARD_MANIFEST} from './cards/highOrbit/HighOrbitCardManifest';
 import {SOLARIS_CARD_MANIFEST} from './cards/solaris/SolarisCardManifest';
+import {ASSEMBLER_CARD_MANIFEST} from './cards/assembler/AssemblerCardManifest';
 import {EXTRAS_CARD_MANIFEST} from './cards/extras/ExtrasCardManifest';
 import {DataDrivenCard} from './cards/DataDrivenCard';
 import {getAllCustomCardDefinitions} from './cards/CustomCardRegistry';
@@ -106,6 +107,7 @@ export class GameCards {
       [gameOptions.expansions.industries, INDUSTRIES_CARD_MANIFEST],
       [gameOptions.expansions.highOrbit, HIGH_ORBIT_CARD_MANIFEST],
       [gameOptions.expansions.solaris, SOLARIS_CARD_MANIFEST],
+      [gameOptions.expansions.assembler, ASSEMBLER_CARD_MANIFEST],
       [gameOptions.expansions.extras, EXTRAS_CARD_MANIFEST],
     ];
 

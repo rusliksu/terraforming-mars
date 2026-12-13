@@ -5,6 +5,7 @@ import {EventEmitter} from 'events';
 import {Database} from './Database';
 import {CacheConfig} from './CacheConfig';
 import {Clock} from '../../common/Timer';
+import {unregisterAssembledCards} from '../assembler/AssembledCardRegistry';
 import {partition} from '@/common/utils/utils';
 import {backfillMissingGameParticipants} from './ParticipantBackfill';
 
@@ -160,6 +161,8 @@ export class Cache extends EventEmitter {
     const known = this.games.has(gameId);
     if (game !== undefined) {
       game.players.forEach((p) => p.tearDown());
+      // Assembler (fan): this game's generated cards are registered by name; they're re-registered on reload.
+      unregisterAssembledCards(game.assembledCards.map((d) => d.name));
     }
     this.games.delete(gameId);
     for (const [participantId, id] of this.participantIds) {

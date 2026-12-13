@@ -1,0 +1,15 @@
+{
+  "created_at": "2026-12-13T00:00:00+03:00",
+  "friendly_name": "Log Icons and One-Line Conversion Costs",
+  "mission_id": "log-ux-icons-20261213",
+  "mission_slug": "log-ux-icons-20261213",
+  "mission_type": "software-dev",
+  "purpose_context": "Make the action log readable without hover: tile icons, explicit spend amounts, card tags, and less chrome.",
+  "purpose_tldr": "Show costs and tiles as icons in the log line and drop the clock glyph.",
+  "slug": "log-ux-icons-20261213",
+  "target_branch": "main",
+  "topology": "single_branch",
+  "task_branch": "codex/log-ux-icons",
+  "spec_kitty_invocation_id": "01M9R4CT99RB0RRN3MZ88S34SR",
+  "pr_url": "https://github.com/rusliksu/terraforming-mars/pull/373"
+}

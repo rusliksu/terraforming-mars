@@ -10,7 +10,7 @@ import {fakePublicPlayerModel, fakeViewModel} from '../testHelpers';
 import {globalConfig} from '../getLocalVue';
 
 describe('ActionLogRow', () => {
-  it('shows one to three global steps as game icons and names the affected player', () => {
+  it('shows each global effect as one icon with its signed step count', () => {
     const action = new LogMessage(LogMessageType.DEFAULT, 'Red played a card', [
       {type: LogMessageDataType.PLAYER, value: 'red'},
     ]);
@@ -29,23 +29,20 @@ describe('ActionLogRow', () => {
       ]})},
     });
 
-    expect(wrapper.find('.action-log-effect-amount').exists()).is.false;
+    expect(wrapper.findAll('.action-log-effect-amount').map((amount) => amount.text())).deep.eq(['+1', '+2', '+3']);
     expect(wrapper.findAll('.action-log-effect').map((effect) => effect.attributes('aria-label'))).deep.eq([
       '+1 oxygen step(s) · Дамир', '+2 temperature step(s) · Дамир', '+3 Venus scale step(s) · Дамир',
     ]);
     expect(wrapper.findAll('.action-log-global-icon').map((icon) => icon.attributes('src'))).deep.eq([
       '/assets/global-parameters/oxygen.png',
       '/assets/global-parameters/temperature.png',
-      '/assets/global-parameters/temperature.png',
-      '/assets/global-parameters/venus.png',
-      '/assets/global-parameters/venus.png',
       '/assets/global-parameters/venus.png',
     ]);
-    expect(wrapper.findAll('.action-log-global-icon').map((icon) => icon.attributes('alt'))).deep.eq(['', '', '', '', '', '']);
+    expect(wrapper.findAll('.action-log-global-icon').map((icon) => icon.attributes('alt'))).deep.eq(['', '', '']);
     expect(wrapper.findAll('.action-log-target').map((target) => target.classes().includes('player-bg-color-blue'))).deep.eq([true, true, true]);
   });
 
-  it('keeps reductions distinct and uses a count for larger global changes', () => {
+  it('keeps the sign for a reduction and for a larger increase', () => {
     const action = new LogMessage(LogMessageType.DEFAULT, 'Blue changed tracks', []);
     action.replayGlobalEffects = [
       {kind: 'global', parameter: GlobalParameter.TEMPERATURE, amount: -2, player: 'blue'},
@@ -61,8 +58,8 @@ describe('ActionLogRow', () => {
     });
 
     const effects = wrapper.findAll('.action-log-effect');
-    expect(effects.map((effect) => effect.get('.action-log-effect-amount').text())).deep.eq(['−', '4']);
-    expect(effects.map((effect) => effect.findAll('.action-log-global-icon').length)).deep.eq([2, 1]);
+    expect(effects.map((effect) => effect.get('.action-log-effect-amount').text())).deep.eq(['−2', '+4']);
+    expect(effects.map((effect) => effect.findAll('.action-log-global-icon').length)).deep.eq([1, 1]);
   });
 
   it('shows an applied resource result and expands the remaining original message', async () => {

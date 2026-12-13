@@ -13,7 +13,7 @@
             <i v-if="summary.effect.kind === 'resource'" class="resource-icon" :class="'resource-icon--' + summary.effect.resource" aria-hidden="true"></i>
             <i v-else-if="summary.effect.kind === 'tr'" class="resource-icon resource-icon--rating" aria-hidden="true"></i>
             <template v-else>
-              <img v-for="icon in globalIconCount(summary.effect.amount)" :key="icon" class="action-log-global-icon"
+              <img class="action-log-global-icon"
                 :src="'/assets/global-parameters/' + summary.effect.parameter + '.png'" alt="" aria-hidden="true">
             </template>
           </span>
@@ -107,11 +107,9 @@ function effectLabel({effect, oceanCount}: EffectSummary): string {
 
 function effectAmount(effect: LogEffect | LogGlobalEffect): string {
   if (effect.kind === 'global') {
-    const amount = Math.abs(effect.amount);
-    const number = amount >= 1 && amount <= 3 ? '' : String(amount);
-    return `${effect.amount < 0 ? '−' : ''}${number}`;
+    return `${effect.amount < 0 ? '−' : '+'}${Math.abs(effect.amount)}`;
   }
-  return `${effect.amount > 0 ? '+' : ''}${effect.amount}`;
+  return `${effect.amount > 0 ? '+' : '−'}${Math.abs(effect.amount)}`;
 }
 
 function effectCounter(effect: LogEffect | LogGlobalEffect): string | undefined {
@@ -119,11 +117,6 @@ function effectCounter(effect: LogEffect | LogGlobalEffect): string | undefined 
     return undefined;
   }
   return `${effect.counter.current}/${effect.counter.max}`;
-}
-
-function globalIconCount(amount: number): number {
-  const count = Math.abs(amount);
-  return count >= 1 && count <= 3 ? count : 1;
 }
 
 // Saved replays keep the message they were recorded with, before the ocean and M€ icons.

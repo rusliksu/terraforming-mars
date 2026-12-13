@@ -3,6 +3,7 @@ import {CardName} from '../../../../common/cards/CardName';
 import {CardRenderer} from '../../render/CardRenderer';
 import {IPlayer} from '../../../IPlayer';
 import {Units} from '../../../../common/Units';
+import {Resource} from '../../../../common/Resource';
 
 
 export class ConvertHeat extends StandardActionCard {
@@ -39,8 +40,16 @@ export class ConvertHeat extends StandardActionCard {
   }
 
   public action(player: IPlayer) {
+    const heatBefore = player.heat;
     return player.spendHeat(this.getHeatCost(player), () => {
       this.actionUsed(player);
+      // Heat actually removed: Stormcraft floaters or Sistemas Seebeck can pay part of the cost.
+      const spentHeat = heatBefore - player.heat;
+      if (spentHeat > 0) {
+        player.game.log('${0} spent ${1}:r:heat: to raise :i:temperature: 1 step', (b) =>
+          b.player(player).number(spentHeat),
+        {effect: {kind: 'resource', resource: Resource.HEAT, production: false, amount: -spentHeat, player: player.color}});
+      }
       player.game.increaseTemperature(player, 1);
       return undefined;
     });

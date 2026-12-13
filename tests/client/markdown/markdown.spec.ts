@@ -94,6 +94,7 @@ describe('markdown', () => {
 
   it('renders the VP badge and a planet tag icon', () => {
     expect(renderIcons('2:i:vp: :tag:venus:')).eq(
-      '2<span class="markdown-icon markdown-icon-vp"></span> <span class="markdown-tag tag-venus"></span>');
+      '2<span role="img" aria-label="victory point" class="markdown-icon markdown-icon-vp"></span> ' +
+      '<span class="markdown-tag tag-venus"></span>');
   });
 });

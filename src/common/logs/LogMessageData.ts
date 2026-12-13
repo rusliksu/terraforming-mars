@@ -15,7 +15,7 @@ import {UndergroundResourceToken} from '../underworld/UndergroundResourceToken';
 import {LogMessageDataType} from './LogMessageDataType';
 
 export type LogMessageDataAttrs = {
-  /** When true for a card, also show the card's tags */
+  /** When false for a card, hide its tags, which a log line shows by default */
   tags?: boolean,
   /** When true for a card, also show the card's cost */
   cost?: boolean,

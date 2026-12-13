@@ -264,7 +264,18 @@ describe('Game', () => {
 
     addOcean(player, '34');
 
-    expect(game.gameLog.map(formatMessage)).to.include('blue placed :i:ocean: tile at 34');
+    expect(game.gameLog.map(formatMessage)).to.include('blue placed :i:ocean: at 34');
+  });
+
+  it('Logs greenery and city placements with their tile icon', () => {
+    const [game, player] = testGame(2);
+
+    const greenery = addGreenery(player);
+    const city = addCity(player);
+
+    const messages = game.gameLog.map(formatMessage);
+    expect(messages).to.include(`blue placed :i:greenery: at ${greenery.id}`);
+    expect(messages).to.include(`blue placed :i:city: at ${city.id}`);
   });
 
   it('Logs the ocean adjacency bonus with the ocean icon', () => {

@@ -76,9 +76,36 @@ function create() {
 
 const md = create();
 
+/**
+ * Accessible names for the `:i:` icons whose line shows no word for them, keyed by icon name.
+ * An icon without an entry stays a decorative span.
+ */
+const ICON_NAMES: Record<string, string> = {
+  city: 'city',
+  greenery: 'greenery',
+  ocean: 'ocean',
+  oxygen: 'oxygen',
+  temperature: 'temperature',
+  tr: 'terraform rating',
+  venus: 'Venus scale',
+  vp: 'victory point',
+};
+
 function iconHtml(kind: string, name: string): string {
   const classes = MARKDOWN_ICON_KINDS[kind](name);
-  return classes.map((c) => `<span class="${md.utils.escapeHtml(c)}">`).join('') + '</span>'.repeat(classes.length);
+  const attrs = iconAttributes(kind, name);
+  return classes
+    .map((c, index) => `<span${index === 0 ? attrs : ''} class="${md.utils.escapeHtml(c)}">`)
+    .join('') + '</span>'.repeat(classes.length);
+}
+
+/** Attributes that name the icon for assistive technology; empty for a decorative icon. */
+function iconAttributes(kind: string, name: string): string {
+  const englishName = kind === 'i' ? ICON_NAMES[name] : undefined;
+  if (englishName === undefined) {
+    return '';
+  }
+  return ` role="img" aria-label="${md.utils.escapeHtml(translateText(englishName))}"`;
 }
 
 export type MarkdownOptions = {

@@ -162,6 +162,19 @@
     .board-tabs {
       flex: none;
     }
+
+    // Keep the scaled board centred. Its unscaled layout bounds must not
+    // create a horizontal scrollbar when switching back to portrait.
+    .board-tabs-mars {
+      display: flex;
+      justify-content: center;
+      overflow: clip;
+
+      > .board-cont {
+        flex: none;
+        margin: 0;
+      }
+    }
   }
 
   .mb-screen--turn {
@@ -511,10 +524,62 @@
   }
 
   .mb-screen--players .players-overview {
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 8px;
+    display: block;
+    margin: 0;
+
+    .players-overview-settings {
+      position: static;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .player-info {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      // Hidden tooltip labels extend beyond the last counter.
+      overflow-x: clip;
+    }
+
+    // Keep the identity, played cards and action count together, then wrap
+    // whole resource boxes and tags rather than scaling the desktop row.
+    .player-status-and-res,
+    .resource-items-cont,
+    .player-tags,
+    .player-tags-secondary,
+    .player-allied-party {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .player-status-and-res {
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 0;
+      margin-bottom: 0;
+    }
+
+    .player-played-cards,
+    .resource-item,
+    .player-tags-secondary {
+      margin-left: 0;
+      margin-right: 0;
+    }
+
+    .resource-items-cont {
+      order: 1;
+      flex-basis: 100%;
+      gap: 6px;
+    }
+
+    .resource-item--energy::after {
+      display: none;
+    }
+
+    .player-tags {
+      row-gap: 6px;
+      zoom: 0.8;
+    }
   }
 
   // Log screen
@@ -958,19 +1023,34 @@
     .mb-topbar {
       padding-right: 120px;
     }
+  }
 
+  @media (min-width: 700px) and (orientation: landscape) {
     .mb-screen--mars {
       display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(300px, 1fr);
+      grid-template-columns: minmax(0, 1fr) clamp(300px, 38%, 420px);
+      grid-template-rows: repeat(5, max-content) 1fr;
       align-items: start;
-    }
 
-    .mb-screen--mars > .mb-toolbar,
-    .mb-screen--mars > .mb-banner,
-    .mb-screen--mars > .mb-quick,
-    .mb-screen--mars > .mb-game-over {
-      grid-column: 1 / -1;
-    }
+      > .player-home-anchor {
+        display: none;
+      }
 
+      // Put the expansion tabs beside the board instead of consuming its height.
+      > .board-tabs {
+        display: contents;
+      }
+
+      .board-tabs-panel {
+        min-width: 0;
+        grid-column: 1;
+        grid-row: 1 / -1;
+      }
+
+      > .mb-mars-zoom {
+        margin: 0;
+        justify-self: center;
+      }
+    }
   }
 }

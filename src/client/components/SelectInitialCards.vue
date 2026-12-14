@@ -50,6 +50,7 @@ import {InitialCardsBinding, InitialSectionKey, useInputPresentation} from '@/cl
 
 import AppButton from '@/client/components/common/AppButton.vue';
 import {getCard, getCardOrThrow} from '@/client/cards/ClientCardManifest';
+import {resolveCardModel} from '@/client/cards/CardModelMetadata';
 import {CardName} from '@/common/cards/CardName';
 import * as constants from '@/common/constants';
 import {PlayerInputModel, SelectCardModel, SelectInitialCardsModel} from '@/common/models/PlayerInputModel';
@@ -209,7 +210,7 @@ export default defineComponent({
     },
     refreshProjectCardCosts() {
       for (const projectCardModel of this.projectCards) {
-        const projectCard = getCardOrThrow(projectCardModel.name);
+        const projectCard = resolveCardModel(projectCardModel);
         const baseCost = this.projectBaseCosts[projectCardModel.name] ?? projectCard.cost;
         if (baseCost === undefined) {
           projectCardModel.calculatedCost = undefined;

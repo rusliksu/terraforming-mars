@@ -2,8 +2,10 @@ import https from 'https';
 import * as fs from 'fs';
 import * as path from 'path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {isDeepStrictEqual} from 'node:util';
 import {BotTakeoverManager} from './bot/BotTakeoverManager';
-import {PlayerId} from '../common/Types';
+import {isGameId, isPlayerId, PlayerId} from '../common/Types';
+import type {IDatabase} from '@/server/database/IDatabase';
 import {Phase} from '../common/Phase';
 
 const SERVER_URL = process.env.TM_SERVER_URL ?? 'https://tm.knightbyte.win';
@@ -216,6 +218,58 @@ function writeTurnNoticeStore(store: TurnNoticeStore): void {
     fs.renameSync(tmpPath, storePath);
   } catch (err) {
     console.warn('Telegram turn notice store write failed:', err instanceof Error ? err.message : String(err));
+  }
+}
+
+/** Prunes only local records before the server starts accepting turns. */
+export async function pruneStaleTurnNotices(database: Pick<IDatabase, 'getGameIds' | 'getGame'>): Promise<void> {
+  if (telegramDisabled()) {
+    return;
+  }
+  const notices = Object.entries(readTurnNoticeStore()).filter(([key, notice]) =>
+    isGameId(notice?.gameId) && isPlayerId(notice.playerId) && key === `${notice.gameId}:${notice.playerId}`);
+  if (notices.length === 0) {
+    return;
+  }
+
+  let existing: ReadonlySet<string>;
+  try {
+    existing = new Set(await database.getGameIds());
+  } catch {
+    console.warn('Skipping Telegram notice cleanup: unable to list games');
+    return;
+  }
+
+  const gameIds = new Set(notices.map(([, notice]) => notice.gameId));
+  const stale = new Set<string>();
+  for (const id of gameIds) {
+    if (!existing.has(id)) {
+      stale.add(id);
+      continue;
+    }
+    try {
+      const game = await database.getGame(id);
+      if (game.id === id && game.phase === Phase.END) {
+        stale.add(id);
+      }
+    } catch {
+      console.warn('Skipping Telegram notice cleanup for an unreadable game');
+    }
+  }
+  if (stale.size === 0) {
+    return;
+  }
+  // A notice may have been replaced while the database was being read.
+  const store = readTurnNoticeStore();
+  let removed = 0;
+  for (const [key, notice] of notices) {
+    if (stale.has(notice.gameId) && isDeepStrictEqual(store[key], notice)) {
+      delete store[key];
+      removed++;
+    }
+  }
+  if (removed > 0) {
+    writeTurnNoticeStore(store);
   }
 }
 

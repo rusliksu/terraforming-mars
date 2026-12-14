@@ -21,6 +21,7 @@ import {Database} from '@/server/database/Database';
 import {serverId} from '@/server/utils/server-ids';
 import {processRequest} from '@/server/server/requestProcessor';
 import {timeAsync} from '@/server/utils/timer';
+import {pruneStaleTurnNotices} from '@/server/TelegramBot';
 import {GameLoader} from '@/server/database/GameLoader';
 import {drain} from '@/server/server/gracefulShutdown';
 import {globalInitialize} from '@/server/globalInitialize';
@@ -147,6 +148,7 @@ async function start() {
       metrics.startDatabase.set(v.duration);
     });
 
+  await pruneStaleTurnNotices(Database.getInstance());
   await seedOfficialMapLibrary();
   await refreshCustomCardRegistry();
 

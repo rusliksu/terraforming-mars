@@ -2450,6 +2450,20 @@ export class Player implements IPlayer {
     this.clearPendingTurnNoticeTimers();
   }
 
+  /**
+   * Clears the player's pending and delivered Telegram turn notices without retiring the player.
+   *
+   * Cancels scheduled timers, invalidates unfinished sends, and removes the delivered
+   * message so a surrendered turn or a finished game leaves no stale notice behind.
+   */
+  public clearTelegramTurnNotices(): void {
+    this.clearPendingTurnNoticeTimers();
+    this._turnNoticeSentThisRound = false;
+    if (this.game?.engine?.notifier === undefined && this.canManageTelegramTurnNotices()) {
+      void telegramModule().deleteTurnNotice(this);
+    }
+  }
+
   /** Whether the game still holds this exact player object. */
   private isCurrentPlayerInstance(): boolean {
     try {

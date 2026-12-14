@@ -58,6 +58,7 @@ export async function surrenderPlayer(options: SurrenderPlayerOptions): Promise<
 
     manager.start({compatibility, gameId: game.id, playerId: player.id, serverId});
     botStarted = !botWasActive;
+    player.clearTelegramTurnNotices();
     game.log('${0} left the game; a bot is now playing', (builder) => builder.player(player).forBotTakeover());
     console.info('Surrender bot takeover started', {gameId: game.id});
     return {botTakeover: botWasActive ? 'already-active' : 'started'};

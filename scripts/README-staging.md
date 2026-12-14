@@ -40,6 +40,21 @@ and its `origin/main` reference before deploy; the deploy scripts do not fetch o
 merge automatically. A feature branch, local-only commit, dirty tree, or primary
 working tree is not a staging release source.
 
+Staging uses the Linux artifact `tm-<full SHA>` from the successful `push` to
+`main` in `rusliksu/terraforming-mars` (`.github/workflows/main.yml`). Use
+PowerShell 7.4+ and an authenticated GitHub CLI with Actions read access.
+The rollout refreshes Git only: no local `npm ci`, build or repack. The VPS
+still installs runtime dependencies on a cache miss. Preview is unchanged.
+
+The download is pinned to the run and artifact IDs. The ZIP digest, inner
+tarball SHA-256, Git SHA, compiled build and required files must match. The
+VPS checks the same tarball again before extraction and writes the staging
+manifest separately. A redeploy is skipped only for the same clean Git SHA
+**and** artifact SHA. Pending/failed CI, missing or expired artifacts (30 days),
+or failed validation stop deployment; there is no fallback to another commit
+or to a local build. Wait for successful CI or restore the artifact with a
+successful main workflow run for that commit.
+
 ## Service Sync
 
 Sync versioned VPS service units before rollout:
@@ -306,7 +321,7 @@ Recommended multi-session flow:
 1. Finish each development slice on its own reviewed branch.
 2. Merge approved slices into `origin/main`; do not keep a second permanent
    custom integration branch.
-3. In one release task, refresh/build the clean checkout and verify the exact
+3. In one release task, refresh the clean checkout and verify the exact
    `origin/main` commit.
 4. Deploy once to staging and run the combined smoke/screenshots.
 5. Read the exact staging `gitSha` and `artifactSha256`, then promote with
@@ -316,7 +331,7 @@ Recommended multi-session flow:
 Refresh the clean release checkout before a real rollout:
 
 ```powershell
-pwsh -File C:\Users\Ruslan\tm\terraforming-mars-release-main\scripts\refresh_tm_release_checkout.ps1
+pwsh -File C:\Users\Ruslan\tm\terraforming-mars-release-main\scripts\refresh_tm_release_checkout.ps1 -SkipInstall -SkipBuild
 ```
 
 Deploy to staging from the safe default source:
@@ -345,7 +360,7 @@ Dry run:
 pwsh -File C:\Users\Ruslan\tm\terraforming-mars-release-main\scripts\deploy_tm_staging.ps1 -DryRun
 ```
 
-Dry-run does not read the Sentry credential and does not call the Sentry API.
+Dry-run downloads and validates the GitHub artifact, but does not connect to the VPS or Sentry.
 
 Deploy to staging and skip smoke if you only need the rollout:
 

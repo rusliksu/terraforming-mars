@@ -459,6 +459,7 @@ try {
     $matchingManifest = (@{
         environment = "staging"
         gitSha = $shaA
+        artifactSha256 = $artifactSha
         sourceTreeClean = $true
     } | ConvertTo-Json -Compress)
 
@@ -492,15 +493,16 @@ $($lockSectionMatch.Groups["body"].Value)
 set -euo pipefail
 python3() { $pythonPathBash "`$@"; }
 $noOpHelper
-is_matching_clean_release "`$1" "`$2" "`$3"
+is_matching_clean_release "`$1" "`$2" "`$3" "$artifactSha"
 "@
 
     $cleanMatch = Invoke-Bash -ScriptText $noOpHarness -Arguments @($matchingManifest, "staging", $shaA)
     Assert-True ($cleanMatch.ExitCode -eq 0) "Clean matching staging manifest did not no-op. stderr=$($cleanMatch.StdErr)"
     foreach ($badManifest in @(
-        (@{ environment = "prod"; gitSha = $shaA; sourceTreeClean = $true } | ConvertTo-Json -Compress),
-        (@{ environment = "staging"; gitSha = $shaB; sourceTreeClean = $true } | ConvertTo-Json -Compress),
-        (@{ environment = "staging"; gitSha = $shaA; sourceTreeClean = $false } | ConvertTo-Json -Compress),
+        (@{ environment = "prod"; gitSha = $shaA; artifactSha256 = $artifactSha; sourceTreeClean = $true } | ConvertTo-Json -Compress),
+        (@{ environment = "staging"; gitSha = $shaB; artifactSha256 = $artifactSha; sourceTreeClean = $true } | ConvertTo-Json -Compress),
+        (@{ environment = "staging"; gitSha = $shaA; artifactSha256 = $artifactSha; sourceTreeClean = $false } | ConvertTo-Json -Compress),
+        (@{ environment = "staging"; gitSha = $shaA; artifactSha256 = ("d" * 64); sourceTreeClean = $true } | ConvertTo-Json -Compress),
         '{"environment":"staging"}'
     )) {
         $badMatch = Invoke-Bash -ScriptText $noOpHarness -Arguments @($badManifest, "staging", $shaA)

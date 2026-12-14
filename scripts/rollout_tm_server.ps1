@@ -121,12 +121,8 @@ if ($BootstrapIfMissing) {
 if ($AllowDirtyReleaseCheckout) {
     $refreshArgs += "-AllowDirtyReleaseCheckout"
 }
-if ($SkipInstall) {
-    $refreshArgs += "-SkipInstall"
-}
-if ($SkipBuild) {
-    $refreshArgs += "-SkipBuild"
-}
+# The staging payload comes from Actions. Keep the legacy skip switches accepted.
+$refreshArgs += @("-SkipInstall", "-SkipBuild")
 if ($DryRun) {
     $refreshArgs += "-DryRun"
 }

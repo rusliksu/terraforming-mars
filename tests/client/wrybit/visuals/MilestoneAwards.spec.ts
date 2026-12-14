@@ -21,7 +21,8 @@ describe('Wrybit milestone and award presentation with our models', () => {
       expect(wrapper.findAll('[data-test="team-score"]').map((score) => score.text())).deep.eq(['9', '7']);
       expect(wrapper.findAll('[data-test="player-score"]').map((score) => score.text())).deep.eq(['2', '1', '7']);
       expect(wrapper.find('.claimable').text()).eq('2');
-      expect(wrapper.find('.wrybit-player-persona').exists()).is.true;
+      expect(wrapper.find('.wrybit-player-persona').exists()).is.false;
+      expect(wrapper.findAll('.ma-player .player-cube-body .player-cube-face')).has.length(6);
       await wrapper.setProps({milestone: {...milestone, name: 'Builder', color: undefined, playerName: undefined, teamScores: undefined,
         scores: [{color: 'blue', score: 3, claimable: false}]}});
       expect(wrapper.find('.ma-number-patch').exists()).is.false;

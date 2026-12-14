@@ -2,8 +2,7 @@
   <!-- Player cube in CSS 3D (player_cube.less): translucent acrylic, light from the top left.
        All six faces are rendered: depending on the rotation others become visible, and the back ones shine through. -->
   <span :class="['player-cube', 'player-cube--' + view, 'player-cube--' + color, {'player-cube--animated': animated}]" :style="cubeStyle" aria-hidden="true">
-    <span v-if="isReserved" :class="['board-cube', 'board-cube--' + color, 'board-cube--persona', 'wrybit-player-persona']"></span>
-    <span v-else class="player-cube-body">
+    <span class="player-cube-body">
       <!-- Shadows on the ground plane, inside the 3D scene so they share the cube's perspective and rotation
            (only shown in the top view, player_cube.less) -->
       <i class="player-cube-shadow player-cube-shadow--rim"></i>
@@ -18,7 +17,7 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
-import {Color, RESERVED_PLAYER_COLORS} from '@/common/Color';
+import {Color} from '@/common/Color';
 
 export type PlayerCubeView = 'iso' | 'slight' | 'top';
 
@@ -41,9 +40,6 @@ const props = withDefaults(defineProps<{
 
 const FACES = ['back', 'right', 'bottom', 'top', 'left', 'front'] as const;
 const CAST_SHADOW_STEPS = 6;
-const reservedColors: ReadonlySet<Color> = new Set(RESERVED_PLAYER_COLORS);
-const isReserved = computed(() => reservedColors.has(props.color));
-
 // Hard 1px edges and sharp highlights look far too strong on small cubes:
 // 0.2 for small cubes up to 1 from about 64px, all reflections are scaled by it
 function detailForSize(size: number): number {
@@ -62,24 +58,3 @@ const cubeStyle = computed(() => {
   return style;
 });
 </script>
-
-<style scoped>
-/* The persona is a token inside the cube scene, not a marker on a board tile: the .board-cube class would
-   otherwise keep the tile offsets (absolute position, 21px, 25px/15px margins) and push the token into the
-   bottom-right corner. The doubled class outranks .wrybit-ui .board-cube, which comes later in the bundle. */
-.board-cube.wrybit-player-persona {
-  position: relative;
-  display: block;
-  width: var(--wrybit-cube-size);
-  height: var(--wrybit-cube-size);
-  margin: 0;
-  background-size: 100% 100%;
-}
-
-.board-cube.wrybit-player-persona::before {
-  left: 15%;
-  top: 15%;
-  width: 70%;
-  height: 70%;
-}
-</style>

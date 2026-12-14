@@ -70,8 +70,7 @@ each(@players, {
   }
 });
 
-// Reserved identities (custom colors) show a persona token instead of the acrylic body, but the glow under it
-// is still tinted by the player's own color
+// Reserved identities (custom colors) use the same acrylic body, tinted by their own palette.
 each(@reserved-players, {
   @reserved-c: ~"player_@{value}";
   .player-cube--@{value} {

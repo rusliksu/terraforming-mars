@@ -2,7 +2,7 @@
   <div class="awards-cont">
     <div class="awards">
       <div class="ma-title">
-        <a @click.prevent="toggleList" class="ma-clickable awards-padding" href="#" data-test="toggle-awards" v-i18n>Awards</a>
+        <a @click.prevent="toggleList" class="ma-clickable awards-padding" :aria-expanded="showAwardDetails" href="#" data-test="toggle-awards" v-i18n>Awards</a>
         <span
           v-for="award in fundedAwards"
           :key="award.name"
@@ -16,25 +16,23 @@
           </span>
         </span>
 
-        <span v-if="isLearnerModeOn">
-          <span
-            v-for="spotPrice in availableAwardSpots"
-            :key="spotPrice"
-            class="milestone-award-inline unpaid"
-          >
-            <div class="milestone-award-price-row">
-              <div class="milestone-award-price" data-test="spot-price" v-text="spotPrice"></div>
-              <template v-if="conglomeratesExpansion">
-                <div class="milestone-award-arrow" :title="$t('You also gain 1 Coordination')"></div>
-                <div class="milestone-award-coordination" data-test="award-coordination-icon" :title="$t('You also gain 1 Coordination')"></div>
-              </template>
-            </div>
-          </span>
+        <span
+          v-for="spotPrice in availableAwardSpots"
+          :key="spotPrice"
+          class="milestone-award-inline unpaid"
+        >
+          <div class="milestone-award-price-row">
+            <div class="milestone-award-price" data-test="spot-price" v-text="spotPrice"></div>
+            <template v-if="conglomeratesExpansion">
+              <div class="milestone-award-arrow" :title="$t('You also gain 1 Coordination')"></div>
+              <div class="milestone-award-coordination" data-test="award-coordination-icon" :title="$t('You also gain 1 Coordination')"></div>
+            </template>
+          </div>
         </span>
       </div>
 
       <span @click="toggleDescription" :title="$t('press to show or hide the description')" data-test="toggle-description">
-        <div v-show="showAwardDetails">
+        <div class="ma-card-row" v-show="showAwardDetails">
           <Award
             v-for="award in awards"
             :key="award.name"

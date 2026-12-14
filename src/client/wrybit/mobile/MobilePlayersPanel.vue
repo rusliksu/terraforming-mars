@@ -9,12 +9,12 @@
   <PlayersOverview v-show="segment === 'players'" :playerView="viewModel" />
   <!-- Mount only when visible: the orientation watcher must measure the real mobile width. -->
   <div v-if="viewModel.players.length > 1 && segment === 'ma'" class="mb-ma">
-    <MilestoneAwardTable :milestones="viewModel.game.milestones" :awards="viewModel.game.awards" :players="viewModel.players" :viewerColor="viewerColor" :scrollable="true">
+    <MilestoneAwardMenu :viewModel="viewModel" :viewerColor="viewerColor">
       <!-- Same header as in the player section: name, status/time, corporation -->
       <template #player="{player}">
         <PlayerIdentity :player="player" :playerView="viewModel" :actionLabel="nativeActionLabel(player)" :highlighted="player.color === viewerColor" />
       </template>
-    </MilestoneAwardTable>
+    </MilestoneAwardMenu>
   </div>
 </template>
 
@@ -24,7 +24,7 @@ import {ViewModel} from '@/common/models/PlayerModel';
 import type {ActionLabel} from '@/client/components/overview/ActionLabel';
 import PlayersOverview from '@/client/wrybit/visuals/overview/PlayersOverview.vue';
 import PlayerIdentity from '@/client/wrybit/visuals/overview/PlayerIdentity.vue';
-import MilestoneAwardTable from '@/client/wrybit/visuals/milestoneAwardTable/MilestoneAwardTable.vue';
+import MilestoneAwardMenu from '@/client/wrybit/visuals/milestoneAwardTable/MilestoneAwardMenu.vue';
 import CanonicalPlayersOverview from '@/client/components/overview/PlayersOverview.vue';
 import type {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {PLAYER_SEGMENTS, PlayersSegment} from '@/client/wrybit/mobile/mobileScreens';

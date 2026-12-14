@@ -1,5 +1,5 @@
 <template>
-  <div class="ma-block">
+  <div class="ma-block" :class="{'ma-block--closed': closed}">
     <div class="ma-player" v-if="milestone.playerName">
       <BoardCube v-if="milestone.color !== undefined" :title="milestone.playerName" class="board-cube" :color="milestone.color" view="slight" />
     </div>

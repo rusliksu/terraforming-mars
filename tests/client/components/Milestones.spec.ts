@@ -8,6 +8,8 @@ import {Preferences, PreferencesManager} from '@/client/utils/PreferencesManager
 import {getMilestone} from '@/client/MilestoneAwardManifest';
 
 describe('Milestones', () => {
+  afterEach(() => PreferencesManager.INSTANCE.set('show_milestone_details', true));
+
   const mockMilestone: ClaimedMilestoneModel = {
     name: 'Forester',
     playerName: 'foo',
@@ -63,53 +65,22 @@ describe('Milestones', () => {
     ).to.be.true;
   });
 
-  it('milestones start showing details if no milestone is claimed', async () => {
-    const milestone = mount(Milestones, {
+  it('keeps prices visible outside learner mode and toggles descriptions on click', async () => {
+    const wrapper = mount(Milestones, {
       ...globalConfig,
-      props: {
-        milestones: [
-          {...mockMilestone, playerName: undefined, color: undefined},
-        ],
-        preferences: {
-          show_milestone_details: false,
-        } as Readonly<Preferences>,
-      },
+      props: {milestones: [mockMilestone], preferences: {...PreferencesManager.INSTANCE.values(), learner_mode: false}},
     });
-
-    expect(
-      milestone.findAllComponents(Milestone).every((milestoneWrapper) => milestoneWrapper.isVisible()),
-    ).to.be.true;
+    expect(wrapper.findAll('.milestone-award-price').map((spot) => spot.text())).to.deep.equal(['8', '8']);
+    expect(wrapper.find('.ma-description').exists()).to.be.false;
+    await wrapper.get('.ma-block').trigger('click');
+    expect(wrapper.text()).to.include(getMilestone(mockMilestone.name).description);
   });
 
-  it('milestones ignore hidden preferences while any milestone is available', async () => {
-    const milestone = mount(Milestones, {
-      ...globalConfig,
-      props: {
-        milestones: [
-          mockMilestone,
-        ],
-        preferences: {
-          show_milestone_details: false,
-        } as Readonly<Preferences>,
-      },
-    });
-
-    expect(
-      milestone.findAllComponents(Milestone).every((milestoneWrapper) => milestoneWrapper.isVisible()),
-    ).to.be.true;
-  });
-
-  it('milestones start showing descriptions while any milestone is available', async () => {
-    const milestone = mount(Milestones, {
-      ...globalConfig,
-      props: {
-        milestones: [
-          mockMilestone,
-        ],
-      },
-    });
-
-    expect(milestone.text()).to.include(getMilestone(mockMilestone.name).description);
+  it('remembers a collapsed list even before the first claim', async () => {
+    const options = {...globalConfig, props: {milestones: [{...mockMilestone, playerName: undefined, color: undefined}]}};
+    const wrapper = mount(Milestones, options);
+    await wrapper.get('.ma-clickable').trigger('click');
+    expect(mount(Milestones, options).get('.ma-block').isVisible()).to.be.false;
   });
 
   it('dims milestones that can no longer be claimed but keeps their values', async () => {

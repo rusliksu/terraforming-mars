@@ -21,6 +21,26 @@ function played(color: 'red' | 'blue', card: CardName): LogMessage {
 describe('Wrybit log with our mutable history and access protocol', () => {
   afterEach(() => vi.unstubAllGlobals());
 
+  it('opens the classic panels from the log and can switch to the score table and back', async () => {
+    vi.stubGlobal('fetch', async () => ({ok: true, json: async () => []}));
+    const red = fakePublicPlayerModel({color: 'red', name: 'Red'});
+    const blue = fakePublicPlayerModel({color: 'blue', name: 'Blue'});
+    const viewModel = fakeViewModel({id: 'p-ma-menu', players: [red, blue], thisPlayer: red, game: fakeGameModel({
+      milestones: [{name: 'Builder', scores: [{color: 'red', score: 6, claimable: false}]}],
+      awards: [{name: 'Banker', color: 'blue', playerName: 'Blue', scores: []}],
+    })});
+    const wrapper = mount(LogPanel, {...globalConfig, props: {viewModel, milestonesAwards: true}});
+    await wrapper.get('[data-test=log-milestones-tab]').trigger('click');
+    const panel = wrapper.get('.log-milestones');
+    expect(panel.get('.milestones .ma-score').text()).to.equal('6');
+    expect(panel.get('.awards .paid').attributes('title')).to.equal('Blue');
+    expect(panel.findAll('.awards .milestone-award-price').map((spot) => spot.text())).to.deep.equal(['14', '20']);
+    await panel.get('[data-test=ma-table-view]').trigger('click');
+    expect(panel.get('.ma-table').text()).to.contain('Red');
+    await panel.get('[data-test=ma-card-view]').trigger('click');
+    expect(panel.get('.milestones .ma-block').isVisible()).to.be.true;
+  });
+
   it('reloads past generations after undo and retains search, player filters and canceled styling', async () => {
     const red = fakePublicPlayerModel({id: 'p-log-red', color: 'red', name: 'Red'});
     const blue = fakePublicPlayerModel({id: 'p-log-blue', color: 'blue', name: 'Blue'});

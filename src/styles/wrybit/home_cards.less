@@ -20,7 +20,13 @@
     overflow: hidden;
 
     .players-table {
+      width: 100%;
       zoom: var(--wrybit-players-table-zoom, 1);
+
+      // Let the tag and resource strips span the space left by the fixed-width cells.
+      .players-table-row {
+        grid-template-columns: var(--wrybit-players-table-columns) minmax(0, 1fr);
+      }
     }
 
     .players-overview-settings {

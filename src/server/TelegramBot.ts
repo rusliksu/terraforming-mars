@@ -1,6 +1,7 @@
 import https from 'https';
 import * as fs from 'fs';
 import * as path from 'path';
+import {setTimeout as delay} from 'node:timers/promises';
 import {BotTakeoverManager} from './bot/BotTakeoverManager';
 import {PlayerId} from '../common/Types';
 import {Phase} from '../common/Phase';
@@ -37,6 +38,7 @@ interface TelegramResponse {
   result?: { message_id: number } | boolean;
   description?: string;
   error_code?: number;
+  parameters?: {retry_after?: number};
 }
 
 interface TurnNoticeOptions {
@@ -53,6 +55,9 @@ type TurnNoticeStoreRecord = {
 };
 
 type TurnNoticeStore = Record<string, TurnNoticeStoreRecord>;
+
+// Only the latest send for a seat may publish its message ID, even across a game reload.
+const pendingTurnNotices = new Map<string, symbol>();
 
 function telegramDisabled(): boolean {
   return process.env.TM_DISABLE_TELEGRAM === '1';
@@ -330,10 +335,16 @@ function buildTurnNoticeHeader(player: TelegramNotifiable, options: TurnNoticeOp
 }
 
 async function deleteTelegramMessage(chatId: string, messageId: number): Promise<void> {
-  await callTelegramApi('deleteMessage', {
-    chat_id: chatId,
-    message_id: messageId,
-  });
+  const body = {chat_id: chatId, message_id: messageId};
+  let response = await callTelegramApi('deleteMessage', body);
+  const code = response.error_code;
+  if (!response.ok && (code === undefined || code === 429 || code >= 500)) {
+    await delay((response.parameters?.retry_after ?? 1) * 1000);
+    response = await callTelegramApi('deleteMessage', body);
+  }
+  if (!response.ok && response.description !== 'Bad Request: message to delete not found') {
+    console.warn(`Telegram turn notice deletion failed message=${messageId} code=${response.error_code ?? 'unknown'}`);
+  }
 }
 
 export async function sendTurnNotice(
@@ -370,13 +381,21 @@ export async function sendTurnNotice(
     player.lastTurnNoticeKey = turnNoticeKey;
     return false;
   }
+  const key = turnNoticeStoreKey(player);
+  const pending = Symbol();
+  pendingTurnNotices.set(key, pending);
+  const chatId = player.telegramID;
   try {
     const resp = await callTelegramApi('sendMessage', {
-      chat_id: player.telegramID,
+      chat_id: chatId,
       text: buildTurnNoticeText(player, options),
     });
     const messageId = typeof resp.result === 'object' ? resp.result.message_id : undefined;
     if (resp.ok && messageId !== undefined) {
+      if (pendingTurnNotices.get(key) !== pending) {
+        await deleteTelegramMessage(chatId, messageId);
+        return false;
+      }
       player.lastNoticeMessageId = messageId;
       if (turnNoticeKey !== undefined) {
         player.lastTurnNoticeKey = turnNoticeKey;
@@ -391,6 +410,10 @@ export async function sendTurnNotice(
     warnTurnNoticeFailed(player, resp, turnNoticeKey, options);
   } catch (err) {
     console.warn('sendTurnNotice error:', err);
+  } finally {
+    if (pendingTurnNotices.get(key) === pending) {
+      pendingTurnNotices.delete(key);
+    }
   }
   return false;
 }
@@ -414,8 +437,10 @@ export async function deleteTurnNoticeMessage(player: TelegramNotifiable, messag
 }
 
 export async function deleteTurnNotice(player: TelegramNotifiable): Promise<void> {
+  pendingTurnNotices.delete(turnNoticeStoreKey(player));
   const storedNotice = getStoredTurnNotice(player);
-  const messageId = player.lastNoticeMessageId >= 0 ? player.lastNoticeMessageId : storedNotice?.messageId ?? -1;
+  // A reminder may have replaced the message since the last game save.
+  const messageId = storedNotice?.chatId === player.telegramID ? storedNotice.messageId : player.lastNoticeMessageId;
   player.lastNoticeMessageId = -1;
   if (messageId < 0) {
     return;

@@ -29,6 +29,11 @@ describe('Wrybit compiled visual styles', () => {
     expect(declaration('.wrybit-ui .board-track-row__cell--at', 'background')).eq('#2fb0a8');
     expect(declaration('html.tm-mobile .wrybit-ui .delta-board__next', 'display')).eq('none');
     expect(declaration('html:not(.tm-mobile) .wrybit-ui .delta-board', 'height')).eq('100%');
+    // Individual resource boxes and tags wrap inside a mobile player, never across the whole page.
+    const mobilePlayers = '.wrybit-ui .mb-screen--players .players-overview';
+    expect(declaration(`${mobilePlayers} .resource-items-cont`, 'flex-wrap')).eq('wrap');
+    expect(declaration(`${mobilePlayers} .player-tags-secondary`, 'flex-wrap')).eq('wrap');
+    expect(declaration('.wrybit-ui .mb-screen--mars .board-tabs-panel', 'grid-column')).eq('1');
     expect(declaration('.wrybit-ui .player-cube--top', '--wrybit-lie')).eq('1');
     expect(declaration('.wrybit-ui .board-outer-spaces--corners', 'pointer-events')).eq('none');
     expect(declaration('.wrybit-ui .board-outer-spaces--corners .board-outer-group', 'pointer-events')).eq('auto');

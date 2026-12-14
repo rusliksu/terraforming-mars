@@ -2335,6 +2335,8 @@ export class Player implements IPlayer {
     const waitingForCb = this.waitingForCb;
     const requestId = this.requestId;
     const game = this.game;
+    // A pick can open a repick or the next hand without ever leaving the player idle.
+    const draftPick = this.needsToDraft === true && (game.phase === Phase.DRAFTING || game.phase === Phase.INITIALDRAFTING);
     const logStart = game.gameLog.length;
     const previousLogContext = game.logActionContext;
     if (game.phase === Phase.ACTION || game.phase === Phase.PRELUDES || game.phase === Phase.CEOS) {
@@ -2355,11 +2357,11 @@ export class Player implements IPlayer {
       this.clearPendingTurnNoticeTimers();
       this.defer(waitingFor.process(input, this));
       waitingForCb();
-      if (this.waitingFor === undefined) {
-        const notifier = this.game.engine?.notifier;
+      const notifier = this.game.engine?.notifier;
+      if (this.waitingFor === undefined || (draftPick && notifier === undefined)) {
         if (notifier !== undefined) {
           notifier.inputProcessed?.(this);
-        } else if (this.telegramID !== '') {
+        } else if (this.canManageTelegramTurnNotices()) {
           void telegramModule().deleteTurnNotice(this);
         }
         this._turnNoticeSentThisRound = false;
@@ -2406,10 +2408,12 @@ export class Player implements IPlayer {
     return true;
   }
 
+  private canManageTelegramTurnNotices(): boolean {
+    return this.telegramID !== '' && !this._telegramTurnNoticesRetired && !this.game?.simulationMode;
+  }
+
   private canSendTelegramTurnNotice(): boolean {
-    return this.telegramID !== '' &&
-      this._telegramTurnNoticesRetired === false &&
-      this.game?.simulationMode !== true &&
+    return this.canManageTelegramTurnNotices() &&
       this.game?.gameOptions.turnBasedGame === true &&
       this.isTelegramTurnNoticeActionable();
   }
@@ -2557,7 +2561,7 @@ export class Player implements IPlayer {
       this._pendingTurnNoticeTimer = undefined;
     }
     if (!this.isTelegramTurnNoticeActionable()) {
-      if (this.hasActiveTurnNotice(turnNoticeKey)) {
+      if (this.canManageTelegramTurnNotices() && this.hasActiveTurnNotice(turnNoticeKey)) {
         void telegramModule().deleteTurnNotice(this);
       }
       this._turnNoticeSentThisRound = false;

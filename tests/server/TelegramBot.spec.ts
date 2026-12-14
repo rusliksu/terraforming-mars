@@ -4,6 +4,9 @@ import * as fs from 'fs';
 import https from 'https';
 import * as os from 'os';
 import * as path from 'path';
+import {Phase} from '@/common/Phase';
+import {newStandardDraft} from '@/server/Draft';
+import {testGame} from '../TestGame';
 import {BotTakeoverManager} from '../../src/server/bot/BotTakeoverManager';
 import {
   buildTurnNoticeText,
@@ -65,7 +68,7 @@ describe('TelegramBot', () => {
     return JSON.parse(fs.readFileSync(storePath, 'utf8')) as Record<string, TestTurnNoticeRecord>;
   }
 
-  function stubTelegramApi(response: object): {calls: Array<{path: string, body: any}>, restore: () => void} {
+  function stubTelegramApi(response: object, ...nextResponses: Array<object>): {calls: Array<{path: string, body: any}>, restore: () => void} {
     const originalRequest = https.request;
     const calls: Array<{path: string, body: any}> = [];
     (https as any).request = (options: {path: string}, cb: (res: EventEmitter) => void) => {
@@ -79,6 +82,7 @@ describe('TelegramBot', () => {
         const res = new EventEmitter();
         cb(res);
         res.emit('data', JSON.stringify(response));
+        response = nextResponses.shift() ?? response;
         res.emit('end');
       };
       return req;
@@ -578,6 +582,69 @@ describe('TelegramBot', () => {
       const deleteCalls = telegram.calls.filter((call) => call.path.includes('/deleteMessage'));
       expect(deleteCalls).has.length(1);
       expect(deleteCalls[0].body.message_id).eq(123);
+    } finally {
+      telegram.restore();
+    }
+  });
+
+  for (const timing of ['after reload', 'during send', 'last'] as const) {
+    it(`removes the draft notice when the player picks ${timing}`, async () => {
+      const telegram = stubTelegramApi({ok: true, result: {message_id: 123}});
+      try {
+        await withTelegramEnabled(async (storePath) => {
+          const [game, player, other] = testGame(2, {turnBasedGame: true});
+          game.phase = Phase.DRAFTING;
+          newStandardDraft(game).startDraft(false);
+          player.telegramID = '123456';
+          if (timing === 'last') {
+            other.process({type: 'card', cards: [other.draftHand[0].name]});
+          }
+          const sending = sendTurnNotice(player, `${game.id}:${game.generation}:drafting:${player.id}:0:1:1`);
+          if (timing !== 'during send') {
+            await sending;
+          }
+          if (timing === 'after reload') {
+            player.lastNoticeMessageId = -1;
+            player.lastTurnNoticeKey = '';
+          }
+
+          player.process({type: 'card', cards: [player.draftHand[0].name]});
+          await sending;
+          game.retireTelegramTurnNotices();
+
+          expect(player.getWaitingFor()?.optional).eq(timing !== 'last');
+          const deleted = telegram.calls.filter((call) => call.path.endsWith('/deleteMessage'));
+          expect(deleted.map((call) => call.body)).deep.eq([{chat_id: '123456', message_id: 123}]);
+          expect(player.lastNoticeMessageId).eq(-1);
+          if (fs.existsSync(storePath)) {
+            expect(readTurnNoticeStore(storePath)).deep.eq({});
+          }
+        });
+      } finally {
+        telegram.restore();
+      }
+    });
+  }
+
+  it('retries deletion of the latest stored reminder after Telegram rate limits it', async () => {
+    const telegram = stubTelegramApi(
+      {ok: false, error_code: 429, parameters: {retry_after: 0}},
+      {ok: true, result: true},
+    );
+    try {
+      await withTelegramEnabled(async (storePath) => {
+        const [game, player] = testGame(2, {turnBasedGame: true});
+        player.telegramID = '123456';
+        player.lastNoticeMessageId = 77;
+        writeTurnNoticeStore(storePath, `${game.id}:${player.id}`, {
+          gameId: game.id, playerId: player.id, chatId: '123456', messageId: 123, updatedAt: new Date().toISOString(),
+        });
+
+        await deleteTurnNotice(player);
+
+        const deleted = telegram.calls.filter((call) => call.path.endsWith('/deleteMessage'));
+        expect(deleted.map((call) => call.body.message_id)).deep.eq([123, 123]);
+      });
     } finally {
       telegram.restore();
     }

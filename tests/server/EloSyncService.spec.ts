@@ -813,4 +813,46 @@ describe('EloSyncService', () => {
     expect(rebuilt.games[3].results[0].name).eq('gambitgirl');
     expect(rebuilt.games[3].results[1].name).eq('паша');
   });
+
+  it('keeps a profile-only player through rebuilds until their first recorded game', async () => {
+    const profile = {displayName: 'Никита', profileOnly: true, elo: 1720, elo_vp: 1690, games: 4, wins: 2, totalVP: 400};
+    const stale = {displayName: 'Stale', elo: 1500, games: 4};
+    await fs.writeFile(primaryPath, JSON.stringify({players: {'никита': profile, stale}, games: []}));
+    const otherGame = {
+      key: 'g-other',
+      completedTime: 1712188800,
+      server: 'test',
+      map: 'THARSIS',
+      generation: 10,
+      players: [
+        {name: 'Alice', vp: 100, corp: 'CrediCor'},
+        {name: 'Bob', vp: 92, corp: 'Inventrix'},
+      ],
+    };
+
+    await service.recordCompletedGameSummary(otherGame);
+    await service.recordCompletedGameSummary(otherGame);
+    const saved = JSON.parse(await fs.readFile(primaryPath, 'utf8'));
+    expect(JSON.parse(await fs.readFile(mirrorPath, 'utf8'))).deep.eq(saved);
+    expect(saved.games).to.have.length(1);
+    expect(saved.players['никита']).deep.eq(profile);
+    expect(saved.players.stale).eq(undefined);
+
+    await service.recordCompletedGameSummary({
+      ...otherGame,
+      key: 'g-first',
+      completedTime: 1712188900,
+      players: [
+        {name: 'Никитос', vp: 100, corp: 'CrediCor'},
+        {name: 'Zoe', vp: 80, corp: 'Helion'},
+      ],
+    });
+    const updated = JSON.parse(await fs.readFile(primaryPath, 'utf8'));
+    expect(JSON.parse(await fs.readFile(mirrorPath, 'utf8'))).deep.eq(updated);
+    expect(updated.games).to.have.length(2);
+    expect(updated.games[1].results[0].oldElo).eq(1500);
+    expect(updated.players['никита']).to.include({displayName: 'Никита', games: 1, wins: 1, totalVP: 100});
+    expect(updated.players['никита'].profileOnly).eq(undefined);
+    expect(updated.players['никитос']).eq(undefined);
+  });
 });

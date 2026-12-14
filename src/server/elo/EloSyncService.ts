@@ -83,6 +83,8 @@ export type EloStoredGame = {
 };
 
 export type EloPlayerRecord = {
+  /* A display-only profile until the first recorded game for this identity. */
+  profileOnly?: boolean;
   elo: number;
   elo_vp: number;
   displayName: string;
@@ -536,7 +538,7 @@ function getVpMargin(entries: Array<EloStoredResult>, entry: EloStoredResult): n
   return entry.vp - leaderVp;
 }
 
-export function rebuildEloData(games: Array<EloStoredGame>): EloData {
+export function rebuildEloData(games: Array<EloStoredGame>, previousPlayers: EloData['players'] = {}): EloData {
   const normalizedGames = [...games]
     .filter((game) => Array.isArray(game.results) && game.results.length >= 2)
     .map((game) => normalizeStoredGame(game))
@@ -690,6 +692,17 @@ export function rebuildEloData(games: Array<EloStoredGame>): EloData {
       corps: player.corps,
       completionReliability,
     };
+  }
+
+  // Profile-only records must never seed ratings or override game results.
+  for (const profile of Object.values(previousPlayers)) {
+    if (profile?.profileOnly !== true) {
+      continue;
+    }
+    const {key, displayName, user} = normalizeEloIdentity(profile.displayName, profile.user);
+    if (finalizedPlayers[key] === undefined) {
+      finalizedPlayers[key] = {...profile, displayName, user};
+    }
   }
 
   return {
@@ -848,7 +861,7 @@ export class EloSyncService {
     const record = mergeStoredGameMetadata(buildEloGameFromSummary(summary), existing);
     const mergedGames = current.games.filter((game) => game._key !== record._key);
     mergedGames.push(record);
-    const rebuilt = rebuildEloData(mergedGames);
+    const rebuilt = rebuildEloData(mergedGames, current.players);
     await this.save(rebuilt);
   }
 

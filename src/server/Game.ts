@@ -1815,7 +1815,7 @@ export class Game implements IGame, Logger {
     return this.venusScaleLevel;
   }
 
-  public increaseTemperature(player: IPlayer, increments: -2 | -1 | 1 | 2 | 3): undefined {
+  public increaseTemperature(player: IPlayer, increments: -2 | -1 | 1 | 2 | 3, options?: {log?: boolean}): undefined {
     const temperatureTrack = this.parameters.temperature;
     if (this.temperature >= this.max.temperature) {
       return undefined;
@@ -1847,7 +1847,7 @@ export class Game implements IGame, Logger {
     this.temperature = newTemperature;
     this.recordReplayGlobalEffect(player, GlobalParameter.TEMPERATURE, steps);
 
-    if (steps > 0 && this.phase !== Phase.SOLAR) {
+    if (steps > 0 && this.phase !== Phase.SOLAR && options?.log !== false) {
       LogHelper.logTemperatureIncrease(player, steps);
     }
 

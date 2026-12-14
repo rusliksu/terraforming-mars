@@ -11,6 +11,7 @@ import {TITLES} from '../../inputs/titles';
 import {SelectOption} from '../../inputs/SelectOption';
 import {Units} from '../../../common/Units';
 import {message} from '../../logs/MessageBuilder';
+import {convertHeatToTemperature} from '../../player/convertHeatToTemperature';
 
 export class Kelvinists extends Party implements IParty {
   readonly name = PartyName.KELVINISTS;
@@ -96,12 +97,8 @@ class KelvinistsPolicy03 implements IPolicy {
   action(player: IPlayer): SelectOption {
     const m = message('${0} (Turmoil ${1})', (b) => b.string(this.description).partyName(PartyName.KELVINISTS));
     const option = new SelectOption(m, 'Convert heat').andThen(() => {
-      return player.spendHeat(6, () => {
-        const game = player.game;
-        game.log('${0} used Turmoil ${1} action', (b) => b.player(player).partyName(PartyName.KELVINISTS));
-        game.log('${0} spent 6:r:heat: to raise :i:temperature: 1 step', (b) => b.player(player));
-        game.increaseTemperature(player, 1);
-        return undefined;
+      return convertHeatToTemperature(player, 6, () => {
+        player.game.log('${0} used Turmoil ${1} action', (b) => b.player(player).partyName(PartyName.KELVINISTS));
       });
     });
     if (player.game.getTemperature() === player.game.max.temperature) {

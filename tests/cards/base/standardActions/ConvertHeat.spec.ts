@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {ConvertHeat} from '../../../../src/server/cards/base/standardActions/ConvertHeat';
+import {SistemasSeebeck} from '../../../../src/server/cards/pathfinders/SistemasSeebeck';
 import {Phase} from '../../../../src/common/Phase';
 import {churn, formatMessage, setTemperature} from '../../../TestingUtils';
 import {TestPlayer} from '../../../TestPlayer';
@@ -20,6 +21,10 @@ describe('ConvertHeat', () => {
     card = new ConvertHeat();
     [game, player] = testGame(2, {expansions: {turmoil: true}});
   });
+
+  function heatAndTemperatureLogs() {
+    return game.gameLog.map(formatMessage).filter((message) => message.includes(':r:heat:') || message.includes(':i:temperature:'));
+  }
 
   it('Can not act without heat', () => {
     expect(card.canAct(player)).eq(false);
@@ -50,11 +55,21 @@ describe('ConvertHeat', () => {
     player.heat = 8;
     expect(churn(card.action(player), player)).eq(undefined);
 
-    expect(game.gameLog.map(formatMessage)).to.include('blue spent 8:r:heat: to raise :i:temperature: 1 step');
+    expect(heatAndTemperatureLogs()).deep.eq(['blue spent 8:r:heat: to raise :i:temperature: 1 step']);
     const costMessage = game.gameLog.find((message) => message.effect?.kind === 'resource');
     expect(costMessage?.effect).deep.eq({
       kind: 'resource', resource: Resource.HEAT, production: false, amount: -8, player: 'blue',
     });
+  });
+
+  it('Logs the step without a heat payment when Sistemas Seebeck pays entirely with energy', () => {
+    player.playedCards.push(new SistemasSeebeck());
+    player.energy = 8;
+    expect(churn(card.action(player), player)).eq(undefined);
+
+    expect(player.energy).eq(0);
+    expect(game.getTemperature()).eq(-28);
+    expect(heatAndTemperatureLogs()).deep.eq(['blue raised the :i:temperature: 1 step(s)']);
   });
 
   it('Spending heat when the global parameter is at its goal is a valid stall action', () => {
@@ -72,6 +87,7 @@ describe('ConvertHeat', () => {
     expect(game.getTemperature()).eq(MAX_TEMPERATURE);
     expect(player.heat).eq(0);
     expect(player.terraformRating).eq(20);
+    expect(heatAndTemperatureLogs()).deep.eq(['blue spent 8:r:heat:']);
   });
 
   it('canAct adds maxtemp warning at MAX_TEMPERATURE', () => {

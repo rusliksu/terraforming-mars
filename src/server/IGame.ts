@@ -301,7 +301,7 @@ export interface IGame extends Logger {
   getOxygenLevel(): number;
   increaseVenusScaleLevel(player: IPlayer, increments: -1 | 1 | 2 | 3): number;
   getVenusScaleLevel(): number;
-  increaseTemperature(player: IPlayer, increments: -2 | -1 | 1 | 2 | 3): undefined;
+  increaseTemperature(player: IPlayer, increments: -2 | -1 | 1 | 2 | 3, options?: {log?: boolean}): undefined;
   getTemperature(): number;
   readonly max: GlobalParameterMaximums;
   getGeneration(): number;

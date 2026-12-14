@@ -15,7 +15,7 @@ import {MAX_TEMPERATURE} from '../../../src/common/constants';
 import {cast} from '@/common/utils/utils';
 import {ThorgateRebalanced} from '@/server/cards/rebalanced/ThorgateRebalanced';
 import {HighTempSuperconductors} from '@/server/cards/pathfinders/HighTempSuperconductors';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
 
 describe('Kelvinists', () => {
   it('uses the same stacked discount for the policy label, availability and real payment', () => {
@@ -88,6 +88,8 @@ describe('Kelvinists', () => {
     expect(player.heat).to.eq(0);
     expect(player.terraformRating).to.eq(initialTR + 1);
     expect(game.getTemperature()).to.eq(-28);
+    expect(game.gameLog.map(formatMessage).filter((message) => message.includes(':i:temperature:')))
+      .deep.eq(['blue spent 6:r:heat: to raise :i:temperature: 1 step']);
   });
 
   it('Ruling policy 3: Reusable action works with Stormcraft', () => {
@@ -110,6 +112,8 @@ describe('Kelvinists', () => {
 
     expect(player.heat).to.eq(4);
     expect(stormcraft.resourceCount).to.eq(1);
+    expect(game.gameLog.map(formatMessage).filter((message) => message.includes(':i:temperature:')))
+      .deep.eq(['blue spent 4:r:heat: to raise :i:temperature: 1 step']);
     expect(KELVINISTS_POLICY_3.canAct(player)).is.true;
   });
 

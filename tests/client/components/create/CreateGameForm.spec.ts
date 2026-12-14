@@ -120,6 +120,30 @@ describe('CreateGameForm', () => {
     expect(wrapper.text()).not.to.contain('/start');
   });
 
+  it('lets players opt out of Dutch Open under Promo and clears Extras with its parent', async () => {
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    const promo = wrapper.get('#promo-checkbox');
+    const extras = '[aria-labelledby="promo-label"] #extras-checkbox';
+    expect(wrapper.find(extras).exists()).is.false;
+    await promo.setValue(true);
+    expect(vm.getSelectableCustomCorporations()).to.include(CardName.POLDERTECH_DUTCH);
+    await wrapper.get(extras).setValue(false);
+    expect(vm.newGameConfig.expansions.promo).is.true;
+    expect(vm.getSelectableCustomCorporations()).not.to.include(CardName.POLDERTECH_DUTCH);
+    await wrapper.get(extras).setValue(true);
+    await promo.setValue(false);
+    expect(wrapper.find(extras).exists()).is.false;
+    expect(vm.newGameConfig.expansions.extras).is.false;
+  });
+
+  it('restores Promo with Extras explicitly disabled', async () => {
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    wrapper.vm.applySettings(createGameSettings({expansions: {...DEFAULT_EXPANSIONS, promo: true, extras: false}}));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get<HTMLInputElement>('#extras-checkbox').element.checked).is.false;
+  });
+
   it('sends the selected player as first player', async () => {
     const wrapper = shallowMount(CreateGameForm, {
       ...globalConfig,

@@ -66,6 +66,7 @@ export default defineComponent({
       ...this.expansions.colonies ? corpCardNames('colonies') : [],
       ...this.expansions.turmoil ? corpCardNames('turmoil') : [],
       ...this.expansions.promo ? corpCardNames('promo') : [],
+      ...this.expansions.extras ? corpCardNames('extras') : [],
       ...this.expansions.community ? corpCardNames('community') : [],
       ...this.expansions.moon ? corpCardNames('moon') : [],
       ...this.expansions.pathfinders ? corpCardNames('pathfinders') : [],

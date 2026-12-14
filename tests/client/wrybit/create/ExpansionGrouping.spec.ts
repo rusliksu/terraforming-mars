@@ -5,7 +5,7 @@ import {countModuleContents} from '@/client/wrybit/create/expansionContents';
 import {groupExpansions} from '@/client/wrybit/create/expansionGrouping';
 
 describe('source grouping with our expansion content', () => {
-  it('counts public metadata by content and covers every own expansion exactly once', () => {
+  it('counts public metadata by content and covers every selectable expansion exactly once', () => {
     const contents = countModuleContents([
       {module: 'rebalanced', type: CardType.ACTIVE}, {module: 'rebalanced', type: CardType.EVENT},
       {module: 'rebalanced', type: CardType.CORPORATION}, {module: 'underworld', type: 'globalEvents'},
@@ -20,8 +20,8 @@ describe('source grouping with our expansion content', () => {
     expect(groups[0].tiles.map((tile) => tile.module)).deep.eq(['rebalanced']);
     expect(groups[0].highlight).eq('corporation');
     const listed = groups.flatMap((group) => group.tiles.map((tile) => tile.module));
-    expect(listed).has.length(EXPANSIONS.length + 1);
+    const selectable = EXPANSIONS.filter((module) => module !== 'extras');
     expect(new Set(listed).size).eq(listed.length);
-    expect(listed).has.members(['base', ...EXPANSIONS]);
+    expect(listed).has.members(['base', ...selectable]);
   });
 });

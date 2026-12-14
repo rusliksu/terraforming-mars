@@ -39,11 +39,16 @@
                 <CollapsibleSection variant="subhead" :title="group.title" :collapsible="group.key === 'fan'" storageKey="fanExpansions" :defaultOpen="true" :changed="fanNote(group)">
                   <template #actions><button v-if="choicesOf(group).length > 0" type="button" class="create-game-small-button" @click="toggleGroup(group)">{{ $t(allSelected(group) ? 'Deselect all' : 'Select all') }}</button></template>
                   <div class="create-game-chip-grid create-game-expansion-grid">
-                    <ChoiceChip v-for="tile in group.tiles" :key="tile.module" :label="tile.choice?.label ?? 'Base game'" :iconClass="tile.choice?.iconClass ?? 'expansion-icon-base'"
-                      :selected="tile.choice === undefined || expansions[tile.choice.expansion]" :locked="tile.choice === undefined" :href="tile.choice ? wikiUrls[tile.choice.expansion] : undefined"
-                      @select="tile.choice !== undefined && binding.setExpansion(tile.choice.expansion, !expansions[tile.choice.expansion])">
-                      <template #detail><span v-for="(part, index) in contentLine(tile, group.highlight, expansionGrouping !== 'source')" :key="index" :class="{'create-game-chip-detail--hit': part.highlighted}">{{ part.text }}</span></template>
-                    </ChoiceChip>
+                    <div v-for="tile in group.tiles" :key="tile.module">
+                      <ChoiceChip :label="tile.choice?.label ?? 'Base game'" :iconClass="tile.choice?.iconClass ?? 'expansion-icon-base'"
+                        :selected="tile.choice === undefined || expansions[tile.choice.expansion]" :locked="tile.choice === undefined" :href="tile.choice ? wikiUrls[tile.choice.expansion] : undefined"
+                        @select="tile.choice !== undefined && binding.setExpansion(tile.choice.expansion, !expansions[tile.choice.expansion])">
+                        <template #detail><span v-for="(part, index) in contentLine(tile, group.highlight, expansionGrouping !== 'source')" :key="index" :class="{'create-game-chip-detail--hit': part.highlighted}">{{ part.text }}</span></template>
+                      </ChoiceChip>
+                      <OptionRow v-if="tile.module === 'promo' && expansions.promo" label="Extras" iconClass="expansion-icon-extras" :href="wikiUrls.extras" :sub="true">
+                        <SwitchInput id="extras-checkbox" :ariaLabel="$t('Extras')" :modelValue="expansions.extras" @update:modelValue="binding.setExpansion('extras', $event)" />
+                      </OptionRow>
+                    </div>
                   </div>
                 </CollapsibleSection>
               </template>

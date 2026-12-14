@@ -141,10 +141,17 @@
               </div>
 
               <input type="checkbox" name="promo" id="promo-checkbox" v-model="expansions.promo">
-              <label for="promo-checkbox" class="expansion-button">
+              <label for="promo-checkbox" id="promo-label" class="expansion-button">
                 <div class="create-game-expansion-icon expansion-icon-promo"></div>
                 <span v-i18n>Promos</span>&nbsp;<a :href="wikiUrls.promo" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
               </label>
+              <div v-if="expansions.promo" class="create-game-suboptions" role="group" aria-labelledby="promo-label">
+                <input type="checkbox" name="extras" id="extras-checkbox" v-model="expansions.extras">
+                <label for="extras-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-extras"></div>
+                  <span v-i18n>Extras</span>&nbsp;<a :href="wikiUrls.extras" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+              </div>
 
               <div class="create-game-subsection-label" v-i18n>Fan-made</div>
 
@@ -233,12 +240,6 @@
               <label for="deltaProject-checkbox" class="expansion-button">
                 <div class="create-game-expansion-icon expansion-icon-deltaproject"></div>
                 <span v-i18n>Delta Project</span>&nbsp;<span title="Alpha — work in progress">(&#945;)</span><span></span>&nbsp;<a :href="wikiUrls.deltaProject" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="extras" id="extras-checkbox" v-model="expansions.extras">
-              <label for="extras-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-extras"></div>
-                <span v-i18n>Extras</span>&nbsp;<a :href="wikiUrls.extras" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
               </label>
 
               <input type="checkbox" name="sillyfication" id="sillyfication-checkbox" v-model="expansions.sillyfication">
@@ -1130,7 +1131,13 @@ export default defineComponent({
       this.handleExpansionChanged('turmoil', value);
     },
     'expansions.promo': function(value: boolean) {
+      if (!this.uploading) {
+        this.expansions.extras = value;
+      }
       this.handleExpansionChanged('promo', value);
+    },
+    'expansions.extras': function(value: boolean) {
+      this.handleExpansionChanged('extras', value);
     },
     'expansions.ares': function(value: boolean) {
       this.handleExpansionChanged('ares', value);

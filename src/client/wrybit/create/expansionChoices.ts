@@ -35,4 +35,6 @@ const ICONS: Record<Expansion, string> = {
 };
 
 const OFFICIAL: ReadonlyArray<Expansion> = ['corpera', 'prelude', 'prelude2', 'venus', 'colonies', 'turmoil', 'promo'];
-export const expansionChoices = EXPANSIONS.map((expansion) => ({expansion, label: MODULE_NAMES[expansion], iconClass: ICONS[expansion], official: OFFICIAL.includes(expansion)}));
+export const expansionChoices = EXPANSIONS
+  .filter((expansion) => expansion !== 'extras')
+  .map((expansion) => ({expansion, label: MODULE_NAMES[expansion], iconClass: ICONS[expansion], official: OFFICIAL.includes(expansion)}));

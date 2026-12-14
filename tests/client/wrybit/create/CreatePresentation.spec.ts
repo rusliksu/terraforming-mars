@@ -29,6 +29,38 @@ const controls = {cube: markRaw(PlayerCube), seat: markRaw(SeatIcon), stepper: m
   toggle: markRaw(SwitchInput), moduleFilter: markRaw(SourceModuleFilter), cardsFilter: markRaw(SourceCardsFilter)};
 
 describe('source creation view with our permanent form owner', () => {
+  it('keeps the nested Extras switch independent of the Promo tile', async () => {
+    localStorage.clear();
+    vi.stubGlobal('fetch', vi.fn((url: unknown) => Promise.resolve(publicResponse(url))));
+    const view = shallowRef<CreatePresentation>();
+    const wrapper = mount(NativeCreate, {attachTo: document.body, global: {...globalConfig.global,
+      stubs: {PreferencesIcon: true, PageToolbar: true},
+      provide: {[CREATE_PRESENTATION as symbol]: computed(() => view.value)}}});
+    try {
+      await flushPromises();
+      const owner = wrapper.vm.$.proxy as InstanceType<typeof NativeCreate>;
+      view.value = markRaw(SourceCreate);
+      await flushPromises();
+      const promo = wrapper.get('.create-game-expansion-grid .expansion-icon-promo');
+      await promo.trigger('click');
+      const extras = wrapper.get<HTMLInputElement>('.create-game-expansion-grid #extras-checkbox');
+      expect(extras.element.checked).is.true;
+      await extras.setValue(false);
+      expect(owner.newGameConfig.expansions.promo).is.true;
+      expect(owner.newGameConfig.expansions.extras).is.false;
+      view.value = undefined;
+      await flushPromises();
+      expect(wrapper.get<HTMLInputElement>('#extras-checkbox').element.checked).is.false;
+    } finally {
+      wrapper.unmount();
+      vi.unstubAllGlobals();
+      localStorage.clear();
+      sharedEloState.loaded = false;
+      sharedEloState.players = {};
+      sharedEloState.games = [];
+    }
+  });
+
   it('shows the native Venus editor with only Venus Phase 2 enabled and retains its draft on classic return', async () => {
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn((url: unknown) => Promise.resolve(publicResponse(url))));

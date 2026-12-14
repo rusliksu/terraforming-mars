@@ -74,6 +74,19 @@ describe('ServeAsset', () => {
     expect(res.content).eq('data: ' + path.resolve('build/chunks/player-home.js.map'));
   });
 
+  for (const {file, expected} of [
+    {file: 'milky-way-landscape-2560.avif', expected: 'image/avif'},
+    {file: 'milky-way-portrait-540.webp', expected: 'image/webp'},
+  ]) {
+    it(`serves the Wrybit background ${file}`, async () => {
+      scaffolding.url = `/assets/wrybit/shell/${file}`;
+      await scaffolding.get(instance, res);
+      expect(res.statusCode).eq(statusCode.ok);
+      expect(res.getHeader('Content-Type')).eq(expected);
+      expect(Number(res.getHeader('Content-Length'))).eq(fs.statSync(`assets/wrybit/shell/${file}`).size);
+    });
+  }
+
   it('rejects a folder next to assets whose name starts the same', async () => {
     instance = new ServeAsset(undefined, false, fileApi);
     scaffolding.url = '/assets-other/secret.json';

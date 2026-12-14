@@ -224,7 +224,8 @@ export class ServeAsset extends Handler {
         }
       }
 
-      if (urlPath.endsWith('.png') || urlPath.endsWith('.jpg') || urlPath.endsWith('.json') || urlPath.endsWith('.svg')) {
+      if (urlPath.endsWith('.png') || urlPath.endsWith('.jpg') || urlPath.endsWith('.avif') ||
+          urlPath.endsWith('.webp') || urlPath.endsWith('.json') || urlPath.endsWith('.svg')) {
         // Images referenced from component CSS are emitted by Vite (hashed) into build/assets and
         // take precedence over the original file in the assets directory.
         if (urlPath.startsWith('assets/')) {

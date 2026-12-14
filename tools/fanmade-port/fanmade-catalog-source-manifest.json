@@ -3054,7 +3054,7 @@
     "src/server/routes/Reset.ts": "a33c0f7bd0ae85372a0d2feca13824a3221ca3b9ae5fa311c2ebbe9d60936272",
     "src/server/routes/RouteError.ts": "386592e527d2fdefb24b4c9064eb6047bc237d295350eb125b8dbf620a8cc74a",
     "src/server/routes/ServeApp.ts": "7ab0e793df32ad4d7d7afbf5c96b4c72495d5da9e0291502db4436398d0e37ac",
-    "src/server/routes/ServeAsset.ts": "0ac9feb5988f30530d2662c9f5a87750056e880b0086ba6e80b4c4eb27051b8a",
+    "src/server/routes/ServeAsset.ts": "d13af21d3efa3f320fa0ba4cb4e29cd21089222a2ddf78f50cac2c235972482a",
     "src/server/routes/UrlParams.ts": "376855727fd7d2a40b8f0d496e8f6a4af87652c6376b7a91569209c810afc7e0",
     "src/server/routes/auditRequest.ts": "f012a3c71af313607e697795f2fe4a2781f1f8d07ec7d0541f542fa4aec46d62",
     "src/server/routes/readBody.ts": "c7166b453fd3d3693c51365321ef6269637748d2e930928ed9c609069fa24edf",

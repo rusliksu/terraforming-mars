@@ -2,6 +2,8 @@ import {mount, VueWrapper} from '@vue/test-utils';
 import {globalConfig} from './getLocalVue';
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
+import {CardType} from '@/common/cards/CardType';
+import {Tag} from '@/common/cards/Tag';
 import SelectInitialCards from '@/client/components/SelectInitialCards.vue';
 import {SelectInitialCardsResponse, InputResponse} from '@/common/inputs/InputResponse';
 import ConfirmDialog from '@/client/components/common/ConfirmDialog.vue';
@@ -229,6 +231,25 @@ describe('SelectInitialCards', () => {
     expect(projectCards.find((card: CardModel) => card.name === CardName.RESEARCH_OUTPOST)?.calculatedCost).eq(16);
   });
 
+  it('applies Teractor discounts to an assembled project and the standard project after it', async () => {
+    const assembled: CardModel = {
+      name: 'Assembled g123456789abc-1' as CardName,
+      combinedDisplayName: 'Earth Survey',
+      calculatedCost: 7,
+      customCard: {
+        type: CardType.AUTOMATED, cost: 7, tags: [Tag.EARTH], module: 'assembler', compatibility: [],
+        metadata: {cardNumber: 'ASM', description: 'Gain 1 steel.'},
+      },
+    };
+    const component = createComponent([CardName.TERACTOR], [assembled, CardName.EARTH_CATAPULT]);
+    const costs = () => component.vm.projectCardOption.cards.map((card: CardModel) => card.calculatedCost);
+    expect(costs()).deep.eq([7, 23]);
+
+    component.findComponent({name: 'select-card'}).vm.$emit('cardschanged', [CardName.TERACTOR]);
+    await component.vm.$nextTick();
+    expect(costs()).deep.eq([4, 20]);
+  });
+
   it('recalculates Mars Direct discounts from currently selected Mars tags', async () => {
     const component = createComponent(
       [CardName.MARS_DIRECT],
@@ -256,12 +277,12 @@ function getConfirmDialog(component: VueWrapper<InstanceType<typeof SelectInitia
 
 function createComponent(
   corpCards: Array<CardName>,
-  projectCards: Array<CardName>,
+  projectCards: Array<CardName | CardModel>,
   preludeCards?: Array<CardName>,
   ceoCards?: Array<CardName>,
   preludeCount = 2) {
-  const toObject = (cards: Array<CardName>) => cards.map((name) => {
-    return {name} as CardModel;
+  const toObject = (cards: Array<CardName | CardModel>) => cards.map((card) => {
+    return typeof card === 'string' ? {name: card} : card;
   });
   const options: Array<SelectCardModel> = [{
     type: 'card',

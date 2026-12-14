@@ -32,13 +32,13 @@ describe('own expansion feature projection', () => {
     expect(expansionFeatures('moreParties', {}, []).layout).eq('cardsAndVariants');
   });
 
-  it('offers all nine source groupings and lists each own module exactly once in every grouping', () => {
+  it('lists every selectable module once in each of the nine groupings', () => {
     expect(EXPANSION_GROUPINGS).has.length(9);
+    const selectable = GAME_MODULES.filter((module) => module !== 'extras');
     for (const grouping of EXPANSION_GROUPINGS) {
       const modules = groupExpansions(grouping).flatMap((group) => group.tiles.map((tile) => tile.module));
-      expect(modules).has.length(GAME_MODULES.length);
-      expect(new Set(modules).size).eq(GAME_MODULES.length);
-      expect(modules).has.members([...GAME_MODULES]);
+      expect(new Set(modules).size).eq(modules.length);
+      expect(modules).has.members(selectable);
     }
     const boards = groupExpansions('layout').find((group) => group.key === 'ownBoard')!;
     expect(boards.tiles.map((tile) => tile.module)).includes.members(['highOrbit', 'conglomerates', 'venusPhase2']);

@@ -2,7 +2,7 @@
   <div class="awards-cont">
     <div class="awards">
       <div class="ma-title">
-        <a @click.prevent="toggleList" class="ma-clickable awards-padding" href="#" data-test="toggle-awards" v-i18n>Awards</a>
+        <a @click.prevent="toggleList" class="ma-clickable awards-padding" :aria-expanded="showAwardDetails" href="#" data-test="toggle-awards" v-i18n>Awards</a>
         <span
           v-for="award in fundedAwards"
           :key="award.name"
@@ -19,20 +19,18 @@
           </span>
         </span>
 
-        <span v-if="isLearnerModeOn">
-          <span
-            v-for="spotPrice in availableAwardSpots"
-            :key="spotPrice"
-            class="milestone-award-inline unpaid"
-          >
-            <div class="milestone-award-price-row">
-              <div class="milestone-award-price" data-test="spot-price" v-text="spotPrice"></div>
-              <template v-if="conglomeratesExpansion">
-                <div class="milestone-award-arrow" :title="$t('You also gain 1 Coordination')"></div>
-                <div class="milestone-award-coordination" data-test="award-coordination-icon" :title="$t('You also gain 1 Coordination')"></div>
-              </template>
-            </div>
-          </span>
+        <span
+          v-for="spotPrice in availableAwardSpots"
+          :key="spotPrice"
+          class="milestone-award-inline unpaid"
+        >
+          <div class="milestone-award-price-row">
+            <div class="milestone-award-price" data-test="spot-price" v-text="spotPrice"></div>
+            <template v-if="conglomeratesExpansion">
+              <div class="milestone-award-arrow" :title="$t('You also gain 1 Coordination')"></div>
+              <div class="milestone-award-coordination" data-test="award-coordination-icon" :title="$t('You also gain 1 Coordination')"></div>
+            </template>
+          </div>
         </span>
       </div>
 
@@ -85,12 +83,9 @@ export default defineComponent({
     },
   },
   data() {
-    const fundedAwardCount = this.awards.filter((award) => award.playerName).length;
-    const hasAvailableAwards = fundedAwardCount < AWARD_COSTS.length;
     return {
-      // Funded awards still need to stay visible because their scores keep changing.
-      showAwardDetails: true,
-      showDescription: hasAvailableAwards,
+      showAwardDetails: this.preferences.show_award_details,
+      showDescription: false,
     };
   },
   methods: {
@@ -100,6 +95,7 @@ export default defineComponent({
     },
     toggleList() {
       this.showAwardDetails = !this.showAwardDetails;
+      PreferencesManager.INSTANCE.set('show_award_details', this.showAwardDetails);
     },
     toggleDescription() {
       this.showDescription = !this.showDescription;
@@ -123,9 +119,6 @@ export default defineComponent({
     },
     availableAwardSpots(): number[] {
       return availableAwardPrices(this.fundedAwards.length, this.conglomeratesExpansion);
-    },
-    isLearnerModeOn(): boolean {
-      return this.preferences.learner_mode;
     },
   },
 });

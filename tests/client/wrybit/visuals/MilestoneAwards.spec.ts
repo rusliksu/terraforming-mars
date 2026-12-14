@@ -45,12 +45,15 @@ describe('Wrybit milestone and award presentation with our models', () => {
       expect(awards.findAll('[data-test="spot-price"]').map((price) => price.text())).deep.eq(['18', '24']);
       expect(awards.findAll('[data-test="award-coordination-icon"]')).has.length(2);
       expect(awards.get('[data-test="team-score"]').text()).eq('5');
-      expect(awards.find('.ma-description').text()).contains('between you and your teammate');
+      expect(awards.find('.ma-description').exists()).is.false;
+      await awards.get('.ma-block').trigger('click');
+      expect(awards.get('.ma-description').text()).contains('between you and your teammate');
       await awards.get('[data-test="toggle-awards"]').trigger('click');
       expect(awards.find('.ma-block').isVisible()).is.false;
       await milestones.setProps({preferences: {...preferences, learner_mode: false}});
-      expect(milestones.find('.milestone-award-inline.unpaid').exists()).is.false;
+      expect(milestones.findAll('.milestone-award-price').map((price) => price.text())).deep.eq(['12', '12']);
     } finally {
+      PreferencesManager.INSTANCE.set('show_award_details', preferences.show_award_details);
       milestones.unmount();
       awards.unmount();
     }

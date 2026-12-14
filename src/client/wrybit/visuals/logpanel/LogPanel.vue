@@ -35,7 +35,7 @@
         </section>
       </div>
       <div v-if="hasMilestonesAwards" v-show="showsMilestonesAwards" class="log-milestones">
-        <MilestoneAwardTable :milestones="viewModel.game.milestones" :awards="viewModel.game.awards" :players="viewModel.players" :viewerColor="viewModel.thisPlayer?.color" scrollable />
+        <MilestoneAwardMenu :viewModel="viewModel" :viewerColor="viewModel.thisPlayer?.color" />
       </div>
       <button
         v-show="showScrollToBottomButton && !showsMilestonesAwards"
@@ -81,7 +81,7 @@ import LogMessageComponent from '@/client/wrybit/visuals/logpanel/LogMessageComp
 import LogMessageInspector from '@/client/wrybit/visuals/logpanel/LogMessageInspector.vue';
 import LogGenerationList from '@/client/wrybit/visuals/logpanel/LogGenerationList.vue';
 import LogCardsZoom from '@/client/wrybit/visuals/logpanel/LogCardsZoom.vue';
-import MilestoneAwardTable from '@/client/wrybit/visuals/milestoneAwardTable/MilestoneAwardTable.vue';
+import MilestoneAwardMenu from '@/client/wrybit/visuals/milestoneAwardTable/MilestoneAwardMenu.vue';
 import {milestonesAwardsLabel} from '@/client/wrybit/visuals/milestoneAwardTable/milestonesAwardsLabel';
 import {appendedLogMessages, fetchLogStream, GenerationLog} from './logStream';
 import {milestonesAwardsFocusState} from '@/client/wrybit/visuals/logpanel/milestonesAwardsFocus';
@@ -216,7 +216,7 @@ export default defineComponent({
     LogMessageInspector,
     LogGenerationList,
     LogCardsZoom,
-    MilestoneAwardTable,
+    MilestoneAwardMenu,
   },
   // drawnCards / drawnCardsClosed: newly drawn cards open by themselves and closed again (mobile switches to the log and back)
   emits: ['spaceClicked', 'drawnCards', 'drawnCardsClosed'],

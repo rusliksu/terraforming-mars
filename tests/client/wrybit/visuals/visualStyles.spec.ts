@@ -35,6 +35,10 @@ describe('Wrybit compiled visual styles', () => {
     expect(declaration(`${mobilePlayers} .player-tags-secondary`, 'flex-wrap')).eq('wrap');
     expect(declaration('.wrybit-ui .mb-screen--mars .board-tabs-panel', 'grid-column')).eq('1');
     expect(declaration('.wrybit-ui .player-cube--top', '--wrybit-lie')).eq('1');
+    // Custom colors share the acrylic cube; classic sprite filters must not tint the cube wrapper.
+    expect(declaration('.wrybit-ui .board-cube-acrylic', 'background-image')).eq('none');
+    expect(declaration('.wrybit-ui .board-cube-acrylic', 'filter')).eq('none');
+    expect(declaration('.wrybit-ui .player-cube--turquoise', '--wrybit-cube-color')).eq('#e03669');
     expect(declaration('.wrybit-ui .board-outer-spaces--corners', 'pointer-events')).eq('none');
     expect(declaration('.wrybit-ui .board-outer-spaces--corners .board-outer-group', 'pointer-events')).eq('auto');
     // Light reserved personas keep their classic dark text inside the player-table row

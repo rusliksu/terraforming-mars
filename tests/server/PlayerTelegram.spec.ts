@@ -8,6 +8,9 @@ import {Phase} from '../../src/common/Phase';
 import {Game} from '../../src/server/Game';
 import {Player} from '../../src/server/Player';
 import {SelectOption} from '../../src/server/inputs/SelectOption';
+import {FakeGameLoader} from '../routes/FakeGameLoader';
+import {restoreTestGameLoader, setTestGameLoader} from '../testing/setup';
+import {sendTurnNotice} from '../../src/server/TelegramBot';
 
 describe('Player telegram state', () => {
   function clearTelegramTimers(player: Player): void {
@@ -683,6 +686,59 @@ describe('Player telegram state', () => {
         delete process.env.TM_DISABLE_TELEGRAM;
       } else {
         process.env.TM_DISABLE_TELEGRAM = originalDisabled;
+      }
+    }
+  });
+
+  it('deletes the delivered turn notice when the game ends', async () => {
+    const originalToken = process.env.TM_BOT_TOKEN;
+    const originalDisabled = process.env.TM_DISABLE_TELEGRAM;
+    const originalStore = process.env.TM_TURN_NOTICE_STORE;
+    const storePath = path.join(os.tmpdir(), `tm-turn-notices-${Date.now()}-${Math.random()}.json`);
+    process.env.TM_BOT_TOKEN = 'token';
+    process.env.TM_TURN_NOTICE_STORE = storePath;
+    delete process.env.TM_DISABLE_TELEGRAM;
+    const telegram = stubTelegramApi(101);
+
+    const player1 = new Player('Руслан', 'red', false, 0, 'p-ruslan');
+    const player2 = new Player('Паша', 'blue', false, 0, 'p-pasha');
+    const game = Game.newInstance('g-telegram', [player1, player2], player1, 'spectatorid', {turnBasedGame: true});
+    game.phase = Phase.ACTION;
+
+    try {
+      player1.telegramID = '123456';
+      await sendTurnNotice(player1, 'turn-key');
+      expect(player1.lastNoticeMessageId).eq(101);
+
+      setTestGameLoader(new FakeGameLoader());
+      player1.clearWaitingFor();
+      player2.clearWaitingFor();
+      game.takeNextFinalGreeneryAction();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      const deleteCalls = telegram.calls.filter((call) => call.path.endsWith('/deleteMessage'));
+      expect(deleteCalls.map((call) => call.body.message_id)).deep.eq([101]);
+      expect(player1.lastNoticeMessageId).eq(-1);
+      expect(JSON.parse(fs.readFileSync(storePath, 'utf8'))).deep.eq({});
+    } finally {
+      restoreTestGameLoader();
+      clearTelegramTimers(player1);
+      telegram.restore();
+      fs.rmSync(storePath, {force: true});
+      if (originalToken === undefined) {
+        delete process.env.TM_BOT_TOKEN;
+      } else {
+        process.env.TM_BOT_TOKEN = originalToken;
+      }
+      if (originalDisabled === undefined) {
+        delete process.env.TM_DISABLE_TELEGRAM;
+      } else {
+        process.env.TM_DISABLE_TELEGRAM = originalDisabled;
+      }
+      if (originalStore === undefined) {
+        delete process.env.TM_TURN_NOTICE_STORE;
+      } else {
+        process.env.TM_TURN_NOTICE_STORE = originalStore;
       }
     }
   });

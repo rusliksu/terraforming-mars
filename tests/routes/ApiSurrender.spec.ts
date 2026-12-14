@@ -69,11 +69,13 @@ describe('ApiSurrender', () => {
     const alice = TestPlayer.BLACK.newPlayer();
     const bob = TestPlayer.RED.newPlayer();
     const carol = TestPlayer.YELLOW.newPlayer();
-    const game = Game.newInstance('g123456789abc', [alice, bob, carol], alice, 'spectatorid');
+    const game = Game.newInstance('g123456789abc', [alice, bob, carol], alice, 'spectatorid', {turnBasedGame: true});
     game.phase = Phase.ACTION;
     game.generation = 1;
     alice.clearWaitingFor();
     alice.takeAction(false);
+    alice.telegramID = '123456';
+    alice.lastNoticeMessageId = 123;
     await scaffolding.ctx.gameLoader.add(game);
     const auditEvents: Array<AccessAuditRecordInput> = [];
     scaffolding.ctx.accessAudit = {record: (event) => auditEvents.push(event)};
@@ -84,6 +86,7 @@ describe('ApiSurrender', () => {
     await route.processRequest(scaffolding.req, res, scaffolding.ctx);
 
     expect(res.statusCode).eq(statusCode.ok);
+    expect(alice.lastNoticeMessageId).eq(-1);
     expect(game.surrenderedPlayerIds.has(alice.id)).eq(true);
     expect(game.hasPassedThisActionPhase(alice)).eq(false);
     expect(starts).deep.eq([{compatibility: {version: 1, unsupportedFeatures: []}, gameId: game.id, playerId: alice.id, serverId: scaffolding.ctx.ids.serverId}]);
@@ -100,10 +103,12 @@ describe('ApiSurrender', () => {
   it('finishes when the last active player remains without starting a bot', async () => {
     const alice = TestPlayer.BLACK.newPlayer();
     const bob = TestPlayer.RED.newPlayer();
-    const game = Game.newInstance('g123456789abc', [alice, bob], alice, 'spectatorid');
+    const game = Game.newInstance('g123456789abc', [alice, bob], alice, 'spectatorid', {turnBasedGame: true});
     game.phase = Phase.ACTION;
     alice.clearWaitingFor();
     alice.takeAction(false);
+    alice.telegramID = '123456';
+    alice.lastNoticeMessageId = 123;
     await scaffolding.ctx.gameLoader.add(game);
     setTestGameLoader(scaffolding.ctx.gameLoader);
     const auditEvents: Array<AccessAuditRecordInput> = [];
@@ -119,6 +124,7 @@ describe('ApiSurrender', () => {
     }
 
     expect(res.statusCode).eq(statusCode.ok);
+    expect(alice.lastNoticeMessageId).eq(-1);
     expect(game.phase).eq(Phase.END);
     expect(starts).deep.eq([]);
     expect(JSON.parse(res.content).surrenderedPlayers).deep.eq([alice.id]);

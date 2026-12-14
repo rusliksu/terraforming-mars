@@ -1535,6 +1535,10 @@ export class Game implements IGame, Logger {
     }
     const {Database} = require('./database/Database') as DatabaseModule;
     Database.getInstance().saveGameResults(this.id, this.players.length, this.generation, this.gameOptions, scores);
+    // The game is ending, so remove turn notices that no longer match any live turn.
+    for (const player of this.players) {
+      player.clearTelegramTurnNotices();
+    }
     this.phase = Phase.END;
     const {GameLoader} = require('./database/GameLoader') as GameLoaderModule;
     const gameLoader = GameLoader.getInstance();

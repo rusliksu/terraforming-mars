@@ -454,6 +454,14 @@ export interface IPlayer {
    * reminder for a game state that no longer exists.
    */
   retireTelegramTurnNotices(): void;
+
+  /**
+   * Clears the player's pending and delivered Telegram turn notices.
+   *
+   * Cancels scheduled timers and invalidates unfinished sends so a turn that ended
+   * without another player input leaves no stale notice in the chat or store.
+   */
+  clearTelegramTurnNotices(): void;
 }
 
 export function isIPlayer(object: unknown): object is IPlayer {

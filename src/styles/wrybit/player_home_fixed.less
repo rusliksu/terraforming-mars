@@ -18,18 +18,13 @@
     min-height: 0;
     overflow: hidden;
     box-sizing: border-box;
-    // Fill the window from top to bottom: top bar / player table keep their height, the two columns get the rest.
+    // Both columns share the height left below the top bar.
     display: flex;
     flex-direction: column;
   }
 
-  #player-home.player-home--fixed > .player-home-table-slot,
-  #spectator-home.player-home--fixed > .player-home-table-slot {
-    flex: none;
-  }
-
   // The Wrybit player page has no sidebar: drop the space reserved for it on the left (common.less),
-  // so the player table and the two columns can use the full window width.
+  // so both columns can use the full window width.
   .main-container:has(> #player-home.player-home--fixed),
   .main-container:has(> #spectator-home.player-home--fixed) {
     margin-left: 0;
@@ -141,10 +136,9 @@
     }
   }
 
-  // Not this player's turn: the action block holds only the "not your turn" line.
-  // It must not claim half of the column; the hand cards fill the rest instead.
+  // Keep the waiting line above the hand even when the players make this column scroll.
   .player-home--fixed:not(.player-home--acting) .player-home-columns__main > .player-home-block--actions {
-    flex: 0 1 auto;
+    flex: none;
     min-height: 0;
   }
 

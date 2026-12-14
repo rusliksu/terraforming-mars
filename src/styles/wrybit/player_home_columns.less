@@ -20,6 +20,11 @@
 @player-home-log-height: floor(@player-home-card-height * @log-card-preview-zoom);
 
 @media only screen and (min-width: @player-home-columns-min-width) {
+  // Keep the board tabs below the fixed layout switch in the top-right corner.
+  #player-home {
+    padding-top: 48px;
+  }
+
   .player-home-columns {
     display: grid;
     grid-template-columns:

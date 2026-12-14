@@ -63,7 +63,9 @@ jobs:
       run: ./scripts/test_tm_upstream_sync.ps1
     - name: Test release guardrails
       shell: pwsh
-      run: ./scripts/test_tm_release_guards.ps1
+      run: |
+        ./scripts/test_tm_release_guards.ps1
+        ./scripts/test_tm_actions_artifact.ps1
     - name: Test durable job observer
       shell: pwsh
       run: ./scripts/test_tm_durable_job_observer.ps1

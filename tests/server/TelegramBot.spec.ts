@@ -11,6 +11,7 @@ import {BotTakeoverManager} from '../../src/server/bot/BotTakeoverManager';
 import {
   buildTurnNoticeText,
   deleteTurnNotice,
+  pruneStaleTurnNotices,
   sendGameStartNotice,
   sendTurnNotice,
 } from '../../src/server/TelegramBot';
@@ -587,6 +588,83 @@ describe('TelegramBot', () => {
         process.env.TM_DISABLE_TELEGRAM = originalDisabled;
       }
     }
+  });
+
+  function notice(gameId: string, messageId: number, playerId = 'pa'): TestTurnNoticeRecord {
+    return {gameId, playerId, chatId: '123456', messageId, updatedAt: '2020-01-01T00:00:00Z'};
+  }
+
+  it('prunes missing and finished games without touching active or unreadable games or calling Telegram', async () => {
+    const telegram = stubTelegramApi({ok: true});
+    try {
+      await withTelegramEnabled(async (storePath) => {
+        const [active] = testGame(2, {turnBasedGame: true}, '-live');
+        active.phase = Phase.DRAFTING;
+        const [finished] = testGame(2, {turnBasedGame: true}, '-done');
+        finished.phase = Phase.END;
+        const keep = {
+          [`${active.id}:pa`]: notice(active.id, 11),
+          'gunreadable:pa': notice('gunreadable', 12),
+        };
+        fs.writeFileSync(storePath, JSON.stringify({
+          ...keep,
+          [`${finished.id}:pa`]: notice(finished.id, 13),
+          [`${finished.id}:pb`]: notice(finished.id, 14, 'pb'),
+          'gmissing:pa': notice('gmissing', 15),
+        }));
+
+        await pruneStaleTurnNotices({
+          getGameIds: async () => [active.id, finished.id, 'gunreadable'],
+          getGame: async (id) => {
+            if (id === active.id) {
+              return active.serialize();
+            }
+            if (id === finished.id) {
+              return finished.serialize();
+            }
+            throw new Error('Unreadable save');
+          },
+        });
+
+        expect(readTurnNoticeStore(storePath)).deep.eq(keep);
+        expect(telegram.calls).to.be.empty;
+      });
+    } finally {
+      telegram.restore();
+    }
+  });
+
+  it('leaves the store intact when the game list is unavailable', async () => {
+    await withTelegramEnabled(async (storePath) => {
+      const record = notice('glive', 21);
+      writeTurnNoticeStore(storePath, 'glive:pa', record);
+      await pruneStaleTurnNotices({
+        getGameIds: async () => {
+          throw new Error('Database unavailable');
+        },
+        getGame: async () => {
+          throw new Error('Unexpected game read');
+        },
+      });
+      expect(readTurnNoticeStore(storePath)).deep.eq({'glive:pa': record});
+    });
+  });
+
+  it('keeps a notice replaced while the startup check is running', async () => {
+    await withTelegramEnabled(async (storePath) => {
+      const replacement = notice('greplaced', 32);
+      writeTurnNoticeStore(storePath, 'greplaced:pa', notice('greplaced', 31));
+      await pruneStaleTurnNotices({
+        getGameIds: async () => {
+          writeTurnNoticeStore(storePath, 'greplaced:pa', replacement);
+          return [];
+        },
+        getGame: async () => {
+          throw new Error('Unexpected game read');
+        },
+      });
+      expect(readTurnNoticeStore(storePath)).deep.eq({'greplaced:pa': replacement});
+    });
   });
 
   it('clears stored turn notice id before best-effort delete', async () => {

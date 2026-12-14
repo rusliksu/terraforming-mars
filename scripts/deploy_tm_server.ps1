@@ -258,83 +258,6 @@ if ($Environment -eq "staging") {
         -AllowPrimaryWorkingTree:$AllowPrimaryWorkingTree
 }
 Assert-TmExpectedGitSha -Expected $ExpectedGitSha -Actual $gitSha -Context "SourceRoot HEAD"
-$expectedBuildHead = if ([string]::IsNullOrWhiteSpace($gitSha)) { "" } else { $gitSha }
-
-$buildDir = Join-Path $resolvedSourceRoot "build"
-$assetsDir = Join-Path $resolvedSourceRoot "assets"
-$eloDir = Join-Path $resolvedSourceRoot "elo"
-$packageJsonPath = Join-Path $resolvedSourceRoot "package.json"
-$packageLockPath = Join-Path $resolvedSourceRoot "package-lock.json"
-$readmePath = Join-Path $resolvedSourceRoot "README.md"
-$changelogPath = Join-Path $resolvedSourceRoot "CHANGELOG.md"
-$eloSourceFiles = @(
-    "index.html",
-    "audit_player_names.py",
-    "elo-api.js",
-    "elo_aliases.py",
-    "excluded_games.json",
-    "fix_elo_dupes.py",
-    "import_gamedb_to_elo.py",
-    "migrate_elo_nicknames.py",
-    "player_name_aliases.json",
-    "player_name_overrides.json",
-    "tm-sync-elo.py"
-)
-$generatedSettingsPath = Join-Path $resolvedSourceRoot "src\\genfiles\\settings.json"
-
-# Vite emits a single build/index.html that names the hashed entry script and stylesheet.
-$buildIndexPath = Join-Path $buildDir "index.html"
-if (-not (Test-Path $buildIndexPath)) {
-    throw "Source build is missing build/index.html in $resolvedSourceRoot. Run the build there before deploy."
-}
-$buildIndexHtml = Get-Content -LiteralPath $buildIndexPath -Raw
-foreach ($match in [regex]::Matches($buildIndexHtml, '(?:src|href)="/([^"/]+.(?:js|css))"')) {
-    $hashedAssetName = $match.Groups[1].Value
-    if (-not (Test-Path (Join-Path $buildDir $hashedAssetName))) {
-        throw "build/index.html in $resolvedSourceRoot points at missing build/$hashedAssetName."
-    }
-}
-foreach ($legacyEntry in @("main.js", "vendors.js")) {
-    if (Test-Path (Join-Path $buildDir $legacyEntry)) {
-        throw "Source build still contains the legacy unhashed $legacyEntry in $resolvedSourceRoot. Clear build/ and rebuild so a stale entry bundle is not shipped."
-    }
-}
-if (-not (Test-Path (Join-Path $buildDir "src/server/server.js"))) {
-    throw "Source build is missing build/src/server/server.js in $resolvedSourceRoot. Run the build there before deploy."
-}
-if (-not (Test-Path (Join-Path $assetsDir "Prototype.ttf"))) {
-    throw "Source assets are missing assets/Prototype.ttf in $resolvedSourceRoot."
-}
-if (-not (Test-Path $packageJsonPath)) {
-    throw "Source package manifest is missing package.json in $resolvedSourceRoot."
-}
-if (-not (Test-Path $packageLockPath)) {
-    throw "Source dependency lockfile is missing package-lock.json in $resolvedSourceRoot."
-}
-if (-not (Test-Path $readmePath)) {
-    throw "Source README is missing README.md in $resolvedSourceRoot."
-}
-if (-not (Test-Path $changelogPath)) {
-    throw "Source changelog is missing CHANGELOG.md in $resolvedSourceRoot."
-}
-foreach ($eloFile in $eloSourceFiles) {
-    if (-not (Test-Path (Join-Path $eloDir $eloFile))) {
-        throw "Source elo file is missing elo/$eloFile in $resolvedSourceRoot."
-    }
-}
-if (-not (Test-Path $generatedSettingsPath)) {
-    throw "Source build metadata is missing src/genfiles/settings.json in $resolvedSourceRoot. Run the build there before deploy."
-}
-
-$generatedSettings = Get-JsonFile -Path $generatedSettingsPath
-$generatedBuildHead = [string]$generatedSettings.head
-if ([string]::IsNullOrWhiteSpace($generatedBuildHead)) {
-    throw "Build metadata in $generatedSettingsPath is missing head. Run the build there before deploy."
-}
-if (-not $expectedBuildHead.StartsWith($generatedBuildHead, [System.StringComparison]::OrdinalIgnoreCase)) {
-    throw "Build metadata is stale for release.`nSourceRoot: $resolvedSourceRoot`nCurrent git HEAD: $expectedBuildHead`nGenerated settings head: $generatedBuildHead`nRun the build in this checkout after the latest commit before deploy."
-}
-
 $runtimeRoot = switch ($Environment) {
     "staging" { "/home/openclaw/tm-runtime/staging" }
     "preview" { "/home/openclaw/tm-runtime/preview" }
@@ -379,51 +302,131 @@ $archivePath = Join-Path $releaseWorkRoot $archiveName
 $remoteArchive = "/home/openclaw/$archiveName"
 $archiveBase = [System.IO.Path]::GetFileNameWithoutExtension([System.IO.Path]::GetFileNameWithoutExtension($archiveName))
 
-if (Test-Path $archivePath) {
-    Remove-Item -LiteralPath $archivePath -Force
-}
-if (Test-Path $releaseWorkRoot) {
-    Remove-Item -LiteralPath $releaseWorkRoot -Recurse -Force
-}
-
-Write-Host "Packaging build and assets into $archivePath"
-New-Item -ItemType Directory -Path $releasePayloadRoot -Force | Out-Null
-
-$payloadBuildDir = Join-Path $releasePayloadRoot "build"
-$payloadAssetsDir = Join-Path $releasePayloadRoot "assets"
-New-Item -ItemType Directory -Path $payloadBuildDir -Force | Out-Null
-New-Item -ItemType Directory -Path $payloadAssetsDir -Force | Out-Null
-Copy-Item -Path (Join-Path $buildDir "*") -Destination $payloadBuildDir -Recurse -Force
-Copy-Item -Path (Join-Path $assetsDir "*") -Destination $payloadAssetsDir -Recurse -Force
-Copy-Item -LiteralPath $packageJsonPath -Destination (Join-Path $releasePayloadRoot "package.json") -Force
-Copy-Item -LiteralPath $packageLockPath -Destination (Join-Path $releasePayloadRoot "package-lock.json") -Force
-Copy-Item -LiteralPath $readmePath -Destination (Join-Path $releasePayloadRoot "README.md") -Force
-Copy-Item -LiteralPath $changelogPath -Destination (Join-Path $releasePayloadRoot "CHANGELOG.md") -Force
-$eloPayloadDir = Join-Path $releasePayloadRoot "elo"
-New-Item -ItemType Directory -Path $eloPayloadDir -Force | Out-Null
-foreach ($eloFile in $eloSourceFiles) {
-    Copy-Item -LiteralPath (Join-Path $eloDir $eloFile) -Destination (Join-Path $eloPayloadDir $eloFile) -Force
-}
-$buildMainJs = Join-Path $buildDir ([string]$buildAssetManifest."main.js")
-$buildMainJsItem = Get-Item -LiteralPath $buildMainJs
-$buildMainJsTimestampUtc = $buildMainJsItem.LastWriteTimeUtc
-$buildMainJsMtimeUtc = $buildMainJsTimestampUtc.ToString("o")
-$packagedAtUtc = (Get-Date).ToUniversalTime().ToString("o")
-
-Push-Location $releaseWorkRoot
-try {
-    & tar.exe -czf $payloadArchiveName -C $releasePayloadRoot build assets elo package.json package-lock.json README.md CHANGELOG.md
-    if ($LASTEXITCODE -ne 0) {
-        throw "Failed to create payload archive."
-    }
-    $artifactSha256 = (Get-FileHash -LiteralPath $payloadArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ([string]::IsNullOrWhiteSpace($NodeBinDir)) {
+if ([string]::IsNullOrWhiteSpace($NodeBinDir)) {
     $NodeBinDir = if ($Environment -eq 'staging') { '/opt/node26/bin' } else { '/usr/bin' }
 }
 # Native dependencies are compiled per Node ABI, so the runtime is part of the deps cache key.
 $nodeRuntimeTag = ($NodeBinDir.TrimEnd('/') -replace '[^A-Za-z0-9]+', '-').Trim('-')
-$dependencySha256 = (Get-NormalizedFileSha256 -Path $packageLockPath) + '-' + $nodeRuntimeTag
+$manifestBase64 = ""
 
+New-Item -ItemType Directory -Path $releaseWorkRoot -ErrorAction Stop | Out-Null
+try {
+    if ($Environment -eq "staging") {
+        $ci = & (Join-Path $PSScriptRoot "download_tm_artifact.ps1") -GitSha $gitSha -ArchivePath $archivePath
+        $artifactSha256 = $ci.ArtifactSha256
+        $buildMainJsMtimeUtc = $ci.BuildMainJsMtimeUtc
+        $dependencySha256 = $ci.DependencyHash + '-' + $nodeRuntimeTag
+    } else {
+        # Preview and emergency direct deploy still use the local build.
+        $expectedBuildHead = if ([string]::IsNullOrWhiteSpace($gitSha)) { "" } else { $gitSha }
+
+        $buildDir = Join-Path $resolvedSourceRoot "build"
+        $assetsDir = Join-Path $resolvedSourceRoot "assets"
+        $eloDir = Join-Path $resolvedSourceRoot "elo"
+        $packageJsonPath = Join-Path $resolvedSourceRoot "package.json"
+        $packageLockPath = Join-Path $resolvedSourceRoot "package-lock.json"
+        $readmePath = Join-Path $resolvedSourceRoot "README.md"
+        $changelogPath = Join-Path $resolvedSourceRoot "CHANGELOG.md"
+        $eloSourceFiles = @(
+            "index.html",
+            "audit_player_names.py",
+            "elo-api.js",
+            "elo_aliases.py",
+            "excluded_games.json",
+            "fix_elo_dupes.py",
+            "import_gamedb_to_elo.py",
+            "migrate_elo_nicknames.py",
+            "player_name_aliases.json",
+            "player_name_overrides.json",
+            "tm-sync-elo.py"
+        )
+        $generatedSettingsPath = Join-Path $resolvedSourceRoot "src\\genfiles\\settings.json"
+
+        # Vite emits a single build/index.html that names the hashed entry script and stylesheet.
+        $buildIndexPath = Join-Path $buildDir "index.html"
+        if (-not (Test-Path $buildIndexPath)) {
+            throw "Source build is missing build/index.html in $resolvedSourceRoot. Run the build there before deploy."
+        }
+        $buildIndexHtml = Get-Content -LiteralPath $buildIndexPath -Raw
+        foreach ($match in [regex]::Matches($buildIndexHtml, '(?:src|href)="/([^"/]+.(?:js|css))"')) {
+            $hashedAssetName = $match.Groups[1].Value
+            if (-not (Test-Path (Join-Path $buildDir $hashedAssetName))) {
+                throw "build/index.html in $resolvedSourceRoot points at missing build/$hashedAssetName."
+            }
+        }
+        foreach ($legacyEntry in @("main.js", "vendors.js")) {
+            if (Test-Path (Join-Path $buildDir $legacyEntry)) {
+                throw "Source build still contains the legacy unhashed $legacyEntry in $resolvedSourceRoot. Clear build/ and rebuild so a stale entry bundle is not shipped."
+            }
+        }
+        if (-not (Test-Path (Join-Path $buildDir "src/server/server.js"))) {
+            throw "Source build is missing build/src/server/server.js in $resolvedSourceRoot. Run the build there before deploy."
+        }
+        if (-not (Test-Path (Join-Path $assetsDir "Prototype.ttf"))) {
+            throw "Source assets are missing assets/Prototype.ttf in $resolvedSourceRoot."
+        }
+        if (-not (Test-Path $packageJsonPath)) {
+            throw "Source package manifest is missing package.json in $resolvedSourceRoot."
+        }
+        if (-not (Test-Path $packageLockPath)) {
+            throw "Source dependency lockfile is missing package-lock.json in $resolvedSourceRoot."
+        }
+        if (-not (Test-Path $readmePath)) {
+            throw "Source README is missing README.md in $resolvedSourceRoot."
+        }
+        if (-not (Test-Path $changelogPath)) {
+            throw "Source changelog is missing CHANGELOG.md in $resolvedSourceRoot."
+        }
+        foreach ($eloFile in $eloSourceFiles) {
+            if (-not (Test-Path (Join-Path $eloDir $eloFile))) {
+                throw "Source elo file is missing elo/$eloFile in $resolvedSourceRoot."
+            }
+        }
+        if (-not (Test-Path $generatedSettingsPath)) {
+            throw "Source build metadata is missing src/genfiles/settings.json in $resolvedSourceRoot. Run the build there before deploy."
+        }
+
+        $generatedSettings = Get-JsonFile -Path $generatedSettingsPath
+        $generatedBuildHead = [string]$generatedSettings.head
+        if ([string]::IsNullOrWhiteSpace($generatedBuildHead)) {
+            throw "Build metadata in $generatedSettingsPath is missing head. Run the build there before deploy."
+        }
+        if (-not $expectedBuildHead.StartsWith($generatedBuildHead, [System.StringComparison]::OrdinalIgnoreCase)) {
+            throw "Build metadata is stale for release.`nSourceRoot: $resolvedSourceRoot`nCurrent git HEAD: $expectedBuildHead`nGenerated settings head: $generatedBuildHead`nRun the build in this checkout after the latest commit before deploy."
+        }
+
+        Write-Host "Packaging build and assets into $archivePath"
+        New-Item -ItemType Directory -Path $releasePayloadRoot -Force | Out-Null
+
+        $payloadBuildDir = Join-Path $releasePayloadRoot "build"
+        $payloadAssetsDir = Join-Path $releasePayloadRoot "assets"
+        New-Item -ItemType Directory -Path $payloadBuildDir -Force | Out-Null
+        New-Item -ItemType Directory -Path $payloadAssetsDir -Force | Out-Null
+        Copy-Item -Path (Join-Path $buildDir "*") -Destination $payloadBuildDir -Recurse -Force
+        Copy-Item -Path (Join-Path $assetsDir "*") -Destination $payloadAssetsDir -Recurse -Force
+        Copy-Item -LiteralPath $packageJsonPath -Destination (Join-Path $releasePayloadRoot "package.json") -Force
+        Copy-Item -LiteralPath $packageLockPath -Destination (Join-Path $releasePayloadRoot "package-lock.json") -Force
+        Copy-Item -LiteralPath $readmePath -Destination (Join-Path $releasePayloadRoot "README.md") -Force
+        Copy-Item -LiteralPath $changelogPath -Destination (Join-Path $releasePayloadRoot "CHANGELOG.md") -Force
+        $eloPayloadDir = Join-Path $releasePayloadRoot "elo"
+        New-Item -ItemType Directory -Path $eloPayloadDir -Force | Out-Null
+        foreach ($eloFile in $eloSourceFiles) {
+            Copy-Item -LiteralPath (Join-Path $eloDir $eloFile) -Destination (Join-Path $eloPayloadDir $eloFile) -Force
+        }
+        $buildMainJs = Join-Path $buildDir ([string]$buildAssetManifest."main.js")
+        $buildMainJsItem = Get-Item -LiteralPath $buildMainJs
+        $buildMainJsTimestampUtc = $buildMainJsItem.LastWriteTimeUtc
+        $buildMainJsMtimeUtc = $buildMainJsTimestampUtc.ToString("o")
+
+        & tar.exe -czf $payloadArchivePath -C $releasePayloadRoot build assets elo package.json package-lock.json README.md CHANGELOG.md
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to create payload archive."
+        }
+        $artifactSha256 = (Get-FileHash -LiteralPath $payloadArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        $dependencySha256 = (Get-NormalizedFileSha256 -Path $packageLockPath) + '-' + $nodeRuntimeTag
+    }
+
+    $packagedAtUtc = (Get-Date).ToUniversalTime().ToString("o")
     $releaseManifest = [ordered]@{
         schemaVersion = 1
         environment = $Environment
@@ -436,17 +439,24 @@ $dependencySha256 = (Get-NormalizedFileSha256 -Path $packageLockPath) + '-' + $n
         buildMainJsMtimeUtc = $buildMainJsMtimeUtc
         packagedAtUtc = $packagedAtUtc
     }
-    $releaseJsonPath = Join-Path $releasePayloadRoot "assets\\release.json"
-    $releaseManifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $releaseJsonPath -Encoding UTF8
-    (Get-Item -LiteralPath $releaseJsonPath).LastWriteTimeUtc = $buildMainJsTimestampUtc
-    (Get-Item -LiteralPath (Join-Path $releasePayloadRoot "assets")).LastWriteTimeUtc = $buildMainJsTimestampUtc
+    if ($Environment -eq "staging") {
+        # Keep the CI tarball byte-for-byte intact; add deployment metadata only on the VPS.
+        $json = $releaseManifest | ConvertTo-Json -Compress
+        $manifestBase64 = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($json))
+    } else {
+        $releaseJsonPath = Join-Path $releasePayloadRoot "assets\\release.json"
+        $releaseManifest | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $releaseJsonPath -Encoding UTF8
+        (Get-Item -LiteralPath $releaseJsonPath).LastWriteTimeUtc = $buildMainJsTimestampUtc
+        (Get-Item -LiteralPath (Join-Path $releasePayloadRoot "assets")).LastWriteTimeUtc = $buildMainJsTimestampUtc
 
-    & tar.exe -czf $archiveName -C $releasePayloadRoot build assets elo package.json package-lock.json README.md CHANGELOG.md
-    if ($LASTEXITCODE -ne 0) {
-        throw "Failed to create deploy archive."
+        & tar.exe -czf $archivePath -C $releasePayloadRoot build assets elo package.json package-lock.json README.md CHANGELOG.md
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to create deploy archive."
+        }
     }
-} finally {
-    Pop-Location
+} catch {
+    Remove-Item -LiteralPath $releaseWorkRoot -Recurse -Force
+    throw
 }
 
 $remoteScript = @'
@@ -631,6 +641,7 @@ is_matching_clean_release() {
   local release_json="$1"
   local expected_environment="$2"
   local expected_sha="$3"
+  local expected_artifact="$4"
   printf '%s' "$release_json" | python3 -c '
 import json
 import sys
@@ -642,11 +653,12 @@ matches = (
     isinstance(data, dict)
     and data.get("environment") == expected_environment
     and data.get("gitSha") == expected_sha
+    and data.get("artifactSha256") == sys.argv[3]
     and type(data.get("sourceTreeClean")) is bool
     and data.get("sourceTreeClean") is True
 )
 raise SystemExit(0 if matches else 1)
-' "$expected_environment" "$expected_sha"
+' "$expected_environment" "$expected_sha" "$expected_artifact"
 }
 
 mkdir -p "$(dirname "$deploy_lock_file")"
@@ -714,10 +726,10 @@ fi
 if [ "$environment" = "staging" ] && [ "$force_redeploy" != "1" ] && [ "$candidate_source_tree_clean" = "true" ]; then
   served_noop_release_json=""
   if served_noop_release_json="$(curl -fsS "$release_url" 2>/dev/null || curl -fsS "$release_url_fallback" 2>/dev/null)"; then
-    if is_matching_clean_release "$served_noop_release_json" "$environment" "$expected_git_sha"; then
+    if is_matching_clean_release "$served_noop_release_json" "$environment" "$expected_git_sha" "$expected_artifact_sha"; then
       echo "Deploy no-op"
       echo "environment=$environment"
-      echo "reason=staging already serves the exact clean source SHA"
+      echo "reason=staging already serves the exact clean source SHA and artifact"
       echo "git_sha=$expected_git_sha"
       rm -rf "$release_root"
       rm -f "$archive"
@@ -751,7 +763,13 @@ fi
 
 rm -rf "$release_root"
 mkdir -p "$release_unpack_dir"
+if [ "$environment" = "staging" ]; then
+  printf '%s  %s\n' "$expected_artifact_sha" "$archive" | sha256sum --check --status
+fi
 tar -xzf "$archive" -C "$release_unpack_dir"
+if [ "$environment" = "staging" ]; then
+  printf '%s' '__STAGING_MANIFEST_B64__' | base64 --decode > "$release_unpack_dir/assets/release.json"
+fi
 
 test -f "$release_unpack_dir/build/index.html"
 for hashed_asset in $(grep -oE '(src|href)="/[^"]+\.(js|css)"' "$release_unpack_dir/build/index.html" | sed -E 's/^.*="\///; s/"$//'); do
@@ -962,6 +980,7 @@ $remoteScript = $remoteScript.Replace("__RUN_TOKEN__", $runToken)
 $remoteScript = $remoteScript.Replace("__ARCHIVE_BASE__", $archiveBase)
 $remoteScript = $remoteScript.Replace("__NODE_BIN_DIR__", $NodeBinDir)
 $remoteScript = $remoteScript.Replace("__ENV__", $Environment)
+$remoteScript = $remoteScript.Replace("__STAGING_MANIFEST_B64__", $manifestBase64)
 
 Write-Host "Environment : $Environment"
 Write-Host "Source      : $resolvedSourceRoot"
@@ -974,14 +993,13 @@ Write-Host "Remote host : $HostAlias"
 Write-Host "Archive     : $archivePath"
 Write-Host "Artifact    : sha256=$artifactSha256 git=$gitSha deps=$dependencySha256"
 
-if ($DryRun) {
-    Write-Host ""
-    Write-Host "Dry run only. Remote script:"
-    Write-Host $remoteScript
-    exit 0
-}
-
 try {
+    if ($DryRun) {
+        Write-Host ""
+        Write-Host "Dry run only. Remote script:"
+        Write-Host $remoteScript
+        exit 0
+    }
     Write-Host "Uploading archive to $HostAlias`:$remoteArchive"
     Copy-RemoteFile -LocalPath $archivePath -RemotePath $remoteArchive
 

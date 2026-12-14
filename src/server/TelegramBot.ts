@@ -95,6 +95,9 @@ function callTelegramApi(method: string, body: object): Promise<TelegramResponse
     }
     const data = JSON.stringify(body);
     const options = {
+      // Turn notifications can be minutes apart, beyond an idle connection's lifetime.
+      agent: false as const,
+      timeout: 10_000,
       hostname: 'api.telegram.org',
       path: `/bot${botToken}/${method}`,
       method: 'POST',
@@ -105,6 +108,7 @@ function callTelegramApi(method: string, body: object): Promise<TelegramResponse
     };
 
     const req = https.request(options, (res) => {
+      res.on('error', () => resolve({ok: false}));
       let responseData = '';
       res.on('data', (chunk: string) => (responseData += chunk));
       res.on('end', () => {
@@ -116,6 +120,7 @@ function callTelegramApi(method: string, body: object): Promise<TelegramResponse
       });
     });
 
+    req.on('timeout', () => req.destroy(new Error('Telegram request timed out')));
     req.on('error', (err) => {
       console.warn('Telegram API error:', err.message);
       resolve({ok: false});
@@ -334,12 +339,20 @@ function buildTurnNoticeHeader(player: TelegramNotifiable, options: TurnNoticeOp
   return options.reminder === true ? 'Напоминание: твой ход!' : 'Твой ход!';
 }
 
+function retryDelayMs(response: TelegramResponse): number | undefined {
+  const code = response.error_code;
+  if (!response.ok && (code === undefined || code === 429 || code >= 500)) {
+    return (response.parameters?.retry_after ?? 1) * 1000;
+  }
+  return undefined;
+}
+
 async function deleteTelegramMessage(chatId: string, messageId: number): Promise<void> {
   const body = {chat_id: chatId, message_id: messageId};
   let response = await callTelegramApi('deleteMessage', body);
-  const code = response.error_code;
-  if (!response.ok && (code === undefined || code === 429 || code >= 500)) {
-    await delay((response.parameters?.retry_after ?? 1) * 1000);
+  const retryMs = retryDelayMs(response);
+  if (retryMs !== undefined) {
+    await delay(retryMs);
     response = await callTelegramApi('deleteMessage', body);
   }
   if (!response.ok && response.description !== 'Bad Request: message to delete not found') {
@@ -386,10 +399,17 @@ export async function sendTurnNotice(
   pendingTurnNotices.set(key, pending);
   const chatId = player.telegramID;
   try {
-    const resp = await callTelegramApi('sendMessage', {
-      chat_id: chatId,
-      text: buildTurnNoticeText(player, options),
-    });
+    const body = {chat_id: chatId, text: buildTurnNoticeText(player, options)};
+    let resp = await callTelegramApi('sendMessage', body);
+    const retryMs = retryDelayMs(resp);
+    if (retryMs !== undefined) {
+      await delay(retryMs);
+      if (pendingTurnNotices.get(key) !== pending || player.telegramID !== chatId ||
+          telegramDisabled() || BotTakeoverManager.INSTANCE.isActive(player.id)) {
+        return false;
+      }
+      resp = await callTelegramApi('sendMessage', body);
+    }
     const messageId = typeof resp.result === 'object' ? resp.result.message_id : undefined;
     if (resp.ok && messageId !== undefined) {
       if (pendingTurnNotices.get(key) !== pending) {

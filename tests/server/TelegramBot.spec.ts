@@ -79,6 +79,11 @@ describe('TelegramBot', () => {
       };
       req.end = () => {
         calls.push({path: options.path, body: JSON.parse(requestBody)});
+        if (response instanceof Error) {
+          req.emit('error', response);
+          response = nextResponses.shift() ?? response;
+          return;
+        }
         const res = new EventEmitter();
         cb(res);
         res.emit('data', JSON.stringify(response));
@@ -281,6 +286,55 @@ describe('TelegramBot', () => {
     }
   });
 
+  it('retries a reset connection once and deletes the delivered notice after the turn', async () => {
+    const telegram = stubTelegramApi(new Error('read ECONNRESET'), {ok: true, result: {message_id: 321}}, {ok: true, result: true});
+    try {
+      await withTelegramEnabled(async () => {
+        const [, player] = testGame(2, {turnBasedGame: true});
+        player.telegramID = '123456';
+        expect(await sendTurnNotice(player, 'turn-key')).eq(true);
+        await deleteTurnNotice(player);
+        expect(telegram.calls.map((call) => call.path.split('/').pop())).deep.eq(['sendMessage', 'sendMessage', 'deleteMessage']);
+        expect(telegram.calls[1].body).deep.eq(telegram.calls[0].body);
+        expect(telegram.calls[2].body).deep.eq({chat_id: '123456', message_id: 321});
+      });
+    } finally {
+      telegram.restore();
+    }
+  });
+
+  it('stops after one retry when Telegram keeps failing', async () => {
+    const telegram = stubTelegramApi({ok: false, error_code: 429, parameters: {retry_after: 0}});
+    try {
+      await withTelegramEnabled(async () => {
+        const [, player] = testGame(2, {turnBasedGame: true});
+        player.telegramID = '123456';
+        expect(await sendTurnNotice(player, 'turn-key')).eq(false);
+        expect(telegram.calls).has.length(2);
+        expect(player.lastNoticeMessageId).eq(-1);
+      });
+    } finally {
+      telegram.restore();
+    }
+  });
+
+  it('skips the retry if the turn ends during backoff', async () => {
+    const telegram = stubTelegramApi({ok: false, error_code: 503, parameters: {retry_after: 0}}, {ok: true, result: {message_id: 321}});
+    try {
+      await withTelegramEnabled(async () => {
+        const [, player] = testGame(2, {turnBasedGame: true});
+        player.telegramID = '123456';
+        const sending = sendTurnNotice(player, 'turn-key');
+        await Promise.resolve();
+        await deleteTurnNotice(player);
+        expect(await sending).eq(false);
+        expect(telegram.calls).has.length(1);
+      });
+    } finally {
+      telegram.restore();
+    }
+  });
+
   it('warns when telegram rejects a turn notice', async () => {
     const telegram = stubTelegramApi({ok: false, error_code: 403, description: 'Forbidden'});
     const warnings = captureConsole('warn');
@@ -303,6 +357,7 @@ describe('TelegramBot', () => {
       });
 
       expect(warnings.messages).has.length(1);
+      expect(telegram.calls).has.length(1);
       expect(warnings.messages[0]).contains('Telegram turn notice failed');
       expect(warnings.messages[0]).contains('game=g-telegram');
       expect(warnings.messages[0]).contains('player=p-ruslan');

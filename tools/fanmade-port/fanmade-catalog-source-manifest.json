@@ -676,7 +676,7 @@
     "src/server/SerializedColony.ts": "52dedbc2f6ca0c8c396cc508df470f1a218ef6885b6a02f9a3a3294584b58ae8",
     "src/server/SerializedGame.ts": "08d2033ca075b08f86724700c6d5d133279c5261ced95832aa76460c80d28e38",
     "src/server/SerializedPlayer.ts": "c363fa92bc5ef78ffd0b72db178593caa15261779a3ea314fda25a3381adfc79",
-    "src/server/TelegramBot.ts": "3b8ac4eb121d9e888bef4767a4eb69d4cafb607c443091ad7736a33fcd85cda5",
+    "src/server/TelegramBot.ts": "84aa99151a9d856d5b903da40da676c4a006d14df9ccd5cb1384fd470621e4d8",
     "src/server/Tile.ts": "1cf21a07018c7d24073bfe70ebfda6b39bba870a2e8f31d06cdf3842183ba9e8",
     "src/server/actionGateway/ActionEnginePort.ts": "69684f7613051528eb1b5074d8389c946bf3d673710550ed6fdc7b7c6aa967a4",
     "src/server/actionGateway/ActionGateway.ts": "eaa9c831d11d9ac2f24895b9296790aa80022951833e8c060dcbba21b6a6fa57",

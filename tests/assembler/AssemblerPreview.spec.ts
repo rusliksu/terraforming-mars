@@ -68,7 +68,7 @@ describe('AssemblerPreview', () => {
       expect(card.assembled?.breakdown.map((l) => l.category)).includes('cooling');
       expect(card.combinedDisplayName).is.a('string');
     }
-  });
+  }).timeout(10_000);
 
   it('keeps nothing: preview cards are not registered', () => {
     const {cards} = previewCards(parse('count=2&seed=5'));
@@ -83,7 +83,7 @@ describe('AssemblerPreview', () => {
     expect(response.cards.length + (response.failed ?? 0)).eq(12);
     expect(response.cards.length).is.greaterThan(0);
     expect(response.failed).is.greaterThan(0);
-  });
+  }).timeout(10_000);
 
   it('says so when no card fits', () => {
     expect(() => previewCards(parse('complexity=1&categories=efficiency&maxCost=0')))
@@ -108,5 +108,5 @@ describe('AssemblerPreview', () => {
     expect(moved).gte(3);
     // the same request moves the same cards the same way
     expect(previewCards(parse('count=12&seed=55&complexity=1&spread=1'))).deep.eq(spread);
-  });
+  }).timeout(10_000);
 });

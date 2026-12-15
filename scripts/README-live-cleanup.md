@@ -61,7 +61,7 @@ Goal: replace the dirty prod tree with a clean, staging-tested artifact in one c
 1. Refresh and build the clean release checkout.
 
 ```powershell
-pwsh -File C:\Users\Ruslan\tm\terraforming-mars-release-main\scripts\refresh_tm_release_checkout.ps1
+pwsh -File C:\Users\Ruslan\tm\terraforming-mars-release-main\scripts\refresh_tm_release_checkout.ps1 -LocalBuild
 ```
 
 2. Deploy that exact artifact to staging and verify it.

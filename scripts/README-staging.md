@@ -328,10 +328,10 @@ Recommended multi-session flow:
    `release_tm_prod.ps1`, which requires both literal pins, refuses drift, and
    fails closed when an unconfirmed realtime game exists.
 
-Refresh the clean release checkout before a real rollout:
+Refresh the clean release checkout before a real rollout (Git-only by default; add `-LocalBuild` only when you intentionally need a local preview/emergency build):
 
 ```powershell
-pwsh -File C:\Users\Ruslan\tm\terraforming-mars-release-main\scripts\refresh_tm_release_checkout.ps1 -SkipInstall -SkipBuild
+pwsh -File C:\Users\Ruslan\tm\terraforming-mars-release-main\scripts\refresh_tm_release_checkout.ps1
 ```
 
 Deploy to staging from the safe default source:
@@ -346,6 +346,8 @@ Sentry release/deploy for project `terraforming-mars-staging`. The runtime
 event release, Sentry release version, and manifest `gitSha` all use the same
 full 40-character SHA. The release API runs only on the VPS; the auth token is
 never passed back to the Windows caller.
+
+Preview and emergency direct deploy still package an existing local build; build that `SourceRoot` yourself when using this fallback.
 
 Deploy an isolated preview instance from any clean upstream/fork checkout:
 

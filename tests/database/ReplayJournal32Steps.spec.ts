@@ -86,13 +86,14 @@ describe('Replay journal with 32 single-actor steps', () => {
     return next;
   }
 
+  // Opening the database can exceed mocha's 2 s default on a loaded Windows runner.
   beforeEach(async () => {
     // Scoped to these tests so other suites keep the normal generation cap.
     process.env.TM_TEST_BUILD = '1';
     process.env.TM_TEST_LAST_SOLO_GENERATION = '25';
     dbFile = path.join(os.tmpdir(), 'tm-replay-32-' + process.pid + '-' + Date.now() + '.db');
     db = await openDatabase();
-  });
+  }).timeout(30_000);
 
   afterEach(() => {
     delete process.env.TM_TEST_BUILD;
@@ -105,7 +106,7 @@ describe('Replay journal with 32 single-actor steps', () => {
         // ignore
       }
     }
-  });
+  }).timeout(30_000);
 
   it('unwinds all 32 steps and refuses the 33rd', async () => {
     const [rawGame, player] = testGame(1, {undoStepOption: true, skipInitialCardSelection: false});

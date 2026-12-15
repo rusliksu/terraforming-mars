@@ -13,8 +13,6 @@ param(
     [switch]$SyncServices,
     [switch]$SkipServiceSync,
     [switch]$RestartWatchersDuringServiceSync,
-    [switch]$SkipInstall,
-    [switch]$SkipBuild,
     [switch]$ForceRedeploy,
     [switch]$SkipSmoke,
     [switch]$SkipStagingVerify,
@@ -121,8 +119,6 @@ if ($BootstrapIfMissing) {
 if ($AllowDirtyReleaseCheckout) {
     $refreshArgs += "-AllowDirtyReleaseCheckout"
 }
-# The staging payload comes from Actions. Keep the legacy skip switches accepted.
-$refreshArgs += @("-SkipInstall", "-SkipBuild")
 if ($DryRun) {
     $refreshArgs += "-DryRun"
 }

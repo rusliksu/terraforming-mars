@@ -66,6 +66,7 @@ jobs:
       run: |
         ./scripts/test_tm_release_guards.ps1
         ./scripts/test_tm_actions_artifact.ps1
+        ./scripts/test_tm_refresh_release_checkout.ps1
     - name: Test durable job observer
       shell: pwsh
       run: ./scripts/test_tm_durable_job_observer.ps1

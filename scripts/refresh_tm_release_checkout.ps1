@@ -2,8 +2,7 @@ param(
     [string]$ReleaseRoot,
     [switch]$BootstrapIfMissing,
     [switch]$AllowDirtyReleaseCheckout,
-    [switch]$SkipInstall,
-    [switch]$SkipBuild,
+    [switch]$LocalBuild,
     [switch]$DryRun
 )
 
@@ -156,14 +155,11 @@ Invoke-Step "Fast-forwarding release checkout main from origin/main" {
     Require-Success "Failed to fast-forward release checkout main."
 }
 
-if (-not $SkipInstall) {
+if ($LocalBuild) {
     Invoke-InRepo -RepoRoot $ReleaseRoot -Description "Installing dependencies with npm ci" -Action {
         & npm ci
         Require-Success "npm ci failed in release checkout."
     }
-}
-
-if (-not $SkipBuild) {
     Invoke-InRepo -RepoRoot $ReleaseRoot -Description "Building release checkout with npm run build" -Action {
         & npm run build
         Require-Success "npm run build failed in release checkout."
@@ -184,6 +180,7 @@ Write-Host "Origin      : $originUrl"
 if (-not [string]::IsNullOrWhiteSpace($upstreamUrl)) {
     Write-Host "Upstream    : $upstreamUrl"
 }
+Write-Host "Build       : $(if ($LocalBuild) { 'local' } else { 'not built (staging uses GitHub Actions artifacts)' })"
 Write-Host ""
 Write-Host "Next steps:"
 $deployScript = Join-Path $repoRoot "scripts\deploy_tm_staging.ps1"

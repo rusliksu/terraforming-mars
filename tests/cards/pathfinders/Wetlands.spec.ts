@@ -3,7 +3,7 @@ import {Wetlands} from '../../../src/server/cards/pathfinders/Wetlands';
 import {expect} from 'chai';
 import {TileType} from '../../../src/common/TileType';
 import {SpaceType} from '../../../src/common/boards/SpaceType';
-import {addCity, addGreenery, addOcean, fakeCard, runAllActions, setOxygenLevel, setTemperature, testRedsCosts} from '../../TestingUtils';
+import {addCity, addGreenery, addOcean, fakeCard, runAllActions, setOxygenLevel, setRulingParty, setTemperature, testRedsCosts} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {EmptyBoard} from '../../testing/EmptyBoard';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
@@ -12,6 +12,7 @@ import {CardName} from '../../../src/common/cards/CardName';
 import {testGame} from '../../TestGame';
 import {toID} from '../../../src/common/utils/utils';
 import {cast} from '../../../src/common/utils/utils';
+import {PartyName} from '../../../src/common/turmoil/PartyName';
 
 describe('Wetlands', () => {
   let card: Wetlands;
@@ -181,6 +182,27 @@ describe('Wetlands', () => {
     expect(space.id).eq(claimedSpace.id);
     selectSpace.cb(space);
     expect(space.tile?.tileType).eq(TileType.WETLANDS);
+  });
+
+  it('Triggers the Greens ruling policy for placing a greenery tile', () => {
+    [game, player, player2] = testGame(2, {expansions: {pathfinders: true, turmoil: true}});
+    game.board = EmptyBoard.newInstance();
+    game.board.getSpaceOrThrow('15').spaceType = SpaceType.OCEAN;
+    game.board.getSpaceOrThrow('16').spaceType = SpaceType.OCEAN;
+    setRulingParty(game, PartyName.GREENS, 'gp01');
+
+    player.plants = 4;
+    addOcean(player, '15');
+    addOcean(player, '16');
+    player.megaCredits = 0;
+    player.oceanBonus = 0;
+
+    const action = card.play(player);
+    const selectSpace = cast(action, SelectSpace);
+    selectSpace.cb(selectSpace.spaces[0]);
+    runAllActions(game);
+
+    expect(player.megaCredits).eq(4);
   });
 
   it('canPlay when Reds are in power', () => {

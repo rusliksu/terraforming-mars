@@ -168,6 +168,8 @@
   "${0} used ${1} action": "${0} használta a(z) ${1} akciót.",
   "${0} funded ${1} award": "${0} megalapította a(z) ${1} díjat.",
   "${0} claimed ${1} milestone": "${0} elérte a(z) ${1} mérföldkövet.",
+  "${0} funded ${1} award [ ${2} ]": "${0} megalapította a(z) ${1} díjat [ ${2} ].",
+  "${0} claimed ${1} milestone [ ${2} ]": "${0} elérte a(z) ${1} mérföldkövet [ ${2} ].",
   "${0} passed": "${0} passzolt.",
   "${0} ended turn": "${0} befejezte a körét.",
   "${0} converted ${1}:r:energy: to :r:heat:": "${0} átalakított ${1}:r:energy:-t :r:heat:-vé.",

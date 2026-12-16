@@ -69,6 +69,8 @@
   "${0} used ${1} action": "${0} wykorzystuje akcję ${1}",
   "${0} funded ${1} award": "${0} funduje nagrodę ${1}",
   "${0} claimed ${1} milestone": "${0} zdobywa tytuł ${1}",
+  "${0} funded ${1} award [ ${2} ]": "${0} funduje nagrodę ${1} [ ${2} ]",
+  "${0} claimed ${1} milestone [ ${2} ]": "${0} zdobywa tytuł ${1} [ ${2} ]",
   "${0} passed": "${0} pasuje w tym pokoleniu.",
   "${0} ended turn": "${0} kończy turę",
   "${0} converted heat into temperature": "${0} wykorzystuje ciepło, aby podnieść temperaturę",

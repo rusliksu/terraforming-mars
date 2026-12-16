@@ -13,6 +13,7 @@ import {TITLES} from '../../inputs/titles';
 import {PreludesExpansion} from '../../preludes/PreludesExpansion';
 import {OrOptions} from '../../inputs/OrOptions';
 import {SelectOption} from '../../inputs/SelectOption';
+import {logClaimedMilestone} from '../../logs/paymentLog';
 import {message} from '../../logs/MessageBuilder';
 import {IMilestone} from '../../milestones/IMilestone';
 import {IAward} from '../../awards/IAward';
@@ -191,8 +192,8 @@ class TranshumanistsPolicy04 implements IPolicy {
       ];
       if (newMilestone.canClaim(player)) {
         claimOptions.push(new SelectOption(message('Claim ${0} now', (b) => b.milestone(newMilestone)), 'Claim').andThen(() => {
-          game.defer(new SelectPaymentDeferred(player, player.milestoneCost(), {title: 'Select how to pay for milestone'})).andThen(() => {
-            game.log('${0} claimed ${1} milestone', (b) => b.player(player).milestone(newMilestone));
+          game.defer(new SelectPaymentDeferred(player, player.milestoneCost(), {title: 'Select how to pay for milestone'})).andThen((payment) => {
+            logClaimedMilestone(game, player, newMilestone, payment);
             game.claimedMilestones.push({player, milestone: newMilestone});
             return undefined;
           });
@@ -223,8 +224,8 @@ class TranshumanistsPolicy04 implements IPolicy {
       const fundOptions: Array<SelectOption> = [
         new SelectOption('Do not fund it now', 'Skip').andThen(() => undefined),
         new SelectOption(message('Fund ${0} now', (b) => b.award(newAward)), 'Fund').andThen(() => {
-          game.defer(new SelectPaymentDeferred(player, player.awardFundingCost(), {title: 'Select how to pay for award'})).andThen(() => {
-            game.fundAward(player, newAward);
+          game.defer(new SelectPaymentDeferred(player, player.awardFundingCost(), {title: 'Select how to pay for award'})).andThen((payment) => {
+            game.fundAward(player, newAward, payment);
             return undefined;
           });
           return undefined;

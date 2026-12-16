@@ -2,6 +2,7 @@ import {AssembledCardDefinition} from './assembler/AssembledCardDefinition';
 import {registerAssembledCard, upgradeAssembledCard} from './assembler/AssembledCardRegistry';
 import {AssemblerExpansion} from './assembler/AssemblerExpansion';
 import * as constants from '../common/constants';
+import {Payment} from '../common/inputs/Payment';
 import {venusLevelAfterSteps, venusStepsBetween} from './venusNext/venusScale';
 import {BeginnerCorporation} from './cards/corporation/BeginnerCorporation';
 import {Board} from './boards/Board';
@@ -74,6 +75,7 @@ import {GlobalParametersConfig, ParameterBonus, resolveGlobalParameters} from '.
 import {isShowVP, showVPFromLegacy} from '../common/game/ShowVP';
 import {CorporationDeck, PreludeDeck, ProjectDeck, CeoDeck} from './cards/Decks';
 import {Logger} from './logs/Logger';
+import {logFundedAward} from './logs/paymentLog';
 import {addDays, stringToNumber} from '../common/utils/dateMath';
 import {Tag} from '../common/cards/Tag';
 import {IGame, Score} from './IGame';
@@ -873,12 +875,11 @@ export class Game implements IGame, Logger {
     return base + (6 * this.fundedAwards.length);
   }
 
-  public fundAward(player: IPlayer, award: IAward): void {
+  public fundAward(player: IPlayer, award: IAward, payment?: Payment): void {
     if (this.allAwardsFunded()) {
       throw new Error('All awards already funded');
     }
-    this.log('${0} funded ${1} award',
-      (b) => b.player(player).award(award));
+    logFundedAward(this, player, award, payment);
 
     if (this.hasBeenFunded(award)) {
       throw new Error(award.name + ' cannot is already funded.');

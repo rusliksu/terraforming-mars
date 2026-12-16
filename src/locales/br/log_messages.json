@@ -55,6 +55,8 @@
   "${0} used ${1} action": "${0} fez a ação ${1}",
   "${0} funded ${1} award": "${0} financiou o prêmio ${1}",
   "${0} claimed ${1} milestone": "${0} reinvindicou o marco ${1} ",
+  "${0} funded ${1} award [ ${2} ]": "${0} financiou o prêmio ${1} [ ${2} ]",
+  "${0} claimed ${1} milestone [ ${2} ]": "${0} reinvindicou o marco ${1} [ ${2} ]",
   "${0} passed": "${0} passou",
   "${0} ended turn": "${0} terminou seu turno",
   "${0} converted heat into temperature": "${0} converteu calor em temperatura",

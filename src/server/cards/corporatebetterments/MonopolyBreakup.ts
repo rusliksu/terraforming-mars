@@ -7,6 +7,7 @@ import {IMilestone} from '../../milestones/IMilestone';
 import {OrOptions} from '../../inputs/OrOptions';
 import {SelectOption} from '../../inputs/SelectOption';
 import {SelectPaymentDeferred} from '../../deferredActions/SelectPaymentDeferred';
+import {logClaimedMilestone} from '../../logs/paymentLog';
 import {CardRenderer} from '../render/CardRenderer';
 
 /** How far ahead in TR another player must be for this card to be playable. */
@@ -49,8 +50,8 @@ export class MonopolyBreakup extends Card implements IProjectCard {
     const options = this.claimableMilestones(player).map((milestone) =>
       new SelectOption(milestone.name, 'Claim').andThen(() => {
         game.defer(new SelectPaymentDeferred(player, player.milestoneCost(), {title: 'Select how to pay for milestone'}))
-          .andThen(() => {
-            game.log('${0} claimed ${1} milestone', (b) => b.player(player).milestone(milestone));
+          .andThen((payment) => {
+            logClaimedMilestone(game, player, milestone, payment);
             game.claimedMilestones.push({player, milestone});
             return undefined;
           });

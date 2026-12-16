@@ -139,6 +139,8 @@
 	"${0} used ${1} action": "${0} brukte handlingen ${1}",
 	"${0} funded ${1} award": "${0} finansierte utmerkelsen ${1}",
 	"${0} claimed ${1} milestone": "${0} gjorde krav på milepælen ${1}",
+	"${0} funded ${1} award [ ${2} ]": "${0} finansierte utmerkelsen ${1} [ ${2} ]",
+	"${0} claimed ${1} milestone [ ${2} ]": "${0} gjorde krav på milepælen ${1} [ ${2} ]",
 	"${0} passed": "${0} sa pass",
 	"${0} ended turn": "${0} endte turen sin",
 	"${0} converted ${1}:r:energy: to :r:heat:": "${0} konverterte ${1}:r:energy: til :r:heat:",

@@ -30,6 +30,10 @@ describe('Player profiles', () => {
     expect(new Set(PLAYER_PROFILES.map((profile) => profile.id)).size).eq(PLAYER_PROFILES.length);
   });
 
+  it('stores Pesha\'s Telegram ID', () => {
+    expect(getPlayerProfileByName('Пеша')?.telegramID).eq('235733832');
+  });
+
   it('keeps ordered color preferences compatible with the primary color', () => {
     const profile = getPlayerProfileByName('Никита')!;
 

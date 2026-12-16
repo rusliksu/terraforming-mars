@@ -503,7 +503,7 @@
     "src/common/GlobalParameterConfig.ts": "8e0528224186f70b5e50acaabb13b6e08904eb42f753bc8e4d0d3c4118211ab6",
     "src/common/LiteBoolean.ts": "6058bb2db90b2ecb32b186b35c639ab6bf6e74bcbe8f67a6630932aba848888a",
     "src/common/Phase.ts": "888e2bdaf643ab8ac00ef42e6cd6fa91d32f1f815e9424eafddc85159bc13b1b",
-    "src/common/PlayerProfiles.ts": "a950254e54064377e08c3e9d2087e8c1b0296f7821b3750d88c1788cfa166a4b",
+    "src/common/PlayerProfiles.ts": "7d08d7193086fb2546f371c7f6af28de1f38a280abc70bea72fc6b21abbc9d51",
     "src/common/Resource.ts": "694c62a299de8f13bd05c8519aa33474d2b5d052662c57010e0b5aa6592d82a4",
     "src/common/SerializedTimer.ts": "9aabc9ae5fc49c68e2ae365d2dfb8f9e0e29c0110f67dc73c665d3bca46181f3",
     "src/common/TileType.ts": "2f841595666dcc44f81dc792d9d1381fb28822aaec2654de0ecefa7e75b172fb",

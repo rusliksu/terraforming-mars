@@ -2,7 +2,7 @@
 
 Дата: 2026-11-23
 Статус: spec (вариант A), миссия не материализована
-Связанные артефакты: `docs/variants/undo.md`, миссия `kitty-specs/undo-step-snapshot-integrity-01KZGQF4/`
+Связанные артефакты: `docs/variants/undo.md`
 
 ## 1. Проблема
 

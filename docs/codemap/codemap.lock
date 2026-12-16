@@ -630,7 +630,6 @@
   ],
   "excluded_directories": [
     ".git",
-    ".kittify",
     "build",
     "coverage",
     "docs/codemap",

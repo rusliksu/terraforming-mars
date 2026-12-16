@@ -106,6 +106,7 @@ export const PLAYER_PROFILES: ReadonlyArray<PlayerProfile> = [
     name: 'Пеша',
     preferredColor: 'red',
     aliases: ['пеша'],
+    telegramID: '235733832',
   },
   {
     id: 'dasha',

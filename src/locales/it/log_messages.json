@@ -5,6 +5,8 @@
     "${0} used ${1} action": "${0} ha usato l'azione ${1}",
     "${0} funded ${1} award": "${0} ha finanziato il Riconoscimento ${1}",
     "${0} claimed ${1} milestone": "${0} ha rivendicato la Milestone ${1}",
+    "${0} funded ${1} award [ ${2} ]": "${0} ha finanziato il Riconoscimento ${1} [ ${2} ]",
+    "${0} claimed ${1} milestone [ ${2} ]": "${0} ha rivendicato la Milestone ${1} [ ${2} ]",
     "${0} passed": "${0} ha passato",
     "${0} ended turn": "${0} ha terminato il suo turno",
     "${0} converted heat into temperature": "${0} ha convertito Calore in Temperatura",

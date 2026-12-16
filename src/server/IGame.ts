@@ -10,6 +10,7 @@ import {FundedAward} from './awards/FundedAward';
 import {IAward} from './awards/IAward';
 import {IMilestone} from './milestones/IMilestone';
 import {Space} from './boards/Space';
+import {Payment} from '../common/inputs/Payment';
 import {LogMessageBuilder} from './logs/LogMessageBuilder';
 import {LogEffect, LogMessage} from '../common/logs/LogMessage';
 import {Phase} from '../common/Phase';
@@ -249,7 +250,7 @@ export interface IGame extends Logger {
   lastSoloGeneration(): number;
   isSoloModeWin(): boolean;
   getAwardFundingCost(): number;
-  fundAward(player: IPlayer, award: IAward): void;
+  fundAward(player: IPlayer, award: IAward, payment?: Payment): void;
   hasBeenFunded(award: IAward): boolean;
   allAwardsFunded(): boolean;
   allMilestonesClaimed(): boolean;

@@ -62,6 +62,7 @@ import {Stock} from './player/Stock';
 import {getBehaviorExecutor} from './behavior/BehaviorExecutor';
 import {CeoExtension} from './CeoExtension';
 import {ICeoCard, isCeoCard} from './cards/ceos/ICeoCard';
+import {logClaimedMilestone} from './logs/paymentLog';
 import {message} from './logs/MessageBuilder';
 import {calculateVictoryPoints} from './game/calculateVictoryPoints';
 import {VictoryPointsBreakdown} from '../common/game/VictoryPointsBreakdown';
@@ -1473,8 +1474,8 @@ export class Player implements IPlayer {
       throw new Error(milestone.name + ' is already claimed');
     }
 
-    const recordClaim = () => {
-      this.game.log('${0} claimed ${1} milestone', (b) => b.player(this).milestone(milestone));
+    const recordClaim = (payment?: Payment) => {
+      logClaimedMilestone(this.game, this, milestone, payment);
       this.game.claimedMilestones.push({
         player: this,
         milestone: milestone,
@@ -1495,8 +1496,8 @@ export class Player implements IPlayer {
       const baseCost = this.milestoneCost();
       const cost = baseCost + ((milestone.name === 'Briber') ? 12 : 0);
       const reserveUnits = (milestone instanceof BaseMerchant) ? milestone.reserveUnits : Units.EMPTY;
-      this.game.defer(new SelectPaymentDeferred(this, cost, {title: 'Select how to pay for milestone', reserveUnits: reserveUnits})).andThen(() => {
-        recordClaim();
+      this.game.defer(new SelectPaymentDeferred(this, cost, {title: 'Select how to pay for milestone', reserveUnits: reserveUnits})).andThen((payment) => {
+        recordClaim(payment);
       });
     }
   }
@@ -1529,11 +1530,13 @@ export class Player implements IPlayer {
 
   private fundAward(award: IAward): PlayerInput {
     return new SelectOption(award.name, 'Fund - ' + '(' + award.name + ')').andThen(() => {
-      this.game.defer(new SelectPaymentDeferred(this, this.awardFundingCost(), {title: 'Select how to pay for award'}));
-      this.game.fundAward(this, award);
-      if (this.game.gameOptions.expansions.conglomerates) {
-        ConglomeratesExpansion.gainCoordination(this, 1, {log: true});
-      }
+      this.game.defer(new SelectPaymentDeferred(this, this.awardFundingCost(), {title: 'Select how to pay for award'})).andThen((payment) => {
+        this.game.fundAward(this, award, payment);
+        if (this.game.gameOptions.expansions.conglomerates) {
+          ConglomeratesExpansion.gainCoordination(this, 1, {log: true});
+        }
+        return undefined;
+      });
       return undefined;
     });
   }

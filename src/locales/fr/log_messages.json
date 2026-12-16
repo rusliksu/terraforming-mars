@@ -165,6 +165,8 @@
   "${0} used ${1} action": "${0} a utilisé l'action de ${1}",
   "${0} funded ${1} award": "${0} a financé la récompense ${1}",
   "${0} claimed ${1} milestone": "${0} a acquis l'objectif ${1}",
+  "${0} funded ${1} award [ ${2} ]": "${0} a financé la récompense ${1} [ ${2} ]",
+  "${0} claimed ${1} milestone [ ${2} ]": "${0} a acquis l'objectif ${1} [ ${2} ]",
   "${0} passed": "${0} a passé",
   "${0} ended turn": "${0} a terminé son tour",
   "${0} converted ${1}:r:energy: to :r:heat:": "${0} a converti ${1}:r:energy: en :r:heat:",

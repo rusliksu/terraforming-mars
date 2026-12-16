@@ -1963,6 +1963,9 @@ export class Game implements IGame, Logger {
         AresHandler.grantBonusForRemovingHazard(player, initialTileType);
       });
     }
+
+    // Turmoil Greens ruling policy
+    PartyHooks.applyGreensRulingPolicy(player, space);
   }
 
   public triggerForAllCards(f: (cardOwner: IPlayer, card: ICard) => void) {
@@ -2150,8 +2153,6 @@ export class Game implements IGame, Logger {
     this.addTile(player, space, {
       tileType: TileType.GREENERY,
     }, options);
-    // Turmoil Greens ruling policy
-    PartyHooks.applyGreensRulingPolicy(player, space);
 
     if (shouldRaiseOxygen) {
       this.increaseOxygenLevel(player, 1);

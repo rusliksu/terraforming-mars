@@ -29,6 +29,7 @@ export const paths = {
   API_WRYBIT_STATS: 'api/wrybit/stats',
   ASSEMBLER: 'assembler',
   AUTH_DISCORD_CALLBACK: 'auth/discord/callback',
+  AUTH_DISCORD_START: 'auth/discord/start',
   AUTOPASS: 'autopass',
   CARD_LIBRARY: 'card-library',
   CARDS: 'cards',

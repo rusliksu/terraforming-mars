@@ -365,4 +365,17 @@ describe('ApiGameLogs', () => {
 
     expect(res.content).eq('Kept entry');
   });
+
+  it('refuses a seat claimed by someone else', async () => {
+    const player = TestPlayer.BLACK.newPlayer();
+    const game = Game.newInstance('game-id', [player], player.id, 'spectatorid', {experiment: {auth: true}});
+    await scaffolding.ctx.gameLoader.add(game);
+    player.user = '111';
+    scaffolding.ctx.requireLoginEnabled = true;
+    scaffolding.ctx.user = {id: '222', username: 'bob', discriminator: '0'};
+
+    scaffolding.url = '/api/game/logs?id=' + player.id;
+    await scaffolding.get(ApiGameLogs.INSTANCE, res);
+    expect(res.statusCode).eq(statusCode.forbidden);
+  });
 });

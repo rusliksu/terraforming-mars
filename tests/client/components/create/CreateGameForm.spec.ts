@@ -1811,4 +1811,46 @@ describe('CreateGameForm', () => {
     expect(model.players[1].name).eq('Robo');
     expect(model.players[1].aiLevel).is.undefined;
   });
+
+  it('disables Create game for a game that requires login until Test finds a login', async () => {
+    const originalFetch = global.fetch;
+    let profile: object = {success: true, requireLoginEnabled: true};
+    global.fetch = (() => Promise.resolve(new Response(JSON.stringify(profile)))) as typeof fetch;
+
+    try {
+      const wrapper = shallowMount(CreateGameForm, {
+        ...globalConfig,
+      });
+      const createGameButton = () => wrapper.findAllComponents({name: 'AppButton'}).find((button) => button.props('title') === 'Create game');
+
+      wrapper.vm.experiment.auth = true;
+      await wrapper.vm.testLogin();
+      await wrapper.vm.$nextTick();
+      expect(createGameButton()?.props('disabled')).is.true;
+
+      profile = {success: true, requireLoginEnabled: true, _user: {userid: 'alice'}};
+      await wrapper.vm.testLogin();
+      await wrapper.vm.$nextTick();
+      expect(wrapper.vm.loggedInUser).eq('alice');
+      expect(createGameButton()?.props('disabled')).is.false;
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it('hides player names and handicaps for a game that requires login', async () => {
+    const wrapper = shallowMount(CreateGameForm, {
+      ...globalConfig,
+    });
+    expect(wrapper.find('.create-game-player-name').exists()).is.true;
+    expect(wrapper.find('.player-handicap').exists()).is.true;
+
+    wrapper.vm.requireLoginEnabled = true;
+    wrapper.vm.experiment.auth = true;
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('.create-game-player-name').exists()).is.false;
+    expect(wrapper.find('.player-handicap').exists()).is.false;
+  });
 });
+

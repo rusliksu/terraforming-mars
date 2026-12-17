@@ -7,6 +7,7 @@ export function projectCreateModel(owner: CreateGameModel): CreateModelView {
   return {
     allOfficialExpansions: owner.allOfficialExpansions,
     altVenusBoard: owner.altVenusBoard,
+    experiment: owner.experiment,
     aresExtremeVariant: owner.aresExtremeVariant,
     bannedCards: owner.bannedCards,
     bannedColonies: owner.bannedColonies,

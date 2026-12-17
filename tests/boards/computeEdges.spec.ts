@@ -3,7 +3,7 @@ import {TharsisBoard} from '../../src/server/boards/TharsisBoard';
 import {HellasBoard} from '../../src/server/boards/HellasBoard';
 import {ElysiumBoard} from '../../src/server/boards/ElysiumBoard';
 import {HollandiaBoard} from '../../src/server/boards/HollandiaBoard';
-import {AmazonisBoard} from '../../src/server/boards/AmazonisBoard';
+import {AmazonisPlanitiaFanBoard} from '../../src/server/boards/AmazonisPlanitiaFanBoard';
 import {SpaceType} from '../../src/common/boards/SpaceType';
 import {DEFAULT_GAME_OPTIONS} from '../../src/server/game/GameOptions';
 import {SeededRandom} from '../../src/common/utils/Random';
@@ -15,7 +15,7 @@ function oldDiamondEdge(x: number, y: number): boolean {
 }
 
 describe('MarsBoard.computeEdges generalisation', () => {
-  for (const Factory of [TharsisBoard, HellasBoard, ElysiumBoard, HollandiaBoard, AmazonisBoard]) {
+  for (const Factory of [TharsisBoard, HellasBoard, ElysiumBoard, HollandiaBoard, AmazonisPlanitiaFanBoard]) {
     it(`${Factory.name} edges match the old diamond formula`, () => {
       const board = Factory.newInstance(DEFAULT_GAME_OPTIONS, new SeededRandom(0));
       const edges = new Set(board.getEdges().map((s) => s.id));

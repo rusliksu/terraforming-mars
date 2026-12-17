@@ -32,7 +32,8 @@ import {ApiStats} from '../routes/ApiStats';
 import {ApiWaitingFor} from '../routes/ApiWaitingFor';
 import {ApiWrybitStats} from '../routes/ApiWrybitStats';
 import {Autopass} from '../routes/Autopass';
-import {DiscordAuth} from '../routes/DiscordAuth';
+import {AuthDiscordCallback} from '../routes/AuthDiscordCallback';
+import {AuthDiscordStart} from '../routes/AuthDiscordStart';
 import {GameHandler} from '../routes/Game';
 import {GamesOverview} from '../routes/GamesOverview';
 import {Context, IHandler} from '../routes/IHandler';
@@ -52,7 +53,8 @@ import {newIpBlocklist} from './IPBlocklist';
 import {newIpTracker} from './IPTracker';
 import {accessAuditFromEnv, accessAuditWithClientId} from './AccessAudit';
 import {SessionManager} from './auth/SessionManager';
-import * as authcookies from './auth/authcookies';
+import {AuthCookies} from '@/server/server/auth/authcookies';
+import {CookieName} from '@/server/server/auth/CookieName';
 import {DiscordUser} from './auth/discord';
 import {getOrSetAccessAuditClientId} from './accessAuditClientId';
 import {getClientIp} from './clientIp';
@@ -62,13 +64,14 @@ import * as responses from './responses';
 import {AppError} from './AppError';
 import {capture, ErrorDiagnosticContext} from './SentryReporter';
 import {isPromotionWriteBlocked} from './PromotionWriteGate';
+import {stringToBoolean} from '@/server/database/utils';
 
 const metrics = {
   request_count: new prometheus.Counter({
     name: 'http_request_count',
     help: 'Request count',
     registers: [prometheus.register],
-    labelNames: ['path', 'method'] as const,
+    labelNames: ['path', 'method', 'logged_in'] as const,
   }),
   request_bytes: new prometheus.Histogram({
     name: 'http_request_bytes',
@@ -153,8 +156,8 @@ const handlers: Map<string, IHandler> = new Map(
     [paths.API_MAP_LIBRARY_REVIEW, ApiMapLibraryReview.INSTANCE],
     [paths.API_LOGOUT, ApiLogout.INSTANCE],
     ['release.json', ServeAsset.INSTANCE],
-    ['sw.js', ServeAsset.INSTANCE],
-    [paths.AUTH_DISCORD_CALLBACK, DiscordAuth.INSTANCE],
+    [paths.AUTH_DISCORD_CALLBACK, AuthDiscordCallback.INSTANCE],
+    [paths.AUTH_DISCORD_START, AuthDiscordStart.INSTANCE],
     [paths.NEW_GAME, ServeApp.INSTANCE],
     [paths.PLAYER, ServeApp.INSTANCE],
     [paths.PLAYER_INPUT, PlayerInput.INSTANCE],
@@ -210,12 +213,14 @@ export function metricsPathOf(pathname: string): string {
   return pathname.replace(/-[A-Za-z0-9_-]{8}(?=\.(?:js|css)(?:\.map)?$)/, '');
 }
 
+const AUTH_ENABLED = stringToBoolean(process.env.AUTH_ENABLED, false);
+
 function getAuthenticatedUser(req: Request): { user: DiscordUser | undefined; sessionid: SessionId | undefined } {
   const sessionManager = SessionManager.getInstance();
   let user: DiscordUser | undefined = undefined;
   let sessionid: SessionId | undefined = undefined;
   try {
-    sessionid = authcookies.extract(req);
+    sessionid = AuthCookies.extract(req, CookieName.sessionId);
     if (sessionid !== undefined) {
       user = sessionManager.get(sessionid);
     }
@@ -235,6 +240,7 @@ export async function processRequest(
   const start = process.hrtime.bigint();
   let metricsPathname = '_unknown_';
   let requestRoute: string | undefined;
+  let loggedIn = false;
   try {
     const clientIp = getClientIp(req);
     ipTracker.add(clientIp.address);
@@ -266,6 +272,7 @@ export async function processRequest(
       metricsPathname = metricsPathOf(pathname);
       const {user, sessionid} = getAuthenticatedUser(req);
       const sessionManager = SessionManager.getInstance();
+      loggedIn = user !== undefined;
       const ctx: Context = {
         url: url,
         clock,
@@ -281,6 +288,7 @@ export async function processRequest(
         },
         sessionid: sessionid,
         user: user,
+        requireLoginEnabled: AUTH_ENABLED,
         urlParams: new UrlParams(url.searchParams),
       };
 
@@ -307,7 +315,7 @@ export async function processRequest(
   } finally {
     const durationNanos = Number(process.hrtime.bigint() - start);
     const durationMillis = durationNanos / 1_000_000;
-    metrics.request_count.inc({path: metricsPathname, method: req.method});
+    metrics.request_count.inc({path: metricsPathname, method: req.method, logged_in: String(loggedIn)});
     metrics.request_bytes.observe({path: metricsPathname}, Number(req.headers['content-length'] || 0));
     metrics.response_count.inc({code: res.statusCode.toString(), path: metricsPathname, method: req.method});
     metrics.response_bytes.observe({path: metricsPathname}, Number(res.getHeader('content-length') || 0));

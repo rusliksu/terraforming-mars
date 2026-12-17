@@ -26,6 +26,9 @@ import {Birds} from '../../src/server/cards/base/Birds';
 import {Asteroid} from '../../src/server/cards/base/Asteroid';
 import {ICard} from '../../src/server/cards/ICard';
 import {SpaceType} from '../../src/common/boards/SpaceType';
+import {ShowVP} from '../../src/common/game/ShowVP';
+import {Timer} from '../../src/common/Timer';
+import {FakeClock} from '../common/FakeClock';
 
 describe('ServerModel', () => {
   it('exposes the game id in player and spectator view models', () => {
@@ -150,8 +153,8 @@ describe('ServerModel', () => {
   let player2: TestPlayer;
   let game: IGame;
 
-  function createTestGame(showOtherPlayersVP: boolean, undoStepOption = false) {
-    [game, player, player2] = testGame(2, {showVP: showOtherPlayersVP ? 'all' : 'yours', undoStepOption});
+  function createTestGame(showVP: ShowVP, undoStepOption = false) {
+    [game, player, player2] = testGame(2, {showVP, undoStepOption});
     // Claim milestone
     const milestone = new Mayor();
 
@@ -172,7 +175,7 @@ describe('ServerModel', () => {
   }
 
   it('Should always return current player\'s VP', () => {
-    createTestGame(false);
+    createTestGame('yours');
     const response = Server.getPlayerModel(player);
     expect(response.thisPlayer.victoryPointsBreakdown.total).eq(25);
     expect(response.thisPlayer.victoryPointsBreakdown.milestones).eq(5);
@@ -181,7 +184,7 @@ describe('ServerModel', () => {
   });
 
   it('Should return all players\' VP', () => {
-    createTestGame(true);
+    createTestGame('all');
     const response = Server.getPlayerModel(player);
     expect(response.thisPlayer.victoryPointsBreakdown.total).eq(25);
     expect(response.players[0].victoryPointsBreakdown.total).eq(25);
@@ -190,15 +193,48 @@ describe('ServerModel', () => {
     expect(response.players[1].victoryPointsBreakdown.awards).eq(5);
   });
 
+  it('Should hide VP for every player, including the current one, when showVP is none', () => {
+    createTestGame('none');
+    const response = Server.getPlayerModel(player);
+    expect(response.thisPlayer.victoryPointsBreakdown.total).eq(0);
+    expect(response.players[0].victoryPointsBreakdown.total).eq(0);
+    expect(response.players[1].victoryPointsBreakdown.total).eq(0);
+  });
+
+  it('Should show another player\'s Escape Velocity penalty while their VP is hidden', () => {
+    [game, player, player2] = testGame(2, {
+      showVP: 'yours',
+      escapeVelocity: {thresholdMinutes: 3, bonusSectionsPerAction: 0, penaltyPeriodMinutes: 1, penaltyVPPerPeriod: 1},
+    });
+    Reflect.set(Timer, 'lastStoppedAt', 0);
+    const clock = new FakeClock();
+    player2.timer = Timer.newInstance(clock);
+    player2.timer.enable();
+    player2.timer.start();
+    clock.millis = 5 * 60 * 1000;
+
+    const other = Server.getPlayerModel(player).players[1];
+    expect(other.victoryPointsBreakdown.escapeVelocity).eq(-2);
+    expect(other.victoryPointsBreakdown.total).eq(0);
+  });
+
+  it('Should return VP for every player at game end when showVP is none', () => {
+    createTestGame('none');
+    game.phase = Phase.END;
+    const response = Server.getPlayerModel(player);
+    expect(response.thisPlayer.victoryPointsBreakdown.total).eq(25);
+    expect(response.players[1].victoryPointsBreakdown.total).eq(25);
+  });
+
   it('Should hide all players\' VP when spectator', () => {
-    createTestGame(false);
+    createTestGame('yours');
     const response = Server.getSpectatorModel(game);
     expect(response.players[0].victoryPointsBreakdown.total).eq(0);
     expect(response.players[1].victoryPointsBreakdown.total).eq(0);
   });
 
   it('Should hide player hands from spectator when private hands are enabled', () => {
-    createTestGame(false);
+    createTestGame('yours');
     player.cardsInHand.push(new MicroMills());
 
     const response = Server.getSpectatorModel(game);
@@ -232,7 +268,7 @@ describe('ServerModel', () => {
   });
 
   it('Should include globalParameterSteps at game end', () => {
-    createTestGame(false);
+    createTestGame('yours');
     // Simulate players contributing to global parameters
     player.globalParameterSteps[GlobalParameter.TEMPERATURE] = 5;
     player.globalParameterSteps[GlobalParameter.OXYGEN] = 3;
@@ -258,7 +294,7 @@ describe('ServerModel', () => {
   });
 
   it('Should not include globalParameterSteps during game', () => {
-    createTestGame(false);
+    createTestGame('yours');
     player.globalParameterSteps[GlobalParameter.TEMPERATURE] = 5;
     player2.globalParameterSteps[GlobalParameter.OXYGEN] = 3;
 
@@ -276,7 +312,7 @@ describe('ServerModel', () => {
   });
 
   it('Should include globalParameterSteps when showOtherPlayersVP is true', () => {
-    createTestGame(true);
+    createTestGame('all');
     player.globalParameterSteps[GlobalParameter.TEMPERATURE] = 4;
     player2.globalParameterSteps[GlobalParameter.OXYGEN] = 7;
 
@@ -293,7 +329,7 @@ describe('ServerModel', () => {
   });
 
   it('Should expose game inputSeq for shadow correlation', () => {
-    createTestGame(false);
+    createTestGame('yours');
     game.shadowInputSeq = 12;
 
     const response = Server.getPlayerModel(player);
@@ -302,7 +338,7 @@ describe('ServerModel', () => {
   });
 
   it('exposes current-generation CEO effect state', () => {
-    createTestGame(false);
+    createTestGame('yours');
     const rogers = new Rogers();
     player.playedCards.push(rogers);
 
@@ -367,7 +403,7 @@ describe('ServerModel', () => {
   });
 
   it('exposes step-back capability only to the journal actor', () => {
-    createTestGame(false, true);
+    createTestGame('yours', true);
     game.actionReplayState = {
       rootSnapshot: game.serialize(),
       entries: [{
@@ -417,5 +453,22 @@ describe('ServerModel', () => {
     const maxwellBase = venusPhase2!.spaces.find((s) => s.id === '299');
     expect(stratopolis?.highlight).eq('venusReserved');
     expect(maxwellBase?.highlight).eq('venusReserved');
+  });
+
+  it('sends the Discord ids of seat owners', () => {
+    [game, player, player2] = testGame(2, {experiment: {auth: true}});
+    player.user = '111';
+
+    const players = Server.getPlayerModel(player2).players;
+
+    expect(players.find((p) => p.color === player.color)?.discordId).eq('111');
+    expect(players.find((p) => p.color === player2.color)?.discordId).is.undefined;
+  });
+
+  it('hides Discord ids from spectators', () => {
+    [game, player, player2] = testGame(2, {experiment: {auth: true}});
+    player.user = '111';
+
+    expect(Server.getSpectatorModel(game).players.find((p) => p.color === player.color)?.discordId).is.undefined;
   });
 });

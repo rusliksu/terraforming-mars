@@ -1,4 +1,4 @@
-import {mount, shallowMount} from '@vue/test-utils';
+import {flushPromises, mount, shallowMount} from '@vue/test-utils';
 import {defineComponent} from 'vue';
 import {globalConfig} from './getLocalVue';
 import {expect} from 'chai';
@@ -6,6 +6,7 @@ import {afterEach, vi} from 'vitest';
 import WaitingFor from '@/client/components/WaitingFor.vue';
 import {RecursivePartial} from '@/common/utils/utils';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
+import {WaitingForModel} from '@/common/models/WaitingForModel';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {Phase} from '@/common/Phase';
 import raw_settings from '@/genfiles/settings.json';
@@ -786,33 +787,95 @@ describe('WaitingFor', () => {
     expect(urls[0]).includes('api/waitingfor');
   });
 
-  it('keeps polling after a failed refresh', async () => {
-    vi.useFakeTimers();
-    let polls = 0;
+  // Answers every poll the same way and counts them.
+  function stubPolls(pollStatus: number, pollResponse?: WaitingForModel) {
+    const polls = {count: 0};
     vi.stubGlobal('XMLHttpRequest', class {
-      status = 200;
-      response = {result: 'REFRESH', waitingFor: []};
+      status = pollStatus;
+      response = pollResponse;
       onload = () => {};
       open() {}
       send() {
-        polls++;
+        polls.count++;
         this.onload();
       }
     });
+    return polls;
+  }
+
+  // `rootMethods` stand in for the App methods WaitingFor calls through vueRoot.
+  function mountSpectator(rootMethods: Record<string, unknown>) {
     const spectator = {id: 's-spectator-id', players: [], game: {phase: Phase.ACTION, gameAge: 1, undoCount: 0}};
-    mount(WaitingFor, {
+    return mount(WaitingFor, {
       ...globalConfig,
-      global: {
-        ...globalConfig.global,
-        stubs: {'PlayerInputFactory': true},
-        // The spectator fetch fails, so the view never changes.
-        mocks: {updateSpectator: async () => false},
-      },
+      global: {...globalConfig.global, stubs: {'PlayerInputFactory': true}, mocks: rootMethods},
       props: {playerView: spectator as unknown as PlayerViewModel},
     });
+  }
+
+  it('keeps polling after a failed refresh', async () => {
+    vi.useFakeTimers();
+    const polls = stubPolls(200, {result: 'REFRESH', waitingFor: []});
+    // The spectator fetch fails, so the view never changes.
+    mountSpectator({updateSpectator: async () => false});
 
     await vi.advanceTimersByTimeAsync(2500);
 
-    expect(polls).eq(2);
+    expect(polls.count).eq(2);
+  });
+
+  it('retries failed polls quietly before alerting', async () => {
+    vi.useFakeTimers();
+    const polls = stubPolls(502);
+    const showAlert = vi.fn();
+    mountSpectator({showAlert});
+
+    await vi.advanceTimersByTimeAsync(5500);
+    expect(polls.count).eq(5);
+    expect(showAlert.mock.calls).is.empty;
+
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(showAlert.mock.calls).has.length(1);
+  });
+
+  it('fetches the player once when a poll is forbidden', async () => {
+    vi.useFakeTimers();
+    const polls = stubPolls(403);
+    const updatePlayer = vi.fn(async () => false);
+    const playerView = draftingView();
+    playerView.game.phase = Phase.ACTION;
+    mount(WaitingFor, {
+      ...globalConfig,
+      global: {...globalConfig.global, stubs: {'PlayerInputFactory': true}, mocks: {updatePlayer}},
+      props: {playerView},
+    });
+
+    await vi.advanceTimersByTimeAsync(5500);
+
+    expect(updatePlayer.mock.calls).has.length(1);
+    expect(polls.count).eq(1);
+  });
+
+  it('fetches the player instead of alerting when an input is forbidden', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ok: false, status: 403, statusText: 'Forbidden'}) as Response));
+    const updatePlayer = vi.fn(async () => false);
+    const showAlert = vi.fn();
+    const playerView = draftingView();
+    playerView.game.phase = Phase.ACTION;
+    const wrapper = mount(WaitingFor, {
+      ...globalConfig,
+      global: {
+        ...globalConfig.global,
+        stubs: {'PlayerInputFactory': PlayerInputFactoryStub},
+        mocks: {updatePlayer, showAlert, isServerSideRequestInProgress: false},
+      },
+      props: {playerView, waitingfor: {type: 'option', title: 'test', buttonLabel: 'save'}},
+    });
+
+    wrapper.vm.onsave({type: 'option'});
+    await flushPromises();
+
+    expect(updatePlayer.mock.calls).has.length(1);
+    expect(showAlert.mock.calls).is.empty;
   });
 });

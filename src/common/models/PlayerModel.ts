@@ -70,6 +70,8 @@ export type PublicPlayerModel = {
   oceanPlacementContext?: OceanPlacementContextModel;
   color: Color;
   deltaProject?: DeltaProjectPlayerModel;
+  /** The Discord id of the user holding this seat, when it is claimed. Not sent to spectators. */
+  discordId?: string;
   epsilonDample?: DeltaProjectPlayerModel;
   energy: number;
   energyProduction: number;

@@ -2,6 +2,8 @@ import {EventEmitter} from 'events';
 import http from 'http';
 import {Request} from '../../src/server/Request';
 import {Response} from '../../src/server/Response';
+import {CookieName} from '@/server/server/auth/CookieName';
+import {asArray} from '@/common/utils/utils';
 
 export class MockRequest implements Request {
   public headers: {[x: string]: string} = {};
@@ -68,14 +70,35 @@ export class MockResponse implements Response {
     this.headersSent = true;
     this.ended = true;
   }
-  public writeHead(statusCode: number): http.ServerResponse {
+  public writeHead(statusCode: number, headers?: string | http.OutgoingHttpHeaders | Array<http.OutgoingHttpHeader>): http.ServerResponse {
     this.assertOpen('write headers');
     if (this.headersSent) {
       throw new Error('Cannot write headers after they are sent to the client');
     }
     this.headersSent = true;
     this.statusCode = statusCode;
+
+    // testing for "object" specifically because strings are status messages
+    // and arrays are flat [name, value, name, value] header lists,
+    // both of which can be ignored.
+    if (typeof headers === 'object' && !Array.isArray(headers)) {
+      for (const [key, value] of Object.entries(headers)) {
+        this.headers.set(key, String(value));
+      }
+    }
     return this as unknown as http.ServerResponse;
+  }
+  /* The value this response sets for the cookie `name`, or undefined when it doesn't set that cookie. */
+  public cookie(name: CookieName): string | undefined {
+    const header = this.getHeader('Set-Cookie');
+    for (const entry of header === undefined ? [] : asArray(header)) {
+      const [pair] = String(entry).split(';');
+      const separator = pair.indexOf('=');
+      if (pair.slice(0, separator) === name) {
+        return pair.slice(separator + 1);
+      }
+    }
+    return undefined;
   }
 
   private assertOpen(action: string): void {

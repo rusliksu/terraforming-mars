@@ -219,7 +219,15 @@ export class ApiCreateGame extends Handler {
       gameReq.expansions.betterMars &&= gameReq.expansions.pathfinders;
       normalizeLegacyBoardSelection(gameReq);
       validateCustomLists(gameReq);
+      if (gameReq.experiment?.auth === true) {
+        if (!ctx.requireLoginEnabled) {
+          gameReq.experiment = {...gameReq.experiment, auth: undefined};
+        } else if (ctx.user === undefined) {
+          throw RouteError.forbidden('Log in to create a game that requires login.');
+        }
+      }
       const requiresDiscordLogin = gameReq.requiresDiscordLogin === true;
+      const requireLogin = gameReq.experiment?.auth === true;
       if (requiresDiscordLogin && ctx.user === undefined && !this.hasServerIdAccess(ctx)) {
         responses.unauthorized(req, res);
         return;
@@ -262,16 +270,19 @@ export class ApiCreateGame extends Handler {
       }
       const players = requestedPlayers.map((p) => {
         const aiLevel = isAiLevel(p.aiLevel) ? p.aiLevel : undefined;
+        const name = aiLevel !== undefined ? aiPlayerName(p.name, aiLevel) :
+          requireLogin ? p.color.charAt(0).toUpperCase() + p.color.slice(1) : p.name;
         const player = new Player(
-          aiLevel === undefined ? p.name : aiPlayerName(p.name, aiLevel),
+          name,
           p.color,
           p.beginner,
-          Number(p.handicap), // For some reason handicap is coming up a string.
+          requireLogin ? 0 : Number(p.handicap), // For some reason handicap is coming up a string.
           safeCast(generateRandomId('p'), isPlayerId),
           normalizePreludeHandicap(p.preludeHandicap),
         );
         player.aiLevel = aiLevel;
-        if (aiLevel === undefined && p.isBot !== true && p.discordId !== undefined && p.discordId !== '') {
+        // A game that requires login leaves its seats unclaimed; the first logged-in visitor takes one.
+        if (!requireLogin && aiLevel === undefined && p.isBot !== true && p.discordId !== undefined && p.discordId !== '') {
           player.user = p.discordId;
         }
         return player;
@@ -343,6 +354,7 @@ export class ApiCreateGame extends Handler {
         clonedGamedId: gameReq.clonedGamedId ?? undefined,
         conglomeratesTeamAssignments: gameReq.expansions.conglomerates ? gameReq.players.map((p) => p.team ?? 0) : undefined,
         expansions: gameReq.expansions,
+        experiment: requireLogin ? {auth: true} : undefined,
         ceosDraftVariant: gameReq.ceosDraftVariant,
         customCeos: gameReq.customCeos,
         customColoniesList: gameReq.customColoniesList,

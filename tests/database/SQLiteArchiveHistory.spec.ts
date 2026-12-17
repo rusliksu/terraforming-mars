@@ -58,7 +58,7 @@ const supported = process.platform === 'win32' || (process.platform === 'linux' 
 
   it('clones and restores archived history through GameLoader without allowing a replaced resident game to save', async () => {
     setTestDatabase(db);
-    const loader = GameLoader.newTestInstance({sleepMillis: 0, evictMillis: 100, idleMillis: 1000, sweep: 'manual'}, new FakeClock());
+    const loader = GameLoader.newTestInstance({sleepMillis: 0, evictMillis: 100, idleMillis: 1000, recentAccessMillis: 0, sweep: 'manual'}, new FakeClock());
     setTestGameLoader(loader);
     const [game] = testGame(2, {}, '-archive-branch');
     await game.saveGamePromise;

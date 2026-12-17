@@ -4,6 +4,8 @@ import {Context} from './IHandler';
 import {GameLogs} from './GameLogs';
 import {Request} from '../Request';
 import {Response} from '../Response';
+import {RouteError} from './RouteError';
+import {isPlayerId} from '@/common/Types';
 
 export class ApiGameLogs extends Handler {
   public static readonly INSTANCE = new ApiGameLogs();
@@ -31,6 +33,9 @@ export class ApiGameLogs extends Handler {
       res.setHeader('Content-Type', 'text/plain');
       res.end(logs);
     } else {
+      if (isPlayerId(id) && !this.isPlayerUser(game.getPlayerById(id), ctx)) {
+        throw RouteError.forbidden();
+      }
       const generation = searchParams.get('generation');
       const limit = searchParams.get('limit');
       const logs = this.gameLogs.getLogsForGameView(id, game, generation, limit);

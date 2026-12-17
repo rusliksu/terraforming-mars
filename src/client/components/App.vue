@@ -91,6 +91,7 @@ const CardLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "card
 const MapLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "map-library" */ '@/client/components/maplibrary/MapLibrary.vue'));
 import {$t, setTranslationContext} from '@/client/directives/i18n';
 import {paths} from '@/common/app/paths';
+import {LoginRequiredResponse} from '@/common/app/LoginRequiredResponse';
 import {statusCode} from '@/common/http/statusCode';
 import {PlayerViewModel, ViewModel} from '@/common/models/PlayerModel';
 import {applyFetchedPlayerView, isGameShellEnabled, restoreGameShellAppState, subscribeGameShellAppState} from '@/client/shell';
@@ -344,13 +345,36 @@ export default defineComponent({
       const url = 'api/' + path + window.location.search.replace('&noredirect', '');
 
       return fetch(url)
-        .then((resp) => {
+        .then(async (resp) => {
+          if (path === paths.PLAYER) {
+            switch (resp.status) {
+            // TODO(kberg): send any 401 to the login page, which needs a shared fetch helper.
+            case statusCode.unauthorized: {
+              // Access to this player page is denied because the player isn't logged in.
+              const redirect = window.location.pathname + window.location.search;
+              window.location.replace(`${paths.LOGIN}?redirect=${encodeURIComponent(redirect)}`);
+              return undefined;
+            }
+
+            case statusCode.forbidden:
+              if (resp.headers.get('Content-Type')?.startsWith('application/json')) {
+                // Access to this player page is denied because they don't own that player.
+                const refusal: LoginRequiredResponse = await resp.json();
+                window.location.replace(`${paths.SPECTATOR}?id=${refusal.spectatorId}`);
+                return undefined;
+              }
+            }
+          }
+
           if (!resp.ok) {
             throw new AppFetchError(`Error getting game data: ${resp.statusText}`, resp.status);
           }
           return resp.json();
         })
-        .then((model: ViewModel) => {
+        .then((model: ViewModel | undefined) => {
+          if (model === undefined) {
+            return false;
+          }
           if (revision !== app.refreshRevision || (path === paths.PLAYER && app.isServerSideRequestInProgress)) {
             // A newer refresh is already in flight and owns the next poll.
             return true;

@@ -130,6 +130,10 @@ export class PlayerInput extends Handler {
       responses.badRequest(req, res, 'This player is controlled by the AI.');
       return;
     }
+    if (!this.isPlayerUser(player, ctx)) {
+      throw RouteError.forbidden();
+    }
+    ctx.ipTracker.addParticipant(playerId, ctx.ip);
     return this.processInput(req, res, ctx, player);
   }
 

@@ -181,6 +181,16 @@ describe('MarsBoard', () => {
     expect(MarsBoard.canCover(space, {tileType: TileType.CITY})).is.false;
   });
 
+  it('Wetlands cannot be covered', () => {
+    const [game, player] = testGame(1, {expansions: {pathfinders: true}});
+    const space = game.board.getSpaceOrThrow('15');
+    game.simpleAddTile(player, space, {tileType: TileType.WETLANDS});
+
+    expect(MarsBoard.canCover(space, {tileType: TileType.SUBURBS})).is.false;
+    expect(MarsBoard.canCover(space, {tileType: TileType.MENAGERIE})).is.false;
+    expect(() => game.addTile(player, space, {tileType: TileType.SUBURBS, covers: space.tile})).to.throw('Selected space is occupied: 15');
+  });
+
   describe('canAffordPlacementBonuses', () => {
     let game: IGame;
     let space: Space;

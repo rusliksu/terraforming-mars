@@ -202,7 +202,7 @@ export default defineComponent({
         const card = input.cards.find((candidate) => candidate.name === choice.name && candidate.isDisabled !== true);
         if (card !== undefined) {
           const child = this.childInput as InstanceType<typeof SelectCard>;
-          child.presentationBinding.select(card);
+          child.presentationBinding.select([card]);
           return true;
         }
       }

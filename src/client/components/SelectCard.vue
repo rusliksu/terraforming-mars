@@ -3,10 +3,7 @@
   <div v-else class="wf-component wf-component--select-card">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
     <label v-for="card in getOrderedCards()" :key="card.name" :class="getCardBoxClass(card)">
-      <template v-if="!card.isDisabled">
-        <input v-if="selectOnlyOneCard" type="radio" v-model="cards" :value="card">
-        <input v-else type="checkbox" v-model="cards" :value="card" :disabled="playerinput.max !== undefined && Array.isArray(cards) && cards.length >= playerinput.max && !cards.some((selected) => selected.name === card.name)">
-      </template>
+      <input v-if="!card.isDisabled" type="checkbox" v-model="cards" :value="card" :disabled="playerinput.max !== undefined && cards.length >= playerinput.max && !cards.some((selected) => selected.name === card.name)">
       <Card :card="card" :actionUsed="isCardActivated(card)" :robotCard="robotCard(card)">
         <template v-if="playerinput.showOwner">
           <div :class="'card-owner-label player-translucent-bg-color-'+ getOwner(card).color">
@@ -19,7 +16,7 @@
     <WarningsComponent :warnings="warnings" />
     <div v-if="showsave === true" class="nofloat">
       <AppButton v-if="showSelectAll" @click="toggleSelectAll" type="submit" :title="allSelected ? $t('Deselect All') : $t('Select All')" />
-      <AppButton :disabled="isOptionalToManyCards && cardsSelected() === 0" type="submit" @click="saveData()" :title="buttonLabel()" />
+      <AppButton :disabled="!canSave() || (isOptionalToManyCards && cardsSelected() === 0)" type="submit" @click="saveData()" :title="buttonLabel()" />
       <AppButton :disabled="isOptionalToManyCards && cardsSelected() > 0" v-if="isOptionalToManyCards" @click="saveData()" type="submit" :title="$t('Skip this action')" />
     </div>
   </div>
@@ -34,6 +31,7 @@ import AppButton from '@/client/components/common/AppButton.vue';
 import WarningsComponent from '@/client/components/WarningsComponent.vue';
 import {Color} from '@/common/Color';
 import {Message} from '@/common/logs/Message';
+import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {CardOrderStorage} from '@/client/utils/CardOrderStorage';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import Card from '@/client/components/card/Card.vue';
@@ -52,8 +50,8 @@ type Owner = {
 }
 
 type WidgetDataModel = {
-  // The selected item or items
-  cards: CardModel | Array<CardModel>;
+  // The selected items
+  cards: Array<CardModel>;
   warning: string | Message | undefined;
   warnings: ReadonlyArray<Warning> | undefined;
   owners: Map<CardName, Owner>,
@@ -107,12 +105,7 @@ export default defineComponent({
   },
   methods: {
     cardsSelected(): number {
-      if (Array.isArray(this.cards)) {
-        return this.cards.length;
-      } else if (this.cards === undefined) {
-        return 0;
-      }
-      return 1;
+      return this.cards.length;
     },
     getOrderedCards(): ReadonlyArray<CardModel> {
       let cards: ReadonlyArray<CardModel> = [];
@@ -142,17 +135,12 @@ export default defineComponent({
       return cards;
     },
     getData(): Array<CardName> {
-      return Array.isArray(this.$data.cards) ? this.$data.cards.map((card) => card.name) : [this.$data.cards.name];
+      return this.cards.map((card) => card.name);
     },
     hasCardWarning() {
       // This is pretty clunky, to be honest.
-      if (Array.isArray(this.cards)) {
-        if (this.cards.length === 1) {
-          this.warnings = this.cards[0].warnings;
-        }
-        return false;
-      } else if (typeof this.cards === 'object') {
-        this.warnings = this.cards.warnings;
+      if (this.cards.length === 1) {
+        this.warnings = this.cards[0].warnings;
       }
       return false;
     },
@@ -195,8 +183,17 @@ export default defineComponent({
       // Copied from PlayerMixin.
       return this.playerView.thisPlayer.actionsThisGeneration.includes(card.name);
     },
-    buttonLabel(): string {
-      return this.playerinput.buttonLabel;
+    buttonLabel(): string | Message {
+      if (this.selectOnlyOneCard) {
+        return this.playerinput.buttonLabel;
+      }
+      return {
+        message: this.playerinput.buttonLabel + ' ${0}',
+        data: [{
+          type: LogMessageDataType.RAW_STRING,
+          value: String(this.cardsSelected()),
+        }],
+      };
     },
     robotCard(card: CardModel): CardModel | undefined {
       return this.playerView.thisPlayer.selfReplicatingRobotsCards?.find((r) => r.name === card.name);
@@ -215,7 +212,7 @@ export default defineComponent({
       this.hasCardWarning();
       return {
         playerView: this.playerView, playerinput: this.playerinput, showtitle: this.showtitle, showsave: this.showsave,
-        orderedCards, selected: this.cards, count: this.cardsSelected(), single: this.selectOnlyOneCard,
+        orderedCards, selected: this.cards, count: this.cardsSelected(),
         optionalMany: this.isOptionalToManyCards, showSelectAll: this.showSelectAll, allSelected: this.allSelected,
         buttonLabel: this.buttonLabel(), warning: this.warning, warnings: this.warnings,
         owner: (card) => this.getOwner(card), robotCard: (card) => this.robotCard(card),

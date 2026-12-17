@@ -84,7 +84,7 @@ describe('source grouped choices over our native input controllers', () => {
       registry.value = undefined;
       await flushPromises();
       expect(wrapper.getComponent(NativeCard).vm.getData()).deep.eq([CardName.ASIMOV]);
-      expect(wrapper.getComponent(NativeCard).get<HTMLInputElement>('input[type=radio]').element.checked).is.true;
+      expect(wrapper.getComponent(NativeCard).get<HTMLInputElement>('input[type=checkbox]').element.checked).is.true;
       wrapper.vm.saveData();
       expect(save.mock.calls.map((call) => call[0])).deep.eq([{type: 'or', index: 1, response: {type: 'card', cards: [CardName.ASIMOV]}}]);
     } finally {

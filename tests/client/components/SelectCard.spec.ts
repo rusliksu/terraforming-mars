@@ -32,19 +32,19 @@ describe('SelectCard', () => {
     expect(wrapper.exists()).to.be.true;
   });
 
-  it('keeps the confirm label free of the selected count', async () => {
+  it('toggles every card as a take/leave checkbox', async () => {
     const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}];
     const wrapper = shallowMount(SelectCard, {
       ...globalConfig,
       props: {
         playerView: fakePlayerViewModel({cardsInHand: cards}),
         playerinput: {
-          title: 'Select card(s) to buy',
-          buttonLabel: 'Buy',
+          title: 'Select a card',
+          buttonLabel: 'Keep',
           type: 'card',
           cards,
-          max: 2,
-          min: 0,
+          max: 1,
+          min: 1,
           showOnlyInLearnerMode: false,
           selectBlueCardAction: false,
           showOwner: false,
@@ -55,11 +55,17 @@ describe('SelectCard', () => {
       },
     });
 
-    expect(wrapper.vm.buttonLabel()).eq('Buy');
-    await wrapper.findAll('input[type=checkbox]')[0].setValue(true);
-    await wrapper.findAll('input[type=checkbox]')[1].setValue(true);
-    expect(wrapper.vm.getData()).deep.eq([CardName.ANTS, CardName.BIRDS]);
-    expect(wrapper.vm.buttonLabel()).eq('Buy');
+    expect(wrapper.findAll('input[type=radio]')).has.length(0);
+    const inputs = wrapper.findAll('input[type=checkbox]');
+    expect(inputs).has.length(2);
+    await inputs[0].setValue(true);
+    expect(wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+    expect(inputs[1].attributes('disabled')).not.eq(undefined);
+    await inputs[0].setValue(false);
+    expect(wrapper.vm.getData()).deep.eq([]);
+    expect(inputs[1].attributes('disabled')).eq(undefined);
+    await inputs[1].setValue(true);
+    expect(wrapper.vm.getData()).deep.eq([CardName.BIRDS]);
   });
 
   it('shows your own cards last', () => {

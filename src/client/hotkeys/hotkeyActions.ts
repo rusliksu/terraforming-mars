@@ -1,5 +1,5 @@
 // Every keyboard shortcut of the game view: id, group in the help dialog, English label (translated like all texts)
-// and the default keys. Locked shortcuts are fixed (Enter, Space, Esc, digits …) and cannot be changed in the help dialog.
+// and the default keys. Locked shortcuts are fixed (Enter, Space, Esc, arrows …) and cannot be changed in the help dialog.
 
 /**
  * Keys of a shortcut: a single key is a physical position (KeyboardEvent.code, e.g. 'KeyQ', 'Slash'); a combination
@@ -38,7 +38,6 @@ export const HOTKEY_ACTIONS: ReadonlyArray<HotkeyAction> = [
   {id: 'log-search', group: 'general', label: 'Search the log', short: 'Log', keys: ['Slash']},
   {id: 'undo', group: 'general', label: 'Undo', keys: ['Mod', 'Z']},
   {id: 'rate-ai', group: 'general', label: 'Rate AI decision', short: 'AI', keys: ['KeyI']},
-  {id: 'pick', group: 'selection', label: 'Choose card / option', detail: '(01–99 for more than 10)', short: 'Choose', keys: ['1', '…', '0'], locked: true},
   {id: 'select-all', group: 'selection', label: 'Select all', short: 'All', keys: ['Mod', 'A']},
   {id: 'amount', group: 'selection', label: 'Move through cards / change amount', short: 'Move', keys: ['ArrowLeft', 'ArrowRight'], locked: true},
   {id: 'scroll', group: 'selection', label: 'Move through cards / scroll', detail: '(Enter chooses)', short: 'Move', keys: ['ArrowUp', 'ArrowDown'], locked: true},
@@ -78,10 +77,6 @@ export const FIXED_HOTKEYS: Readonly<Record<string, HotkeyKeys>> = {
   'help': ['?'],
 };
 
-/** Digits that choose the items of the active group: 1 … 9, then 0 for the tenth */
-export const PICK_DIGITS: ReadonlyArray<string> = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
-/** The same digits as positions (KeyboardEvent.code): digits without Shift also on AZERTY */
-export const PICK_CODES: ReadonlyArray<string> = PICK_DIGITS.map((digit) => 'Digit' + digit);
 
 export function findHotkeyAction(id: string): HotkeyAction | undefined {
   return HOTKEY_ACTIONS.find((action) => action.id === id);

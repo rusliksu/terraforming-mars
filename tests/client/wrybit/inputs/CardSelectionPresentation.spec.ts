@@ -52,7 +52,7 @@ describe('card selection presentation', () => {
     }
   });
 
-  it('preserves the single-card state shape and sends the native card response', async () => {
+  it('uses the same take/leave toggle for a single card and sends the native response', async () => {
     const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS, isDisabled: true}];
     const input: SelectCardModel = {type: 'card', title: 'Keep card', buttonLabel: 'Keep', cards,
       min: 1, max: 1, showOnlyInLearnerMode: false, selectBlueCardAction: false, showOwner: false, showSelectAll: false};
@@ -61,13 +61,13 @@ describe('card selection presentation', () => {
     const wrapper = mount(SelectCard, {...globalConfig, props: {playerView: fakePlayerViewModel(), playerinput: input, onsave: save, showsave: true},
       global: {...globalConfig.global, provide: {[INPUT_PRESENTATIONS as symbol]: computed(() => registry.value)}}});
     try {
-      await wrapper.get('input[type=radio]').setValue(true);
+      await wrapper.get('input[type=checkbox]').setValue(true);
       const uid = wrapper.vm.$.uid;
       registry.value = {card: markRaw(SourceSelectCard)};
       await flushPromises();
-      expect(wrapper.findAll('input[type=radio]')).has.length(1);
-      expect(wrapper.get<HTMLInputElement>('input[type=radio]').element.checked).is.true;
-      expect(Array.isArray(wrapper.vm.cards)).is.false;
+      expect(wrapper.findAll('input[type=checkbox]')).has.length(1);
+      expect(wrapper.get<HTMLInputElement>('input[type=checkbox]').element.checked).is.true;
+      expect(Array.isArray(wrapper.vm.cards)).is.true;
       expect(wrapper.vm.$.uid).eq(uid);
       expect(save.mock.calls).has.length(0);
       wrapper.vm.saveData();

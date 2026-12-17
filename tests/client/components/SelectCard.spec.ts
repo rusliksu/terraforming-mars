@@ -32,6 +32,42 @@ describe('SelectCard', () => {
     expect(wrapper.exists()).to.be.true;
   });
 
+  it('toggles every card as a take/leave checkbox', async () => {
+    const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}];
+    const wrapper = shallowMount(SelectCard, {
+      ...globalConfig,
+      props: {
+        playerView: fakePlayerViewModel({cardsInHand: cards}),
+        playerinput: {
+          title: 'Select a card',
+          buttonLabel: 'Keep',
+          type: 'card',
+          cards,
+          max: 1,
+          min: 1,
+          showOnlyInLearnerMode: false,
+          selectBlueCardAction: false,
+          showOwner: false,
+          showSelectAll: false,
+        },
+        onsave: () => {},
+        showsave: true,
+      },
+    });
+
+    expect(wrapper.findAll('input[type=radio]')).has.length(0);
+    const inputs = wrapper.findAll('input[type=checkbox]');
+    expect(inputs).has.length(2);
+    await inputs[0].setValue(true);
+    expect(wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+    expect(inputs[1].attributes('disabled')).not.eq(undefined);
+    await inputs[0].setValue(false);
+    expect(wrapper.vm.getData()).deep.eq([]);
+    expect(inputs[1].attributes('disabled')).eq(undefined);
+    await inputs[1].setValue(true);
+    expect(wrapper.vm.getData()).deep.eq([CardName.BIRDS]);
+  });
+
   it('shows your own cards last', () => {
     const me = fakePublicPlayerModel({color: 'blue', name: 'Me', tableau: [{name: CardName.ANTS}]});
     const opponent = fakePublicPlayerModel({color: 'red', name: 'Opponent', tableau: [{name: CardName.TARDIGRADES}]});

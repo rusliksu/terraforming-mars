@@ -29,10 +29,9 @@ export type CardSelectionBinding = {
   showtitle: boolean;
   showsave: boolean;
   orderedCards: ReadonlyArray<CardModel>;
-  selected: CardModel | Array<CardModel>;
+  selected: Array<CardModel>;
   count: number;
   canSave: boolean;
-  single: boolean;
   optionalMany: boolean;
   showSelectAll: boolean;
   allSelected: boolean;
@@ -41,7 +40,7 @@ export type CardSelectionBinding = {
   warnings: ReadonlyArray<Warning> | undefined;
   owner(card: CardModel): {name: string, color: Color};
   robotCard(card: CardModel): CardModel | undefined;
-  select(cards: CardModel | Array<CardModel>): void;
+  select(cards: Array<CardModel>): void;
   toggleAll(): void;
   save(): void;
 };

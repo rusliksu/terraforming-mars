@@ -1,6 +1,6 @@
 // Which shortcuts lie on a key of the drawn keyboard (shortcut dialog): colors the key by group and links key and
 // row on hover. Reads the current bindings, so the keyboard follows every change at once.
-import {FIXED_HOTKEYS, HOTKEY_ACTIONS, HotkeyGroup, PICK_CODES, isActionShown} from '@/client/hotkeys/hotkeyActions';
+import {FIXED_HOTKEYS, HOTKEY_ACTIONS, HotkeyGroup, isActionShown} from '@/client/hotkeys/hotkeyActions';
 import {codeLabel} from '@/client/hotkeys/hotkeyKeyLabels';
 import {KeyboardKey} from '@/client/hotkeys/hotkeyKeyboardLayouts';
 import {keysOf} from '@/client/hotkeys/hotkeyStore';
@@ -21,7 +21,7 @@ export type KeyUse = {
  */
 export function allKeyUses(expansions?: ReadonlyArray<string>): Array<KeyUse & {keys: ReadonlyArray<string>}> {
   const uses: Array<KeyUse & {keys: ReadonlyArray<string>}> = HOTKEY_ACTIONS.filter((action) => isActionShown(action, expansions)).map((action) => {
-    const keys: ReadonlyArray<string> = action.id === 'pick' ? PICK_CODES : keysOf(action.id);
+    const keys: ReadonlyArray<string> = keysOf(action.id);
     return {
       id: action.id,
       group: action.group,

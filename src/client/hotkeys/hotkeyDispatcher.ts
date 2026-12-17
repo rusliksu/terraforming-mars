@@ -1,13 +1,11 @@
 // One keydown listener for all shortcuts of the game view. Buttons and tabs carry data-hotkey="<action id>"
 // (AppButton's hotkey prop, tabs in OrOptions.vue); the dispatcher clicks the visible, enabled element of the
 // pressed action. Because it looks up the binding on every key press, changed keys work immediately.
-import {watch} from 'vue';
 import {isTypingTarget} from '@/client/utils/typingTarget';
 import {hotkeysAvailable} from '@/client/hotkeys/hotkeyAvailability';
-import {hotkeyState, actionForKeys} from '@/client/hotkeys/hotkeyStore';
+import {actionForKeys} from '@/client/hotkeys/hotkeyStore';
 import {keysOfEvent} from '@/client/hotkeys/hotkeyEvents';
-import {activeHotkeyGroup, confirmHotkeyNavigation, hotkeyItems, isVisible, moveHotkeyNavigation, refreshItemNumbers, resetHotkeyNavigation, resolvePickInput} from '@/client/hotkeys/hotkeyItems';
-import {PICK_CODES, PICK_DIGITS} from '@/client/hotkeys/hotkeyActions';
+import {activeHotkeyGroup, confirmHotkeyNavigation, hotkeyItems, isVisible, moveHotkeyNavigation, resetHotkeyNavigation} from '@/client/hotkeys/hotkeyItems';
 import {ConfirmHotkey} from '@/client/hotkeys/confirmHotkeys';
 
 // Open dialogs and overlays handle their own keys (Esc closes them); shortcuts of the page behind must not fire
@@ -195,40 +193,6 @@ function focusLogSearch(): boolean {
   return false;
 }
 
-function pickItem(index: number): boolean {
-  const item = hotkeyItems(activeHotkeyGroup())[index];
-  if (item === undefined) {
-    return false;
-  }
-  item.click();
-  return true;
-}
-
-function pickDigit(key: string): string | undefined {
-  const index = PICK_CODES.indexOf(key);
-  return index >= 0 ? PICK_DIGITS[index] : undefined;
-}
-
-// Digits 1 … 9 and 0 select up to ten items immediately. With more items the same buffer is resolved against the
-// visible codes (01 … 99); a single digit waits when it can still be the prefix of a two-digit code.
-let pendingPick = '';
-
-function pickByDigit(digit: string): boolean {
-  const group = activeHotkeyGroup();
-  const count = hotkeyItems(group).length;
-  const result = resolvePickInput(pendingPick + digit, count);
-  if (result.pending === true) {
-    pendingPick += digit;
-    return true;
-  }
-  pendingPick = '';
-  if (result.index === undefined) {
-    return result.invalid === true;
-  }
-  resetHotkeyNavigation();
-  return pickItem(result.index);
-}
-
 function runAction(id: string): boolean {
   switch (id) {
   case 'previous-tab':
@@ -266,12 +230,6 @@ export function onHotkey(event: KeyboardEvent): void {
   const plain = keys.length === 1;
   let handled = false;
   const key = keys[keys.length - 1];
-  const digit = plain ? pickDigit(key) : undefined;
-
-  // A two-digit item code is only continued by another digit; anything else cancels the pending prefix.
-  if (pendingPick !== '' && digit === undefined) {
-    pendingPick = '';
-  }
 
   if (plain && (key === 'Enter' || key === 'Space')) {
     if (confirmHotkeyNavigation()) {
@@ -293,15 +251,11 @@ export function onHotkey(event: KeyboardEvent): void {
       handled = scrollMainBox(direction);
     }
   } else if (plain && key === 'Escape') {
-    pendingPick = '';
     resetHotkeyNavigation();
     const button = confirmTarget(document, 'cancel');
     button?.click();
     handled = button !== undefined;
-  } else if (digit !== undefined) {
-    handled = pickByDigit(digit);
   } else {
-    pendingPick = '';
     const id = actionForKeys(keys);
     if (id !== undefined && !HANDLED_ELSEWHERE.includes(id)) {
       resetHotkeyNavigation();
@@ -313,21 +267,9 @@ export function onHotkey(event: KeyboardEvent): void {
   }
 }
 
-let numberFrame: number | undefined;
-
-function scheduleNumbers(): void {
-  if (numberFrame !== undefined) {
-    return;
-  }
-  numberFrame = window.requestAnimationFrame(() => {
-    numberFrame = undefined;
-    refreshItemNumbers(hotkeysAvailable.value && hotkeyState.showHints);
-  });
-}
-
 let installed = false;
 
-/** Called once by the app: key listener and the digits at the selectable items */
+/** Called once by the app: key listener for all game shortcuts */
 export function installHotkeys(): void {
   if (installed || typeof window === 'undefined') {
     return;
@@ -336,23 +278,4 @@ export function installHotkeys(): void {
   window.addEventListener('keydown', onHotkey);
   window.addEventListener('keyup', onHotkeyRelease);
   window.addEventListener('blur', stopHoldScroll);
-  // Digits follow every change of the page (tab switched, cards filtered …); adding our own caps triggers one more
-  // pass that changes nothing
-  new MutationObserver(scheduleNumbers).observe(document.body, {
-    subtree: true,
-    childList: true,
-    attributes: true,
-    attributeFilter: ['class', 'style', 'disabled', 'hidden', 'aria-selected', 'data-hotkey-group-active'],
-    characterData: false,
-  });
-  window.addEventListener('resize', scheduleNumbers);
-  watch([hotkeysAvailable, () => hotkeyState.showHints], scheduleNumbers);
-  scheduleNumbers();
-}
-
-/** After a change of the "show keys" switch or the bindings */
-export function refreshHotkeyHints(): void {
-  if (installed) {
-    scheduleNumbers();
-  }
 }

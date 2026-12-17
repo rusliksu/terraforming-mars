@@ -59,10 +59,10 @@ describe('source startup columns with our setup owner', () => {
       const ids = selectorIds();
       expect(ids).has.length(4);
       expect(wrapper.get('.select-initial-cards-start').attributes('disabled')).not.eq(undefined);
-      await wrapper.get('.setup-column--corporation input[type=radio]').setValue(true);
+      await wrapper.get('.setup-column--corporation input[type=checkbox]').setValue(true);
       expect(wrapper.get('.setup-summary-item--status').text()).contains('Select 1 prelude');
-      await wrapper.get('.setup-column--prelude input[type=radio]').setValue(true);
-      await wrapper.get('.setup-column--ceo input[type=radio]').setValue(true);
+      await wrapper.get('.setup-column--prelude input[type=checkbox]').setValue(true);
+      await wrapper.get('.setup-column--ceo input[type=checkbox]').setValue(true);
       await wrapper.get('.setup-column--projects input[type=checkbox]').setValue(true);
       expect(wrapper.get('[data-test=starting]').text()).eq('50');
       expect(wrapper.get('[data-test=purchase]').text()).eq('−5');
@@ -91,7 +91,7 @@ describe('source startup columns with our setup owner', () => {
     const {wrapper, registry, save} = fixture(false);
     try {
       await flushPromises();
-      await wrapper.get('.setup-column--corporation input[type=radio]').setValue(true);
+      await wrapper.get('.setup-column--corporation input[type=checkbox]').setValue(true);
       await wrapper.get('.select-initial-cards-start').trigger('click');
       const confirmation = wrapper.getComponent(ConfirmDialog);
       const id = confirmation.vm.$.uid;

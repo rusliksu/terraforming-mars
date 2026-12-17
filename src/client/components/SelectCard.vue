@@ -34,7 +34,6 @@ import AppButton from '@/client/components/common/AppButton.vue';
 import WarningsComponent from '@/client/components/WarningsComponent.vue';
 import {Color} from '@/common/Color';
 import {Message} from '@/common/logs/Message';
-import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {CardOrderStorage} from '@/client/utils/CardOrderStorage';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import Card from '@/client/components/card/Card.vue';
@@ -196,17 +195,8 @@ export default defineComponent({
       // Copied from PlayerMixin.
       return this.playerView.thisPlayer.actionsThisGeneration.includes(card.name);
     },
-    buttonLabel(): string | Message {
-      if (this.selectOnlyOneCard) {
-        return this.playerinput.buttonLabel;
-      }
-      return {
-        message: this.playerinput.buttonLabel + ' ${0}',
-        data: [{
-          type: LogMessageDataType.RAW_STRING,
-          value: String(this.cardsSelected()),
-        }],
-      };
+    buttonLabel(): string {
+      return this.playerinput.buttonLabel;
     },
     robotCard(card: CardModel): CardModel | undefined {
       return this.playerView.thisPlayer.selfReplicatingRobotsCards?.find((r) => r.name === card.name);

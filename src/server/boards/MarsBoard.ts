@@ -370,6 +370,11 @@ export class MarsBoard extends Board {
       return true;
     }
 
+    // Wetlands cannot be covered by another tile.
+    if (space.tile.tileType === TileType.WETLANDS) {
+      return false;
+    }
+
     // A hazard protected by the Desperate Measures action can't be covered.
     if (AresHandler.hasHazardTile(space) && space.tile.protectedHazard !== true) {
       return true;

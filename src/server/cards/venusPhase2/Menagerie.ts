@@ -10,6 +10,7 @@ import {TileType} from '../../../common/TileType';
 import {Space} from '../../boards/Space';
 import {Board} from '../../boards/Board';
 import {BoardType} from '../../boards/BoardType';
+import {MarsBoard} from '../../boards/MarsBoard';
 import {SelectSpace} from '../../inputs/SelectSpace';
 import {CardRenderer} from '../render/CardRenderer';
 import {message} from '../../logs/MessageBuilder';
@@ -37,7 +38,10 @@ export class Menagerie extends Card implements IProjectCard {
   }
 
   private availableSpaces(player: IPlayer): Array<Space> {
-    return player.game.board.spaces.filter((space) => Board.ownedBy(player)(space) && Board.isGreenerySpace(space));
+    return player.game.board.spaces.filter((space) =>
+      Board.ownedBy(player)(space) &&
+      Board.isGreenerySpace(space) &&
+      MarsBoard.canCover(space, {tileType: TileType.MENAGERIE}));
   }
 
   public override bespokeCanPlay(player: IPlayer): boolean {

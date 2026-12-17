@@ -31,6 +31,18 @@ describe('Suburbs', () => {
     expect(card.canPlay(player)).is.true;
   });
 
+  it('does not offer Wetlands as a greenery target', () => {
+    const wetlandsSpace = game.board.getSpaceOrThrow('15');
+    game.simpleAddTile(player, wetlandsSpace, {tileType: TileType.WETLANDS});
+    player.megaCredits = card.cost;
+    expect(card.canPlay(player)).is.false;
+
+    const greenerySpace = game.board.getSpaceOrThrow('16');
+    game.simpleAddTile(player, greenerySpace, {tileType: TileType.GREENERY});
+    const selectSpace = cast(card.play(player), SelectSpace);
+    expect(selectSpace.spaces).to.deep.eq([greenerySpace]);
+  });
+
   it('places Suburbs on top of the player\'s own greenery, raises M€ production, and counts as a city', () => {
     const greenerySpace = game.board.getSpaceOrThrow('15');
     game.simpleAddTile(player, greenerySpace, {tileType: TileType.GREENERY});

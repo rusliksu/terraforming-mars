@@ -35,6 +35,18 @@ describe('Menagerie', () => {
     expect(card.canPlay(player)).is.false;
   });
 
+  it('does not offer Wetlands as a greenery target', () => {
+    const wetlandsSpace = game.board.getSpaceOrThrow('15');
+    game.simpleAddTile(player, wetlandsSpace, {tileType: TileType.WETLANDS});
+    setTemperature(game, -10);
+    expect(card.canPlay(player)).is.false;
+
+    const greenerySpace = game.board.getSpaceOrThrow('16');
+    game.simpleAddTile(player, greenerySpace, {tileType: TileType.GREENERY});
+    const selectSpace = cast(card.play(player), SelectSpace);
+    expect(selectSpace.spaces).to.deep.eq([greenerySpace]);
+  });
+
   it('places Menagerie on the player\'s own greenery, gains M€ production and animals per adjacent greenery', () => {
     const menagerieSpace = game.board.getSpaceOrThrow('15');
     const adjacentGreenery = game.board.getAdjacentSpaces(menagerieSpace)[0];

@@ -41,7 +41,7 @@
           <AppButton type="submit" hotkey="cancel" @click="binding.save()" :title="$t('Discard')" class="btn-tone-danger" />
         </template>
         <template v-else>
-          <AppButton :disabled="!binding.canSave || (binding.optionalMany && binding.count === 0)" type="submit" hotkey="confirm" @click="binding.save()" :title="binding.buttonLabel" :class="{'btn-tone-success': binding.optionalMany}" />
+          <AppButton :disabled="!binding.canSave || (binding.optionalMany && binding.count === 0)" type="submit" hotkey="confirm" @click="binding.save()" :title="binding.count === 0 ? binding.playerinput.buttonLabel : binding.buttonLabel" :class="{'btn-tone-success': binding.optionalMany}" />
           <AppButton v-if="binding.optionalMany" :disabled="binding.count > 0" type="submit" hotkey="cancel" @click="binding.save()" :title="$t('Skip this action')" class="btn-tone-danger" />
         </template>
       </div>

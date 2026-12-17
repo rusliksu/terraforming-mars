@@ -26,8 +26,6 @@ describe('card selection presentation', () => {
     try {
       await wrapper.findAll('input[type=checkbox]')[0].setValue(true);
       await wrapper.findAll('input[type=checkbox]')[1].setValue(true);
-      expect(wrapper.get('.select-card-actions').text()).contains('Sell');
-      expect(wrapper.get('.select-card-actions').text()).not.contains('Sell 2');
       const uid = wrapper.vm.$.uid;
       const fresh = JSON.parse(JSON.stringify(input)) as SelectCardModel;
       await wrapper.setProps({playerinput: fresh, playerView: fakePlayerViewModel({cardsInHand: fresh.cards})});

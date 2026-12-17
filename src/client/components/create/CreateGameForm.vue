@@ -442,14 +442,6 @@
                 <span v-i18n>Training game (no ELO)</span>
               </label>
 
-              <input type="checkbox" v-model="requiresDiscordLogin" id="requiresDiscordLogin-checkbox" :disabled="!discordLoginConfigured">
-              <label for="requiresDiscordLogin-checkbox">
-                <span>Require Discord login</span>
-              </label>
-              <div v-if="!discordLoginConfigured" class="form-input-hint">
-                Discord login is not configured; games are open to anyone with the player link.
-              </div>
-
               <input type="checkbox" v-model="turnBasedGame" id="turnBasedGame-checkbox">
               <label for="turnBasedGame-checkbox">
                 <span v-i18n>Async game (Telegram)</span>
@@ -795,7 +787,7 @@
                       {{ getTelegramIdError(newPlayer.telegramID) }}
                     </div>
                   </div>
-                  <div v-if="!newPlayer.isBot && newPlayer.aiLevel === undefined && discordLoginConfigured" class="create-game-telegram-row">
+                  <div v-if="!newPlayer.isBot && newPlayer.aiLevel === undefined && discordLoginConfigured && !requiresLogin" class="create-game-telegram-row">
                     <label class="form-label create-game-telegram-label" :for="'discordId' + (index + 1)">Discord ID</label>
                     <input
                       :id="'discordId' + (index + 1)"
@@ -1478,7 +1470,7 @@ export default defineComponent({
         undoOption: this.undoOption,
         undoStepOption: this.undoStepOption,
         privateHands: this.privateHands,
-        requiresDiscordLogin: this.requiresDiscordLogin,
+        requiresDiscordLogin: this.requiresDiscordLogin && !this.experiment.auth,
         noEloGame: this.noEloGame || this.hasAiPlayers,
         turnBasedGame: this.turnBasedGame,
         botGame: this.botGame,
@@ -2605,7 +2597,7 @@ export default defineComponent({
       player.discordId = (player.discordId ?? '').trim();
     },
     getDiscordIdError(player: NewPlayerModel): string {
-      if (player.isBot === true || player.aiLevel !== undefined) {
+      if (player.isBot === true || player.aiLevel !== undefined || this.requiresLogin) {
         return '';
       }
       const discordId = (player.discordId ?? '').trim();
@@ -2873,7 +2865,7 @@ export default defineComponent({
       }
 
       players.forEach((player) => {
-        player.discordId = this.discordLoginConfigured ? (player.discordId ?? '').trim() : '';
+        player.discordId = this.discordLoginConfigured && !this.requiresLogin ? (player.discordId ?? '').trim() : '';
         player.telegramID = turnBasedGame ? this.normalizeTelegramId(player.telegramID) : '';
         player.preludeHandicap = normalizePreludeHandicap(player.preludeHandicap);
         if (turnBasedGame) {
@@ -2981,7 +2973,7 @@ export default defineComponent({
         showTimers,
         fastModeOption,
         privateHands,
-        requiresDiscordLogin: this.requiresDiscordLogin,
+        requiresDiscordLogin: this.requiresDiscordLogin && !this.experiment.auth,
         noEloGame: noEloGame || this.hasAiPlayers,
         turnBasedGame,
         botGame,

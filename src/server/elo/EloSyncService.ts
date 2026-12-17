@@ -160,13 +160,18 @@ function normalizeEloUserKey(user: string): string {
 
 export function normalizeEloIdentity(name: string, user?: string): {key: string; displayName: string; user?: string} {
   const stripped = (name || '').trim();
+  const trimmedUser = (user ?? '').trim();
   const alias = PLAYER_ALIASES[stripped.toLowerCase()];
   const canonical = alias || stripped || '?';
   if (alias !== undefined) {
-    return {key: canonical.toLowerCase(), displayName: canonical};
+    const identity: {key: string; displayName: string; user?: string} = {key: canonical.toLowerCase(), displayName: canonical};
+    if (trimmedUser !== '') {
+      identity.user = trimmedUser;
+    }
+    return identity;
   }
-  if (user && user.trim() !== '') {
-    return {key: normalizeEloUserKey(user), displayName: canonical, user};
+  if (trimmedUser !== '') {
+    return {key: normalizeEloUserKey(trimmedUser), displayName: canonical, user: trimmedUser};
   }
   return {key: canonical.toLowerCase(), displayName: canonical};
 }
@@ -549,6 +554,29 @@ export function rebuildEloData(games: Array<EloStoredGame>, previousPlayers: Elo
       }
       return a._key.localeCompare(b._key);
     });
+
+  // A logged-in Discord user keeps one ELO record even when their display name changes or stops matching an alias.
+  const keyByUser = new Map<string, string>();
+  for (const [key, record] of Object.entries(previousPlayers)) {
+    const user = record?.user?.trim();
+    if (user !== undefined && user !== '') {
+      keyByUser.set(user, key);
+    }
+  }
+  for (const game of normalizedGames) {
+    for (const entry of game.results) {
+      const user = entry.user?.trim();
+      if (user === undefined || user === '') {
+        continue;
+      }
+      const existingKey = keyByUser.get(user);
+      if (existingKey !== undefined) {
+        entry.name = existingKey;
+      } else {
+        keyByUser.set(user, entry.name);
+      }
+    }
+  }
 
   const players: Record<string, EloMutablePlayerRecord> = {};
   const completionHistory: Record<string, Array<CompletionOutcome>> = {};

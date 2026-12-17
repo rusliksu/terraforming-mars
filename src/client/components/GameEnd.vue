@@ -74,7 +74,7 @@
       <div v-if="!isSoloGame || game.isSoloModeWin" class="game-end-winner-announcement">
         <span v-for="p in winners" :key="p.color" class="game-end-name-and-elo">
           <span :class="'log-player ' + getEndGamePlayerRowColorClass(p.color)">{{ p.name }}</span>
-          <PlayerEloBadge :playerName="p.name" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
+          <PlayerEloBadge :playerName="p.name" :playerUser="p.discordId" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
         </span> <span v-i18n>won!</span>
       </div>
       <div v-if="eloResults.length > 0" class="game_end_victory_points">
@@ -149,7 +149,7 @@
                     :title="$t('This player is controlled by a bot')"
                     :aria-label="$t('This player is controlled by a bot')"
                     role="status">BOT</span>
-                  <PlayerEloBadge :playerName="p.name" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
+                  <PlayerEloBadge :playerName="p.name" :playerUser="p.discordId" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
                 </span>
                 <div class="column-corporation">
                   <div v-for="(corporationName, index) in getCorporationName(p)" :key="index" v-i18n>{{ corporationName }}</div>
@@ -189,7 +189,7 @@
               <div :class="'game-end-player ' + getEndGamePlayerRowColorClass(p.color)">
                 <span class="game-end-name-and-elo">
                   <a :href="'player?id='+p.id+'&noredirect'">{{ p.name }}</a>
-                  <PlayerEloBadge :playerName="p.name" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
+                  <PlayerEloBadge :playerName="p.name" :playerUser="p.discordId" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
                 </span>
               </div>
             </div>

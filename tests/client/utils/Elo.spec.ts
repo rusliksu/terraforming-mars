@@ -124,4 +124,34 @@ describe('elo utils', () => {
 
     expect(findMatchingEloGame(games, players)).eq(games[1]);
   });
+
+  it('finds an alias-keyed elo profile linked to a Discord user', () => {
+    const eloPlayers = {
+      gydro: {displayName: 'GydRo', elo: 1613, user: 'ruslan-user'},
+    };
+
+    expect(lookupEloEntry(eloPlayers, 'Новый ник', 'ruslan-user')?.elo).eq(1613);
+  });
+
+  it('uses discordId from player models for elo lookup and finished game matching', () => {
+    const playersInPlace = [
+      {name: 'Новый ник', discordId: 'orange-sam', color: 'orange' as Color, victoryPointsBreakdown: {total: 100}},
+      {name: 'Другой ник', discordId: 'red-sam', color: 'red' as Color, victoryPointsBreakdown: {total: 82}},
+    ];
+    const eloPlayers = {
+      'user:orange-sam': {displayName: 'Sam', elo: 1510},
+      'user:red-sam': {displayName: 'Sam', elo: 1490},
+    };
+    const games = [{
+      results: [
+        {displayName: 'Sam', user: 'red-sam', oldElo: 1500, newElo: 1490, delta: -10, place: 2, vp: 82},
+        {displayName: 'Sam', user: 'orange-sam', oldElo: 1500, newElo: 1510, delta: 10, place: 1, vp: 100},
+      ],
+    }];
+
+    expect(findMatchingEloGame(games, playersInPlace)).eq(games[0]);
+    const rows = buildEloResultsForPlayers(playersInPlace, eloPlayers, games[0]);
+    expect(rows.map((row) => row.delta)).deep.eq([10, -10]);
+    expect(rows.map((row) => row.name)).deep.eq(['Sam', 'Sam']);
+  });
 });

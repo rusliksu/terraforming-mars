@@ -694,6 +694,48 @@ describe('EloSyncService', () => {
     expect(normalizeEloIdentity('Владимир')).deep.eq({key: 'владимир', displayName: 'Владимир'});
   });
 
+  it('keeps the Discord user on alias-keyed identities and uses user keys for unknown names', () => {
+    expect(normalizeEloIdentity('Руслан', 'ruslan-user')).deep.eq({key: 'gydro', displayName: 'GydRo', user: 'ruslan-user'});
+    expect(normalizeEloIdentity('Unknown Name', 'new-user')).deep.eq({key: 'user:new-user', displayName: 'Unknown Name', user: 'new-user'});
+  });
+
+  it('keeps one ELO identity for a Discord user across display name changes', () => {
+    const rebuilt = rebuildEloData([
+      {
+        _key: 'g-user-first',
+        date: '2026-04-05T00:00:01.000Z',
+        server: 'test',
+        map: 'THARSIS',
+        generation: 8,
+        playerCount: 2,
+        completedTime: 1,
+        results: [
+          {name: 'Руслан', displayName: 'Руслан', user: 'ruslan-user', place: 1, vp: 90, corp: 'CrediCor'},
+          {name: 'Alice', displayName: 'Alice', user: 'alice-user', place: 2, vp: 80, corp: 'Helion'},
+        ],
+      },
+      {
+        _key: 'g-user-renamed',
+        date: '2026-04-05T00:00:02.000Z',
+        server: 'test',
+        map: 'THARSIS',
+        generation: 8,
+        playerCount: 2,
+        completedTime: 2,
+        results: [
+          {name: 'New Discord Nick', displayName: 'New Discord Nick', user: 'ruslan-user', place: 1, vp: 95, corp: 'CrediCor'},
+          {name: 'Alice', displayName: 'Alice', user: 'alice-user', place: 2, vp: 85, corp: 'Helion'},
+        ],
+      },
+    ]);
+
+    expect(rebuilt.players.gydro.games).eq(2);
+    expect(rebuilt.players.gydro.user).eq('ruslan-user');
+    expect(rebuilt.players['user:ruslan-user']).eq(undefined);
+    expect(rebuilt.games[1].results[0].name).eq('gydro');
+    expect(rebuilt.players['user:alice-user'].games).eq(2);
+  });
+
   it('splits same display name players by user identity when provided', async () => {
     await service.recordCompletedGameSummary({
       key: 'g-shared-name',
@@ -732,6 +774,7 @@ describe('EloSyncService', () => {
     const primary = JSON.parse(await fs.readFile(primaryPath, 'utf8'));
     expect(primary.players.gydro.displayName).eq('GydRo');
     expect(primary.players.gydro.games).eq(1);
+    expect(primary.players.gydro.user).eq('ruslan-user');
     expect(primary.players['user:ruslan-user']).eq(undefined);
     expect(primary.games[0].results[0].name).eq('gydro');
     expect(primary.games[0].results[0].displayName).eq('GydRo');

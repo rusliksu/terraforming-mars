@@ -48,21 +48,6 @@ export class ApiPlayer extends Handler {
     }
 
     const serverIdAccess = this.hasServerIdAccess(ctx);
-    // A game that requires login is governed by `isPlayerUser` below, including when the server
-    // has Require Login turned off, which opens such a game to anyone.
-    if (game.gameOptions.experiment?.auth !== true) {
-      if (player.user !== undefined && ctx.user === undefined && !serverIdAccess) {
-        this.recordDeniedView(req, ctx, game, player);
-        responses.unauthorized(req, res);
-        return;
-      }
-      if (!this.isUser(player.user, ctx) && !serverIdAccess) {
-        this.recordDeniedView(req, ctx, game, player);
-        responses.notAuthorized(req, res);
-        return;
-      }
-    }
-
     await this.maybeClaimSeat(player, ctx);
     if (!this.isPlayerUser(player, ctx) && !serverIdAccess) {
       this.recordDeniedView(req, ctx, game, player);
@@ -71,6 +56,15 @@ export class ApiPlayer extends Handler {
           responses.unauthorized(req, res);
         } else {
           responses.loginRequired(req, res, game.spectatorId);
+        }
+        return;
+      }
+      if (player.user !== undefined) {
+        // A regular game with a seat pre-bound to a Discord account.
+        if (ctx.user === undefined) {
+          responses.unauthorized(req, res);
+        } else {
+          responses.notAuthorized(req, res);
         }
         return;
       }

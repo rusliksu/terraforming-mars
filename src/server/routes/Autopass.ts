@@ -26,7 +26,7 @@ export class Autopass extends Handler {
       console.warn(`unable to find player ${playerId}`, err);
       throw RouteError.notFound('player not found');
     }
-    if (!this.isPlayerUser(player, ctx)) {
+    if (!this.isPlayerUser(player, ctx) && !this.hasServerIdAccess(ctx)) {
       throw RouteError.forbidden();
     }
     ctx.ipTracker.addParticipant(playerId, ctx.ip);

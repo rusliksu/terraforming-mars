@@ -129,4 +129,24 @@ describe('PlayerEloBadge', () => {
 
     expect(wrapper.find('.player-reliability-badge').exists()).eq(false);
   });
+
+  it('uses the Discord user id to select the ELO entry', () => {
+    sharedEloState.loaded = true;
+    sharedEloState.players = {
+      sam: {elo: 1660, games: 3, displayName: 'Sam'},
+      'user:red-sam': {elo: 1510, games: 2, displayName: 'Sam', user: 'red-sam'},
+    };
+
+    const wrapper = mount(PlayerEloBadge, {
+      ...globalConfig,
+      props: {
+        playerName: 'Новый ник',
+        playerUser: 'red-sam',
+        tooltipCss: 'tooltip tooltip-top',
+        compact: true,
+      },
+    });
+
+    expect(wrapper.text()).to.contain('1510');
+  });
 });

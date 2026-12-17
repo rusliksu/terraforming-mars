@@ -63,6 +63,18 @@ export type ExperimentOptions = {
   auth?: boolean;
 };
 
+/** Game options that decide whether Discord login is required. */
+export type LoginOptions = {
+  experiment?: ExperimentOptions;
+  /** @deprecated Use `experiment.auth`. Kept for older clients and saved games. */
+  requiresDiscordLogin?: boolean;
+};
+
+/** True when the game requires Discord login, including the legacy `requiresDiscordLogin` flag. */
+export function isLoginRequired(options: LoginOptions): boolean {
+  return options.experiment?.auth === true || options.requiresDiscordLogin === true;
+}
+
 /**
  * Like GameOptions, but the data structure sent from the new game page.
  */
@@ -98,7 +110,7 @@ export type NewGameConfig = {
   /** Deprecated boolean view of showVP; kept for the custom create-game UI and older saves. */
   showOtherPlayersVP?: boolean;
   privateHands: boolean;
-  /** When true, every human seat must be bound to a Discord account and players must sign in. */
+  /** @deprecated Use `experiment.auth`. Kept for older clients and saved games. */
   requiresDiscordLogin?: boolean;
   noEloGame: boolean;
   turnBasedGame: boolean;

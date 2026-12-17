@@ -133,7 +133,7 @@ describe('PlayerEloBadge', () => {
   it('uses the Discord user id to select the ELO entry', () => {
     sharedEloState.loaded = true;
     sharedEloState.players = {
-      sam: {elo: 1660, games: 3, displayName: 'Sam'},
+      'sam': {elo: 1660, games: 3, displayName: 'Sam'},
       'user:red-sam': {elo: 1510, games: 2, displayName: 'Sam', user: 'red-sam'},
     };
 

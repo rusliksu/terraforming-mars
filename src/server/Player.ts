@@ -96,7 +96,6 @@ import {SURRENDER_ACTION_ANNOTATION, SURRENDER_CONFIRMATION_ANNOTATION} from './
 import {SelectAmount} from './inputs/SelectAmount';
 import {RemoveResourcesFromCard} from './deferredActions/RemoveResourcesFromCard';
 import {Turmoil} from './turmoil/Turmoil';
-import {stringToBoolean} from './database/utils';
 
 type TelegramModule = typeof import('./TelegramBot');
 
@@ -111,8 +110,23 @@ function telegramModule(): TelegramModule {
 
 function throwStateErrors(): boolean {
   // The worker/engine path must not assume a Node global. Legacy servers still
-  // opt into strict state errors through the environment.
-  return typeof process !== 'undefined' && stringToBoolean(process.env.THROW_STATE_ERRORS, false);
+  // opt into strict state errors through the environment. Keep this local so the
+  // engine import graph never reaches the database module.
+  if (typeof process === 'undefined') {
+    return false;
+  }
+  const raw = process.env.THROW_STATE_ERRORS;
+  if (raw === undefined) {
+    return false;
+  }
+  if (raw === 'true') {
+    return true;
+  }
+  if (raw === 'false') {
+    return false;
+  }
+  const parsed = parseInt(raw);
+  return Number.isInteger(parsed) ? parsed > 0 : false;
 }
 const TURN_NOTICE_DELAY_MS = 5000;
 const DEFAULT_TURN_NOTICE_REMINDER_MS = 12 * 60 * 60 * 1000;

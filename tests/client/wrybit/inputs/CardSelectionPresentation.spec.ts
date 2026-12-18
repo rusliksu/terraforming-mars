@@ -55,7 +55,7 @@ describe('card selection presentation', () => {
   it('uses the same take/leave toggle for a single card and sends the native response', async () => {
     const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS, isDisabled: true}];
     const input: SelectCardModel = {type: 'card', title: 'Keep card', buttonLabel: 'Keep', cards,
-      min: 1, max: 1, showOnlyInLearnerMode: false, selectBlueCardAction: false, showOwner: false, showSelectAll: false};
+      min: 0, max: 1, showOnlyInLearnerMode: false, selectBlueCardAction: false, showOwner: false, showSelectAll: false};
     const registry = shallowRef<InputPresentationRegistry>();
     const save = vi.fn();
     const wrapper = mount(SelectCard, {...globalConfig, props: {playerView: fakePlayerViewModel(), playerinput: input, onsave: save, showsave: true},
@@ -68,6 +68,8 @@ describe('card selection presentation', () => {
       expect(wrapper.findAll('input[type=checkbox]')).has.length(1);
       expect(wrapper.get<HTMLInputElement>('input[type=checkbox]').element.checked).is.true;
       expect(Array.isArray(wrapper.vm.cards)).is.true;
+      expect(wrapper.get('.select-card-actions').text()).contains('Keep');
+      expect(wrapper.get('.select-card-actions').text()).not.contains('Keep 1');
       expect(wrapper.vm.$.uid).eq(uid);
       expect(save.mock.calls).has.length(0);
       wrapper.vm.saveData();

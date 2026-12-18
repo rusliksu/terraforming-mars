@@ -1,6 +1,7 @@
 import {expect} from 'chai';
 import {mock} from 'node:test';
 import {Phase} from '@/common/Phase';
+import {IGame} from '@/server/IGame';
 import {ApiReplay} from '@/server/routes/ApiReplay';
 import {CrediCor} from '@/server/cards/corporation/CrediCor';
 import {Helion} from '@/server/cards/corporation/Helion';
@@ -36,10 +37,13 @@ describe('ApiReplay', () => {
     restoreTestDatabase();
   });
 
-  async function get(query = `id=${spectatorId}`) {
+  async function get(query = `id=${spectatorId}`, liveGame?: IGame) {
     const scaffolding = new RouteTestScaffolding();
     scaffolding.url = `/api/replay?${query}`;
-    mock.method(scaffolding.ctx.gameLoader, 'getGame', () => {
+    mock.method(scaffolding.ctx.gameLoader, 'getGame', async (id: unknown) => {
+      if (liveGame !== undefined && id === liveGame.id) {
+        return liveGame;
+      }
       throw new Error('live loader called');
     });
     const res = new MockResponse();
@@ -55,6 +59,7 @@ describe('ApiReplay', () => {
     const versions = mock.method(db, 'getGameVersion');
     const index = await get();
     expect(index.statusCode).eq(200);
+    expect(JSON.parse(index.content)).include({gameId, spectatorId});
     expect(JSON.parse(index.content).saveIds).deep.eq([0, 3, 9]);
     const res = await get(`id=${spectatorId}&saveId=3`);
     expect(res.statusCode).eq(200);
@@ -71,7 +76,7 @@ describe('ApiReplay', () => {
 
   it('rejects invalid IDs and save numbers before reading history', async () => {
     const reads = mock.method(db, 'getGameVersion');
-    for (const query of ['id=game-id-replay', 'id=p-blue', '', `id=${spectatorId}&saveId=`,
+    for (const query of ['id=p-blue', 'id=xblue', 'id=blue', '', `id=${spectatorId}&saveId=`,
       `id=${spectatorId}&saveId=-1`, `id=${spectatorId}&saveId=1.2`,
       `id=${spectatorId}&saveId=9007199254740992`]) {
       const res = await get(query);
@@ -89,11 +94,12 @@ describe('ApiReplay', () => {
     });
     const reads = mock.method(db, 'getGame');
     expect((await get('id=sunknown')).statusCode).eq(404);
+    expect((await get('id=gunknown')).statusCode).eq(404);
     expect(lookup.mock.callCount()).eq(0);
     expect(reads.mock.callCount()).eq(0);
   });
 
-  it('checks the current spectator capability and completion before and after reading', async () => {
+  it('checks the current spectator capability before and after reading, while active games stay replayable', async () => {
     const latest = await db.getGame(gameId);
     const ledger = await db.getParticipants();
     mock.method(db, 'getParticipants', async () => ledger);
@@ -101,22 +107,61 @@ describe('ApiReplay', () => {
     expect((await get()).statusCode).eq(404);
     latest.spectatorId = spectatorId;
     latest.phase = Phase.ACTION;
-    expect((await get()).statusCode).eq(404);
-    latest.phase = Phase.END;
+    expect((await get()).statusCode).eq(200);
+    expect((await get(`id=${spectatorId}&saveId=3`)).statusCode).eq(200);
     const read = db.getGameVersion.bind(db);
-    const hook = mock.method(db, 'getGameVersion', async (...args: Parameters<typeof db.getGameVersion>) => {
-      const value = await read(...args);
-      latest.phase = Phase.ACTION;
-      return value;
-    });
-    expect((await get(`id=${spectatorId}&saveId=3`)).statusCode).eq(404);
-    latest.phase = Phase.END;
-    hook.mock.mockImplementation(async (...args: Parameters<typeof db.getGameVersion>) => {
+    mock.method(db, 'getGameVersion', async (...args: Parameters<typeof db.getGameVersion>) => {
       const value = await read(...args);
       latest.spectatorId = 'sreplaced';
       return value;
     });
     expect((await get(`id=${spectatorId}&saveId=3`)).statusCode).eq(404);
+  });
+
+  it('reads active and finished games by gameId and keeps the spectator identity stable', async () => {
+    const latest = await db.getGame(gameId);
+    latest.phase = Phase.ACTION;
+    const index = await get(`id=${gameId}`);
+    expect(index.statusCode).eq(200);
+    const parsed = JSON.parse(index.content);
+    expect(parsed.gameId).eq(gameId);
+    expect(parsed.spectatorId).eq(spectatorId);
+    expect(parsed.saveIds).deep.eq([0, 3, 9]);
+    const frame = await get(`id=${gameId}&saveId=3`);
+    expect(frame.statusCode).eq(200);
+    expect(JSON.parse(frame.content).saveId).eq(3);
+    const read = db.getGameVersion.bind(db);
+    mock.method(db, 'getGameVersion', async (...args: Parameters<typeof db.getGameVersion>) => {
+      const value = await read(...args);
+      latest.spectatorId = 'sreplaced';
+      return value;
+    });
+    expect((await get(`id=${gameId}&saveId=3`)).statusCode).eq(404);
+  });
+
+  it('serves a live in-memory game without database saves by gameId', async () => {
+    const [liveGame] = testGame(2, {}, '-live');
+    await liveGame.saveGamePromise;
+    db.games.delete(liveGame.id);
+    const writes = mock.method(db, 'saveGame', () => {
+      throw new Error('write called');
+    });
+    const versions = mock.method(db, 'getGameVersion', () => {
+      throw new Error('history read called');
+    });
+    const index = await get(`id=${liveGame.id}`, liveGame);
+    expect(index.statusCode).eq(200);
+    const parsedIndex = JSON.parse(index.content);
+    expect(parsedIndex.gameId).eq(liveGame.id);
+    expect(parsedIndex.spectatorId).eq(liveGame.spectatorId);
+    expect(parsedIndex.saveIds).deep.eq([liveGame.lastSaveId]);
+    const frame = await get(`id=${liveGame.id}&saveId=${liveGame.lastSaveId}`, liveGame);
+    expect(frame.statusCode).eq(200);
+    const parsedFrame = JSON.parse(frame.content);
+    expect(parsedFrame.saveId).eq(liveGame.lastSaveId);
+    expect(parsedFrame.view.game.gameId).eq(liveGame.id);
+    expect(writes.mock.callCount()).eq(0);
+    expect(versions.mock.callCount()).eq(0);
   });
 
   it('fails closed on a foreign frame, corrupt history and excessive save count', async () => {

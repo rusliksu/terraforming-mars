@@ -80,6 +80,35 @@ describe('SelectCard', () => {
     expect(wrapper.vm.getData()).deep.eq([CardName.BIRDS]);
   });
 
+  it('keeps the confirm label without a count for an optional single card', async () => {
+    const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}];
+    const wrapper = shallowMount(SelectCard, {
+      ...globalConfig,
+      props: {
+        playerView: fakePlayerViewModel({cardsInHand: cards}),
+        playerinput: {
+          title: 'Select a card',
+          buttonLabel: 'Keep',
+          type: 'card',
+          cards,
+          max: 1,
+          min: 0,
+          showOnlyInLearnerMode: false,
+          selectBlueCardAction: false,
+          showOwner: false,
+          showSelectAll: false,
+        },
+        onsave: () => {},
+        showsave: true,
+      },
+    });
+
+    expect(wrapper.vm.buttonLabel()).eq('Keep');
+    await wrapper.findAll('input[type=checkbox]')[0].setValue(true);
+    expect(wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+    expect(wrapper.vm.buttonLabel()).eq('Keep');
+  });
+
   it('shows your own cards last', () => {
     const me = fakePublicPlayerModel({color: 'blue', name: 'Me', tableau: [{name: CardName.ANTS}]});
     const opponent = fakePublicPlayerModel({color: 'red', name: 'Opponent', tableau: [{name: CardName.TARDIGRADES}]});

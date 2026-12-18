@@ -19,7 +19,7 @@ describe('Replay playback', () => {
   const fetchFrame = async (url: Parameters<typeof fetch>[0]) => {
     const save = new URL(String(url), 'http://localhost').searchParams.get('saveId');
     if (save === null) {
-      return response({name: 'Replay fixture', spectatorId: 'sreplay', saveIds: ids});
+      return response({name: 'Replay fixture', gameId: 'game-id-replay', spectatorId: 'sreplay', saveIds: ids});
     }
     requested.push(Number(save));
     return response(frame(Number(save)));

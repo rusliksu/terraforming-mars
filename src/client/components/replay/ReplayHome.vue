@@ -2,7 +2,7 @@
   <main class="replay-home">
     <header class="replay-heading">
       <p class="replay-back-row">
-        <a class="replay-back tooltip tooltip-bottom" :href="'/spectator?id=' + encodeURIComponent(spectatorId)"
+        <a class="replay-back tooltip tooltip-bottom" :href="backHref"
           :data-tooltip="$t('Back to the game page, where the lobby lists every player link')" v-i18n>Back to game</a>
       </p>
       <h1><span v-i18n>Game replay</span><span v-if="state.index?.name"> · {{ state.index.name }}</span></h1>
@@ -102,7 +102,7 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onMounted, ref, watch} from 'vue';
+import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
 import GameBoardView from '@/client/components/GameBoardView.vue';
 import PlayersOverview from '@/client/components/overview/PlayersOverview.vue';
 import Colony from '@/client/components/colonies/Colony.vue';
@@ -115,13 +115,22 @@ import {LogMessage} from '@/common/logs/LogMessage';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {LogMessageType} from '@/common/logs/LogMessageType';
 import {Color} from '@/common/Color';
-import {SpaceId} from '@/common/Types';
+import {SpaceId, isGameId} from '@/common/Types';
 import {playerColorClass} from '@/common/utils/utils';
 import {TileView, nextTileView} from '@/client/components/board/TileView';
 import {useReplay} from './useReplay';
 
-const spectatorId = new URLSearchParams(window.location.search).get('id') ?? '';
-const {state, initialize, seek, play, pause, setSpeed} = useReplay(spectatorId);
+const params = new URLSearchParams(window.location.search);
+const replayId = params.get('id') ?? '';
+const requestedSaveId = params.get('saveId');
+const initialSaveId = requestedSaveId !== null && /^\d+$/.test(requestedSaveId) ? Number(requestedSaveId) : undefined;
+const {state, initialize, seek, play, pause, setSpeed} = useReplay(replayId, initialSaveId);
+const backHref = computed(() => {
+  if (isGameId(replayId)) {
+    return '/game?id=' + encodeURIComponent(state.index?.gameId ?? replayId);
+  }
+  return '/spectator?id=' + encodeURIComponent(state.index?.spectatorId ?? replayId);
+});
 const tileView = ref<TileView>('show');
 const count = computed(() => state.index?.saveIds.length ?? 0);
 const atEnd = computed(() => state.position >= count.value - 1);
@@ -149,8 +158,15 @@ watch(() => state.frame?.view.game.generation, (generation, previous) => {
     selectedGeneration.value = generation;
   }
 });
-watch(() => state.frame?.saveId, () => {
+watch(() => state.frame?.saveId, (saveId) => {
   selectedMessage.value = undefined;
+  if (saveId === undefined) {
+    return;
+  }
+  const url = new URL(window.location.href);
+  url.searchParams.set('id', replayId);
+  url.searchParams.set('saveId', String(saveId));
+  window.history.replaceState({}, '', url);
 });
 
 function logsForGeneration(logs: ReadonlyArray<LogMessage>, generation: number): Array<LogMessage> {
@@ -184,7 +200,37 @@ const gameBoardView = ref<InstanceType<typeof GameBoardView>>();
 function spaceClicked(spaceId: SpaceId) {
   gameBoardView.value?.highlightSpace(spaceId);
 }
-onMounted(initialize);
+function keydown(event: KeyboardEvent) {
+  const target = event.target;
+  if (event.defaultPrevented || (target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName))) {
+    return;
+  }
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    void seek(state.position - 1);
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    void seek(state.position + 1);
+  } else if (event.key === ' ') {
+    event.preventDefault();
+    if (state.playing) {
+      pause();
+    } else {
+      play();
+    }
+  } else if (event.key === 'Home') {
+    event.preventDefault();
+    void seek(0);
+  } else if (event.key === 'End') {
+    event.preventDefault();
+    void seek(count.value - 1);
+  }
+}
+onMounted(() => {
+  window.addEventListener('keydown', keydown);
+  void initialize();
+});
+onBeforeUnmount(() => window.removeEventListener('keydown', keydown));
 </script>
 
 <style scoped>

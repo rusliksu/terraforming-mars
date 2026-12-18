@@ -40,7 +40,7 @@
     </div>
     <span class="card-filter-bar__count" :class="{'card-filter-bar__count--idle': activeCount === 0}"><b>{{ shownCount }}</b>/{{ cards.length }}</span>
     <!-- Card size left of the sorting: not on the phone (cards are fitted there) -->
-    <CardZoomSlider v-if="!compact && !isMobile" />
+    <CardZoomSlider v-if="showZoom && !compact && !isMobile" />
     <span v-if="!compact && $slots.sort !== undefined" class="card-filter-bar__label card-filter-bar__label--sort">{{ $t('Sort') }}</span>
     <slot name="sort" :compact="compact"></slot>
     <!-- Phone: the filters as a bottom sheet over the screen; background only darkened, not blurred -->
@@ -77,13 +77,15 @@ import CardZoomSlider from '@/client/wrybit/visuals/cardfilter/CardZoomSlider.vu
 import {mobileLayout} from '@/client/wrybit/visuals/common/mobileLayout';
 import {resourceIconClass, tagIconClass, typeColorClass, typeOptionLabel} from '@/client/wrybit/visuals/cardfilter/cardFilterLabels';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   // All cards of the list (unfiltered): the menu offers what occurs in them
   cards: ReadonlyArray<CardModel>;
   // Shared reactive filter state (cardFilterState.ts), changed in place
   filter: CardFilter;
   context: CardFilterContext;
-}>();
+  // Show the card size slider; the classic layout keeps its own card size
+  showZoom?: boolean;
+}>(), {showZoom: true});
 
 // Mobile view only: below this row width the row switches to icon buttons and a bottom sheet.
 // Outside the mobile view the labels always stay.

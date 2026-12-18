@@ -347,6 +347,12 @@ event release, Sentry release version, and manifest `gitSha` all use the same
 full 40-character SHA. The release API runs only on the VPS; the auth token is
 never passed back to the Windows caller.
 
+`release_tm_prod.ps1` runs the isolated Sentry preflight before staging verification
+and promote. After a verified prod promote, the release gate, and the post-promote
+snapshot, it idempotently records the production deploy (`environment=production`,
+deploy name `tm-prod`) for the same Sentry project. With `-SkipProdVerify`, production
+Sentry deploy reporting is skipped because the promoted release was not verified.
+
 Preview and emergency direct deploy still package an existing local build; build that `SourceRoot` yourself when using this fallback.
 
 Deploy an isolated preview instance from any clean upstream/fork checkout:

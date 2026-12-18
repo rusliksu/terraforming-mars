@@ -44,6 +44,17 @@ describe('GameHome', () => {
     expect(recreateLink?.attributes('href')).to.eq('new-game?cloneGameId=game-id-123');
   });
 
+  it('links the game to its replay page', () => {
+    const wrapper = shallowMount(GameHome, {
+      ...globalConfig,
+      props: {game: baseGame},
+    });
+
+    const replayLink = wrapper.findAll('a').find((link) => link.text().trim() === 'Game replay');
+    expect(replayLink).to.not.be.undefined;
+    expect(replayLink?.attributes('href')).to.eq('replay?id=game-id-123');
+  });
+
   it('does not expose bot mutation controls on the public game page', () => {
     const wrapper = shallowMount(GameHome, {
       ...globalConfig,

@@ -1,9 +1,10 @@
 import {LogMessage} from '@/common/logs/LogMessage';
-import {SpectatorId} from '@/common/Types';
+import {GameId, SpectatorId} from '@/common/Types';
 import {SpectatorModel} from '@/common/models/SpectatorModel';
 
 export type ReplayIndex = {
   name: string;
+  gameId: GameId;
   spectatorId: SpectatorId;
   saveIds: ReadonlyArray<number>;
 };

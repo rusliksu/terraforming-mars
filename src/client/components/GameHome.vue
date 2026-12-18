@@ -2,6 +2,7 @@
   <div id="game-home" class="game-home-container">
     <h1><HomeLink>Terraforming Mars</HomeLink> [<span v-i18n>game id:</span> <span>{{ gameId }}</span>]</h1>
     <h4><span v-i18n>Instructions: Share this page with all players. Each player can open it on any device and then click their name.</span></h4>
+    <p class="game-home-replay"><a :href="'replay?id=' + encodeURIComponent(gameId)" v-i18n>Game replay</a></p>
     <ul>
       <li v-for="(player, index) in (game === undefined ? [] : game.players)" :key="player.color" class="game-home-player-row">
         <span class="turn-order" v-i18n>{{ getTurnOrder(index) }}</span>

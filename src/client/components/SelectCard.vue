@@ -184,7 +184,7 @@ export default defineComponent({
       return this.playerView.thisPlayer.actionsThisGeneration.includes(card.name);
     },
     buttonLabel(): string | Message {
-      if (this.selectOnlyOneCard) {
+      if (this.playerinput.max === 1) {
         return this.playerinput.buttonLabel;
       }
       return {

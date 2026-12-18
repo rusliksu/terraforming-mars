@@ -7,6 +7,10 @@ import {isProduction} from '../utils/server';
 import {AppError} from './AppError';
 import {AppErrorResponse} from '@/common/app/AppErrorId';
 import {reportRouteError} from './routeErrorReporting';
+import {asArray} from '@/common/utils/utils';
+import {LoginRequiredResponse} from '@/common/app/LoginRequiredResponse';
+import {SpectatorId} from '@/common/Types';
+import {CookieName} from '@/server/server/auth/CookieName';
 
 export function badRequest(req: Request, res: Response, err?: string): void {
   console.warn('bad request', req.url);
@@ -46,22 +50,22 @@ export function notFound(req: Request, res: Response, err?: string): void {
   res.end();
 }
 
+/** Adds `cookie` as a `Set-Cookie` header, keeping any cookies already set on `res`. */
 export function appendCookie(res: Response, cookie: string) {
-  const existing = res.getHeader?.('Set-Cookie');
+  const existing = res.getHeader('Set-Cookie');
   if (existing === undefined) {
     res.setHeader('Set-Cookie', cookie);
-  } else if (Array.isArray(existing)) {
-    res.setHeader('Set-Cookie', [...existing, cookie]);
   } else {
-    res.setHeader('Set-Cookie', [String(existing), cookie]);
+    res.setHeader('Set-Cookie', asArray(existing).map(String).concat(cookie));
   }
 }
 
-export function setCookie(res: Response, key: string, value: string, lifetimeSeconds: number) {
-  appendCookie(res, `${key}=${value}; HttpOnly; Secure; SameSite=Strict; Max-Age=${lifetimeSeconds}; Path=/`);
+export function setCookie(res: Response, key: CookieName, value: string, options: {maxAge: number, sameSite?: 'Strict' | 'Lax'}) {
+  const sameSite = options.sameSite ?? 'Strict';
+  appendCookie(res, `${key}=${value}; HttpOnly; Secure; SameSite=${sameSite}; Max-Age=${options.maxAge}; Path=/`);
 }
 
-export function clearCookie(res: Response, key: string) {
+export function clearCookie(res: Response, key: CookieName) {
   appendCookie(res, `${key}=deleted; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT`);
 }
 
@@ -99,10 +103,14 @@ function internalServerErrorMessage(err: unknown): string {
   return 'Internal server error: unknown error';
 }
 
-export function unauthorized(req: Request, res: Response): void {
-  console.warn('Unauthorized', req.method, req.url);
-  res.writeHead(statusCode.unauthorized);
-  res.write('Unauthorized');
+export function forbidden(req: Request, res: Response, err?: string): void {
+  console.warn('Forbidden', req.method, req.url);
+  res.writeHead(statusCode.forbidden);
+  res.write('forbidden');
+  if (err) {
+    res.write(': ');
+    res.write(err);
+  }
   res.end();
 }
 
@@ -110,6 +118,23 @@ export function notAuthorized(req: Request, res: Response): void {
   console.warn('Not authorized', req.method, req.url);
   res.writeHead(statusCode.forbidden);
   res.write('forbidden');
+  res.end();
+}
+
+/** Refuses a request from a caller who isn't logged in, and might be allowed once they are. */
+export function unauthorized(req: Request, res: Response): void {
+  console.warn('Unauthorized', req.method, req.url);
+  res.writeHead(statusCode.unauthorized);
+  res.write('Unauthorized');
+  res.end();
+}
+
+/** Refuses a player page in a game that requires login, naming the spectator page to show instead. */
+export function loginRequired(req: Request, res: Response, spectatorId: SpectatorId): void {
+  console.warn('Login required', req.method, req.url);
+  res.writeHead(statusCode.forbidden, {'Content-Type': 'application/json'});
+  const response: LoginRequiredResponse = {spectatorId};
+  res.write(JSON.stringify(response));
   res.end();
 }
 
@@ -130,7 +155,7 @@ export function downgradeRedirect(_req: Request, res: Response, ctx: Context): v
 export function writeJson(res: Response, ctx: Context, json: object, space?: string | number | undefined) {
   res.setHeader('Content-Type', 'application/json');
   if (ctx.user) {
-    Object.assign(json, {_user: {userid: ctx.user.global_name}});
+    Object.assign(json, {_user: {userid: ctx.user.global_name ?? ctx.user.username}});
   }
   const s = JSON.stringify(json, undefined, space);
   res.setHeader('Content-Length', Buffer.byteLength(s));

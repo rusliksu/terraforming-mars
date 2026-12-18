@@ -34,10 +34,18 @@ describe('LoginHome', () => {
     expect(wrapper.vm.loginUrl).to.equal('');
   });
 
-  it('loginUrl is a well-formed Discord OAuth URL when discordClientId is set', () => {
+  it('loginUrl starts the login on this server when discordClientId is set', () => {
     const wrapper = mount('test-client-id');
-    expect(wrapper.vm.loginUrl).to.equal(
-      'https://discord.com/oauth2/authorize?client_id=test-client-id&response_type=code&scope=identify&redirect_uri=/auth/discord/callback',
-    );
+    expect(wrapper.vm.loginUrl).to.equal('/auth/discord/start');
+  });
+
+  it('loginUrl passes along the page to return to', () => {
+    window.history.replaceState(null, '', '/login?redirect=' + encodeURIComponent('/player?id=p123'));
+    try {
+      const wrapper = mount('test-client-id');
+      expect(wrapper.vm.loginUrl).to.equal('/auth/discord/start?redirect=%2Fplayer%3Fid%3Dp123');
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
   });
 });

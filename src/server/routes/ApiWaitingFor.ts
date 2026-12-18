@@ -100,9 +100,8 @@ export class ApiWaitingFor extends Handler {
       throw RouteError.notFound('player not found');
     }
 
-    if (!this.isUser(player.user, ctx) && !this.hasServerIdAccess(ctx)) {
-      responses.notAuthorized(req, res);
-      return;
+    if (!this.isPlayerUser(player, ctx) && !this.hasServerIdAccess(ctx)) {
+      throw RouteError.forbidden();
     }
     ctx.ipTracker.addParticipant(id, ctx.ip);
     ctx.accessAudit.record({

@@ -1811,4 +1811,66 @@ describe('CreateGameForm', () => {
     expect(model.players[1].name).eq('Robo');
     expect(model.players[1].aiLevel).is.undefined;
   });
+
+  it('disables Create game for a game that requires login until Test finds a login', async () => {
+    const originalFetch = global.fetch;
+    let profile: object = {success: true, requireLoginEnabled: true};
+    global.fetch = (() => Promise.resolve(new Response(JSON.stringify(profile)))) as typeof fetch;
+
+    try {
+      const wrapper = shallowMount(CreateGameForm, {
+        ...globalConfig,
+      });
+      const createGameButton = () => wrapper.findAllComponents({name: 'AppButton'}).find((button) => button.props('title') === 'Create game');
+
+      wrapper.vm.experiment.auth = true;
+      await wrapper.vm.testLogin();
+      await wrapper.vm.$nextTick();
+      expect(createGameButton()?.props('disabled')).is.true;
+
+      profile = {success: true, requireLoginEnabled: true, _user: {userid: 'alice'}};
+      await wrapper.vm.testLogin();
+      await wrapper.vm.$nextTick();
+      expect(wrapper.vm.loggedInUser).eq('alice');
+      expect(createGameButton()?.props('disabled')).is.false;
+    } finally {
+      global.fetch = originalFetch;
+    }
+  });
+
+  it('hides player names and handicaps for a game that requires login', async () => {
+    const wrapper = shallowMount(CreateGameForm, {
+      ...globalConfig,
+    });
+    expect(wrapper.find('.create-game-player-name').exists()).is.true;
+    expect(wrapper.find('.player-handicap').exists()).is.true;
+    expect(wrapper.find('#requiresDiscordLogin-checkbox').exists()).is.false;
+
+    wrapper.vm.requireLoginEnabled = true;
+    wrapper.vm.experiment.auth = true;
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.find('.create-game-player-name').exists()).is.false;
+    expect(wrapper.find('.player-handicap').exists()).is.false;
+    expect(wrapper.find('#requireLogin-checkbox').exists()).is.true;
+  });
+
+  it('sends canonical experiment.auth instead of the legacy login flag', async () => {
+    const wrapper = shallowMount(CreateGameForm, {
+      ...globalConfig,
+    });
+    const vm = wrapper.vm as any;
+    vm.playersCount = 2;
+    vm.requireLoginEnabled = true;
+    vm.loggedInUser = 'alice';
+    vm.experiment.auth = true;
+    vm.players[0].discordId = 'not-a-snowflake';
+    await wrapper.vm.$nextTick();
+
+    expect(vm.getDiscordIdError(vm.players[0])).eq('');
+    const payload = JSON.parse(await vm.serializeSettings());
+    expect(payload.experiment).deep.eq({auth: true});
+    expect(payload.requiresDiscordLogin).is.false;
+  });
 });
+

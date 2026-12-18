@@ -130,22 +130,33 @@ export class PlayerInput extends Handler {
       responses.badRequest(req, res, 'This player is controlled by the AI.');
       return;
     }
+    const legacyUnownedOverride = player.user === undefined &&
+      game.gameOptions.requiresDiscordLogin === true &&
+      process.env.ALLOW_LEGACY_UNAUTHENTICATED_PLAYER_INPUT === '1';
+    if (!this.hasServerIdAccess(ctx) && !legacyUnownedOverride && !this.isPlayerUser(player, ctx)) {
+      throw RouteError.forbidden();
+    }
+    ctx.ipTracker.addParticipant(playerId, ctx.ip);
     return this.processInput(req, res, ctx, player);
   }
 
   /**
-   * Legacy input is accepted only for the authenticated owner of the seat.
-   * Server/admin access remains available for internal bots and operational
-   * tooling. Unowned seats are closed by default; local-only deployments that
-   * intentionally need anonymous seats must opt in explicitly.
+   * Input is accepted only for the authenticated owner of the seat.
+   * Server/admin access remains available for internal bots and operational tooling.
+   * Legacy `requiresDiscordLogin` games still require a bound seat, but local-only deployments
+   * can explicitly allow anonymous seats with ALLOW_LEGACY_UNAUTHENTICATED_PLAYER_INPUT=1.
    */
   private canSubmitForPlayer(player: IPlayer, ctx: Context): boolean {
     if (this.hasServerIdAccess(ctx)) {
       return true;
     }
+    const options = player.game.gameOptions;
+    const legacyLogin = options.requiresDiscordLogin === true;
+    if (!legacyLogin && options.experiment?.auth === true && !ctx.requireLoginEnabled) {
+      return true;
+    }
     if (player.user === undefined) {
-      return player.game.gameOptions.requiresDiscordLogin !== true ||
-        process.env.ALLOW_LEGACY_UNAUTHENTICATED_PLAYER_INPUT === '1';
+      return !legacyLogin || process.env.ALLOW_LEGACY_UNAUTHENTICATED_PLAYER_INPUT === '1';
     }
     return this.isUser(player.user, ctx);
   }

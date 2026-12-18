@@ -3,7 +3,7 @@ import {ColonyName} from '@/common/colonies/ColonyName';
 import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
 import {GameId} from '@/common/Types';
 import {AgendaStyle} from '@/common/turmoil/Types';
-import {NewPlayerModel} from '@/common/game/NewGameConfig';
+import {ExperimentOptions, NewPlayerModel} from '@/common/game/NewGameConfig';
 import {GoalSettings} from './goals/types';
 import {CustomMA} from '@/common/ma/CustomMA';
 import {Expansions} from '@/common/cards/GameModule';
@@ -39,6 +39,7 @@ export type CreateGameModel = {
   escapeVelocityPeriod: number;
   escapeVelocityThreshold: number;
   expansions: Expansions,
+  experiment: ExperimentOptions;
   fastModeOption: boolean;
   firstIndex: number;
   includedCards: Array<CardName>;

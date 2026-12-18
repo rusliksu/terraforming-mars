@@ -6,7 +6,7 @@ export type DiscordUser = {
   id: DiscordId // the user's id identity
   username: string // the user's username, not unique across the platform identify
   discriminator: string // the user's Discord-tag identify
-  global_name?: string // the user's display name, if it is set. For bots, this is the application name identify
+  global_name?: string | null // the user's display name, if it is set. For bots, this is the application name identify
   avatar?: string // the user's avatar hash identify
   bot?: boolean // whether the user belongs to an OAuth2 application identify
   system?: boolean // whether the user is an Official Discord System user (part of the urgent message system) identify
@@ -23,13 +23,26 @@ export type DiscordUser = {
 };
 
 const URL_ROOT = process.env.URL_ROOT || DEFAULT_URL_ROOT;
+const REDIRECT_URI = `${URL_ROOT}/auth/discord/callback`;
+
+/** Builds the URL of Discord's login page, which sends the user back to this server's callback with `state`. */
+export function discordAuthorizeUrl(state: string): string {
+  const params = new URLSearchParams({
+    client_id: process.env['DISCORD_CLIENT_ID'] || '',
+    response_type: 'code',
+    scope: 'identify',
+    redirect_uri: REDIRECT_URI,
+    state,
+  });
+  return 'https://discord.com/oauth2/authorize?' + params.toString();
+}
 
 export async function getDiscordUser(code: string): Promise<DiscordUser> {
   const data = {
     client_id: process.env['DISCORD_CLIENT_ID'] || '',
     client_secret: process.env['DISCORD_CLIENT_SECRET'] || '',
     grant_type: 'authorization_code',
-    redirect_uri: `${URL_ROOT}/auth/discord/callback`,
+    redirect_uri: REDIRECT_URI,
     code: code,
     scope: 'identify',
   };

@@ -110,8 +110,23 @@ function telegramModule(): TelegramModule {
 
 function throwStateErrors(): boolean {
   // The worker/engine path must not assume a Node global. Legacy servers still
-  // opt into strict state errors through the environment.
-  return typeof process !== 'undefined' && Boolean(process.env.THROW_STATE_ERRORS);
+  // opt into strict state errors through the environment. Keep this local so the
+  // engine import graph never reaches the database module.
+  if (typeof process === 'undefined') {
+    return false;
+  }
+  const raw = process.env.THROW_STATE_ERRORS;
+  if (raw === undefined) {
+    return false;
+  }
+  if (raw === 'true') {
+    return true;
+  }
+  if (raw === 'false') {
+    return false;
+  }
+  const parsed = parseInt(raw);
+  return Number.isInteger(parsed) ? parsed > 0 : false;
 }
 const TURN_NOTICE_DELAY_MS = 5000;
 const DEFAULT_TURN_NOTICE_REMINDER_MS = 12 * 60 * 60 * 1000;
@@ -370,10 +385,6 @@ export class Player implements IPlayer {
   public setup(game: IGame) {
     this.game = game;
     (this.opponents as Array<IPlayer>).push(...game.players.filter((p) => p !== this));
-  }
-
-  public tearDown() {
-    this.game = undefined as unknown as Game;
   }
 
   /**
@@ -1491,7 +1502,7 @@ export class Player implements IPlayer {
     };
 
     if (this.playedCards.has(CardName.VANALLEN)) {
-      recordClaim();
+      this.game.claimMilestone(this, milestone);
     } else {
       const baseCost = this.milestoneCost();
       const cost = baseCost + ((milestone.name === 'Briber') ? 12 : 0);

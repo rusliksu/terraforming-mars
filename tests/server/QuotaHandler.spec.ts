@@ -28,6 +28,7 @@ describe('QuotaHandler', () => {
         now: () => new Date('2026-06-14T10:00:00.000Z'),
         appendLine: () => {},
       }),
+      requireLoginEnabled: false,
       ids: {
         serverId: '1',
         statsId: '2',

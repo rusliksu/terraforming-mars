@@ -224,9 +224,14 @@ export interface IPlayer {
   epsilonDampleData?: DeltaProjectPlayerModel;
   readonly alliedParty?: AlliedParty;
 
-  tearDown(): void;
-
-  // When set, this player can only be accessed by the user.
+  /**
+   * The user controlling this player, if set.
+   *
+   * When this server has Require Login turned on, only they (or an admin) may act as this player.
+   *
+   * If this is not set, anybody may act as this player, except in a game that requires login, where a logged-in user
+   * must claim the seat first.
+   */
   user?: DiscordId;
   telegramID?: string;
   lastNoticeMessageId: number;

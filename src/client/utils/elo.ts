@@ -57,12 +57,19 @@ export type EloState = {
 
 type EloPlayerSummary = {
   name: string;
+  /** Legacy/custom identity field used by older callers. */
   user?: string;
+  /** Discord user id supplied by Require Login (`PublicPlayerModel.discordId`). */
+  discordId?: string;
   color: Color;
   victoryPointsBreakdown: {
     total: number;
   };
 };
+
+function summaryUser(player: EloPlayerSummary): string | undefined {
+  return player.user ?? player.discordId;
+}
 
 const ELO_URLS = ['/elo/data.json', '/elo/elo-data.json'];
 export const sharedEloState = reactive<EloState>({
@@ -115,7 +122,7 @@ function identityKeysOverlap(left: Array<string>, right: Array<string>): boolean
 }
 
 function findMatchingResultIndex(results: Array<EloGameResult>, player: EloPlayerSummary, used: Set<number>): number {
-  const playerKeys = getPlayerIdentityKeys(player.name, player.user);
+  const playerKeys = getPlayerIdentityKeys(player.name, summaryUser(player));
   for (let i = 0; i < results.length; i++) {
     if (used.has(i)) {
       continue;
@@ -139,8 +146,8 @@ function canMatchGameResults(players: Array<EloPlayerSummary>, results: Array<El
   const used = new Set<number>();
 
   const playerOrder = [...players].sort((a, b) => {
-    const aWeight = a.user ? 0 : 1;
-    const bWeight = b.user ? 0 : 1;
+    const aWeight = summaryUser(a) ? 0 : 1;
+    const bWeight = summaryUser(b) ? 0 : 1;
     if (aWeight !== bWeight) {
       return aWeight - bWeight;
     }
@@ -158,10 +165,16 @@ function canMatchGameResults(players: Array<EloPlayerSummary>, results: Array<El
 }
 
 export function lookupEloEntry(players: Record<string, EloEntry>, playerName: string, playerUser?: string): EloEntry | null {
-  if (playerUser && playerUser.trim() !== '') {
-    const byUser = players[normalizeEloUserKey(playerUser)];
+  const user = playerUser?.trim();
+  if (user !== undefined && user !== '') {
+    const byUser = players[normalizeEloUserKey(user)];
     if (byUser) {
       return byUser;
+    }
+    // Existing alias-keyed profiles can be linked to their Discord id by the `user` field.
+    const linked = Object.values(players).find((entry) => entry.user?.trim() === user);
+    if (linked) {
+      return linked;
     }
     if (!hasEloPlayerNameAlias(playerName)) {
       return null;
@@ -277,7 +290,7 @@ export function buildEloResultsForPlayers(
     used.add(idx);
     const result = results[idx];
 
-    const eloEntry = lookupEloEntry(eloPlayers, player.name, player.user);
+    const eloEntry = lookupEloEntry(eloPlayers, player.name, summaryUser(player));
     const oldElo = typeof result.oldElo === 'number' ? result.oldElo : 1500;
     const newElo = typeof result.newElo === 'number' ? result.newElo : (typeof eloEntry?.elo === 'number' ? eloEntry.elo : oldElo);
     const delta = typeof result.delta === 'number' ? result.delta : (newElo - oldElo);

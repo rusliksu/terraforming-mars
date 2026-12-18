@@ -48,7 +48,7 @@ const supported = process.platform === 'win32' || (process.platform === 'linux' 
     db = new ArchiveDatabase(join(workspace, 'copy.sqlite'), true, 4096, {root, workspace});
     await db.initialize();
     setTestDatabase(db);
-    loader = GameLoader.newTestInstance({sleepMillis: 0, evictMillis: 100, idleMillis: 1000, sweep: 'manual'}, new FakeClock());
+    loader = GameLoader.newTestInstance({sleepMillis: 0, evictMillis: 100, idleMillis: 1000, recentAccessMillis: 0, sweep: 'manual'}, new FakeClock());
     setTestGameLoader(loader);
     const [game] = testGame(2, {}, '-archive-route');
     await game.saveGamePromise;

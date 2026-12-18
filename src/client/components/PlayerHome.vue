@@ -158,7 +158,7 @@
     <PurgeWarning :expectedPurgeTimeMs="game.expectedPurgeTimeMs" />
     <ExperimentalPlayerNavigation v-if="experimentalLayout && thisPlayer.tableau.length > 0"
       :activePanel="layoutPanel" :cardCount="cardsInHandCount" @navigate="navigateLayout" />
-    <KeyboardShortcuts v-show="keyboardShortcutOpened" @close="keyboardShortcutOpened = false" />
+    <HotkeyHelpDialog :open="keyboardShortcutOpened" :expansions="hotkeyExpansions" @close="keyboardShortcutOpened = false" />
   </div>
 </template>
 
@@ -182,7 +182,8 @@ import TopBar from '@/client/components/TopBar.vue';
 import StackedCards from '@/client/components/StackedCards.vue';
 import PurgeWarning from '@/client/components/common/PurgeWarning.vue';
 import UndergroundTokens from '@/client/components/underworld/UndergroundTokens.vue';
-import KeyboardShortcuts from '@/client/components/KeyboardShortcuts.vue';
+import HotkeyHelpDialog from '@/client/components/hotkeys/HotkeyHelpDialog.vue';
+import {gameExpansions} from '@/client/hotkeys/hotkeyActions';
 import {getPreferences, Preferences, PreferencesManager} from '@/client/utils/PreferencesManager';
 import {GameModel} from '@/common/models/GameModel';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
@@ -284,6 +285,9 @@ export default defineComponent({
     game(): GameModel {
       return this.playerView.game;
     },
+    hotkeyExpansions(): Array<string> {
+      return gameExpansions(this.game.gameOptions.expansions);
+    },
     CardType(): typeof CardType {
       return CardType;
     },
@@ -322,7 +326,7 @@ export default defineComponent({
     StackedCards,
     PurgeWarning,
     UndergroundTokens,
-    KeyboardShortcuts,
+    HotkeyHelpDialog,
     ExperimentalPlayerNavigation,
   },
   mounted() {

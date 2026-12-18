@@ -1,6 +1,6 @@
 <template>
   <component v-if="cardPresentation !== undefined" :is="cardPresentation" :binding="presentationBinding" />
-  <div v-else class="wf-component wf-component--select-card select-card-tools">
+  <div v-else data-hotkey-group class="wf-component wf-component--select-card select-card-tools">
     <template v-if="showtitle === true">
       <div v-if="introSourceCard !== undefined" class="nofloat select-card-intro">
         <div class="select-card-intro-card">
@@ -42,8 +42,8 @@
     <div v-if="showsave === true" class="nofloat select-card-actions">
       <span v-if="hiddenSelectedCount > 0" class="card-filter-hidden-note">{{ $t('Selected cards hidden by filters') }}: {{ hiddenSelectedCount }}</span>
       <AppButton v-if="showSelectAll" @click="toggleSelectAll" type="submit" :title="allSelected ? $t('Deselect All') : $t('Select All')" />
-      <AppButton :disabled="!canSave() || (isOptionalToManyCards && cardsSelected() === 0)" type="submit" @click="saveData()" :title="buttonLabel()" />
-      <AppButton :disabled="isOptionalToManyCards && cardsSelected() > 0" v-if="isOptionalToManyCards" @click="saveData()" type="submit" :title="$t('Skip this action')" />
+      <AppButton :disabled="!canSave() || (isOptionalToManyCards && cardsSelected() === 0)" type="submit" hotkey="confirm" @click="saveData()" :title="buttonLabel()" />
+      <AppButton :disabled="isOptionalToManyCards && cardsSelected() > 0" v-if="isOptionalToManyCards" hotkey="cancel" @click="saveData()" type="submit" :title="$t('Skip this action')" />
     </div>
   </div>
 </template>

@@ -38,7 +38,7 @@
     </div>
 
     <div v-if="showsave === true" class="nofloat">
-      <button class="btn btn-primary btn-submit" @click="saveData()">{{ playerinput.buttonLabel }}</button>
+      <button class="btn btn-primary btn-submit" data-hotkey="confirm" @click="saveData()">{{ playerinput.buttonLabel }} <HotkeyKeys action="confirm" /></button>
     </div>
   </div>
 </template>
@@ -47,6 +47,7 @@ import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
 
 import {defineComponent} from 'vue';
 import {AresBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import HotkeyKeys from '@/client/components/hotkeys/HotkeyKeys.vue';
 import {AresGlobalParametersResponse} from '@/common/inputs/AresGlobalParametersResponse';
 import {ShiftAresGlobalParametersModel} from '@/common/models/PlayerInputModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -59,6 +60,7 @@ type DataModel = AresGlobalParametersResponse & {
 
 export default defineComponent({
   name: 'ShiftAresGlobalParameters',
+  components: {HotkeyKeys},
   setup() {
     return {aresPresentation: useInputPresentation('aresGlobalParameters')};
   },

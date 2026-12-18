@@ -43,7 +43,7 @@
 </template>
 
 <script setup lang="ts">
-// Target areas of the sketch; order and keys as in KeyboardShortcuts.vue
+// Target areas of the sketch; order and keys as in the keyboard shortcuts dialog
 type SketchTarget = 'board' | 'players' | 'hand' | 'colonies';
 type Shortcut = {key: string; label: string; target: SketchTarget};
 

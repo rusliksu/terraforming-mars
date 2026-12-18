@@ -1,6 +1,6 @@
 <template>
   <component v-if="resourcePresentation !== undefined" :is="resourcePresentation" :binding="presentationBinding" />
-  <div v-else class="wf-component wf-options">
+  <div v-else data-hotkey-group class="wf-component wf-options">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
     <div class="form-group">
       <label v-for="included in playerinput.include" :key="included" class="form-inline d-flex align-items-center mb-2">
@@ -10,7 +10,7 @@
       </label>
     </div>
     <div v-if="showsave === true" class="nofloat">
-      <AppButton @click="saveData()" :title="playerinput.buttonLabel" />
+      <AppButton hotkey="confirm" @click="saveData()" :title="playerinput.buttonLabel" />
     </div>
   </div>
 </template>

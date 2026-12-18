@@ -42,7 +42,7 @@
     </div>
 
     <div v-if="showsave" class="payments-save">
-      <AppButton size="big" @click="handleSave()" :title="$t(buttonLabel)" data-test="save" />
+      <AppButton size="big" hotkey="confirm" @click="handleSave()" :title="$t(buttonLabel)" data-test="save" />
     </div>
   </section>
 </template>

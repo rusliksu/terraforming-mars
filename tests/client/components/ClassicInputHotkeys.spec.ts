@@ -3,6 +3,8 @@ import {expect} from 'chai';
 import {globalConfig} from './getLocalVue';
 import {onHotkey, stopHoldScroll} from '@/client/hotkeys/hotkeyDispatcher';
 import {ITEM_NAV_CLASS, resetHotkeyNavigation} from '@/client/hotkeys/hotkeyItems';
+import OrOptions from '@/client/components/OrOptions.vue';
+import PlayerInputFactory from '@/client/components/PlayerInputFactory.vue';
 import SelectCard from '@/client/components/SelectCard.vue';
 import SelectOption from '@/client/components/SelectOption.vue';
 import SelectProductionToLose from '@/client/components/SelectProductionToLose.vue';
@@ -127,6 +129,95 @@ describe('Classic input hotkeys', () => {
       expect(wrapper.find('[data-hotkey-group]').exists()).is.true;
       expect(wrapper.find('[data-hotkey="confirm"]').exists()).is.true;
       expect(wrapper.find('[data-hotkey="cancel"]').exists()).is.true;
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('navigates classic SelectCard cards with arrows, toggles them with Enter and confirms with Enter', async () => {
+    const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}];
+    let response: InputResponse | undefined;
+    const wrapper = mount(SelectCard, {
+      ...globalConfig,
+      global: {...globalConfig.global, stubs: {Card: true}},
+      attachTo: document.body,
+      props: {
+        playerView: fakePlayerViewModel(),
+        playerinput: {
+          title: 'Select cards',
+          buttonLabel: 'Keep',
+          type: 'card',
+          cards,
+          max: 2,
+          min: 1,
+          showOnlyInLearnerMode: false,
+          selectBlueCardAction: false,
+          showOwner: false,
+          showSelectAll: false,
+        },
+        onsave: (out: InputResponse) => {
+          response = out;
+        },
+        showsave: true,
+        showtitle: true,
+      },
+    });
+    try {
+      const labels = wrapper.findAll('label[data-card-name]');
+      expect(press('ArrowRight').defaultPrevented).is.true;
+      expect(labels[0].classes()).include(ITEM_NAV_CLASS);
+      expect(press('ArrowRight').defaultPrevented).is.true;
+      expect(labels[1].classes()).include(ITEM_NAV_CLASS);
+      expect(press('Enter').defaultPrevented).is.true;
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findAll<HTMLInputElement>('input[type="checkbox"]').map((input) => input.element.checked)).deep.eq([false, true]);
+      expect(response).is.undefined;
+      expect(press('Enter').defaultPrevented).is.true;
+      expect(response).deep.eq({type: 'card', cards: [CardName.BIRDS]});
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('navigates classic OrOptions actions with arrows and chooses one with Enter', async () => {
+    let response: InputResponse | undefined;
+    const wrapper = mount(OrOptions, {
+      ...globalConfig,
+      global: {
+        ...globalConfig.global,
+        components: {PlayerInputFactory},
+      },
+      attachTo: document.body,
+      props: {
+        playerView: fakePlayerViewModel(),
+        playerinput: {
+          type: 'or',
+          title: 'Choose an action',
+          buttonLabel: '',
+          options: [
+            {type: 'option', title: 'First action', buttonLabel: 'Choose'},
+            {type: 'option', title: 'Second action', buttonLabel: 'Choose'},
+          ],
+        },
+        onsave: (out: InputResponse) => {
+          response = out;
+        },
+        showsave: true,
+        showtitle: true,
+      },
+    });
+    try {
+      const labels = wrapper.findAll('label.form-radio');
+      expect(labels).has.length(2);
+      // OrOptions starts on its recommended option, so the cursor steps to the next one.
+      expect(press('ArrowDown').defaultPrevented).is.true;
+      expect(labels[0].classes()).not.include(ITEM_NAV_CLASS);
+      expect(labels[1].classes()).include(ITEM_NAV_CLASS);
+      expect(press('Enter').defaultPrevented).is.true;
+      await wrapper.vm.$nextTick();
+      expect(wrapper.findAll<HTMLInputElement>('input[type="radio"]').map((input) => input.element.checked)).deep.eq([false, true]);
+      expect(press('Enter').defaultPrevented).is.true;
+      expect(response).deep.eq({type: 'or', index: 1, response: {type: 'option'}});
     } finally {
       wrapper.unmount();
     }

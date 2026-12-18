@@ -1,6 +1,6 @@
 <template>
   <component v-if="initialPresentation !== undefined" :is="initialPresentation" :binding="presentationBinding" v-bind="$attrs" />
-  <div v-else class="select-initial-cards" v-bind="$attrs">
+  <div v-else data-hotkey-group class="select-initial-cards" v-bind="$attrs">
     <PresentationHost :hosts="initialHosts.corporation" />
     <div v-if="playerCanChooseAridor" class="player-home-colony-cont">
       <div v-i18n>These are the colony tiles Aridor may choose from:</div>
@@ -21,7 +21,7 @@
       <label class="label label-error">{{ $t(warning) }}</label>
     </div>
     <!-- :key=warning is a way of validating that the state of the button should change. If the warning changes, or disappears, that's a signal that the button might change. -->
-    <AppButton :disabled="!valid" v-if="showsave" @click="saveIfConfirmed" type="submit" :title="playerinput.buttonLabel" />
+    <AppButton :disabled="!valid" v-if="showsave" hotkey="confirm" @click="saveIfConfirmed" type="submit" :title="playerinput.buttonLabel" />
   </div>
   <ConfirmDialog message="Continue without buying any project cards?" ref="confirmation" @accept="confirmSelection" />
   <InputPortal :target="initialHosts.corporation.target.value">

@@ -1,6 +1,6 @@
 <template>
   <component v-if="orPresentation !== undefined" :is="orPresentation" :binding="presentationBinding" v-bind="$attrs" />
-  <div v-else class="wf-options" v-bind="$attrs">
+  <div v-else data-hotkey-group class="wf-options" v-bind="$attrs">
     <label v-if="showtitle"><div><PlayerInputTitle :title="playerinput.title" :playerView="playerView" /></div></label>
     <label v-if="playerinput.warning !== undefined" class="card-warning"><div>({{ $t(playerinput.warning) }})</div></label>
     <div v-for="(option, idx) in displayedOptions"
@@ -18,7 +18,7 @@
     </div>
     <div v-if="showsave && selectedOption && !showChildSaveButton(selectedOption)">
       <div style="margin: 5px 30px 10px" class="wf-action">
-        <AppButton :title="$t(selectedOption.buttonLabel)" type="submit" size="normal" @click="saveData()" />
+        <AppButton :title="$t(selectedOption.buttonLabel)" type="submit" size="normal" hotkey="confirm" @click="saveData()" />
       </div>
     </div>
   </div>

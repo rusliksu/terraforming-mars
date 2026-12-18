@@ -13,7 +13,7 @@
       &nbsp;
       <AppButton size="big" type="max" @click="setMaxValue" title="MAX" />
       &nbsp;
-      <AppButton size="big" @click="saveData()" :title="playerinput.buttonLabel" />
+      <AppButton size="big" hotkey="confirm" @click="saveData()" :title="playerinput.buttonLabel" />
     </div>
   </div>
 </template>

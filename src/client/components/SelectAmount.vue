@@ -7,7 +7,7 @@
       &nbsp;
       <AppButton size="big" type="max" @click="setMaxValue" title="MAX" />
       &nbsp;
-      <AppButton v-if="showsave === true" size="big" @click="saveData()" :title="playerinput.buttonLabel" />
+      <AppButton v-if="showsave === true" size="big" hotkey="confirm" @click="saveData()" :title="playerinput.buttonLabel" />
     </div>
   </div>
 </template>

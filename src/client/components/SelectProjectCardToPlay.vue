@@ -1,6 +1,6 @@
 <template>
   <component v-if="projectPresentation !== undefined" :is="projectPresentation" :binding="presentationBinding" v-bind="$attrs" />
-  <div v-else class="payments-cont" v-bind="$attrs">
+  <div v-else data-hotkey-group class="payments-cont" v-bind="$attrs">
     <div v-if="showtitle === true">{{ $t(playerinput.title) }}</div>
     <template v-for="c in cards" :key="c.name">
       <label v-if="isVisible(c)" class="payments_cards">

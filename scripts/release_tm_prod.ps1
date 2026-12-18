@@ -38,6 +38,7 @@ $verifyScript = Join-Path $PSScriptRoot "verify_tm_server.ps1"
 $promoteScript = Join-Path $PSScriptRoot "promote_tm_staging_to_prod.ps1"
 $rehearseScript = Join-Path $PSScriptRoot "rehearse_tm_prod.ps1"
 $snapshotScript = Join-Path $PSScriptRoot "capture_tm_release_state.ps1"
+$sentryReleaseScript = Join-Path $PSScriptRoot "report_tm_sentry_release.ps1"
 
 if (-not (Test-Path $verifyScript)) {
     throw "Missing verify script: $verifyScript"
@@ -53,6 +54,10 @@ if (-not (Test-Path $rehearseScript)) {
 
 if (-not (Test-Path $snapshotScript)) {
     throw "Missing release snapshot script: $snapshotScript"
+}
+
+if (-not (Test-Path $sentryReleaseScript)) {
+    throw "Missing Sentry release reporter: $sentryReleaseScript"
 }
 
 function Assert-ReleasePins {
@@ -103,6 +108,7 @@ if ($DryRun) {
     if (-not $SkipProdVerify) {
         Write-Host "4. Verify prod homepage, /elo/, and release manifest without creating a test game."
     }
+    Write-Host "5. Register the verified prod release/deploy in Sentry (skipped with -SkipProdVerify)."
     Write-Host ""
     $promoteDryRunArgs = @("-File", $promoteScript, "-HostAlias", $HostAlias, "-DryRun")
     if (-not [string]::IsNullOrWhiteSpace($ExpectedGitSha)) {
@@ -121,6 +127,13 @@ if ($DryRun) {
         throw "Promote dry run failed."
     }
     exit 0
+}
+
+if (-not $DryRun) {
+    & pwsh -File $sentryReleaseScript -HostAlias $HostAlias -Target prod -PreflightOnly
+    if ($LASTEXITCODE -ne 0) {
+        throw "Sentry prod release preflight failed before promote."
+    }
 }
 
 if (-not $SkipStagingVerify) {
@@ -190,6 +203,7 @@ if ($ignoredRealtimeGameIds.Count -gt 0) {
 $promoteArgs += @("-RealtimeGameStaleDays", $RealtimeGameStaleDays)
 $promoteArgs += @("-ValidationTimeoutSeconds", $ValidationTimeoutSeconds)
 
+$prodReleaseStartedAtUtc = [DateTimeOffset]::UtcNow.ToString("o", [Globalization.CultureInfo]::InvariantCulture)
 try {
     & pwsh @promoteArgs
     if ($LASTEXITCODE -ne 0) {
@@ -225,5 +239,21 @@ try {
     } catch {
         Write-Host "Warning: failed to capture post-promote release state." -ForegroundColor Yellow
         Write-Host $_.Exception.Message -ForegroundColor Yellow
+    }
+}
+
+if ($SkipProdVerify) {
+    Write-Host "Sentry deploy: skipped because -SkipProdVerify was requested."
+} else {
+    $deployFinishedAtUtc = [DateTimeOffset]::UtcNow.ToString("o", [Globalization.CultureInfo]::InvariantCulture)
+    $sentryReleaseGitSha = $prodGitSha.ToLowerInvariant()
+    & pwsh -File $sentryReleaseScript `
+        -HostAlias $HostAlias `
+        -Target prod `
+        -ReleaseGitSha $sentryReleaseGitSha `
+        -StartedAtUtc $prodReleaseStartedAtUtc `
+        -FinishedAtUtc $deployFinishedAtUtc
+    if ($LASTEXITCODE -ne 0) {
+        throw "Sentry release/deploy publication failed after verified prod promote."
     }
 }

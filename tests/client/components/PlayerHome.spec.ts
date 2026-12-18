@@ -4,7 +4,7 @@ import {globalConfig} from './getLocalVue';
 import PlayerHome from '@/client/components/PlayerHome.vue';
 import CardSortButtons from '@/client/components/CardSortButtons.vue';
 import SortableCards from '@/client/components/SortableCards.vue';
-import {fakeGameModel, fakePlayerViewModel, fakePublicPlayerModel} from './testHelpers';
+import {fakeGameModel, fakeGameOptionsModel, fakePlayerViewModel, fakePublicPlayerModel} from './testHelpers';
 import {useFakeLocalStorage} from './FakeLocalStorage';
 import {CardName} from '@/common/cards/CardName';
 import raw_settings from '@/genfiles/settings.json';
@@ -17,6 +17,7 @@ import WaitingFor from '@/client/components/WaitingFor.vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {RecursivePartial} from '@/common/utils/utils';
 import {vi} from 'vitest';
+import HotkeyHelpDialog from '@/client/components/hotkeys/HotkeyHelpDialog.vue';
 
 describe('PlayerHome', () => {
   const originalScrollIntoView = Element.prototype.scrollIntoView;
@@ -64,6 +65,28 @@ describe('PlayerHome', () => {
 
   it('mounts without errors', () => {
     expect(mountPlayerHome().exists()).to.be.true;
+  });
+
+  it('opens the shared hotkey help dialog with the game expansions', async () => {
+    const gameOptions = fakeGameOptionsModel({expansions: {...fakeGameOptionsModel().expansions, turmoil: true}});
+    const wrapper = mountPlayerHome(Phase.ACTION, {}, true, {
+      game: fakeGameModel({gameId: 'game-id-123', phase: Phase.ACTION, gameOptions}),
+    });
+    try {
+      const dialog = wrapper.findComponent(HotkeyHelpDialog);
+      expect(dialog.exists()).to.be.true;
+      expect(dialog.props('open')).to.equal(false);
+      expect(dialog.props('expansions')).to.include('turmoil');
+      const vm = wrapper.vm as unknown as {keyboardShortcutOpened: boolean};
+      vm.keyboardShortcutOpened = true;
+      await wrapper.vm.$nextTick();
+      expect(dialog.props('open')).to.equal(true);
+      dialog.vm.$emit('close');
+      await wrapper.vm.$nextTick();
+      expect(dialog.props('open')).to.equal(false);
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it('switches layout without remounting the pending input and restores the viewport', async () => {

@@ -48,7 +48,7 @@
     </div>
 
     <div v-if="showsave === true" class="nofloat">
-      <button class="btn btn-primary btn-submit" @click="saveData()">{{ $t(playerinput.buttonLabel) }}</button>
+      <button class="btn btn-primary btn-submit" data-hotkey="confirm" @click="saveData()">{{ $t(playerinput.buttonLabel) }} <HotkeyKeys action="confirm" /></button>
     </div>
   </div>
 </template>
@@ -57,6 +57,7 @@ import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
 
 import {defineComponent} from 'vue';
 import {UnitAmountsBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import HotkeyKeys from '@/client/components/hotkeys/HotkeyKeys.vue';
 
 import {SelectProductionToLoseModel} from '@/common/models/PlayerInputModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -73,6 +74,7 @@ type DataModel = {
 
 export default defineComponent({
   name: 'SelectProductionToLose',
+  components: {HotkeyKeys},
   setup() {
     return {productionPresentation: useInputPresentation('productionToLose')};
   },

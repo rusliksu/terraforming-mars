@@ -2,7 +2,7 @@ import {onScopeDispose, reactive} from 'vue';
 import {ReplayFrame, ReplayIndex} from '@/common/models/ReplayModel';
 import {paths} from '@/common/app/paths';
 
-export function useReplay(spectatorId: string) {
+export function useReplay(spectatorId: string, initialSaveId?: number) {
   const state = reactive({index: undefined as ReplayIndex | undefined, frame: undefined as ReplayFrame | undefined,
     position: 0, playing: false, loading: true, error: false, speed: 1});
   const cache = new Map<number, ReplayFrame>();
@@ -98,7 +98,8 @@ export function useReplay(spectatorId: string) {
       }
       state.index = index;
       state.loading = false;
-      await loadFrame(0);
+      const start = initialSaveId === undefined ? 0 : Math.max(0, index.saveIds.indexOf(initialSaveId));
+      await loadFrame(start);
     } catch {
       fail(current);
     }

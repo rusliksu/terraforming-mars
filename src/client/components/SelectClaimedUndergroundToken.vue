@@ -1,6 +1,6 @@
 <template>
   <component v-if="undergroundPresentation !== undefined" :is="undergroundPresentation" :binding="presentationBinding" />
-  <div v-else class="wf-component wf-options">
+  <div v-else data-hotkey-group class="wf-component wf-options">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
     <div class="underground-tokens">
       <label v-for="(token, idx) in playerinput.tokens" :key="idx">
@@ -15,7 +15,7 @@
       </label>
     </div>
     <div v-if="showsave === true" class="nofloat">
-      <AppButton @click="saveData()" :title="playerinput.buttonLabel" />
+      <AppButton hotkey="confirm" @click="saveData()" :title="playerinput.buttonLabel" />
     </div>
   </div>
 </template>

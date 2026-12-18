@@ -1,6 +1,6 @@
 <template>
   <component v-if="delegatePresentation !== undefined" :is="delegatePresentation" :binding="presentationBinding" />
-  <div v-else>
+  <div v-else data-hotkey-group>
     <div v-if="showtitle === true">{{ $t(playerinput.title) }}</div>
     <label v-for="player in (playerinput.players || [])" :key="player" class="form-radio form-inline">
       <input type="radio" v-model="selectedPlayer" :value="player">
@@ -8,7 +8,7 @@
       <span v-if="player === 'NEUTRAL'">Neutral</span>
       <SelectPlayerRow v-else :player="getPlayer(player)" />
     </label>
-    <AppButton v-if="showsave === true" size="big" @click="saveData()" :title="$t(playerinput.buttonLabel)" />
+    <AppButton v-if="showsave === true" size="big" hotkey="confirm" @click="saveData()" :title="$t(playerinput.buttonLabel)" />
   </div>
 </template>
 

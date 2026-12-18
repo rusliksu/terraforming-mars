@@ -46,7 +46,7 @@
     </HomeColumns>
 
     <WaitingFor v-show="false" v-if="game.phase !== 'end'" :player-view="spectator" :waitingfor="undefined" />
-    <KeyboardShortcuts v-show="keyboardShortcutOpened" @close="keyboardShortcutOpened = false" />
+    <HotkeyHelpDialog :open="keyboardShortcutOpened" :expansions="hotkeyExpansions" @close="keyboardShortcutOpened = false" />
   </div>
 </template>
 
@@ -62,7 +62,8 @@ import RowResizeHandle from '@/client/wrybit/visuals/RowResizeHandle.vue';
 import GameBoardView from '@/client/wrybit/visuals/GameBoardView.vue';
 import LogPanel from '@/client/wrybit/visuals/logpanel/LogPanel.vue';
 import PlayersOverview from '@/client/wrybit/visuals/overview/PlayersOverview.vue';
-import KeyboardShortcuts from '@/client/wrybit/visuals/KeyboardShortcuts.vue';
+import HotkeyHelpDialog from '@/client/components/hotkeys/HotkeyHelpDialog.vue';
+import {gameExpansions} from '@/client/hotkeys/hotkeyActions';
 import MobileSpectatorHome from './MobileSpectatorHome.vue';
 import {mobileLayout} from '@/client/wrybit/visuals/common/mobileLayout';
 import {GAME_MENU_CONTEXT, GameMenuContext} from '@/client/wrybit/visuals/gameMenu/gameMenuContext';
@@ -94,7 +95,7 @@ export default defineComponent({
   components: {
     HomeColumns,
     GameBoardView,
-    KeyboardShortcuts,
+    HotkeyHelpDialog,
     LogPanel,
     MobileSpectatorHome,
     PlayersOverview,
@@ -105,6 +106,9 @@ export default defineComponent({
   computed: {
     game(): GameModel {
       return this.spectator.game;
+    },
+    hotkeyExpansions(): Array<string> {
+      return gameExpansions(this.game.gameOptions.expansions);
     },
     mobileLayout(): boolean {
       return mobileLayout.value;

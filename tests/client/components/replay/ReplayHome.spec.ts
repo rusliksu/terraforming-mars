@@ -29,7 +29,7 @@ describe('ReplayHome', () => {
         view: {id: 'sreplay', runId: 'replay', color: 'neutral', thisPlayer: undefined,
           game: fakeGameModel({generation: id + 1}), players: [fakePublicPlayerModel({megacredits: 30 + id})]},
         logs: [{type: LogMessageType.DEFAULT, message: 'Public record ' + id, data: [], timestamp: 0}]};
-      return {ok: true, json: async () => saveId === null ? {name: 'Recorded game', spectatorId: 'sreplay', saveIds: ids} : frame};
+      return {ok: true, json: async () => saveId === null ? {name: 'Recorded game', gameId: 'game-id-replay', spectatorId: 'sreplay', saveIds: ids} : frame};
     }));
   });
   afterEach(() => {
@@ -72,6 +72,43 @@ describe('ReplayHome', () => {
     wrapper.unmount();
   });
 
+  it('returns to the game page when opened by gameId', async () => {
+    window.history.replaceState({}, '', '/replay?id=game-id-replay');
+    const wrapper = mount();
+    await flushPromises();
+    expect(urls[0]).toContain('id=game-id-replay');
+    expect(wrapper.get('a').attributes('href')).toBe('/game?id=game-id-replay');
+    wrapper.unmount();
+  });
+
+  it('opens a deep-linked save and keeps the selected save in the URL', async () => {
+    window.history.replaceState({}, '', '/replay?id=sreplay&saveId=9');
+    const wrapper = mount();
+    await flushPromises();
+    expect(wrapper.get('.replay-frame').attributes('data-replay-save')).toBe('9');
+    expect(window.location.search).toContain('saveId=9');
+    await wrapper.get('[aria-label="First save"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('.replay-frame').attributes('data-replay-save')).toBe('0');
+    expect(window.location.search).toContain('saveId=0');
+    wrapper.unmount();
+  });
+
+  it('steps through saves with the keyboard', async () => {
+    const wrapper = mount();
+    await flushPromises();
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight'}));
+    await flushPromises();
+    expect(wrapper.get('.replay-frame').attributes('data-replay-save')).toBe('4');
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'End'}));
+    await flushPromises();
+    expect(wrapper.get('.replay-frame').attributes('data-replay-save')).toBe('9');
+    window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Home'}));
+    await flushPromises();
+    expect(wrapper.get('.replay-frame').attributes('data-replay-save')).toBe('0');
+    wrapper.unmount();
+  });
+
   it('keeps replay-only log above the board and filters and inspects the selected frame', async () => {
     const generation = (number: number) => new LogMessage(LogMessageType.NEW_GENERATION, 'Generation ${0}', [
       {type: LogMessageDataType.RAW_STRING, value: String(number)},
@@ -93,7 +130,7 @@ describe('ReplayHome', () => {
         generation(2), playerLog('blue', 'Blue generation 2'), playerLog('red', 'Red generation 2')]};
     vi.stubGlobal('fetch', vi.fn(async (url) => ({ok: true, json: async () =>
       new URL(String(url), 'http://localhost').searchParams.has('saveId') ? frame :
-        {name: 'Recorded game', spectatorId: 'sreplay', saveIds: [0]}})));
+        {name: 'Recorded game', gameId: 'game-id-replay', spectatorId: 'sreplay', saveIds: [0]}})));
 
     const wrapper = mount();
     await flushPromises();

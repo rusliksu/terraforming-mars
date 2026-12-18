@@ -1,0 +1,124 @@
+@import (reference) "./variables.less";
+@import (reference) "./wrybit/card_filter_bar.less";
+
+// Classic SelectCard: Wrybit filter and sort controls inside the classic action panel.
+.select-card-tools {
+  .wrybit-card-filter-styles();
+
+  > .card-filter-bar {
+    position: relative;
+    top: auto;
+    z-index: 110;
+    flex-wrap: wrap;
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 8px 0;
+    background: transparent;
+    backdrop-filter: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  // Classic .wf-component--select-card hides every input; the cost range is a real control.
+  &.wf-component--select-card .card-filter-bar input[type="range"] {
+    display: block;
+  }
+
+  > .card-filter-empty {
+    margin-bottom: 12px;
+  }
+
+  > .select-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+
+    .btn {
+      margin: 0;
+    }
+  }
+
+  .select-card-intro {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .select-card-intro-card {
+    flex: none;
+    zoom: 0.55;
+
+    .card-container {
+      margin: 0;
+    }
+  }
+
+  .select-card-intro-text {
+    min-width: 0;
+  }
+
+  .select-card-intro-name {
+    margin-bottom: 4px;
+    color: #fff;
+    font-size: 22px;
+    font-weight: bold;
+  }
+
+  .select-card-intro-hint {
+    color: #b8bccb;
+    font-size: 15px;
+  }
+
+  .select-card-intro-question {
+    margin-top: 10px;
+    color: #fff;
+    font-size: 17px;
+  }
+
+  // Previous draft pick: a tab above the card and a purple outline (Wrybit marker).
+  > .cardbox--current-pick,
+  > .cardbox--current-pick-replaced {
+    .card-unavailable,
+    .card-unavailable:hover {
+      filter: none;
+      opacity: 1;
+      cursor: pointer;
+    }
+
+    .card-unavailable * {
+      cursor: pointer;
+    }
+
+    .card-unavailable > :not(.current-pick-tab) {
+      filter: grayscale(1) brightness(0.75);
+    }
+  }
+
+  > .cardbox--current-pick > .filter-div {
+    box-shadow: 0 0 0 5px @bg_action, 0 0 10px 4px fade(@bg_action, 70%);
+  }
+
+  > .cardbox--current-pick-replaced > .filter-div {
+    opacity: 0.55;
+  }
+
+  .current-pick-tab {
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    z-index: 6;
+    height: 21px;
+    padding: 0 10px;
+    border-radius: 4px 4px 0 0;
+    background: @bg_action;
+    color: #fff;
+    font: bold 13px / 21px Ubuntu, sans-serif;
+    white-space: nowrap;
+    transform: translateX(-50%);
+  }
+
+  > .cardbox--current-pick-replaced .current-pick-tab {
+    background: #555;
+  }
+}

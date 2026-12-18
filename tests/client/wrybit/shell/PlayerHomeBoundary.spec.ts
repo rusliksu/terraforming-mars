@@ -54,7 +54,7 @@ describe('App Wrybit player root', () => {
     const wrapper = mount(App, {global: {...globalConfig.global, components: {PlayerInputFactory}, stubs: {
       StartScreen: true, PlayerHome: Classic, WrybitBoundary: Boundary, TopBar: true,
       GameBoardView: {template: '<div data-setup-board-fixture/>'}, LogPanel: true, HandCardsPanel: true,
-      KeyboardShortcuts: true, PurgeWarning: true, GameMenu: true, CardListSection: true,
+      HotkeyHelpDialog: true, PurgeWarning: true, GameMenu: true, CardListSection: true,
     }}});
     try {
       wrapper.vm.applyPlayerView(view);
@@ -117,7 +117,7 @@ describe('App Wrybit player root', () => {
     const wrapper = mount(App, {global: {...globalConfig.global, components: {PlayerInputFactory}, stubs: {
       StartScreen: true, PlayerHome: Classic, WrybitBoundary: Boundary,
       TopBar: true, PlayersOverview: true, GameBoardView: true, LogPanel: true, HandCardsPanel: true,
-      KeyboardShortcuts: true, PurgeWarning: true,
+      HotkeyHelpDialog: true, PurgeWarning: true,
     }}});
     try {
       wrapper.vm.applyPlayerView(view);

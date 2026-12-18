@@ -5,8 +5,7 @@ import {Request} from '@/server/Request';
 import {Response} from '@/server/Response';
 import {Database} from '@/server/database/Database';
 import {IDatabase} from '@/server/database/IDatabase';
-import {GameId, SpectatorId} from '@/common/Types';
-import {Phase} from '@/common/Phase';
+import {GameId, SpectatorId, isGameId, isSpectatorId} from '@/common/Types';
 import {ReplayFrame, ReplayIndex} from '@/common/models/ReplayModel';
 import {toReplayFrame} from '@/server/replay/ReplayFrame';
 
@@ -27,9 +26,15 @@ export class ApiReplay extends Handler {
   }
 
   public override async get(_req: Request, res: Response, ctx: Context): Promise<void> {
-    const spectatorId = ctx.urlParams.spectatorId('id');
+    const rawId = ctx.urlParams.stringOrUndefined('id');
     const value = ctx.urlParams.stringOrUndefined('saveId');
-    if (spectatorId.length > 64 || (value !== undefined && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))))) {
+    if (rawId === undefined || rawId.length === 0 || rawId.length > 64 ||
+      (value !== undefined && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value))))) {
+      throw RouteError.badRequest('Invalid replay request');
+    }
+    const requestedGameId = isGameId(rawId) ? rawId : undefined;
+    const requestedSpectatorId = isSpectatorId(rawId) ? rawId : undefined;
+    if (requestedGameId === undefined && requestedSpectatorId === undefined) {
       throw RouteError.badRequest('Invalid replay request');
     }
     if (this.active >= ApiReplay.MAX_CONCURRENT) {
@@ -41,33 +46,43 @@ export class ApiReplay extends Handler {
     this.active++;
     try {
       const db = Database.getInstance();
-      // The ledger avoids scanning historical game JSON for unknown capabilities.
-      const entry = (await db.getParticipants()).find((entry) => entry.participantIds.includes(spectatorId));
-      if (entry === undefined) {
-        throw RouteError.notFound('Replay unavailable');
+      const ledger = await db.getParticipants();
+      let entry;
+      if (requestedGameId !== undefined) {
+        entry = ledger.find((entry) => entry.gameId === requestedGameId);
+      } else if (requestedSpectatorId !== undefined) {
+        entry = ledger.find((entry) => entry.participantIds.includes(requestedSpectatorId));
       }
-      const latest = await this.completed(db, entry.gameId, spectatorId);
-      const saveIds = await db.getSaveIds(entry.gameId);
-      if (saveIds.length === 0 || saveIds.length > ApiReplay.MAX_SAVES || saveIds.some((id) => !Number.isSafeInteger(id) || id < 0)) {
-        throw new Error('Invalid replay index');
-      }
-      const orderedIds = Array.from(new Set(saveIds)).sort((a, b) => a - b);
       let result: ReplayFrame | ReplayIndex;
-      if (value === undefined) {
-        result = {name: latest.name, spectatorId, saveIds: orderedIds};
+      if (entry === undefined) {
+        if (requestedGameId === undefined) {
+          throw RouteError.notFound('Replay unavailable');
+        }
+        result = await this.live(ctx, requestedGameId, value);
       } else {
-        const saveId = Number(value);
-        if (!orderedIds.includes(saveId)) {
-          throw RouteError.notFound('Save unavailable');
+        const latest = await this.current(db, entry.gameId, requestedSpectatorId);
+        const expectedSpectatorId = latest.spectatorId;
+        const saveIds = await db.getSaveIds(entry.gameId);
+        if (saveIds.length === 0 || saveIds.length > ApiReplay.MAX_SAVES || saveIds.some((id) => !Number.isSafeInteger(id) || id < 0)) {
+          throw new Error('Invalid replay index');
         }
-        const saved = await db.getGameVersion(entry.gameId, saveId);
-        if (saved.id !== entry.gameId || saved.lastSaveId !== saveId || saved.spectatorId !== spectatorId ||
-          Buffer.byteLength(JSON.stringify(saved)) > ApiReplay.MAX_FRAME_BYTES) {
-          throw new Error('Invalid replay frame');
+        const orderedIds = Array.from(new Set(saveIds)).sort((a, b) => a - b);
+        if (value === undefined) {
+          result = {name: latest.name, gameId: entry.gameId, spectatorId: expectedSpectatorId, saveIds: orderedIds};
+        } else {
+          const saveId = Number(value);
+          if (!orderedIds.includes(saveId)) {
+            throw RouteError.notFound('Save unavailable');
+          }
+          const saved = await db.getGameVersion(entry.gameId, saveId);
+          if (saved.id !== entry.gameId || saved.lastSaveId !== saveId || saved.spectatorId !== expectedSpectatorId ||
+            Buffer.byteLength(JSON.stringify(saved)) > ApiReplay.MAX_FRAME_BYTES) {
+            throw new Error('Invalid replay frame');
+          }
+          result = toReplayFrame(saved);
         }
-        result = toReplayFrame(saved);
+        await this.current(db, entry.gameId, requestedSpectatorId, expectedSpectatorId);
       }
-      await this.completed(db, entry.gameId, spectatorId);
       const json = JSON.stringify(result);
       res.setHeader('Content-Type', 'application/json');
       res.setHeader('Content-Length', String(Buffer.byteLength(json)));
@@ -82,11 +97,42 @@ export class ApiReplay extends Handler {
     }
   }
 
-  private async completed(db: IDatabase, gameId: GameId, spectatorId: SpectatorId) {
+  private async current(db: IDatabase, gameId: GameId, requestedSpectatorId?: SpectatorId, expectedSpectatorId?: SpectatorId) {
     const latest = await db.getGame(gameId);
-    if (latest.id !== gameId || latest.spectatorId !== spectatorId || latest.phase !== Phase.END) {
+    if (latest.id !== gameId ||
+      (requestedSpectatorId !== undefined && latest.spectatorId !== requestedSpectatorId) ||
+      (expectedSpectatorId !== undefined && latest.spectatorId !== expectedSpectatorId)) {
       throw RouteError.notFound('Replay unavailable');
     }
     return latest;
+  }
+
+  private async live(ctx: Context, gameId: GameId, value: string | undefined): Promise<ReplayFrame | ReplayIndex> {
+    let game;
+    try {
+      game = await ctx.gameLoader.getGame(gameId);
+    } catch {
+      game = undefined;
+    }
+    if (game === undefined || game.id !== gameId) {
+      throw RouteError.notFound('Replay unavailable');
+    }
+    if (!Number.isSafeInteger(game.lastSaveId) || game.lastSaveId < 0) {
+      throw new Error('Invalid replay index');
+    }
+    const saveIds = [game.lastSaveId];
+    if (value === undefined) {
+      return {name: game.name, gameId, spectatorId: game.spectatorId, saveIds};
+    }
+    const saveId = Number(value);
+    if (saveId !== game.lastSaveId) {
+      throw RouteError.notFound('Save unavailable');
+    }
+    const saved = game.serialize();
+    if (saved.id !== gameId || saved.lastSaveId !== saveId ||
+      Buffer.byteLength(JSON.stringify(saved)) > ApiReplay.MAX_FRAME_BYTES) {
+      throw new Error('Invalid replay frame');
+    }
+    return toReplayFrame(saved);
   }
 }

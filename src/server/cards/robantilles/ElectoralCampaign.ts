@@ -34,7 +34,7 @@ export class ElectoralCampaign extends Card implements IProjectCard {
 
   public override bespokePlay(player: IPlayer) {
     for (const p of player.game.players) {
-      p.increaseTerraformRating();
+      p.increaseTerraformRating(1, {log: true, from: {card: this}});
     }
     return undefined;
   }

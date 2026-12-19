@@ -340,16 +340,32 @@ describe('Executor', () => {
     expect(levels()).deep.eq([-24, 3, 8]);
   });
 
-  it('tr', () => {
+  it('tr - logs a fixed gain with its source but not a fixed loss or zero', () => {
+    game.gameLog = [];
     expect(player.terraformRating).eq(20);
 
     executor.execute({tr: 2}, player, fake);
-
     expect(player.terraformRating).eq(22);
 
     executor.execute({tr: -1}, player, fake);
-
+    executor.execute({tr: 0}, player, fake);
     expect(player.terraformRating).eq(21);
+
+    expect(game.gameLog.map(formatMessage)).deep.eq(['blue gained 2:i:tr: from Fake Card']);
+  });
+
+  it('tr - keeps the existing log for calculated gains and losses but skips zero', () => {
+    game.gameLog = [];
+    fake.resourceCount = 2;
+    executor.execute({tr: {resourcesHere: {}}}, player, fake);
+    expect(player.terraformRating).eq(22);
+
+    executor.execute({tr: {resourcesHere: {}, each: -1}}, player, fake);
+    fake.resourceCount = 0;
+    executor.execute({tr: {resourcesHere: {}}}, player, fake);
+    expect(player.terraformRating).eq(20);
+
+    expect(game.gameLog.map(formatMessage)).deep.eq(['blue gained 2:i:tr:', 'blue lost 2:i:tr:']);
   });
 
   it('ocean - first player places, acting player is credited (Icy Impactors)', () => {

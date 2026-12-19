@@ -545,11 +545,11 @@ export class Executor implements BehaviorExecutor {
 
     if (behavior.tr !== undefined) {
       const count = ctx.count(behavior.tr);
-      const log = typeof(behavior.tr) === 'object';
+      const calculated = typeof(behavior.tr) === 'object';
       if (count >= 0) {
-        player.increaseTerraformRating(count, {log: log});
+        player.increaseTerraformRating(count, {log: count > 0, from: calculated ? undefined : from});
       } else {
-        player.decreaseTerraformRating(-count, {log: log});
+        player.decreaseTerraformRating(-count, {log: calculated});
       }
     }
     const addResources = behavior.addResources;

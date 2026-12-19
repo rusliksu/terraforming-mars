@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {TestPlayer} from '../../TestPlayer';
 import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
-import {churn, runAllActions, setRulingParty, setTemperature} from '../../TestingUtils';
+import {churn, formatMessage, runAllActions, setRulingParty, setTemperature} from '../../TestingUtils';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {MarsNomads} from '../../../src/server/cards/promo/MarsNomads';
@@ -140,6 +140,28 @@ describe('MarsNomads', () => {
     const selectSpace = cast(card.action(player), SelectSpace);
     selectSpace.cb(destinationSpace);
     expect(player.megaCredits).to.eq(2);
+  });
+
+  it('logs a temperature bonus payment against the destination space, not the card', () => {
+    const nomadSpace = board.getSpaceOrThrow('03');
+    const destination = board.getAdjacentSpaces(nomadSpace).find((space) => space.spaceType === SpaceType.LAND)!;
+    game.nomadSpace = nomadSpace.id;
+    destination.bonus = [SpaceBonus.TEMPERATURE];
+    player.megaCredits = 37;
+    setTemperature(game, -12);
+    const tr = player.terraformRating;
+    const logStart = game.gameLog.length;
+
+    cast(card.action(player), SelectSpace).cb(destination);
+    runAllActions(game);
+
+    expect(player.megaCredits).to.eq(33);
+    expect(game.getTemperature()).to.eq(-10);
+    expect(player.terraformRating).to.eq(tr + 1);
+    expect(game.gameLog.slice(logStart).map(formatMessage)).to.deep.eq([
+      `blue paid for the temperature placement bonus at ${destination.id} [ -4:r:mc: ]`,
+      'blue raised the :i:temperature: 1 step(s)',
+    ]);
   });
 
   for (const run of [

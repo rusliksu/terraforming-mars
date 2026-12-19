@@ -4,7 +4,9 @@ import {OrOptions} from '../../../src/server/inputs/OrOptions';
 import {SelectAmount} from '../../../src/server/inputs/SelectAmount';
 import {Resource} from '../../../src/common/Resource';
 import {TestPlayer} from '../../TestPlayer';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
+import {Payment} from '@/common/inputs/Payment';
+import {SelectPayment} from '@/server/inputs/SelectPayment';
 import {testGame} from '../../TestGame';
 import {cast} from '../../../src/common/utils/utils';
 
@@ -57,6 +59,25 @@ describe('EnergyMarket', () => {
     cast(player.getWaitingFor(), undefined);
     expect(player.megaCredits).eq(2);
     expect(player.energy).eq(3);
+  });
+
+  it('logs the resources actually paid when buying energy', () => {
+    player.canUseHeatAsMegaCredits = true;
+    player.megaCredits = 8;
+    player.heat = 3;
+    const logStart = player.game.gameLog.length;
+    cast(card.action(player), SelectAmount).cb(2);
+    runAllActions(player.game);
+    const payment = cast(player.popWaitingFor(), SelectPayment);
+    payment.process({type: 'payment', payment: Payment.of({megacredits: 1, heat: 3})}, player);
+
+    expect(player.megaCredits).to.eq(7);
+    expect(player.heat).to.eq(0);
+    expect(player.energy).to.eq(2);
+    expect(player.game.gameLog.slice(logStart).map(formatMessage)).to.deep.eq([
+      'blue paid for energy from Energy Market [ -1:r:mc: -3:r:heat: ]',
+      'blue gained 2:r:energy:',
+    ]);
   });
 
   it('Should act when energy production available', () => {

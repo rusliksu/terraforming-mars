@@ -313,8 +313,11 @@ export interface IGame extends Logger {
    *
    * This only applies to the Mars board. See MoonExpansion.addTile for placing
    * a tile on The Moon.
+   *
+   * When `options.placementBonuses` is false, `player` collects neither the space's printed bonuses
+   * nor the ocean adjacency bonus. Policy, Ares adjacency, and other placement effects still apply.
    */
-  addTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean}): void;
+  addTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean, placementBonuses?: boolean}): void;
   /**
    * Add `tile` to `space` for `player` without triggering any effects.
    *

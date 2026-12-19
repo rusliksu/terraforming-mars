@@ -1909,7 +1909,7 @@ export class Game implements IGame, Logger {
 
   // addTile applies to the Mars board, but not the Moon board, see MoonExpansion.addTile for placing
   // a tile on The Moon.
-  public addTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean}): void {
+  public addTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean, placementBonuses?: boolean}): void {
     // Part 1, basic validation checks.
 
     // Land claim a player can claim land for themselves
@@ -1946,7 +1946,9 @@ export class Game implements IGame, Logger {
 
     // Part 5. Collect the bonuses
     if (this.phase !== Phase.SOLAR) {
-      this.grantPlacementBonuses(player, space, coveringExistingTile);
+      if (options?.placementBonuses !== false) {
+        this.grantPlacementBonuses(player, space, coveringExistingTile);
+      }
       this.grantTilePlacementBonuses(player, space, reservedForPlayer);
 
       AresHandler.ifAres(this, (aresData) => {

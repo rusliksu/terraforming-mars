@@ -56,6 +56,26 @@ describe('source draft and trailing sections with our native selection', () => {
     }
   });
 
+  it('switches a single draft pick directly in both layouts without submitting', async () => {
+    const input = selection([{name: CardName.ANTS}, {name: CardName.BIRDS}]);
+    const {wrapper, registry, save} = form(input, draftView([], true));
+    try {
+      await flushPromises();
+      await wrapper.get('label[data-card-name="Ants"]').trigger('click');
+      await wrapper.get('label[data-card-name="Birds"]').trigger('click');
+      expect(wrapper.vm.getData()).deep.eq([CardName.BIRDS]);
+      registry.value = undefined;
+      await flushPromises();
+      await wrapper.get('label[data-card-name="Ants"]').trigger('click');
+      expect(wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+      await wrapper.get('label[data-card-name="Ants"]').trigger('click');
+      expect(wrapper.vm.getData()).deep.eq([]);
+      expect(save.mock.calls).has.length(0);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('keeps packet order through native repick, shows previous keeps and clears only the proposed replacement', async () => {
     const initial = selection([{name: CardName.ANTS}, {name: CardName.BIRDS}, {name: CardName.ASTEROID}]);
     const first = form(initial, draftView([{name: CardName.ACQUIRED_COMPANY}], true));

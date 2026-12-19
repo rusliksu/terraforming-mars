@@ -15,7 +15,7 @@
       <div v-else class="nofloat wf-component-title">{{ $t(introTitle) }}</div>
     </template>
     <label v-for="card in orderedCards" :key="card.name" :data-card-name="card.name" :class="[getCardBoxClass(card), pickClass(card)]" @click="keepCurrentPick(card)">
-      <input v-if="!card.isDisabled" type="checkbox" v-model="cards" :value="card" :disabled="playerinput.max !== undefined && cards.length >= playerinput.max && !cards.some((selected) => selected.name === card.name)">
+      <input v-if="!card.isDisabled" type="checkbox" v-model="selection" :value="card" :disabled="selectionFull && !proposed(card)">
       <Card :card="card" :actionUsed="isCardActivated(card)" :robotCard="robotCard(card)">
         <span v-if="currentPicks.has(card.name) && !proposed(card)" class="current-pick-tab"
           :role="card.isDisabled ? 'button' : undefined" :tabindex="card.isDisabled ? 0 : undefined"
@@ -214,6 +214,20 @@ export default defineComponent({
     },
   },
   computed: {
+    singleDraftPick(): boolean {
+      return this.isDraft && this.playerinput.max === 1;
+    },
+    selectionFull(): boolean {
+      return !this.singleDraftPick && this.cards.length >= this.playerinput.max;
+    },
+    selection: {
+      get(): Array<CardModel> {
+        return this.cards;
+      },
+      set(cards: Array<CardModel>) {
+        this.cards = this.singleDraftPick ? cards.slice(-1) : cards;
+      },
+    },
     introSourceCard(): CardName | undefined {
       return inputSourceCard(this.playerinput);
     },
@@ -277,8 +291,8 @@ export default defineComponent({
         optionalMany: this.isOptionalToManyCards, showSelectAll: this.showSelectAll, allSelected: this.allSelected,
         buttonLabel: this.buttonLabel(), warning: this.warning, warnings: this.warnings,
         owner: (card) => this.getOwner(card), robotCard: (card) => this.robotCard(card),
-        canSave: this.canSave(), select: (cards) => {
-          this.cards = cards;
+        canSave: this.canSave(), selectionFull: this.selectionFull, select: (cards) => {
+          this.selection = cards;
         },
         toggleAll: () => this.toggleSelectAll(), save: () => this.saveData(),
       };

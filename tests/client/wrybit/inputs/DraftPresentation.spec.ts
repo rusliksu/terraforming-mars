@@ -37,14 +37,14 @@ describe('source draft and trailing sections with our native selection', () => {
       thisPlayer: fakePublicPlayerModel({needsToDraft})};
   }
 
-  it('restores an unsubmitted pick in the same draft prompt without submitting it', async () => {
+  it('restores an unsubmitted pick after the server rebuilds the same hand with a new request ID', async () => {
     const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}];
     const view = {...draftView([], true), requestId: 'draft-1'};
-    const first = form(selection(cards), view);
+    const first = form({...selection(cards), promptId: 'original'}, view);
     await first.wrapper.get('label[data-card-name="Ants"] input').setValue(true);
     first.wrapper.unmount();
 
-    const next = form(selection([...cards].reverse()), view);
+    const next = form({...selection([...cards].reverse()), promptId: 'rebuilt'}, {...view, requestId: 'draft-2'});
     try {
       expect(next.wrapper.vm.getData()).deep.eq([CardName.ANTS]);
       next.registry.value = undefined;
@@ -54,9 +54,27 @@ describe('source draft and trailing sections with our native selection', () => {
     } finally {
       next.wrapper.unmount();
     }
-    const other = form(selection(cards), {...view, requestId: 'draft-2'});
+    const other = form(selection(cards), draftView([{name: CardName.ASTEROID}], true));
     expect(other.wrapper.vm.getData()).deep.eq([]);
     other.wrapper.unmount();
+  });
+
+  it('upgrades a pick saved before deployment only for the same server prompt', async () => {
+    const input = {...selection([{name: CardName.ANTS}, {name: CardName.BIRDS}]), promptId: 'original'};
+    const view = fakePlayerViewModel({...draftView([], true), requestId: 'restarted'});
+    const key = 'draft-selection:' + view.id;
+    const step = JSON.stringify([view.id, view.game.generation, view.game.phase, 'old', input.promptId, input.optional, [CardName.ANTS, CardName.BIRDS]]);
+    const previous = JSON.stringify({step, names: [CardName.ANTS]});
+    sessionStorage.setItem(key, previous);
+    const other = form({...input, promptId: 'different'}, view);
+    expect(other.wrapper.vm.getData()).deep.eq([]);
+    other.wrapper.unmount();
+    sessionStorage.setItem(key, previous);
+    const restored = form(input, view);
+    expect(restored.wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+    await flushPromises();
+    expect(sessionStorage.getItem(key)).not.eq(previous);
+    restored.wrapper.unmount();
   });
 
   it('drops a saved draft selection when the card becomes disabled', async () => {

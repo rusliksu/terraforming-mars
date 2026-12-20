@@ -81,6 +81,7 @@ const md = create();
  * An icon without an entry stays a decorative span.
  */
 const ICON_NAMES: Record<string, string> = {
+  card: 'card',
   city: 'city',
   greenery: 'greenery',
   ocean: 'ocean',
@@ -101,7 +102,7 @@ function iconHtml(kind: string, name: string): string {
 
 /** Attributes that name the icon for assistive technology; empty for a decorative icon. */
 function iconAttributes(kind: string, name: string): string {
-  const englishName = kind === 'i' ? ICON_NAMES[name] : undefined;
+  const englishName = kind === 'i' ? ICON_NAMES[name] : kind === 'r' && name === 'titanium' ? 'titanium' : undefined;
   if (englishName === undefined) {
     return '';
   }

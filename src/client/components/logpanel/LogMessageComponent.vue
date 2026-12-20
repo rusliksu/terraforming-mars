@@ -58,6 +58,7 @@ import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
 import {Tag} from '@/common/cards/Tag';
 import {LogMessage} from '@/common/logs/LogMessage';
+import {Message} from '@/common/logs/Message';
 import {LogMessageType} from '@/common/logs/LogMessageType';
 import {LogMessageData, LogMessageDataAttrs} from '@/common/logs/LogMessageData';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
@@ -76,6 +77,23 @@ import {CardResource} from '@/common/CardResource';
 import {getPlayerName} from '@/client/utils/modelUtils';
 import {AI_FEEDBACK_EMOJI} from '@/common/ai/AiFeedback';
 import {AI_RATING_CHOICES} from '@/client/components/logpanel/aiAnalysis/aiRatingChoices';
+
+// Keep stored log entries intact, including old games with plain-text counts.
+function withLogIcons({message, data}: Message): Message {
+  if (message === '${0} ${1} ${2} card(s)' || message === '${0} ${1} ${2} card(s) for ${3}:r:mc:') {
+    return {message: message.replace(' card(s)', ':i:card:'), data};
+  }
+  if (message === '${0} removed ${1}${2} from ${3} to ${4}' && data[4]?.type === LogMessageDataType.STRING) {
+    const gain = /^gain ([0-9]+) titanium$/.exec(data[4].value);
+    if (gain) {
+      return {
+        message: '${0} removed ${1}${2} from ${3} to gain ${4}:r:titanium:',
+        data: [...data.slice(0, 4), {type: LogMessageDataType.RAW_STRING, value: gain[1]}],
+      };
+    }
+  }
+  return {message, data};
+}
 
 const cardTypeToCss: Record<CardType, string | undefined> = {
   event: 'background-color-events',
@@ -188,11 +206,8 @@ export default defineComponent({
       if (this.message === undefined) {
         return [];
       }
-      const e = {
-        message: this.$t(this.message.message),
-        data: this.message.data,
-      };
-      return Log.parse(e);
+      const {message, data} = withLogIcons(this.message);
+      return Log.parse({message: this.$t(message), data});
     },
     when() {
       return new Date(this.message.timestamp).toLocaleString();

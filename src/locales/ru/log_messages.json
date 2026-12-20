@@ -111,6 +111,8 @@
     "Commercial District tile": "тайл Коммерческого района",
     "Mohole Area tile": "тайл Проекта Мохол",
     "Deimos Down tile": "тайл Падения Деймоса",
+    "${0} ${1} ${2}:i:card: for ${3}:r:mc:": "${0} ${1} ${2}:i:card: за ${3}:r:mc:",
+    "${0} removed ${1}${2} from ${3} to gain ${4}:r:titanium:": "${0} снял ${1}${2} с ${3} и получил ${4}:r:titanium:",
     "${0} ${1} ${2} card(s)": "${0} ${1} ${2} карт",
     "drew": "взял",
     "bought": "купил",

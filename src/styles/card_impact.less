@@ -18,6 +18,13 @@
   text-align: left;
 }
 
+// Reserve space for the magnified card and its selection glow without moving the payment form on hover.
+@media (hover: hover) and (pointer: fine) {
+  .preferences-magnify-cards .payments-cont > .card-impact-frame {
+    margin-top: 36px;
+  }
+}
+
 .or-tab-footer:has(> .card-impact-frame) {
   flex-wrap: wrap;
 

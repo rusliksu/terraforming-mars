@@ -66,8 +66,6 @@ export class JSONProcessor {
   public model: CreateGameModel;
   public warnings: Array<string>;
   public solarPhaseOption: boolean = false;
-  public bannedCards: Array<CardName> = [];
-  public includedCards: Array<CardName> = [];
 
   constructor(model: CreateGameModel) {
     this.model = model;
@@ -128,15 +126,15 @@ export class JSONProcessor {
       return cast(json[field] ?? [], Array) as Array<T>;
     }
 
-    this.bannedCards = set(json_constants.BANNED_CARDS);
-    this.includedCards = set(json_constants.INCLUDED_CARDS);
+    this.model.bannedCards = set(json_constants.BANNED_CARDS);
+    this.model.includedCards = set(json_constants.INCLUDED_CARDS);
 
     this.model.customBoardCode = undefined;
     this.model.customMoonBoardCode = undefined;
     this.model.customVenusSurfaceBoardCode = undefined;
     this.model.playersCount = normalizedPlayers.length;
-    this.model.showBannedCards = this.bannedCards.length > 0;
-    this.model.showIncludedCards = this.includedCards.length > 0;
+    this.model.showBannedCards = false;
+    this.model.showIncludedCards = false;
     this.model.turnBasedGame = options.preserveAsyncGame === true && json.turnBasedGame === true;
     this.model.botGame = false;
 
@@ -210,12 +208,10 @@ export class JSONProcessor {
     }
 
     const ignoredFields = [
-      // Instead of ignoring these fields, let them pass through to the model.
-      // json_constants.CUSTOM_CORPORATIONS,
-      // json_constants.CUSTOM_COLONIES,
-      // json_constants.CUSTOM_PRELUDES,
-      // json_constants.BANNED_CARDS,
-      // json_constants.INCLUDED_CARDS,
+      json_constants.BANNED_CARDS,
+      json_constants.INCLUDED_CARDS,
+      'showBannedCards',
+      'showIncludedCards',
       json_constants.OLD_BANNED_CARDS,
       json_constants.OLD_CUSTOM_COLONIES,
       json_constants.OLD_CUSTOM_CORPORATIONS,
@@ -262,8 +258,8 @@ export class JSONProcessor {
     this.validateCardNames('customCorporations', this.model.customCorporations);
     this.validateCardNames('customPreludes', this.model.customPreludes);
     this.validateCardNames('customCeos', this.model.customCeos);
-    this.validateCardNames('bannedCards', this.bannedCards);
-    this.validateCardNames('includedCards', this.includedCards);
+    this.validateCardNames('bannedCards', this.model.bannedCards);
+    this.validateCardNames('includedCards', this.model.includedCards);
     this.validateColonyNames('bannedColonies', this.model.bannedColonies);
   }
 

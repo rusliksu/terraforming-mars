@@ -574,6 +574,26 @@ describe('CreateGameForm', () => {
     expect(payload.customColoniesList).to.include(ColonyName.CALLISTO);
   });
 
+  it('restores card lists without opening either picker and shows the saved choices on demand', async () => {
+    const wrapper = mount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    vm.applySettings(createGameSettings({
+      bannedCards: [CardName.POINT_LUNA, CardName.VITOR, CardName.MANUTECH, CardName.DOUBLE_DOWN],
+      includedCards: [CardName.ASTEROID],
+      showBannedCards: true,
+    }));
+    await vm.$nextTick();
+    expect(wrapper.find('.cards-filter').exists()).is.false;
+    expect(wrapper.get('label[for="bannedCards-checkbox"]').text()).contains('(4)');
+    expect(vm.newGameConfig.includedCards).deep.eq([CardName.ASTEROID]);
+    await wrapper.get('#bannedCards-checkbox').setValue(true);
+    expect(wrapper.findAll('.cards-filter-result')).has.length(4);
+    await wrapper.get('.close-button').trigger('click');
+    expect(vm.newGameConfig.bannedCards).has.length(4);
+    await wrapper.get('#includedCards-checkbox').setValue(true);
+    expect(wrapper.get('.cards-filter-result').text()).contains(CardName.ASTEROID);
+  });
+
   it('loads rematch setup from cloneGameId without enabling predefined game', async () => {
     window.history.replaceState({}, '', '/new-game?cloneGameId=g456');
     global.fetch = (async (url: unknown) => {

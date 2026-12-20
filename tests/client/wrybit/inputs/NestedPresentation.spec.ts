@@ -28,6 +28,29 @@ function projectInput(): SelectProjectCardToPlayModel {
 }
 
 describe('nested permanent input controllers', () => {
+  for (const wrybit of [false, true]) {
+    it('updates the impact before payment in ' + (wrybit ? 'Wrybit' : 'Classic'), async () => {
+      const input = projectInput();
+      input.cards[0].impact = [{basis: {type: 'count', count: {kind: 'total', count: 2}}, gains: [{resource: 'vp', amount: 2}]}];
+      const view = fakePlayerViewModel({waitingFor: input, thisPlayer: fakePublicPlayerModel({megacredits: 50})});
+      const wrapper = mount(SelectProjectCardToPlay, {
+        global: {...globalConfig.global, provide: {
+          [INPUT_PRESENTATIONS as symbol]: computed(() => wrybit ? {projectCard: markRaw(SourceProject), paymentForm: markRaw(SourcePayment)} : undefined),
+        }},
+        props: {playerView: view, playerinput: input, onsave: vi.fn(), showsave: true},
+      });
+      try {
+        await flushPromises();
+        expect(wrapper.get('.card-impact-result').text()).contains('+2');
+        await wrapper.get('input[value="Birds"]').setValue(true);
+        expect(wrapper.find('.card-impact').exists()).is.false;
+        expect(wrapper.findComponent(PaymentForm).exists()).is.true;
+      } finally {
+        wrapper.unmount();
+      }
+    });
+  }
+
   it('keeps the active project and payment while viewing the hand in the action tabs', async () => {
     const input: PlayerInputModel = {type: 'or', title: 'Take your first action', buttonLabel: 'Take action', options: [projectInput()]};
     const view = fakePlayerViewModel({waitingFor: input, cardsInHand: [{name: CardName.ANTS}, {name: CardName.BIRDS}], thisPlayer: fakePublicPlayerModel({megacredits: 50, heat: 4})});

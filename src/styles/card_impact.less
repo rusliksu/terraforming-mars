@@ -1,0 +1,194 @@
+// Adapted from wrybit/terraforming-mars d216185106 (GPL-3.0).
+@card-impact-text: #ece9e2;
+@card-impact-muted: #c0c6d3;
+
+.card-impact-frame {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 760px;
+  max-height: 28vh;
+  overflow: auto;
+  container-type: inline-size;
+  background: #222630;
+  color: @card-impact-text;
+  padding: 8px 12px;
+  margin: 8px 0;
+  border-radius: 6px;
+  font: 15px / 1.35 Arial, sans-serif;
+  text-align: left;
+}
+
+.or-tab-footer:has(> .card-impact-frame) {
+  flex-wrap: wrap;
+
+  > .card-impact-frame {
+    order: -1;
+    flex: 1 1 100%;
+    max-width: none;
+    margin: 0;
+  }
+}
+
+.card-impact-heading {color: #ffc56c; font-size: 14px;}
+
+.card-impact {
+  display: grid;
+  gap: 6px 32px;
+  margin-top: 4px;
+
+  .log-effect {display: inline-flex; gap: 4px; align-items: center;}
+  .log-effect--production {background: #825535; padding: 2px 5px; border: 1px solid #c88d5a;}
+  .log-effect--loss {color: #ff9a8a;}
+  .log-effect-icon {
+    display: inline-block;
+    flex: none;
+    width: 20px;
+    height: 20px;
+    background-size: contain;
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+  each(megacredit steel titanium plant power heat card animal microbe floater science asteroid fighter data camp disease, {
+    .log-effect-resource--@{value} {background-image: url("./assets/resources/@{value}.png");}
+  });
+  .log-effect-tile--city {background-image: url("./assets/tiles/city.png");}
+  .log-effect-tile--greenery {background-image: url("./assets/tiles/greenery.png");}
+  .log-effect-tile--ocean {background-image: url("./assets/tiles/ocean.png");}
+}
+
+@container (min-width: 650px) {
+  .card-impact {grid-template-columns: repeat(2, minmax(0, 1fr));}
+}
+
+.card-impact-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+
+.card-impact-basis {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+  color: @card-impact-muted;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+
+.card-impact-result {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.card-impact-muted {
+  color: @card-impact-muted;
+}
+
+.card-impact-player,
+.card-impact-card {
+  color: @card-impact-text;
+  font-weight: bold;
+}
+
+// Tag icons in the size of the log's effect icons
+.card-impact-tag {
+  display: inline-block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  background-position: 0;
+  background-size: 18px;
+  background-repeat: no-repeat;
+}
+
+.card-impact-vp {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: #3b2f12;
+  color: #f5c542;
+  font-size: 15px;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.card-impact-met {
+  color: #6fd38a;
+  font-weight: bold;
+}
+
+.card-impact-unmet {
+  color: #ff9a8a;
+  font-weight: bold;
+}
+
+.card-impact-icon--tr {
+  background-image: url("./assets/resources/tr.png");
+}
+
+.card-impact-icon--temperature {
+  background-image: url("./assets/global-parameters/temperature.png");
+}
+
+.card-impact-icon--oxygen {
+  background-image: url("./assets/global-parameters/oxygen.png");
+}
+
+.card-impact-icon--venus {
+  background-image: url("./assets/global-parameters/venus.png");
+}
+
+.card-impact-icon--colony {
+  background-image: url("./assets/tiles/colony.png");
+}
+
+// Attack targets: one chip per opponent in their player color, the amount they would lose
+.card-impact-target {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 4px;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+  color: #fff;
+  font-size: 15px;
+  font-weight: bold;
+  font-variant-numeric: tabular-nums;
+  // Readable on light player colors (yellow, white) as well
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+// Opponent with nothing of the resource: keeps its column, stays invisible
+.card-impact-target--empty {
+  visibility: hidden;
+}
+
+.card-impact-shield {
+  width: 14px;
+  height: 14px;
+  fill: #7be08b;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.8));
+}
+
+// Text only for screen readers (the tooltip carries the player name)
+.card-impact-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

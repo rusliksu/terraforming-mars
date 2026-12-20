@@ -1,6 +1,7 @@
 import {IPlayer} from '../IPlayer';
 import {IProjectCard} from '../cards/IProjectCard';
 import {DeferredAction} from './DeferredAction';
+import type {DeferredActionsQueue} from './DeferredActionsQueue';
 import {Priority} from './Priority';
 import {SelectCard} from '../inputs/SelectCard';
 import {SelectPaymentDeferred} from './SelectPaymentDeferred';
@@ -20,6 +21,9 @@ export const LogType = {
 export type LogType = typeof LogType[keyof typeof LogType];
 
 export type ChooseOptions = {
+  /** Keeps the choice and its payment together when owners resolve bonuses concurrently. */
+  queue?: DeferredActionsQueue,
+  annotation?: string,
   keepMax?: number,
   logDrawnCard?: boolean,
   paying?: boolean,
@@ -63,7 +67,9 @@ export class ChooseCards extends DeferredAction {
     const min = options.paying ? 0 : options.keepMax;
 
     const button = max === 0 ? 'Ok' : (options.paying ? 'Buy' : 'Select');
-    return new SelectCard(msg, button, cards, {max, min, played: !options.paying})
+    const choice = new SelectCard(msg, button, cards, {max, min, played: !options.paying});
+    choice.annotation = options.annotation;
+    return choice
       .andThen((selected) => {
         if (selected.length > max) {
           throw new Error('Selected too many cards');
@@ -76,7 +82,7 @@ export class ChooseCards extends DeferredAction {
         const boughtLogType = options.logBoughtCards === true ? LogType.BOUGHT_VERBOSE : LogType.BOUGHT;
         if (options.paying && selected.length > 0) {
           const cost = selected.length * player.cardCost;
-          player.game.defer(
+          (options.queue ?? player.game.deferredActions).push(
             new SelectPaymentDeferred(
               player,
               cost,

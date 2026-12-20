@@ -408,7 +408,7 @@ describe('Colony', () => {
     expect(isTradeWithColonyActionAvailable(player2)).to.be.false;
   });
 
-  it('Testing GiveTradeBonus Deferred Action', () => {
+  it('lets Pluto owners discard in any order and waits for everyone', () => {
     const card = new DustSeals();
     player.cardsInHand.push(card);
     player2.cardsInHand.push(card);
@@ -426,16 +426,16 @@ describe('Colony', () => {
     });
     expect(callbackWasCalled).to.be.false;
 
-    cast(player.getWaitingFor()!, SelectCard<IProjectCard>);
-    player.process({type: 'card', cards: [CardName.DUST_SEALS]}); // Discard a card
+    for (const owner of [player, player2, player3]) {
+      cast(owner.getWaitingFor(), SelectCard<IProjectCard>);
+    }
+    player3.process({type: 'card', cards: [CardName.DUST_SEALS]});
     expect(callbackWasCalled).to.be.false;
 
-    cast(player2.getWaitingFor()!, SelectCard<IProjectCard>);
-    player2.process({type: 'card', cards: [CardName.DUST_SEALS]}); // Discard a card
+    player2.process({type: 'card', cards: [CardName.DUST_SEALS]});
     expect(callbackWasCalled).to.be.false;
 
-    cast(player3.getWaitingFor()!, SelectCard<IProjectCard>);
-    player3.process({type: 'card', cards: [CardName.DUST_SEALS]}); // Discard a card
+    player.process({type: 'card', cards: [CardName.DUST_SEALS]});
     expect(callbackWasCalled).to.be.true;
   });
 

@@ -60,16 +60,16 @@ describe('Pluto', () => {
 
     runAllActions(game);
 
-    const selectCard = cast(player.popWaitingFor(), SelectCard<IProjectCard>);
+    const selectCard = cast(player.getWaitingFor(), SelectCard<IProjectCard>);
     expect(player.cardsInHand).has.lengthOf(5);
-    selectCard.cb([selectCard.cards[0]]); // Discard a card
-    expect(player.cardsInHand).has.lengthOf(4);
+    const firstDiscard = selectCard.cards[0];
+    player.process({type: 'card', cards: [firstDiscard.name]});
 
-    runAllActions(game);
-
-    const selectCard2 = cast(player.popWaitingFor(), SelectCard<IProjectCard>);
+    const selectCard2 = cast(player.getWaitingFor(), SelectCard<IProjectCard>);
+    expect(selectCard2.cards).not.to.include(firstDiscard);
     expect(player.cardsInHand).has.lengthOf(5);
-    selectCard2.cb([selectCard2.cards[0]]); // Discard a card
+    player.process({type: 'card', cards: [selectCard2.cards[0].name]});
     expect(player.cardsInHand).has.lengthOf(4);
+    expect(player.getWaitingFor()).is.undefined;
   });
 });

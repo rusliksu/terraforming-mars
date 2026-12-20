@@ -123,7 +123,7 @@ export default defineComponent({
       immediate: true,
       handler(step: string | undefined) {
         if (step !== undefined) {
-          this.cards = restoreDraftSelection(this.playerView.id, step, this.playerinput.cards, this.playerinput.max);
+          this.cards = restoreDraftSelection(this.playerView, step, this.playerinput);
         } else if (this.cards.length > 0) {
           this.cards = [];
         }
@@ -231,9 +231,15 @@ export default defineComponent({
       if (!this.isDraft) {
         return undefined;
       }
-      const {id, game, requestId} = this.playerView;
-      const {cards, optional, promptId} = this.playerinput;
-      return JSON.stringify([id, game.generation, game.phase, requestId, promptId, optional, cards.map((card) => card.name).sort()]);
+      // Restoring a saved game creates a fresh requestId for the same draft hand.
+      const {id, gameId, game, draftedCards} = this.playerView;
+      const {cards, optional, min, max} = this.playerinput;
+      return JSON.stringify({
+        id, gameId, generation: game.generation, phase: game.phase, optional: !!optional, min, max,
+        offered: cards.map((card) => card.name).sort(),
+        disabled: cards.filter((card) => card.isDisabled).map((card) => card.name).sort(),
+        kept: draftedCards.map((card) => card.name).sort(),
+      });
     },
     singleDraftPick(): boolean {
       return this.isDraft && this.playerinput.max === 1;

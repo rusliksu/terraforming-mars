@@ -2,6 +2,7 @@ import {IPlayer} from '../IPlayer';
 import {NEUTRAL_COLONY_OWNER, PlayerId} from '../../common/Types';
 import {IColony} from '../colonies/IColony';
 import {DeferredAction} from './DeferredAction';
+import {DeferredActionsQueue} from './DeferredActionsQueue';
 import {Priority} from './Priority';
 import {MultiSet} from 'mnemonist';
 
@@ -50,11 +51,14 @@ export class GiveColonyBonus extends DeferredAction {
   private giveColonyBonus(player: IPlayer): void {
     if ((this.waitingFor.get(player.id) ?? 0) > 0) {
       this.waitingFor.remove(player.id);
-      const input = this.colony.giveColonyBonus(player, true);
+      // A purchase can require a second input before this owner's next bonus.
+      const queue = new DeferredActionsQueue();
+      const input = this.colony.giveColonyBonus(player, true, queue);
+      const finish = () => queue.runAll(() => this.giveColonyBonus(player));
       if (input !== undefined) {
-        player.setWaitingFor(input, () => this.giveColonyBonus(player));
+        player.setWaitingFor(input, finish);
       } else {
-        this.giveColonyBonus(player);
+        finish();
       }
     } else {
       this.playersWithBonuses.delete(player.id);

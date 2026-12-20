@@ -68,7 +68,7 @@ export class DrawCards extends DeferredAction<ReadonlyArray<IProjectCard>> {
   public static keepSome(player: IPlayer, count: number = 1, options: AllOptions): DrawCards {
     return new DrawCards(player, count, options).andThen((cards) => {
       LogHelper.logOfferedCards(player, cards);
-      player.game.defer(new ChooseCards(player, cards, options));
+      (options.queue ?? player.game.deferredActions).push(new ChooseCards(player, cards, options));
     });
   }
 }

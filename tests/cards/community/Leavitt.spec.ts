@@ -1,4 +1,6 @@
 import {expect} from 'chai';
+import {Payment} from '@/common/inputs/Payment';
+import {SelectPayment} from '@/server/inputs/SelectPayment';
 import {Leavitt} from '../../../src/server/cards/community/Leavitt';
 import {Vitor} from '../../../src/server/cards/prelude/Vitor';
 import {SelfReplicatingRobots} from '../../../src/server/cards/promo/SelfReplicatingRobots';
@@ -62,18 +64,43 @@ describe('Leavitt', () => {
 
     runAllActions(game);
 
-    const selectCard2 = cast(player2.popWaitingFor(), SelectCard);
+    const selectCard2 = cast(player2.getWaitingFor(), SelectCard);
 
     expect(selectCard2.cards).has.length(1);
     expect(selectCard2.config.max).eq(1);
 
-    selectCard2.cb([selectCard2.cards[0]]);
-
-    runAllActions(game);
+    player2.process({type: 'card', cards: [selectCard2.cards[0].name]});
 
     expect(player2.megaCredits).eq(2);
     expect(player.megaCredits).eq(5);
     expect(player2.cardsInHand).deep.eq([selectCard2.cards[0]]);
+  });
+
+  it('resolves payment before the same owner gets a second offer', () => {
+    leavitt.addColony(player);
+    leavitt.addColony(player);
+    leavitt.addColony(player2);
+    player.canUseHeatAsMegaCredits = true;
+    player.heat = 3;
+    player2.megaCredits = 3;
+    leavitt.trade(player2);
+    let completed = 0;
+    game.drainQueue(() => completed++);
+    expect(player.getWaitingFor()).is.undefined;
+    const trade = cast(player2.getWaitingFor(), SelectCard);
+    player2.process({type: 'card', cards: [trade.cards[0].name]});
+    const offer = cast(player.getWaitingFor(), SelectCard);
+    cast(player2.getWaitingFor(), SelectCard);
+    player.process({type: 'card', cards: [offer.cards[0].name]});
+    cast(player.getWaitingFor(), SelectPayment);
+    player2.process({type: 'card', cards: []});
+    expect(completed).eq(0);
+    player.process({type: 'payment', payment: Payment.of({heat: 3})});
+    expect(player.cardsInHand).deep.eq([offer.cards[0]]);
+    expect(cast(player.getWaitingFor(), SelectCard).config.max).eq(0);
+    expect(completed).eq(0);
+    player.process({type: 'card', cards: []});
+    expect(completed).eq(1);
   });
 
   it('Should trade + bonus, player cannot afford bonus', () => {

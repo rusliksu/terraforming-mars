@@ -43,6 +43,13 @@ if ($LASTEXITCODE -ne 0) {
     throw "Sentry remote reporter tests failed."
 }
 
+$prodUnit = Get-Content -Raw (Join-Path $PSScriptRoot "systemd/tm-server.service.template")
+Assert-True ($prodUnit.Contains('ExecStart=/usr/bin/env SENTRY_ENVIRONMENT=production __NODE_BIN__/node build/src/server/server.js')) "Prod must override the shared staging environment for the server process."
+foreach ($name in @("staging", "preview")) {
+    $unit = Get-Content -Raw (Join-Path $PSScriptRoot "systemd/tm-server-$name.service.template")
+    Assert-True (-not $unit.Contains('SENTRY_ENVIRONMENT=production')) "Unexpected production reporting in $name."
+}
+
 $stagingSource = Get-Content -Raw (Join-Path $PSScriptRoot "deploy_tm_staging.ps1")
 $preflightIndex = $stagingSource.IndexOf('-PreflightOnly')
 $deployIndex = $stagingSource.IndexOf('& pwsh @args')

@@ -276,6 +276,29 @@ describe('LogMessageComponent', () => {
     }
   });
 
+  it('shows card counts and the Asteroid Rights reward as named icons in saved logs', async () => {
+    const player = {type: LogMessageDataType.STRING, value: 'Player'} as const;
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} ${1} ${2} card(s)', [
+      player, {type: LogMessageDataType.STRING, value: 'drew'}, {type: LogMessageDataType.RAW_STRING, value: '2'},
+    ]);
+    const wrapper = shallowMount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+    expect(wrapper.text()).eq('Player drew 2');
+    expect(wrapper.get('.markdown-icon-card').attributes('aria-label')).eq('card');
+    await wrapper.setProps({message: new LogMessage(LogMessageType.DEFAULT, '${0} removed ${1}${2} from ${3} to ${4}', [
+      player, {type: LogMessageDataType.RAW_STRING, value: '1'}, {type: LogMessageDataType.CARD_RESOURCE, value: CardResource.ASTEROID},
+      {type: LogMessageDataType.CARD, value: CardName.ASTEROID_RIGHTS}, {type: LogMessageDataType.STRING, value: 'gain 2 titanium'},
+    ])});
+    expect(wrapper.text()).contains('to gain 2');
+    expect(wrapper.get('.resource-icon--titanium').attributes('aria-label')).eq('titanium');
+    const original = wrapper.props('message');
+    expect(original.data[4].value).eq('gain 2 titanium');
+    await wrapper.setProps({message: new LogMessage(LogMessageType.DEFAULT, original.message, [
+      ...original.data.slice(0, 4), {type: LogMessageDataType.STRING, value: 'gain 3 titanium'},
+    ])});
+    expect(wrapper.text()).contains('to gain 3');
+    expect(wrapper.find('.resource-icon--titanium').exists()).is.true;
+  });
+
   it('renders icons in plain text and STRING data', () => {
     const message = new LogMessage(LogMessageType.DEFAULT, 'spent :r:energy: for ${0}', [
       {type: LogMessageDataType.STRING, value: ':p:mc:'},

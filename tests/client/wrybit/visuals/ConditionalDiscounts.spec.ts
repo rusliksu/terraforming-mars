@@ -12,14 +12,18 @@ describe('Wrybit conditional discount badges', () => {
     const wrapper = mount(PlayerTags, {...globalConfig, props: {player, playerView: fakeViewModel({thisPlayer: player})}});
     try {
       expect(wrapper.get('.hand-discount > .megacredits-container').text()).eq('-3*');
-      expect(wrapper.get('.discount-list-amount').text()).eq('-17');
-      expect(wrapper.get('.discount-list-applies-to').text()).eq('cards with requirements');
+      await wrapper.get('.hand-discount').trigger('mouseenter');
+      const tooltip = document.querySelector('.hand-discount-tooltip')!;
+      expect(tooltip.querySelector('.discount-list-amount')!.textContent).eq('-17');
+      expect(tooltip.querySelector('.discount-list-applies-to')!.textContent).eq('cards with requirements');
       expect(wrapper.vm.all.discount).eq(3);
       await wrapper.setProps({player: {...player, conditionalDiscounts: []}});
       expect(wrapper.get('.hand-discount > .megacredits-container').text()).eq('-3');
-      expect(wrapper.find('.discount-list').exists()).is.false;
+      expect(tooltip.querySelector('.discount-list-amount')).eq(null);
+      expect(tooltip.textContent).contains('All cards');
       await wrapper.setProps({player: {...player, cardDiscount: 0, conditionalDiscounts: undefined}});
       expect(wrapper.find('.hand-discount').exists()).is.false;
+      expect(document.querySelector('.hand-discount-tooltip')).eq(null);
     } finally {
       wrapper.unmount();
     }

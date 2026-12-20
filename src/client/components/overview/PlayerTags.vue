@@ -8,8 +8,11 @@
       <TagCount tag="tr" :count="player.terraformRating" :size="'big'" :type="'main'" />
       <TagCount v-if="player.handicap !== undefined" :tag="'handicap'" :count="player.handicap" :size="'big'" :type="'main'" :showWhenZero="true" />
       <div class="tag-and-discount">
-        <PlayerTagDiscount v-if="all.discount" :amount="all.discount" :color="player.color" :data-test="'discount-all'" />
-        <TagCount tag="cards" :count="cardsInHandCount" :size="'big'" :type="'main'" />
+        <HandDiscount v-if="all.discount || conditionalDiscounts.length || tagDiscounts.length"
+          :amount="all.discount" :conditional="conditionalDiscounts" :tags="tagDiscounts" data-test="discount-all">
+          <TagCount tag="cards" :count="cardsInHandCount" :size="'big'" :type="'main'" />
+        </HandDiscount>
+        <TagCount v-else tag="cards" :count="cardsInHandCount" :size="'big'" :type="'main'" />
       </div>
     </div>
     <div class="player-tags-secondary">
@@ -38,6 +41,8 @@ import {defineComponent} from 'vue';
 import TagCount from '@/client/components/TagCount.vue';
 import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {SpecialTags} from '@/client/cards/SpecialTags';
+import HandDiscount from '@/client/components/overview/HandDiscount.vue';
+import {getConditionalDiscounts} from '@/client/components/overview/discounts';
 import PlayerTagDiscount from '@/client/components/overview/PlayerTagDiscount.vue';
 import PointsPerTag from '@/client/components/overview/PointsPerTag.vue';
 import PlayerTagSubstitution from '@/client/components/overview/PlayerTagSubstitution.vue';
@@ -71,6 +76,7 @@ export default defineComponent({
 
   components: {
     TagCount,
+    HandDiscount,
     PlayerTagDiscount,
     PointsPerTag,
     PlayerTagSubstitution,
@@ -87,6 +93,12 @@ export default defineComponent({
     },
     isThisPlayer(): boolean {
       return this.player.color === this.playerView.thisPlayer?.color;
+    },
+    conditionalDiscounts() {
+      return getConditionalDiscounts(this.player);
+    },
+    tagDiscounts(): Array<TagDetail> {
+      return this.tags.filter((tag) => tag.discount > 0);
     },
     cardsInHandCount(): number {
       return this.player.cardsInHandNbr ?? 0;

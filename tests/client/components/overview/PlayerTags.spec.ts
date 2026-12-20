@@ -149,6 +149,30 @@ describe('PlayerTags', () => {
     expect(amount(elem('all'))).to.eq('4');
   });
 
+  it('shows public discounts on the hand counter and refreshes the amounts', async () => {
+    const player = {...wrapper.props('player'), cardsInHandNbr: 8, conditionalDiscounts: [
+      {source: CardName.CUTTING_EDGE_TECHNOLOGY, condition: 'requirements' as const, amount: 7},
+    ]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
+    const hand = overview.get('.hand-discount');
+    expect(hand.get('.megacredits').text()).eq('-4*');
+    expect(hand.get('.tag-count-display').text()).eq('8');
+    await hand.trigger('mouseenter');
+    const tooltip = document.querySelector('.hand-discount-tooltip')!;
+    expect(tooltip.textContent).contains('All cards');
+    expect(tooltip.textContent).contains('Microbe');
+    expect(tooltip.textContent).contains('cards with requirements');
+    expect(tooltip.textContent).contains('-7');
+    await overview.setProps({player: {...player, conditionalDiscounts: []}});
+    expect(tooltip.textContent).not.contains('cards with requirements');
+    await hand.trigger('mouseleave');
+    expect(document.querySelector('.hand-discount-tooltip')).eq(null);
+    await hand.trigger('focus');
+    expect(document.querySelector('.hand-discount-tooltip')).not.eq(null);
+    await hand.trigger('keydown', {key: 'Escape'});
+    expect(document.querySelector('.hand-discount-tooltip')).eq(null);
+  });
+
   it('tag discounts - earth', () => {
     expect(elem(Tag.EARTH).exists()).to.eq(false);
   });

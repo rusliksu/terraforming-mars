@@ -66,6 +66,7 @@ import {ViewModel} from '@/common/models/PlayerModel';
 import {tileTypeToString} from '@/common/TileType';
 import {Log} from '@/common/logs/Log';
 import {getCard} from '@/client/cards/ClientCardManifest';
+import {displayCardTags} from '@/client/cards/CardModelMetadata';
 import {undergroundResourceTokenDescription} from '@/common/underworld/UndergroundResourceToken';
 import {SpaceId} from '@/common/Types';
 import {spacesById} from '@/client/utils/spacesById';
@@ -178,10 +179,10 @@ export default defineComponent({
       if (className === undefined) {
         return suffixFreeCardName;
       }
-      // Every card in the log carries its tags, so one card never looks different from line to line.
-      const tagHTML = attrs?.tags === false || card.tags.length === 0 ?
+      const tags = attrs?.tags === false ? [] : displayCardTags({name: cardName}, card);
+      const tagHTML = tags.length === 0 ?
         '' :
-        '&nbsp;' + (card.tags.map((tag) => `<div class="log-tag tag-${tag}"></div>`).join(' '));
+        '&nbsp;' + tags.map((tag) => `<div class="log-tag tag-${tag}"></div>`).join(' ');
 
       let costHTML = '';
       if (attrs?.cost === true) {

@@ -880,7 +880,6 @@
     /></InputPortal>
     <InputPortal :target="creationHosts.banned.target.value"><div class="create-game--block" v-if="showBannedCards">
       <CardsFilter
-        ref="cardsFilter"
         @cards-list-changed="updateBannedCards"
         :title="'Cards to exclude from the game'"
         :hint="'Start typing the card name to exclude'"
@@ -890,7 +889,6 @@
     </div></InputPortal>
     <InputPortal :target="creationHosts.included.target.value"><div class="create-game--block" v-if="showIncludedCards">
       <CardsFilter
-        ref="cardsFilter2"
         @cards-list-changed="updateIncludedCards"
         :title="'Cards to include in the game'"
         :hint="'Start typing the card name to include'"
@@ -1020,8 +1018,6 @@ type SyncCustomSelectionOptions = {
 type Refs = {
   file: HTMLInputElement;
   templateFile: HTMLInputElement;
-  cardsFilter: InstanceType<typeof CardsFilter>;
-  cardsFilter2: InstanceType<typeof CardsFilter>;
   playerProfileNameInput?: HTMLInputElement | Array<HTMLInputElement>;
 };
 
@@ -1715,7 +1711,6 @@ export default defineComponent({
     },
     applySettings(json: JSONObject, options: ApplySettingsOptions = {}): JSONProcessor {
       const component: CreateGameModel = this;
-      const refs = this.typedRefs;
       const hasCustomColonyExclusions = Array.isArray(json['customColonyExclusions']);
       const processor = new JSONProcessor(component);
       this.uploading = true;
@@ -1749,12 +1744,6 @@ export default defineComponent({
       }
       nextTick(() => {
         try {
-          if (component.showBannedCards && refs.cardsFilter) {
-            refs.cardsFilter.selectedCards = processor.bannedCards;
-          }
-          if (component.showIncludedCards && refs.cardsFilter2) {
-            refs.cardsFilter2.selectedCards = processor.includedCards;
-          }
           if (!component.seededGame) {
             component.seed = Math.random();
           }
@@ -1805,15 +1794,6 @@ export default defineComponent({
         customCorporationExclusions: [],
         customPreludesExclusions: [],
         customColonyExclusions: [],
-      });
-      nextTick(() => {
-        const refs = this.typedRefs;
-        if (refs.cardsFilter) {
-          refs.cardsFilter.selectedCards = [];
-        }
-        if (refs.cardsFilter2) {
-          refs.cardsFilter2.selectedCards = [];
-        }
       });
     },
     async loadRematchSetup(gameId: GameId) {
@@ -1963,13 +1943,6 @@ export default defineComponent({
       this.bannedCards = [];
       this.bannedColonies = [];
       this.includedCards = [];
-      const refs = this.typedRefs;
-      if (refs.cardsFilter) {
-        refs.cardsFilter.selectedCards = [];
-      }
-      if (refs.cardsFilter2) {
-        refs.cardsFilter2.selectedCards = [];
-      }
     },
     async downloadSettings() {
       const serializedData = await this.serializeSettings();

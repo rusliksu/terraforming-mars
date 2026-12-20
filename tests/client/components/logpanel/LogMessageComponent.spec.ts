@@ -89,6 +89,20 @@ describe('LogMessageComponent', () => {
     );
   });
 
+  it('renders the event tag after printed tags and respects hidden tags in saved logs', () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} ${1} ${2}', [
+      {type: LogMessageDataType.CARD, value: CardName.MARTIAN_SURVEY},
+      {type: LogMessageDataType.CARDS, value: [CardName.FLOODING, CardName.ANTS]},
+      {type: LogMessageDataType.CARD, value: CardName.MARTIAN_SURVEY, attrs: {tags: false}},
+    ]);
+    const wrapper = shallowMount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+    const [survey, flooding, ants, hidden] = wrapper.findAll('.log-card');
+    expect(survey.find('.tag-science + .tag-event').exists()).is.true;
+    expect(flooding.findAll('.tag-event')).has.length(1);
+    expect(ants.find('.tag-event').exists()).is.false;
+    expect(hidden.find('.log-tag').exists()).is.false;
+  });
+
   it('marks canceled log messages', () => {
     const message = new LogMessage(LogMessageType.DEFAULT, 'Test message', []);
     message.canceled = true;

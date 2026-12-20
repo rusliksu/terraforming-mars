@@ -143,6 +143,7 @@ export interface TelegramNotifiable {
   lastTurnNoticeKey?: string;
   game?: {
     id: string;
+    name?: string;
     generation: number;
     phase?: string;
     players: ReadonlyArray<{name: string; color: string}>;
@@ -164,8 +165,8 @@ function buildParticipantsSummary(player: {game?: TelegramGameContext}): string 
   return participants.map((participant) => `${participant.name} (${describeColor(participant.color)})`).join(', ');
 }
 
-function shortGameId(gameId: string): string {
-  return gameId.length > 8 ? gameId.slice(0, 8) : gameId;
+function gameLabel(game: TelegramGameContext): string {
+  return game.name?.trim() || game.id.slice(0, 8);
 }
 
 function buildGameSummary(player: {game?: TelegramGameContext}): string | undefined {
@@ -174,7 +175,7 @@ function buildGameSummary(player: {game?: TelegramGameContext}): string | undefi
     return undefined;
   }
 
-  const parts = [`Игра ${shortGameId(game.id)}`, `Gen ${game.generation}`];
+  const parts = [`Игра ${gameLabel(game)}`, `Gen ${game.generation}`];
   if (game.phase) {
     parts.push(game.phase);
   }
@@ -543,11 +544,11 @@ export async function sendGameStartNotice(player: TelegramNotifiable): Promise<b
     return false;
   }
   const link = `${SERVER_URL}/player?id=${player.id}`;
+  const gameLine = player.game ? `Игра ${gameLabel(player.game)}\n` : '';
   try {
     const resp = await callTelegramApi('sendMessage', {
       chat_id: player.telegramID,
-      text: `${player.name}, new game start! 🚀\nYour link: ${link}`,
-      parse_mode: 'HTML',
+      text: `${player.name}, new game start! 🚀\n${gameLine}Your link: ${link}`,
     });
     const messageId = typeof resp.result === 'object' ? resp.result.message_id : undefined;
     if (resp.ok) {

@@ -679,6 +679,46 @@ describe('CreateGameForm', () => {
     expect(vm.players[0].telegramID).to.eq('123456789');
   });
 
+  it('fills missing IDs when the async setup arrives before the Elo profiles', async () => {
+    window.localStorage.setItem('tm_player_profile_telegram_ids', JSON.stringify({late: '501111', dasha: '502222'}));
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    vm.applySettings(createGameSettings({
+      turnBasedGame: true,
+      players: [
+        {name: 'Late', color: 'blue', beginner: false, handicap: 0, first: true},
+        {name: 'Даша', color: 'green', beginner: false, handicap: 0, first: false},
+      ],
+    }), {preserveAsyncGame: true, linkKnownPlayerProfiles: true});
+    await vm.$nextTick();
+    expect(vm.players[0].telegramID).eq(undefined);
+    expect(vm.players[1].telegramID).eq('502222');
+    vm.players[1].telegramID = '503333';
+    sharedEloState.players = {late: {displayName: 'Late', games: 1}, dasha: {displayName: 'Даша', games: 1}};
+    sharedEloState.loaded = true;
+    await vm.$nextTick();
+    expect(vm.players[0].telegramID).eq('501111');
+    expect(vm.players[1].telegramID).eq('503333');
+  });
+
+  it('remembers a corrected ID for the profile and clears it on a different seat occupant', async () => {
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    const player = vm.players[0];
+    const profiles = vm.getPlayerProfiles();
+    const first = profiles.find((profile) => profile.id === 'dasha')!;
+    const second = profiles.find((profile) => profile.id === 'leha')!;
+    vm.applyPlayerProfile(player, first);
+    player.telegramID = '507777';
+    vm.normalizeAndRememberTelegramId(player);
+    vm.applyPlayerProfile(player, second);
+    expect(player.telegramID).eq('');
+    vm.applyPlayerProfile(player, first);
+    expect(player.telegramID).eq('507777');
+    await wrapper.get('.create-game-player-name').setValue('Guest');
+    expect(player.telegramID).eq('');
+  });
+
   it('blocks invalid telegram ids during serialization', async () => {
     const wrapper = shallowMount(CreateGameForm, {
       ...globalConfig,

@@ -1268,6 +1268,11 @@ export default defineComponent({
     twoCorpsVariant() {
       this.syncCustomSelectionsWithExpansions();
     },
+    eloProfilesLoaded(loaded: boolean) {
+      if (loaded && this.turnBasedGame) {
+        this.fillKnownTelegramIdsForPlayers(this.getPlayers());
+      }
+    },
     turnBasedGame(value: boolean) {
       if (value === true) {
         this.fillKnownTelegramIdsForPlayers(this.getPlayers());
@@ -1306,6 +1311,9 @@ export default defineComponent({
     /** Any AI seat forces a training game: results against the computer never count for ELO. */
     hasAiPlayers(): boolean {
       return this.players.slice(0, this.playersCount).some((player) => player.aiLevel !== undefined);
+    },
+    eloProfilesLoaded(): boolean {
+      return sharedEloState.loaded;
     },
     discordLoginConfigured(): boolean {
       return raw_settings.discordClientId !== '';
@@ -2017,7 +2025,7 @@ export default defineComponent({
       const lockedName = getLockedPlayerName(player.color);
       if (lockedName !== undefined) {
         if (player.name !== lockedName) {
-          player.profileId = undefined;
+          this.clearPlayerProfileSelection(player);
         }
         player.name = lockedName;
         const lockedProfile = getPlayerProfileByName(lockedName, this.getPlayerProfiles());
@@ -2034,7 +2042,7 @@ export default defineComponent({
       const lockedName = getLockedPlayerName(player.color);
       if (selectedProfile === undefined && lockedName !== undefined && player.name === lockedName) {
         player.name = '';
-        player.profileId = undefined;
+        this.clearPlayerProfileSelection(player);
       }
       player.color = color;
       this.manualPlayerColors.add(player);
@@ -2284,7 +2292,9 @@ export default defineComponent({
     updatePlayerProfileAutocomplete(player: NewPlayerModel, event: Event) {
       const value = event.target instanceof window.HTMLInputElement ? event.target.value : this.playerProfileSearch;
       this.playerProfileSearch = value;
-      player.profileId = undefined;
+      if (player.profileId !== undefined) {
+        this.clearPlayerProfileSelection(player);
+      }
       player.name = value.trim();
     },
     applyFirstFilteredPlayerProfile(player: NewPlayerModel) {
@@ -2297,7 +2307,7 @@ export default defineComponent({
       this.applyPlayerProfileFromPicker(player, profile);
     },
     applyCustomNickFromPicker(player: NewPlayerModel) {
-      player.profileId = undefined;
+      this.clearPlayerProfileSelection(player);
       const requestedName = this.playerProfileSearch.trim();
       const identity = getPlayerIdentityByName(requestedName);
       player.name = identity?.name ?? requestedName;
@@ -2342,6 +2352,9 @@ export default defineComponent({
     },
     applyPlayerProfile(player: NewPlayerModel, profile: PlayerProfile) {
       const previousColor = player.color;
+      if (player.profileId !== profile.id) {
+        player.telegramID = '';
+      }
       player.profileId = profile.id;
       player.name = profile.name;
       this.manualPlayerColors.delete(player);
@@ -2392,6 +2405,7 @@ export default defineComponent({
     },
     clearPlayerProfileSelection(player: NewPlayerModel) {
       player.profileId = undefined;
+      player.telegramID = '';
     },
     applyPlayerProfileFromPicker(player: NewPlayerModel, profile: PlayerProfile) {
       if (!this.getAvailablePlayerProfiles(player).some((candidate) => candidate.id === profile.id)) {
@@ -2486,11 +2500,7 @@ export default defineComponent({
       }
     },
     getKnownTelegramIdForProfile(profile: PlayerProfile): string {
-      const profileTelegramID = this.normalizeTelegramId(profile.telegramID);
-      if (profileTelegramID !== '') {
-        return profileTelegramID;
-      }
-      return this.readProfileTelegramIds()[profile.id] ?? '';
+      return this.readProfileTelegramIds()[profile.id] ?? this.normalizeTelegramId(profile.telegramID);
     },
     fillKnownTelegramIdForPlayer(player: NewPlayerModel, profile?: PlayerProfile) {
       const selectedProfile = profile ?? this.getSelectedPlayerProfile(player);

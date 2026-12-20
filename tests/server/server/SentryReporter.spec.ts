@@ -99,7 +99,10 @@ describe('SentryReporter', () => {
     const disabledConfigs: ReporterRuntimeConfig[] = [
       {...ENABLED_CONFIG, dsn: undefined},
       {...ENABLED_CONFIG, dsn: '   '},
-      {...ENABLED_CONFIG, environment: 'production'},
+      {...ENABLED_CONFIG, environment: 'prod'},
+      {...ENABLED_CONFIG, environment: 'preview'},
+      {...ENABLED_CONFIG, environment: 'production', dsn: undefined},
+      {...ENABLED_CONFIG, environment: 'production', releaseGitSha: 'deadbeef'},
       {...ENABLED_CONFIG, environment: 'Staging'},
       {...ENABLED_CONFIG, releaseGitSha: undefined},
       {...ENABLED_CONFIG, releaseGitSha: 'deadbeef'},
@@ -116,7 +119,7 @@ describe('SentryReporter', () => {
     }
   });
 
-  it('enables only for DSN, exact staging, and a full release git SHA', async () => {
+  it('enables staging with a DSN and a full release git SHA', async () => {
     const {reporter, fake} = makeReporter();
 
     reporter.capture(new Error('enabled'), {boundary: 'process'});
@@ -124,6 +127,40 @@ describe('SentryReporter', () => {
 
     expect(fake.initializations).eq(1);
     expect(fake.events()).to.have.length(1);
+  });
+
+  it('sends only the exception category and application locations from production', async () => {
+    const {reporter, fake} = makeReporter({...ENABLED_CONFIG, environment: 'production'});
+    const error = new TypeError('PRIVATE_MESSAGE');
+    error.name = 'PRIVATE_NAME';
+    error.stack = [
+      'PRIVATE_NAME: PRIVATE_MESSAGE',
+      '    at PRIVATE_FUNCTION (' + require.resolve('../../../src/server/server/SentryReporter') + ':41:9)',
+      '    at other (' + path.resolve('src/server/PRIVATE_INJECTED.ts') + ':1:2)',
+      '    at other (' + path.resolve('node_modules/PRIVATE_MODULE/index.js') + ':22:3)',
+    ].join('\n');
+    reporter.capture(error, {
+      boundary: 'player-input',
+      route: '/PRIVATE_ROUTE?id=PRIVATE_QUERY',
+      method: 'POST',
+      playerId: 'PRIVATE_PLAYER',
+      gameId: 'PRIVATE_GAME',
+      gameplayInput: {cards: ['PRIVATE_CARD']},
+    });
+    await reporter.flush();
+
+    expect(fake.itemTypes()).deep.eq(['event']);
+    expect(JSON.stringify(fake.envelopes)).not.contains('PRIVATE_');
+    const event = fake.events()[0];
+    expect(event.environment).eq('production');
+    expect(event.release).eq(ENABLED_CONFIG.releaseGitSha);
+    expect(event.tags).deep.eq({'tm.boundary': 'player-input', 'service': 'tm-server'});
+    expectOnlyKeys(event, ['environment', 'release', 'event_id', 'level', 'platform', 'exception', 'tags', 'timestamp', 'sdk']);
+    expect(firstException(event)).deep.eq({
+      type: 'TypeError',
+      value: 'Unexpected server error',
+      stacktrace: {frames: [{filename: 'src/server/server/SentryReporter.ts', lineno: 41, colno: 9, in_app: true}]},
+    });
   });
 
   it('routes the public capture function through its configured default reporter', () => {
@@ -138,9 +175,9 @@ describe('SentryReporter', () => {
 
     try {
       process.env.SENTRY_DSN = 'https://public@example.invalid/1';
-      process.env.SENTRY_ENVIRONMENT = 'staging';
+      process.env.SENTRY_ENVIRONMENT = 'production';
       fs.writeFileSync(releasePath, JSON.stringify({
-        environment: 'staging',
+        environment: 'prod',
         gitSha: ENABLED_CONFIG.releaseGitSha,
         sourceTreeClean: true,
       }));
@@ -182,7 +219,7 @@ describe('SentryReporter', () => {
     }
   });
 
-  it('reads the release only from a clean staging manifest with a full SHA', () => {
+  it('matches each Sentry environment to a clean runtime manifest with a full SHA', () => {
     const fixture = path.resolve('assets/sentry-release-fixture.json');
     try {
       fs.writeFileSync(fixture, JSON.stringify({
@@ -190,21 +227,33 @@ describe('SentryReporter', () => {
         gitSha: 'ABCDEF0123456789ABCDEF0123456789ABCDEF01',
         sourceTreeClean: true,
       }));
-      expect(readRuntimeReleaseGitSha(fixture)).eq('abcdef0123456789abcdef0123456789abcdef01');
+      expect(readRuntimeReleaseGitSha('staging', fixture)).eq('abcdef0123456789abcdef0123456789abcdef01');
+      expect(readRuntimeReleaseGitSha('production', fixture)).eq(undefined);
 
       fs.writeFileSync(fixture, JSON.stringify({
         environment: 'staging',
         gitSha: 'abcdef0',
         sourceTreeClean: true,
       }));
-      expect(readRuntimeReleaseGitSha(fixture)).eq(undefined);
+      expect(readRuntimeReleaseGitSha('staging', fixture)).eq(undefined);
+
+      const prod = {environment: 'prod', gitSha: ENABLED_CONFIG.releaseGitSha, sourceTreeClean: true};
+      fs.writeFileSync(fixture, JSON.stringify(prod));
+      expect(readRuntimeReleaseGitSha('production', fixture)).eq(prod.gitSha);
+      expect(readRuntimeReleaseGitSha('staging', fixture)).eq(undefined);
+      expect(readRuntimeReleaseGitSha('prod', fixture)).eq(undefined);
+      expect(readRuntimeReleaseGitSha(undefined, fixture)).eq(undefined);
+      for (const change of [{sourceTreeClean: false}, {sourceTreeClean: 'true'}, {gitSha: 'deadbeef'}, {environment: 'preview'}]) {
+        fs.writeFileSync(fixture, JSON.stringify({...prod, ...change}));
+        expect(readRuntimeReleaseGitSha('production', fixture)).eq(undefined);
+      }
 
       fs.writeFileSync(fixture, JSON.stringify({
         environment: 'production',
         gitSha: ENABLED_CONFIG.releaseGitSha,
         sourceTreeClean: true,
       }));
-      expect(readRuntimeReleaseGitSha(fixture)).eq(undefined);
+      expect(readRuntimeReleaseGitSha('production', fixture)).eq(undefined);
     } finally {
       fs.rmSync(fixture, {force: true});
     }

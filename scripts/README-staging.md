@@ -28,6 +28,18 @@ runtime file may contain `SENTRY_DSN` and `SENTRY_ENVIRONMENT`, but
 the service user with mode `600`. The staging wrapper checks this boundary on
 the VPS before it changes the release symlink or restarts the app.
 
+Server error reporting requires a runtime DSN, a clean release manifest and a
+full Git SHA. The staging process uses `SENTRY_ENVIRONMENT=staging` with a
+`staging` manifest. The production unit sets `SENTRY_ENVIRONMENT=production`
+for its Node process after loading the shared file. Only a `prod` manifest
+matches this setting. Preview and mismatched releases send no events.
+
+Production events include the error category, application source locations,
+release, service and error boundary. They omit the error message, request,
+gameplay input, game ID and player ID. The production unit template must be
+applied at an approved production rollout. Deploying the application to
+staging does not update installed units.
+
 ## Safe default source
 
 The staging release source is the sibling clean checkout:

@@ -1,5 +1,6 @@
 import {EffectCategory} from '../assembler/EffectCategory';
 import {Units} from '../Units';
+import {CardImpactLine} from './CardImpact';
 import {CardName} from '../cards/CardName';
 import {CardResource} from '../CardResource';
 import {CardType} from '../cards/CardType';
@@ -49,6 +50,7 @@ export interface AssembledCardInfo {
 }
 
 export interface CardModel {
+    impact?: ReadonlyArray<CardImpactLine>;
     name: CardName;
     resources?: number;
     calculatedCost?: number;

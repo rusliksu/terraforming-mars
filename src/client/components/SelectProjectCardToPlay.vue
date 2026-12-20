@@ -30,6 +30,7 @@
     </template>
     <WarningsComponent v-if="card !== undefined" :warnings="card.warnings" />
 
+    <CardImpactPanel v-if="showPaymentSection && card?.impact" :impact="card.impact" />
     <PresentationHost :hosts="paymentHost" />
   </div>
   <InputPortal :target="paymentHost.target.value">
@@ -63,6 +64,7 @@ import {Units} from '@/common/Units';
 import {CardName} from '@/common/cards/CardName';
 import {SelectProjectCardToPlayResponse} from '@/common/inputs/InputResponse';
 import WarningsComponent from '@/client/components/WarningsComponent.vue';
+import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
 import PaymentForm from '@/client/components/PaymentForm.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
 import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
@@ -193,6 +195,7 @@ export default defineComponent({
     InputPortal,
     Card,
     PaymentForm,
+    CardImpactPanel,
     WarningsComponent,
   },
   created() {

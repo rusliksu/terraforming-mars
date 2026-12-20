@@ -7,6 +7,7 @@ import {MoonExpansion} from '../moon/MoonExpansion';
 import {CardAction, IPlayer} from '../IPlayer';
 import {InputResponse, isSelectProjectCardToPlayResponse, SelectProjectCardToPlayResponse} from '../../common/inputs/InputResponse';
 import {CardName} from '../../common/cards/CardName';
+import {computeCardImpact} from '../models/cardImpact';
 import {cardsToModel} from '../models/ModelUtils';
 import {SelectProjectCardToPlayModel} from '../../common/models/PlayerInputModel';
 import {InputError} from './InputError';
@@ -54,11 +55,21 @@ export abstract class SelectCardToPlay<T extends IProjectCard | IStandardProject
   }
 
   public toModel(player: IPlayer): SelectProjectCardToPlayModel {
+    const cards = cardsToModel(player, this.cards, {showCalculatedCost: true, extras: this.extras, enabled: this.config?.enabled});
+    cards.forEach((model, index) => {
+      const card = this.cards[index];
+      if (!model.isDisabled && !isIStandardProjectCard(card)) {
+        const impact = computeCardImpact(player, card);
+        if (impact !== undefined) {
+          model.impact = impact;
+        }
+      }
+    });
     return {
       title: this.title,
       buttonLabel: this.buttonLabel,
       type: 'projectCard',
-      cards: cardsToModel(player, this.cards, {showCalculatedCost: true, extras: this.extras, enabled: this.config?.enabled}),
+      cards,
       microbes: player.getSpendable('microbes'),
       floaters: player.getSpendable('floaters'),
       anyFloaters: player.getResourceCount(CardResource.FLOATER),

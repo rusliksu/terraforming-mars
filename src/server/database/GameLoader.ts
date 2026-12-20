@@ -21,7 +21,7 @@ import {BotTakeoverManager} from '../bot/BotTakeoverManager';
 import type {SurrenderBotManager} from '../surrender/SurrenderService';
 import {serverId} from '../utils/server-ids';
 
-export type SurrenderBotReconciliationResult = {
+export type BotReconciliationResult = {
   scanned: number;
   started: number;
   alreadyActive: number;
@@ -137,12 +137,12 @@ export class GameLoader implements IGameLoader {
     return GameLoader.instance;
   }
 
-  public static reconcileSurrenderedBots(): Promise<SurrenderBotReconciliationResult> {
+  public static prepareBotRecovery(): Promise<() => BotReconciliationResult> {
     const instance = GameLoader.getInstance();
     if (!(instance instanceof GameLoader)) {
-      return Promise.resolve(emptySurrenderBotReconciliationResult());
+      return Promise.resolve(emptyBotReconciliationResult);
     }
-    return instance.reconcileSurrenderedBots();
+    return instance.prepareBotRecovery();
   }
 
   public static newTestInstance(
@@ -312,41 +312,49 @@ export class GameLoader implements IGameLoader {
     }
   }
 
-  public async reconcileSurrenderedBots(): Promise<SurrenderBotReconciliationResult> {
-    const result = emptySurrenderBotReconciliationResult();
+  /**
+   * Loads unfinished bot games before the server accepts requests.
+   * The returned callback starts the bots once they can reach the HTTP server.
+   */
+  public async prepareBotRecovery(): Promise<() => BotReconciliationResult> {
+    const games: Array<IGame> = [];
+    let failed = 0;
     const ids = await this.getIds();
     const database = Database.getInstance();
 
     for (const {gameId} of ids) {
-      result.scanned++;
       try {
         const serialized = await database.getGame(gameId);
-        if (serialized.phase === Phase.END || (serialized.surrenderedPlayerIds?.length ?? 0) === 0) {
+        if (serialized.phase === Phase.END || (!serialized.botPlayerIds?.length && !serialized.surrenderedPlayerIds?.length)) {
           continue;
         }
-        const game = Game.deserialize(serialized);
+        const game = await this.restoreReplayJournal(Game.deserialize(serialized, {saveGame: this.saveGame.bind(this)}));
         await this.add(game);
-        mergeSurrenderBotReconciliationResult(result, this.reconcileGame(game));
+        games.push(game);
       } catch (_error) {
-        result.failed++;
-        console.error('Unable to inspect game during surrender bot reconciliation', {gameId});
+        failed++;
+        console.error('Unable to inspect game during bot recovery', {gameId});
       }
     }
 
-    console.info('Surrender bot reconciliation completed', result);
-    return result;
+    return () => {
+      const result = {scanned: ids.length, started: 0, alreadyActive: 0, failed};
+      for (const game of games) {
+        const seats = new Set([...game.botPlayerIds, ...game.surrenderedPlayerIds]);
+        mergeBotReconciliationResult(result, this.reconcileGame(game, seats));
+      }
+      console.info('Bot recovery completed', result);
+      return result;
+    };
   }
 
-  private reconcileGame(game: IGame): SurrenderBotReconciliationResult {
-    const result = emptySurrenderBotReconciliationResult();
+  private reconcileGame(game: IGame, seats: ReadonlySet<PlayerId> = game.surrenderedPlayerIds): BotReconciliationResult {
+    const result = emptyBotReconciliationResult();
     if (game.phase === Phase.END) {
       return result;
     }
 
-    for (const playerId of game.surrenderedPlayerIds) {
-      if (game.botPlayerIds.has(playerId)) {
-        continue;
-      }
+    for (const playerId of seats) {
       if (this.botTakeoverManager.isActive(playerId)) {
         result.alreadyActive++;
         continue;
@@ -357,14 +365,14 @@ export class GameLoader implements IGameLoader {
         const reason = automationUnavailableReason(compatibility);
         if (reason !== undefined) {
           result.failed++;
-          console.warn('Surrender bot unavailable', {gameId: game.id, reason});
+          console.warn('Bot unavailable', {gameId: game.id, reason});
           continue;
         }
         this.botTakeoverManager.start({compatibility, gameId: game.id, playerId, serverId: this.botServerId});
         result.started++;
       } catch (_error) {
         result.failed++;
-        console.error('Unable to reconcile surrendered bot', {gameId: game.id});
+        console.error('Unable to restore bot', {gameId: game.id});
       }
     }
     return result;
@@ -509,13 +517,13 @@ export class GameLoader implements IGameLoader {
   }
 }
 
-function emptySurrenderBotReconciliationResult(): SurrenderBotReconciliationResult {
+function emptyBotReconciliationResult(): BotReconciliationResult {
   return {scanned: 0, started: 0, alreadyActive: 0, failed: 0};
 }
 
-function mergeSurrenderBotReconciliationResult(
-  target: SurrenderBotReconciliationResult,
-  source: SurrenderBotReconciliationResult,
+function mergeBotReconciliationResult(
+  target: BotReconciliationResult,
+  source: BotReconciliationResult,
 ): void {
   target.started += source.started;
   target.alreadyActive += source.alreadyActive;

@@ -165,7 +165,7 @@ async function start() {
   }
   const gameLoader = GameLoader.getInstance();
   void gameLoader.maintenance();
-  await GameLoader.reconcileSurrenderedBots();
+  const restoreBots = await GameLoader.prepareBotRecovery();
 
   console.log(`Starting ${raw_settings.head}, built at ${raw_settings.builtAt}`);
 
@@ -177,7 +177,7 @@ async function start() {
     console.log(`Starting server on port ${port}`);
   }
 
-  server.listen({port: port, host: host});
+  server.listen({port: port, host: host}, restoreBots);
   installShutdownHandlers(server);
 
   if (!process.env.SERVER_ID) {

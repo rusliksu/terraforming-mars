@@ -1,11 +1,26 @@
 <template>
-  <div id="player-home" :class="{'with-turmoil': game.turmoil, 'player-home--experimental': experimentalLayout, 'player-home--placing': hasSpaceInput(playerView.waitingFor)}"
-    :data-active-panel="layoutPanel" :style="{'--player-layout-board-scale': layoutBoardScale}">
+  <div id="player-home" :class="{'with-turmoil': game.turmoil, 'player-home--compact': compact, 'player-home--experimental': experimentalLayout, 'player-home--placing': hasSpaceInput(playerView.waitingFor)}"
+    :data-active-panel="layoutPanel" :style="{'--player-layout-board-scale': layoutBoardScale, '--compact-scale': compact ? cardSize / 100 : undefined}">
     <div v-if="experimentalLayout" class="player-layout-toolbar">
       <div><strong>{{ thisPlayer.name }}</strong> · {{ thisPlayer.megacredits }} M€ <small v-i18n>Experimental layout</small></div>
       <button type="button" class="btn" data-test="classic-layout" @click="useClassicLayout" v-i18n>Classic layout</button>
     </div>
     <TopBar :playerView="playerView" />
+    <div v-if="compact" class="compact-controls">
+      <strong>Compact</strong>
+      <template v-if="thisPlayer.tableau.length > 0">
+        <a href="#board" v-i18n>Board</a>
+        <a href="#actions" v-i18n>Actions</a>
+        <a v-if="cardsInHandCount" href="#shortkey-hand" v-i18n>Cards In Hand</a>
+        <a href="#shortkey-playersoverview" v-i18n>Players</a>
+        <a v-if="!isInitialDraftingPhase" href="#compact-log" v-i18n>Game log</a>
+      </template>
+      <span v-if="turnStep" class="compact-step">{{ $t(turnStep === 1 ? '1st action' : '2nd action') }}</span>
+      <label>{{ $t('Card size') }}
+        <input v-model.number="cardSize" type="range" min="60" max="100" step="5" data-test="compact-size">
+        <output>{{ cardSize }}%</output>
+      </label>
+    </div>
     <div v-if="game.phase === 'end'">
       <div class="player-home-block">
         <DynamicTitle title="This game is over!" :color="thisPlayer.color" />
@@ -35,6 +50,7 @@
       <div class="player-home-block player-layout-board" data-layout-panel="board">
         <GameBoardView
           ref="gameBoardView"
+          :compact="compact"
           :game="game"
           :tileView="tileView"
           :players="playerView.players"
@@ -46,7 +62,7 @@
       <PlayersOverview class="player-home-block player-home-block--players nofloat" data-layout-panel="players" :playerView="playerView" id="shortkey-playersoverview" />
 
       <a class="hotkey-target"></a>
-      <div class="player-home-block nofloat player-layout-log" data-layout-panel="log" v-if="!isInitialDraftingPhase">
+      <div class="player-home-block nofloat player-layout-log" :id="compact ? 'compact-log' : undefined" data-layout-panel="log" v-if="!isInitialDraftingPhase">
         <LogPanel :viewModel="playerView" :step="game.step" @spaceClicked="onSpaceClicked" />
       </div>
 
@@ -66,8 +82,9 @@
         </div>
       </div>
 
-      <a name="cards" class="player-home-anchor"></a>
+      <a v-if="!compact || cardsInHandCount === 0" name="cards" class="player-home-anchor"></a>
       <div class="player-home-block player-home-block--hand" data-layout-panel="cards" v-if="cardsInHandCount > 0" id="shortkey-hand">
+        <a v-if="compact" name="cards" class="player-home-anchor"></a>
         <div class="hiding-card-button-row">
           <DynamicTitle title="Cards In Hand" :color="thisPlayer.color" />
           <div :class="getHideButtonClass('HAND')" @click.prevent="toggle('HAND')">
@@ -75,7 +92,17 @@
             <div class="played-cards-selection" v-i18n>{{ getToggleLabel('HAND') }}</div>
           </div>
           <div class="text-overview" v-i18n>[ toggle cards in hand ]</div>
-          <CardSortButtons v-model:sortOrder="handSortOrder" />
+          <div v-if="compact" class="compact-order">
+            <select :value="handSortOrder?.key ?? ''" :aria-label="$t('Sort cards')" @change="changeHandSort">
+              <option value="" disabled>{{ $t('Sort cards') }}</option>
+              <option v-for="option in sortOptions" :key="option.key" :value="option.key">{{ $t(option.label) }}</option>
+            </select>
+            <button type="button" class="btn" :disabled="!handSortOrder" :aria-label="$t('Reverse order')"
+              @click="handSortOrder && (handSortOrder = sortOrderClicked(handSortOrder, handSortOrder.key))">
+              {{ handSortOrder?.reversed ? '↓' : '↑' }}
+            </button>
+          </div>
+          <CardSortButtons v-else v-model:sortOrder="handSortOrder" />
         </div>
         <SortableCards v-show="isVisible('HAND')" :playerId="playerView.id"
           :cards="playerView.preludeCardsInHand
@@ -177,7 +204,7 @@ import PlayerSetupView from '@/client/components/PlayerSetupView.vue';
 import DynamicTitle from '@/client/components/common/DynamicTitle.vue';
 import SortableCards from '@/client/components/SortableCards.vue';
 import CardSortButtons from '@/client/components/CardSortButtons.vue';
-import {SortOrder} from '@/client/utils/SortOrder';
+import {SORT_OPTIONS, SortOrder, sortOrderClicked} from '@/client/utils/SortOrder';
 import TopBar from '@/client/components/TopBar.vue';
 import StackedCards from '@/client/components/StackedCards.vue';
 import PurgeWarning from '@/client/components/common/PurgeWarning.vue';
@@ -200,8 +227,11 @@ import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {KeyboardNavigation} from '@/client/components/KeyboardNavigation';
 import {SpaceId} from '@/common/Types';
 import {enforceClassicViewport, releaseDeviceViewport, requestDeviceViewport} from '@/client/utils/viewport';
+import {safeLocalStorage} from '@/client/utils/SafeLocalStorage';
+import {actionStep} from '@/client/wrybit/inputs/actionStep';
 
 type PlayerHomeModel = {
+  cardSize: number;
   showHand: boolean;
   showActiveCards: boolean;
   showAutomatedCards: boolean;
@@ -234,6 +264,7 @@ export default defineComponent({
   data(): PlayerHomeModel {
     const preferences = getPreferences();
     return {
+      cardSize: Math.min(100, Math.max(60, Number(safeLocalStorage.getItem('compact_card_size')) || 80)),
       showHand: !preferences.hide_hand,
       showActiveCards: !preferences.hide_active_cards,
       showAutomatedCards: !preferences.hide_automated_cards,
@@ -244,6 +275,9 @@ export default defineComponent({
     };
   },
   watch: {
+    cardSize(size: number) {
+      safeLocalStorage.setItem('compact_card_size', String(size));
+    },
     experimentalLayout: {
       handler: 'updateLayoutViewport',
       immediate: true,
@@ -267,12 +301,21 @@ export default defineComponent({
     },
   },
   props: {
+    compact: Boolean,
     playerView: {
       type: Object as () => PlayerViewModel,
       required: true,
     },
   },
   computed: {
+    sortOptions(): typeof SORT_OPTIONS {
+      const labels = {cost: 'By cost', type: 'By card type', resource: 'By resource', vp: 'By VP'};
+      return SORT_OPTIONS.map(({key}) => ({key, label: labels[key]}));
+    },
+    turnStep(): number | undefined {
+      const input = this.playerView.waitingFor;
+      return input?.type === 'or' ? actionStep(input) : undefined;
+    },
     experimentalLayout(): boolean {
       return getPreferences().experimental_layout;
     },
@@ -341,6 +384,14 @@ export default defineComponent({
     this.updateLayoutViewport(false);
   },
   methods: {
+    sortOrderClicked,
+    changeHandSort(event: Event) {
+      const value = (event.target as HTMLSelectElement).value;
+      const option = SORT_OPTIONS.find((entry) => entry.key === value);
+      if (option) {
+        this.handSortOrder = sortOrderClicked(this.handSortOrder, option.key);
+      }
+    },
     hasSpaceInput,
     navigateLayout(panel: PlayerLayoutPanel) {
       this.layoutPanel = panel;

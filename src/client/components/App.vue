@@ -13,6 +13,9 @@
     </section>
     <WrybitBoundary :enabled="wrybitMode" :screen="screen" @classic="useClassicInterface" @active="wrybitReady = $event" @views="wrybitViews = $event" />
     <aside v-if="!wrybitMode && screen !== 'cards'" class="classic-mode-switch">
+      <button v-if="screen === 'player-home'" type="button" class="btn" data-test="compact-layout" @click="setCompact(!compact)">
+        {{ compact ? $t('Classic layout') : 'Compact' }}
+      </button>
       <button type="button" class="btn" data-test="wrybit-layout" @click="useWrybitInterface" v-i18n>Wrybit layout</button>
     </aside>
     <div class="main-container" :class="{'wrybit-booting': wrybitMode && !wrybitReady}">
@@ -30,6 +33,7 @@
       />
       <component :is="wrybitMode && wrybitReady && wrybitViews.playerHome ? wrybitViews.playerHome : 'PlayerHome'"
         v-else-if="screen === 'player-home' && playerView !== undefined"
+        v-bind="wrybitMode ? {} : {compact}"
         :player-view="playerView"
         :key="playerkey"
       />
@@ -102,6 +106,7 @@ import {hasShowModal, showModal, windowHasHTMLDialogElement} from './HTMLDialogE
 import {getLoadErrorMessage} from '@/client/utils/loadErrorMessage';
 import {redirectToLogin} from '@/client/utils/loginRedirect';
 import {getPreferences, PreferencesManager} from '@/client/utils/PreferencesManager';
+import {safeLocalStorage} from '@/client/utils/SafeLocalStorage';
 import {loadHotkeys} from '@/client/hotkeys/hotkeyStore';
 import {startHotkeyAvailability} from '@/client/hotkeys/hotkeyAvailability';
 import {startKeyLabelDetection} from '@/client/hotkeys/hotkeyKeyLabels';
@@ -202,7 +207,12 @@ export default defineComponent({
     provide(INPUT_PRESENTATIONS, computed(() => getPreferences().experimental_layout && wrybitReady.value ? wrybitViews.value.inputs : undefined));
     provide(CREATE_PRESENTATION, computed(() => getPreferences().experimental_layout && wrybitReady.value ? wrybitViews.value.create : undefined));
     provide(CREATE_CONTROLS, computed(() => getPreferences().experimental_layout && wrybitReady.value ? wrybitViews.value.createControls : undefined));
-    return {inputHosts, wrybitReady, wrybitViews};
+    const compact = ref(safeLocalStorage.getItem('compact_layout') === '1');
+    function setCompact(enabled: boolean) {
+      compact.value = enabled;
+      safeLocalStorage.setItem('compact_layout', enabled ? '1' : '0');
+    }
+    return {inputHosts, wrybitReady, wrybitViews, compact, setCompact};
   },
   data(): MainAppData {
     const restoredGameShell = restoreGameShellAppState(getLastPathSegment() === paths.PLAYER);
@@ -298,9 +308,11 @@ export default defineComponent({
       }
     },
     useClassicInterface(): void {
+      this.setCompact(false);
       PreferencesManager.INSTANCE.set('experimental_layout', false);
     },
     useWrybitInterface(): void {
+      this.setCompact(false);
       PreferencesManager.INSTANCE.set('experimental_layout', true);
     },
     showAlert(title: string, message: string, cb: () => void = () => {}): void {
@@ -527,6 +539,8 @@ export default defineComponent({
 
 <style scoped>
 .classic-mode-switch {
+  display: flex;
+  gap: 5px;
   position: fixed;
   top: 8px;
   right: 8px;

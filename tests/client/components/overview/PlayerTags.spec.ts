@@ -173,6 +173,26 @@ describe('PlayerTags', () => {
     expect(document.querySelector('.hand-discount-tooltip')).eq(null);
   });
 
+  it('totals event rebates even at zero tags and keeps space events conditional', async () => {
+    const player = {...wrapper.props('player'), cardDiscount: 0, tableau: [
+      {name: CardName.MEDIA_GROUP}, {name: CardName.INTERPLANETARY_CINEMATICS}, {name: CardName.OPTIMAL_AEROBRAKING},
+    ]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
+    try {
+      expect(overview.get('[data-test="rebate-event"]').text()).eq('+5');
+      expect(overview.find('[data-test="rebate-space"]').exists()).is.false;
+      await overview.get('.hand-discount').trigger('mouseenter');
+      const tooltip = document.querySelector('.hand-discount-tooltip')!;
+      expect(tooltip.textContent).contains('Space event');
+      expect(tooltip.textContent).contains('Media Group');
+      expect(tooltip.textContent).not.contains('Card discounts');
+      await overview.setProps({player: {...player, tableau: []}});
+      expect(overview.find('.hand-discount').exists()).is.false;
+    } finally {
+      overview.unmount();
+    }
+  });
+
   it('tag discounts - earth', () => {
     expect(elem(Tag.EARTH).exists()).to.eq(false);
   });

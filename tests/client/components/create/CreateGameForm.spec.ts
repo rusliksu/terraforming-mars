@@ -2,6 +2,7 @@ import {mount, shallowMount} from '@vue/test-utils';
 import {creationTransport, globalConfig} from './creationTestConfig';
 import {expect} from 'chai';
 import CreateGameForm from '@/client/components/create/CreateGameForm.vue';
+import GoalPopup from '@/client/components/create/goals/GoalPopup.vue';
 import BoardSelector from '@/client/components/create/BoardSelector.vue';
 import {CreateGameSettingsStorage} from '@/client/components/create/CreateGameSettingsStorage';
 import {sharedEloState} from '@/client/utils/elo';
@@ -175,29 +176,44 @@ describe('CreateGameForm', () => {
     }
   });
 
-  it('keeps the randomMA and agendas toggle checkboxes in sync with restored state', async () => {
-    // Regression: these two checkboxes toggle their bound value via @change instead of
-    // v-model, so restoring settings (e.g. after a page refresh) updated the underlying data
-    // and the sub-option radios (which do use v-model) but left the checkbox itself showing
-    // unchecked -- looking like the feature was off while its sub-option was highlighted on.
+  it('shows the restored goals and agendas in the form', async () => {
     const wrapper = mount(CreateGameForm, {...globalConfig});
     const vm = wrapper.vm as any;
 
-    vm.playersCount = 2; // the randomMA/agendas section only renders for 2+ players
-    vm.randomMA = RandomMAOptionType.LIMITED;
+    vm.applySettings(createGameSettings({randomMA: RandomMAOptionType.UNLIMITED, includeFanMA: true}));
     vm.expansions.turmoil = true;
     vm.politicalAgendasExtension = 'Random';
     await wrapper.vm.$nextTick();
 
-    expect((wrapper.find('#randomMA-checkbox').element as HTMLInputElement).checked).to.be.true;
+    expect(wrapper.get('label[for="maSelector-checkbox"]').text()).contains('Random, Maps + Fan maps, Full random');
+    expect(vm.newGameConfig).includes({randomMA: RandomMAOptionType.UNLIMITED, includeFanMA: true});
     expect((wrapper.find('#politicalAgendas-checkbox').element as HTMLInputElement).checked).to.be.true;
 
-    vm.randomMA = RandomMAOptionType.NONE;
+    await wrapper.get('#maSelector-checkbox').setValue(true);
+    const popup = wrapper.getComponent(GoalPopup);
+    await popup.get('#randomGoalType-board-radio').setValue();
+    await popup.get('.close-button').trigger('click');
     vm.politicalAgendasExtension = 'Standard';
     await wrapper.vm.$nextTick();
 
-    expect((wrapper.find('#randomMA-checkbox').element as HTMLInputElement).checked).to.be.false;
+    expect(wrapper.get('label[for="maSelector-checkbox"]').text()).contains('(Board)');
+    expect(vm.newGameConfig).includes({randomMA: RandomMAOptionType.NONE, includeFanMA: false});
     expect((wrapper.find('#politicalAgendas-checkbox').element as HTMLInputElement).checked).to.be.false;
+  });
+
+  it('sends manual goals on rematch and drops them for solo play', async () => {
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    const customMA = {milestones: ['Terraformer', 'Mayor', 'Gardener'], awards: ['Landlord', 'Banker', 'Scientist']};
+    vm.applySettings(createGameSettings({randomMA: RandomMAOptionType.MANUAL, customMA}));
+    await vm.$nextTick();
+    const settings = JSON.parse((await vm.serializeSettings())!);
+    expect(settings.randomMA).eq(RandomMAOptionType.MANUAL);
+    expect(settings.customMA).deep.eq(customMA);
+    vm.playersCount = 1;
+    const solo = JSON.parse((await vm.serializeSettings())!);
+    expect(solo.randomMA).eq(RandomMAOptionType.NONE);
+    expect(solo.customMA).eq(undefined);
   });
 
   it('has a custom map code field that loads a board from a pasted code', async () => {

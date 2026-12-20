@@ -1,7 +1,6 @@
 import {expect} from 'chai';
 import {JSONProcessor} from '@/client/components/create/JSONProcessor';
 import {defaultCreateGameModel} from '@/client/components/create/defaultCreateGameModel';
-import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
 import {BoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
 import {boardOptions} from '@/common/boards/randomBoardOptions';
@@ -159,8 +158,6 @@ const TEMPLATE_EXPECTED: CreateGameModel = {
   draftVariant: true,
   initialDraft: false,
   initialDraftOneWay: false,
-  randomMA: 'No randomization' as RandomMAOptionType,
-  modularMA: false,
   randomFirstPlayer: true,
   showOtherPlayersVP: false,
   showVP: 'yours',
@@ -173,7 +170,6 @@ const TEMPLATE_EXPECTED: CreateGameModel = {
   showIncludedCards: false,
   customColonies: [],
   customCorporations: [],
-  customMA: undefined,
   customPreludes: [],
   bannedCards: [],
   bannedColonies: [],
@@ -190,7 +186,6 @@ const TEMPLATE_EXPECTED: CreateGameModel = {
   showTimers: true,
   fastModeOption: false,
   removeNegativeGlobalEventsOption: false,
-  includeFanMA: false,
   startingCorporations: 2,
   noEloGame: false,
   privateHands: true,

@@ -4,7 +4,7 @@
     <div class="create-game-ma-instructions" v-i18n="[MIN_CUSTOM_GOALS, MAX_CUSTOM_GOALS]">Choose between ${0} to ${1} for each</div>
     <div class="corporations-filter-toolbox-cont">
       <div class="corporations-filter-toolbox">
-        <input class="filter" :placeholder="$t('filter')" v-model="filterText">
+        <input class="filter" :placeholder="$t('Filter milestones and awards')" v-model="filterText">
       </div>
     </div>
     <!-- As many columns as fit the width, scrolling down for the rest. Awards start a new column. -->

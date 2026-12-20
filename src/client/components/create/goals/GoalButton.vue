@@ -2,10 +2,14 @@
 <template>
   <div>
     <input type="checkbox" v-model="showPopup" id="maSelector-checkbox">
-    <label for="maSelector-checkbox">
-      <span v-i18n>Milestones and Awards</span>&nbsp;({{ summary }})
+    <label class="goal-summary" for="maSelector-checkbox">
+      <span v-i18n>Milestones and Awards</span><small>({{ summary }})</small>
     </label>
-    <GoalPopup v-if="showPopup" v-model="goals" @close="showPopup = false" />
+    <Teleport v-if="showPopup" to="body">
+      <div class="create-game-page-column goal-popup-container">
+        <GoalPopup v-model="goals" @close="showPopup = false" />
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -29,3 +33,22 @@ const summary = computed(() => {
 
 const showPopup = ref(false);
 </script>
+
+<style scoped lang="less">
+.goal-popup-container {
+  display: contents;
+}
+.create-game--wrybit .create-game-page-column {
+  padding: 0;
+}
+.create-game-page-column label.goal-summary {
+  height: auto;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.3;
+  small {
+    font-size: 0.75em;
+    white-space: normal;
+  }
+}
+</style>

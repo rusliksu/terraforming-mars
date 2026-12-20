@@ -1,26 +1,66 @@
 <!-- The discount badge on the cards-in-hand icon, marked when there are conditional discounts. -->
 <template>
-  <div class="player-tag-discount hand-discount" :class="{'hand-discount--conditional': conditional.length > 0}">
-    <div class="megacredits-container">
+  <div class="player-tag-discount hand-discount" tabindex="0" :aria-describedby="open ? tooltipId : undefined"
+    @mouseenter="show" @mouseleave="open = false" @focus="show" @blur="open = false" @keydown.esc="open = false">
+    <div v-if="label" class="megacredits-container">
       <div class="megacredits">{{ label }}</div>
     </div>
-    <div v-if="conditional.length > 0" class="hand-discount-popover">
-      <DiscountList :discounts="conditional" />
-    </div>
+    <slot></slot>
+    <Teleport to="body">
+      <div v-if="open" ref="popup" :id="tooltipId" class="hand-discount-tooltip" role="tooltip" :style="position">
+        <DiscountList :amount="amount" :tags="tags" :discounts="conditional" />
+      </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue';
+import {computed, nextTick, ref, useId, watch} from 'vue';
+import type {TagDetail} from '@/client/components/overview/playerTagDetails';
 import {DiscountSource} from '@/client/components/overview/discounts';
 import DiscountList from '@/client/components/overview/DiscountList.vue';
 
 const props = defineProps<{
   // The discount that applies to every card.
   amount: number;
+  tags?: ReadonlyArray<TagDetail>;
   // Discounts that only apply to some cards, e.g. cards with requirements.
   conditional: ReadonlyArray<DiscountSource>;
 }>();
+
+const open = ref(false);
+const tooltipId = useId();
+const popup = ref<HTMLElement>();
+const position = ref({left: '0px', top: '0px'});
+
+async function show(event: Event) {
+  if (!(event.currentTarget instanceof HTMLElement)) {
+    return;
+  }
+  const anchor = event.currentTarget.getBoundingClientRect();
+  open.value = true;
+  await nextTick();
+  if (!popup.value) {
+    return;
+  }
+  const {width, height} = popup.value.getBoundingClientRect();
+  const gap = 10;
+  const left = Math.min(anchor.left, window.innerWidth - width - gap);
+  const top = anchor.bottom + gap + height <= window.innerHeight ? anchor.bottom + gap : anchor.top - height - gap;
+  position.value = {left: Math.max(gap, left) + 'px', top: Math.max(gap, top) + 'px'};
+}
+
+watch(open, (visible, _, onCleanup) => {
+  if (visible) {
+    const hide = () => open.value = false;
+    window.addEventListener('scroll', hide, true);
+    window.addEventListener('resize', hide);
+    onCleanup(() => {
+      window.removeEventListener('scroll', hide, true);
+      window.removeEventListener('resize', hide);
+    });
+  }
+});
 
 const label = computed(() => {
   const asterisk = props.conditional.length > 0 ? '*' : '';
@@ -29,15 +69,20 @@ const label = computed(() => {
 </script>
 
 <style scoped lang="less">
-// Hover breakdown of conditional discounts.
-.hand-discount--conditional:hover .hand-discount-popover {
-  display: block;
+.hand-discount {
+  cursor: help;
+  &:focus-visible {
+    outline: 2px solid currentColor;
+    border-radius: 4px;
+  }
+  :deep(.tooltip::after) {
+    display: none;
+  }
 }
-.hand-discount-popover {
-  display: none;
-  position: absolute;
-  top: 6px;
-  right: -6px;
-  z-index: 100;
+.hand-discount-tooltip {
+  position: fixed;
+  z-index: 10000;
+  max-width: calc(100vw - 16px);
+  pointer-events: none;
 }
 </style>

@@ -12,5 +12,6 @@ export class MoonCards {
     CardName.SPIRE_TECH,
     // High Orbit (fan)
     CardName.SCIENCE_FACILITY,
+    CardName.SECRET_SANTA_SOCIETY,
   ]);
 }

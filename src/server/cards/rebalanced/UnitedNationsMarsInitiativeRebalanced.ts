@@ -35,7 +35,7 @@ export class UnitedNationsMarsInitiativeRebalanced extends CorporationCard imple
 
   public action(player: IPlayer) {
     player.game.defer(new SelectPaymentDeferred(player, 1, {title: TITLES.payForCardAction(this.name)}))
-      .andThen(() => player.increaseTerraformRating());
+      .andThen(() => player.increaseTerraformRating(1, {log: true, from: {card: this}}));
     return undefined;
   }
 }

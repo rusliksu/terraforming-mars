@@ -351,7 +351,12 @@ export interface IGame extends Logger {
    *
    * `onStandardResource` is called with the resource chosen for a STANDARD_RESOURCE bonus.
    */
-  grantSpaceBonus(player: IPlayer, spaceBonus: SpaceBonus, count?: number, onStandardResource?: (resource: Resource) => void): void;
+  grantSpaceBonus(
+    player: IPlayer,
+    spaceBonus: SpaceBonus,
+    count?: number,
+    options?: {space?: Space, onStandardResource?: (resource: Resource) => void},
+  ): void;
   addGreenery(player: IPlayer, space: Space, shouldRaiseOxygen?: boolean, options?: {logPlacement?: boolean}): void;
   addCity(player: IPlayer, space: Space, cardName?: CardName | undefined): void;
   canAddOcean(): boolean;

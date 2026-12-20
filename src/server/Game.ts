@@ -2,7 +2,7 @@ import {AssembledCardDefinition} from './assembler/AssembledCardDefinition';
 import {registerAssembledCard, upgradeAssembledCard} from './assembler/AssembledCardRegistry';
 import {AssemblerExpansion} from './assembler/AssemblerExpansion';
 import * as constants from '../common/constants';
-import {Payment} from '../common/inputs/Payment';
+import {Payment, paymentTotal} from '../common/inputs/Payment';
 import {venusLevelAfterSteps, venusStepsBetween} from './venusNext/venusScale';
 import {BeginnerCorporation} from './cards/corporation/BeginnerCorporation';
 import {Board} from './boards/Board';
@@ -2032,7 +2032,7 @@ export class Game implements IGame, Logger {
   public grantSpaceBonuses(player: IPlayer, space: Space, onStandardResource?: (resource: Resource) => void) {
     const bonuses = MultiSet.from(space.bonus);
     bonuses.forEachMultiplicity((count: number, bonus: SpaceBonus) => {
-      this.grantSpaceBonus(player, bonus, count, onStandardResource);
+      this.grantSpaceBonus(player, bonus, count, {space, onStandardResource});
     });
   }
 
@@ -2042,7 +2042,12 @@ export class Game implements IGame, Logger {
     });
   }
 
-  public grantSpaceBonus(player: IPlayer, spaceBonus: SpaceBonus, count: number = 1, onStandardResource?: (resource: Resource) => void) {
+  public grantSpaceBonus(
+    player: IPlayer,
+    spaceBonus: SpaceBonus,
+    count: number = 1,
+    {space, onStandardResource}: {space?: Space, onStandardResource?: (resource: Resource) => void} = {},
+  ) {
     switch (spaceBonus) {
     case SpaceBonus.DRAW_CARD:
       player.drawCard(count);
@@ -2094,7 +2099,17 @@ export class Game implements IGame, Logger {
           player,
           this.gameOptions.customBoard?.placementBonusCosts?.temperature ?? constants.VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST,
           {title: 'Select how to pay for placement bonus temperature'}))
-          .andThen(() => this.increaseTemperature(player, 1));
+          .andThen((payment) => {
+            if (paymentTotal(payment) > 0) {
+              const paid = Payment.toLogString(payment);
+              if (space === undefined) {
+                this.log('${0} paid for the temperature placement bonus [ ${1} ]', (b) => b.player(player).markdown(paid));
+              } else {
+                this.log('${0} paid for the temperature placement bonus at ${1} [ ${2} ]', (b) => b.player(player).space(space).markdown(paid));
+              }
+            }
+            return this.increaseTemperature(player, 1);
+          });
       }
       break;
     case SpaceBonus.ENERGY:

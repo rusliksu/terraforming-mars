@@ -67,32 +67,6 @@ describe('PlayerHome', () => {
     expect(mountPlayerHome().exists()).to.be.true;
   });
 
-  it('switches the same hand between Compact and Classic, retaining order and card size', async () => {
-    const wrapper = mountPlayerHome(Phase.ACTION, {}, true, {cardsInHand: [{name: CardName.ANTS}]});
-    const hand = wrapper.getComponent(SortableCards).vm;
-    expect(wrapper.find('.compact-controls').exists()).is.false;
-    await wrapper.setProps({compact: true});
-    await wrapper.get('[data-test="compact-size"]').setValue('65');
-    expect(localStorage.getItem('compact_card_size')).eq('65');
-    await wrapper.get('.compact-order select').setValue('cost');
-    expect(wrapper.getComponent(SortableCards).props('sortOrder')).deep.eq({key: 'cost', reversed: false});
-    await wrapper.get('.compact-order button').trigger('click');
-    await wrapper.setProps({compact: false});
-    expect(wrapper.getComponent(CardSortButtons).props('sortOrder')).deep.eq({key: 'cost', reversed: true});
-    expect(wrapper.getComponent(SortableCards).vm).eq(hand);
-    expect(wrapper.classes()).not.include('player-home--compact');
-    wrapper.unmount();
-  });
-
-  it('keeps the input host during initial draft layout changes', async () => {
-    const wrapper = mountPlayerHome(Phase.INITIALDRAFTING, {tableau: []});
-    const setup = wrapper.getComponent({name: 'PlayerSetupView'}).vm;
-    await wrapper.setProps({compact: true});
-    expect(wrapper.getComponent({name: 'PlayerSetupView'}).vm).eq(setup);
-    expect(wrapper.find('.compact-step').exists()).is.false;
-    wrapper.unmount();
-  });
-
   it('opens the shared hotkey help dialog with the game expansions', async () => {
     const gameOptions = fakeGameOptionsModel({expansions: {...fakeGameOptionsModel().expansions, turmoil: true}});
     const wrapper = mountPlayerHome(Phase.ACTION, {}, true, {

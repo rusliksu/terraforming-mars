@@ -7,6 +7,7 @@ import {BotTakeoverManager} from './bot/BotTakeoverManager';
 import {isGameId, isPlayerId, PlayerId} from '../common/Types';
 import type {IDatabase} from '@/server/database/IDatabase';
 import {Phase} from '../common/Phase';
+import {ColonyName} from '@/common/colonies/ColonyName';
 
 const SERVER_URL = process.env.TM_SERVER_URL ?? 'https://tm.knightbyte.win';
 const RECENT_TURN_REMINDER_SUPPRESS_MS = 60 * 1000;
@@ -134,6 +135,7 @@ function callTelegramApi(method: string, body: object): Promise<TelegramResponse
 }
 
 export interface TelegramNotifiable {
+  getWaitingFor?(): {annotation?: string} | undefined;
   name: string;
   id: PlayerId;
   telegramID: string;
@@ -385,6 +387,13 @@ export function buildTurnNoticeText(player: TelegramNotifiable, options: TurnNot
 }
 
 function buildTurnNoticeHeader(player: TelegramNotifiable, options: TurnNoticeOptions): string {
+  const bonus = player.getWaitingFor?.()?.annotation;
+  if (bonus === ColonyName.PLUTO) {
+    return options.reminder ? 'Напоминание. Выбери карту для сброса на Плутоне.' : 'Плутон. Выбери карту для сброса.';
+  }
+  if (bonus === ColonyName.LEAVITT) {
+    return options.reminder ? 'Напоминание. Проверь карту с Ливитт.' : 'Ливитт. Проверь предложенную карту.';
+  }
   if (player.game?.phase === Phase.INITIALDRAFTING) {
     return options.reminder === true ?
       'Напоминание: нужно выбрать карту в начальном драфте!' :

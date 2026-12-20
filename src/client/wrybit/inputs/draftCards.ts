@@ -5,6 +5,39 @@ import type {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {toRaw} from 'vue';
 
 const ORDER_PREFIX = 'wrybit:draft-card-order:';
+const PICK_PREFIX = 'draft-selection:';
+
+export function rememberDraftSelection(playerId: string, step: string, names: Array<CardName>) {
+  try {
+    if (names.length === 0) {
+      sessionStorage.removeItem(PICK_PREFIX + playerId);
+    } else {
+      sessionStorage.setItem(PICK_PREFIX + playerId, JSON.stringify({step, names}));
+    }
+  } catch {
+    // Drafting still works with storage disabled.
+  }
+}
+
+export function restoreDraftSelection(playerId: string, step: string, cards: ReadonlyArray<CardModel>, max: number): Array<CardModel> {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PICK_PREFIX + playerId) ?? 'null');
+    if (saved?.step !== step || !Array.isArray(saved.names) || saved.names.length > max) {
+      return [];
+    }
+    const selected: Array<CardModel> = [];
+    for (const name of saved.names) {
+      const card = cards.find((candidate) => candidate.name === name && !candidate.isDisabled);
+      if (card === undefined || selected.includes(card)) {
+        return [];
+      }
+      selected.push(card);
+    }
+    return selected;
+  } catch {
+    return [];
+  }
+}
 
 /** The native actor flag identifies a draft, including optional repicks while waiting. */
 export function isDraftInput(view: PlayerViewModel, input: PlayerInputModel | undefined = view.waitingFor): boolean {

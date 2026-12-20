@@ -6,6 +6,8 @@ import * as os from 'os';
 import * as path from 'path';
 import {Phase} from '@/common/Phase';
 import {newStandardDraft} from '@/server/Draft';
+import {SelectCard} from '@/server/inputs/SelectCard';
+import {SelectPayment} from '@/server/inputs/SelectPayment';
 import {testGame} from '../TestGame';
 import {BotTakeoverManager} from '../../src/server/bot/BotTakeoverManager';
 import {
@@ -139,6 +141,30 @@ describe('TelegramBot', () => {
     expect(text).includes('Игра Latent Hydrogen Mass · Gen 8 · action · elysium · 3P');
     expect(text).includes('Игроки: Руслан (красный), Паша (синий), Олеся (зеленый)');
     expect(text).includes('https://tm.knightbyte.win/player?id=p-ruslan');
+  });
+
+  it('uses the current action and payment prompts without exposing their contents', () => {
+    const [game, player] = testGame(2);
+    game.phase = Phase.ACTION;
+    player.setWaitingFor(player.getActions());
+    expect(buildTurnNoticeText(player)).includes('Твой ход! Выбери первое действие.');
+    player.actionsTakenThisRound++;
+    player.setWaitingFor(player.getActions());
+    expect(buildTurnNoticeText(player)).includes('Выбери следующее действие.');
+    player.setWaitingFor(new SelectPayment('Private project name', 12, {}));
+    const reminder = buildTurnNoticeText(player, {reminder: true});
+    expect(reminder).includes('Напоминание: твой ход! Выбери, как заплатить 12 М€.');
+    expect(reminder).not.includes('Private project name');
+  });
+
+  it('includes the required draft pick count in reminders', () => {
+    const [game, player] = testGame(2);
+    game.phase = Phase.DRAFTING;
+    newStandardDraft(game).startDraft(false);
+    expect(buildTurnNoticeText(player)).includes('Нужно выбрать карту в драфте!');
+    player.setWaitingFor(new SelectCard('Draft', 'Select', player.draftHand, {min: 2, max: 2}));
+    const text = buildTurnNoticeText(player, {reminder: true});
+    expect(text).includes('Напоминание: нужно выбрать две карты в драфте!');
   });
 
   it('describes initial draft notices as card selection instead of a normal turn', () => {

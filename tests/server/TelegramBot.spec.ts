@@ -123,6 +123,7 @@ describe('TelegramBot', () => {
       lastNoticeMessageId: -1,
       game: {
         id: 'g5d00c8e62c26',
+        name: 'Latent Hydrogen Mass',
         generation: 8,
         phase: 'action',
         players: [
@@ -135,7 +136,7 @@ describe('TelegramBot', () => {
     });
 
     expect(text).includes('Твой ход!');
-    expect(text).includes('Игра g5d00c8e · Gen 8 · action · elysium · 3P');
+    expect(text).includes('Игра Latent Hydrogen Mass · Gen 8 · action · elysium · 3P');
     expect(text).includes('Игроки: Руслан (красный), Паша (синий), Олеся (зеленый)');
     expect(text).includes('https://tm.knightbyte.win/player?id=p-ruslan');
   });
@@ -383,6 +384,7 @@ describe('TelegramBot', () => {
           lastNoticeMessageId: -1,
           game: {
             id: 'g-telegram',
+            name: 'Latent Hydrogen Mass',
             generation: 1,
             phase: 'initial_drafting',
             players: [],
@@ -394,6 +396,7 @@ describe('TelegramBot', () => {
 
       const sendCalls = telegram.calls.filter((call) => call.path.includes('/sendMessage'));
       expect(sendCalls).has.length(1);
+      expect(sendCalls[0].body.text).contains('Игра Latent Hydrogen Mass\nYour link: ');
       expect(sendCalls[0].body.text).contains('/player?id=p-ruslan');
       expect(sendCalls[0].body.text).not.contain('#botTakeoverToken=');
       expect(logs.messages).has.length(1);

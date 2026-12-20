@@ -6,6 +6,7 @@ import {DEFAULT_EXPANSIONS, EXPANSIONS} from '@/common/cards/GameModule';
 import {PLAYER_COLORS} from '@/common/Color';
 import {BoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
+import {CustomMA, validateCustomMA} from '@/common/ma/CustomMA';
 import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -25,7 +26,7 @@ const CARD_NAMES: ReadonlySet<string> = new Set(Object.values(CardName));
 const COLONY_NAMES: ReadonlySet<string> = new Set(Object.values(ColonyName));
 const AGENDAS = {Standard: true, Random: true, Chairman: true, PartyLeaders: true} satisfies Record<AgendaStyle, boolean>;
 const PLAYER_FIELDS: ReadonlySet<string> = new Set(['name', 'color', 'beginner', 'handicap', 'preludeHandicap', 'first', 'team', 'isBot']);
-const ALLOWED_FIELDS: ReadonlySet<string> = new Set(['players', 'expansions', 'boards', ...Object.keys(FIELD_TYPES), ...CARD_FIELDS, ...COLONY_FIELDS]);
+const ALLOWED_FIELDS: ReadonlySet<string> = new Set(['players', 'expansions', 'boards', 'customMA', ...Object.keys(FIELD_TYPES), ...CARD_FIELDS, ...COLONY_FIELDS]);
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -75,6 +76,11 @@ function validateSettings(value: unknown): JSONObject {
   }
   if (!Object.values(RandomMAOptionType).some((mode) => mode === result.randomMA)) {
     invalid();
+  }
+  const customMA = value.customMA as CustomMA | undefined;
+  validateCustomMA(customMA, result.randomMA as RandomMAOptionType);
+  if (customMA !== undefined) {
+    result.customMA = {milestones: [...customMA.milestones], awards: [...customMA.awards]};
   }
   if (typeof result.politicalAgendasExtension !== 'string' || !Object.hasOwn(AGENDAS, result.politicalAgendasExtension)) {
     invalid();

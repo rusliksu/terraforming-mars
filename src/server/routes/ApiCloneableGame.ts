@@ -144,6 +144,7 @@ export class ApiCloneableGame extends Handler {
       startingCorporations: options.startingCorporations,
       shuffleMapOption: options.shuffleMapOption,
       randomMA: options.randomMA,
+      customMA: options.customMA,
       includeFanMA: options.includeFanMA,
       soloTR: options.soloTR,
       noEloGame: options.noEloGame === true,

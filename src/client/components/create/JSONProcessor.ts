@@ -224,6 +224,7 @@ export class JSONProcessor {
       'players',
       'solarPhaseOption',
       'constants',
+      'goals',
       // Converted to goals, below.
       'randomMA',
       'modularMA',
@@ -252,7 +253,7 @@ export class JSONProcessor {
       randomMA: (json.randomMA as RandomMAOptionType | undefined) ?? current.randomMA,
       modularMA: json.modularMA === undefined ? current.modularMA : safeBoolean(json.modularMA),
       includeFanMA: json.includeFanMA === undefined ? current.includeFanMA : safeBoolean(json.includeFanMA),
-      customMA: safeCustomMA(json.customMA) ?? current.customMA,
+      customMA: safeCustomMA(json.customMA) ?? (json.randomMA === undefined ? current.customMA : undefined),
     });
 
     this.validateCardNames('customCorporations', this.model.customCorporations);

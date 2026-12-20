@@ -563,49 +563,12 @@
                 <span v-i18n>Random first player</span>
               </label>
 
-              <input type="checkbox" name="randomMAToggle" id="randomMA-checkbox" :checked="isRandomMAEnabled()" @change="randomMAToggle()">
-              <label for="randomMA-checkbox">
-                <span v-i18n>Random Milestones/Awards</span>&nbsp;<a :href="wikiUrls.randomMilestonesAndAwards" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
+              <GoalButton v-model="goals" />
 
-              <div class="create-game-page-column-row" v-if="isRandomMAEnabled()">
-                <div>
-                  <input type="radio" name="randomMAOption" v-model="randomMA" :value="getRandomMaOptionType('limited')" id="limitedRandomMA-radio">
-                  <label class="label-randomMAOption" for="limitedRandomMA-radio">
-                    <span v-i18n>{{ getRandomMaOptionType('limited') }}</span>
-                  </label>
-                </div>
-
-                <div>
-                  <input type="radio" name="randomMAOption" v-model="randomMA" :value="getRandomMaOptionType('full')" id="unlimitedRandomMA-radio">
-                  <label class="label-randomMAOption" for="unlimitedRandomMA-radio">
-                    <span v-i18n>{{ getRandomMaOptionType('full') }}</span>
-                  </label>
-                </div>
-                <div>
-                  <input type="checkbox" name="modularMA" v-model="modularMA" id="modularMA-checkbox">
-                  <label for="modularMA-checkbox">
-                    <span v-i18n>Official Random α</span>
-                  </label>
-                </div>
-              </div>
-
-              <div v-if="modularMA">
-                The new Milestones and Awards are still in active development.<br>
-                Please don't report anything unless it breaks the game.<br>
-                These are <b>always fully random</b>.
-              </div>
               <template v-if="expansions.venus">
                 <input type="checkbox" v-model="requiresVenusTrackCompletion" id="requiresVenusTrackCompletion-checkbox">
                 <label for="requiresVenusTrackCompletion-checkbox">
                   <span v-i18n>Mandatory Venus Terraforming</span> &nbsp;<a :href="wikiUrls.venusTerraforming" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-                </label>
-              </template>
-
-              <template v-if="randomMA !== RandomMAOptionType.NONE">
-                <input type="checkbox" v-model="includeFanMA" id="fanMA-checkbox">
-                <label for="fanMA-checkbox">
-                  <span v-i18n>Include fan Milestones/Awards</span>
                 </label>
               </template>
 
@@ -946,7 +909,8 @@ import {COMMUNITY_COLONY_NAMES, OFFICIAL_COLONY_NAMES, PATHFINDERS_COLONY_NAMES}
 import CardsFilter from '@/client/components/create/CardsFilter.vue';
 import AppButton from '@/client/components/common/AppButton.vue';
 import {playerColorClass} from '@/common/utils/utils';
-import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
+import GoalButton from '@/client/components/create/goals/GoalButton.vue';
+import {toGameOptions} from '@/client/components/create/goals/conversions';
 import {GameId, JSONObject} from '@/common/Types';
 import {AgendaStyle} from '@/common/turmoil/Types';
 import PreferencesIcon from '@/client/components/PreferencesIcon.vue';
@@ -1089,6 +1053,7 @@ export default defineComponent({
     PresentationHost,
     InputPortal,
     BoardSelector,
+    GoalButton,
     AppButton,
     CardsFilter,
     CeosFilter,
@@ -1413,6 +1378,9 @@ export default defineComponent({
     wikiUrls(): typeof RULEBOOK_URLS & typeof WIKI_URLS {
       return {...RULEBOOK_URLS, ...WIKI_URLS};
     },
+    goalOptions() {
+      return toGameOptions(this.playersCount === 1 ? {...this.goals, type: 'board'} : this.goals);
+    },
     /**
      * The game settings, as they'd be sent to the server.
      *
@@ -1446,8 +1414,7 @@ export default defineComponent({
         showTimers: this.showTimers,
         fastModeOption: this.fastModeOption,
         removeNegativeGlobalEventsOption: this.removeNegativeGlobalEventsOption,
-        includeFanMA: this.includeFanMA,
-        modularMA: this.modularMA,
+        ...this.goalOptions,
         startingCorporations: this.startingCorporations,
         soloTR: this.soloTR,
         clonedGamedId: this.seededGame ? this.clonedGameId : undefined,
@@ -1455,7 +1422,6 @@ export default defineComponent({
         initialDraftOneWay: this.initialDraft && this.initialDraftOneWay,
         preludeDraftVariant: this.preludeDraftVariant ?? false,
         ceosDraftVariant: this.ceosDraftVariant ?? false,
-        randomMA: this.randomMA,
         shuffleMapOption: this.shuffleMapOption,
         randomFirstPlayer: this.randomFirstPlayer,
         requiresVenusTrackCompletion: this.requiresVenusTrackCompletion,
@@ -1496,9 +1462,6 @@ export default defineComponent({
     },
     typedRefs(): Refs {
       return this.$refs as Refs;
-    },
-    RandomMAOptionType(): typeof RandomMAOptionType {
-      return RandomMAOptionType;
     },
     constants(): typeof constants {
       return constants;
@@ -2579,25 +2542,6 @@ export default defineComponent({
         }
       });
     },
-    isRandomMAEnabled(): boolean {
-      return this.randomMA !== RandomMAOptionType.NONE;
-    },
-    randomMAToggle() {
-      if (this.randomMA === RandomMAOptionType.NONE) {
-        this.randomMA = RandomMAOptionType.LIMITED;
-      } else {
-        this.randomMA = RandomMAOptionType.NONE;
-      }
-    },
-    getRandomMaOptionType(type: 'limited' | 'full'): RandomMAOptionType {
-      if (type === 'limited') {
-        return RandomMAOptionType.LIMITED;
-      } else if (type === 'full') {
-        return RandomMAOptionType.UNLIMITED;
-      } else {
-        return RandomMAOptionType.NONE;
-      }
-    },
     isPoliticalAgendasExtensionEnabled(): boolean {
       return this.politicalAgendasExtension !== 'Standard';
     },
@@ -2832,7 +2776,6 @@ export default defineComponent({
       const draftVariant = this.draftVariant;
       const initialDraft = this.initialDraft;
       const initialDraftOneWay = this.initialDraftOneWay;
-      const randomMA = this.randomMA;
       const showOtherPlayersVP = this.showOtherPlayersVP;
       this.syncSolarPhaseOptionToPlayerCount(players.length);
       const solarPhaseOption = this.solarPhaseOption;
@@ -2852,7 +2795,6 @@ export default defineComponent({
       const noEloGame = this.noEloGame;
       const privateHands = this.privateHands;
       const removeNegativeGlobalEventsOption = this.removeNegativeGlobalEventsOption;
-      const includeFanMA = this.includeFanMA;
       const startingCorporations = this.startingCorporations;
       const soloTR = this.soloTR;
       const randomFirstPlayer = this.randomFirstPlayer;
@@ -2925,8 +2867,7 @@ export default defineComponent({
         turnBasedGame,
         botGame,
         removeNegativeGlobalEventsOption,
-        includeFanMA,
-        modularMA: this.modularMA,
+        ...this.goalOptions,
         startingCorporations,
         soloTR,
         clonedGamedId,
@@ -2934,7 +2875,6 @@ export default defineComponent({
         initialDraftOneWay: initialDraft ? initialDraftOneWay : false,
         preludeDraftVariant: this.preludeDraftVariant ?? false,
         ceosDraftVariant: this.ceosDraftVariant ?? false,
-        randomMA,
         shuffleMapOption,
         // beginnerOption,
         randomFirstPlayer,

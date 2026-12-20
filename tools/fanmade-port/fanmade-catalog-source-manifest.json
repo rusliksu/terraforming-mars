@@ -3010,7 +3010,7 @@
     "src/server/routes/ApiAiFeedback.ts": "ba27e40eab819d0659e97c7069763f7f46c307dbd4f63a5ddb35a08529d9a1f0",
     "src/server/routes/ApiAssembler.ts": "f837a35961f837df2d70828e367e4a9ce23765234946ae3694dd31deaffe7113",
     "src/server/routes/ApiBoardPreview.ts": "6a602bd5bf663cb3d4dfafca8aa0e0bb8128f806c91829308b6a8dfbfd796827",
-    "src/server/routes/ApiCloneableGame.ts": "178c41b7921b29a41d46725b78ee4068e914196e4c2571948e79353083e3c7d7",
+    "src/server/routes/ApiCloneableGame.ts": "b5eb57bccba287f3a08fcf37dd27f43b1d923789fbfbf25c75731c312af932f7",
     "src/server/routes/ApiCreateGame.ts": "7281ea33adb3ef9957bb6becc8c217575234c30eb6ebee27d7f575f467963a32",
     "src/server/routes/ApiCustomCardLibrary.ts": "5345320f6ca04f913026e9ab92229a03aa27a120cfa594a2bf12dad3f6b23604",
     "src/server/routes/ApiCustomCardLibraryReview.ts": "91824bba407f7ce963cde426d3fd3397b9ae6e05a8b3f7188a9a325c62efab92",

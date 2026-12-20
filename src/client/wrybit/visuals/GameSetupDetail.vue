@@ -104,6 +104,7 @@ const randomMAValues = computed((): Array<SetupValue> => {
   const options = props.gameOptions;
   const values: Array<SetupValue> = [];
   switch (options.randomMA) {
+  case RandomMAOptionType.MANUAL: values.push(chip('Manually chosen')); break;
   case RandomMAOptionType.NONE: values.push(chip('Board-defined')); break;
   case RandomMAOptionType.LIMITED: values.push(chip('Randomized with limited synergy')); break;
   case RandomMAOptionType.UNLIMITED: values.push(chip('Full randomized')); break;

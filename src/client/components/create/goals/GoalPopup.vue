@@ -1,5 +1,5 @@
 <template>
-  <PopupPanel class="create-game-ma-popup" @close="$emit('close')">
+  <PopupPanel class="create-game-ma-popup" :class="{'manual': goals.type === 'manual'}" @close="$emit('close')">
     <template #header>
       <h2>
         <span v-i18n>Milestones and Awards</span>&nbsp;<a :href="WIKI_URLS.randomMilestonesAndAwards" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
@@ -34,7 +34,34 @@ function update(part: Partial<GoalSettings>) {
 </script>
 
 <style scoped lang="less">
-// A fixed-size popup whose body fills the space under the header, so the chooser can fill it.
+.create-game-ma-popup:not(.manual) :deep(.popup-inner) {
+  width: min(94vw, 980px);
+  height: auto;
+  max-height: 90vh;
+}
+.create-game-ma-popup:not(.manual) :deep(.popup-body) {
+  flex: none;
+}
+.create-game-ma-popup :deep(.popup-header h2) {
+  padding-right: 80px;
+}
+@media (max-width: 700px) {
+  .create-game-ma-popup :deep(.popup-header h2) {
+    font-size: 19px;
+  }
+  .create-game-ma-popup :deep(.create-game-ma-row label) {
+    min-width: 0;
+    height: auto;
+    font-size: 16px;
+    line-height: 1.25;
+    padding: 8px 10px;
+  }
+  .create-game-ma-popup :deep(.create-game-ma-row-heading) {
+    width: 100%;
+    font-size: 16px;
+  }
+}
+
 .create-game-ma-popup :deep(.popup-inner) {
   display: flex;
   flex-direction: column;

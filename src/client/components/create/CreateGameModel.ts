@@ -1,11 +1,9 @@
 import {CardName} from '@/common/cards/CardName';
 import {ColonyName} from '@/common/colonies/ColonyName';
-import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
 import {GameId} from '@/common/Types';
 import {AgendaStyle} from '@/common/turmoil/Types';
 import {NewPlayerModel} from '@/common/game/NewGameConfig';
 import {GoalSettings} from './goals/types';
-import {CustomMA} from '@/common/ma/CustomMA';
 import {Expansions} from '@/common/cards/GameModule';
 import {BoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
@@ -30,7 +28,6 @@ export type CreateGameModel = {
   customCeos: Array<CardName>;
   customColonies: Array<ColonyName>;
   customCorporations: Array<CardName>;
-  customMA: CustomMA | undefined;
   customPreludes: Array<CardName>;
   draftVariant: boolean;
   escapeVelocityBonusSeconds: number;
@@ -42,11 +39,9 @@ export type CreateGameModel = {
   fastModeOption: boolean;
   firstIndex: number;
   includedCards: Array<CardName>;
-  includeFanMA: boolean;
   initialDraft: boolean;
   initialDraftOneWay: boolean;
   goals: GoalSettings;
-  modularMA: boolean;
   moonStandardProjectVariant: boolean;
   moonStandardProjectVariant1: boolean;
   noEloGame: boolean;
@@ -58,7 +53,6 @@ export type CreateGameModel = {
   politicalAgendasExtension: AgendaStyle;
   preludeDraftVariant: boolean | undefined;
   randomFirstPlayer: boolean;
-  randomMA: RandomMAOptionType;
   removeNegativeGlobalEventsOption: boolean;
   requiresMoonTrackCompletion: boolean;
   requiresVenusTrackCompletion: boolean;

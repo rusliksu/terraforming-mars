@@ -52,6 +52,19 @@ describe('our public settings links', () => {
     expect(JSON.stringify(model)).eq(before);
   });
 
+  it('round-trips the manual selection and rejects duplicate goals', () => {
+    const model = defaultCreateGameModel();
+    model.playersCount = 2;
+    model.goals.type = 'manual';
+    model.goals.selected = {milestones: ['Terraformer', 'Mayor', 'Gardener'], awards: ['Landlord', 'Banker', 'Scientist']};
+    const settings = decodeSettingsHash(encodeSettingsHash(model))!;
+    const restored = defaultCreateGameModel();
+    new JSONProcessor(restored).applyJSON(settings);
+    expect(restored.goals).deep.eq(model.goals);
+    model.goals.selected.awards = ['Landlord', 'Landlord', 'Scientist'];
+    expect(() => encodeSettingsHash(model)).throws('duplicate awards');
+  });
+
   it('keeps links created before optional colony bans decodable', () => {
     const settings = decodeSettingsHash(encodeSettingsHash(defaultCreateGameModel()))!;
     const legacy = {...settings};

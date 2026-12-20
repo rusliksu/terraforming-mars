@@ -200,15 +200,7 @@
             <section class="create-game-card" :style="cardStyle('milestones')">
               <CollapsibleSection title="Milestones & Awards" storageKey="milestones">
                 <template #actions><InfoLink :href="wikiUrls.randomMilestonesAndAwards" /></template>
-                <SegmentedControl v-model="randomMA" :options="MILESTONE_OPTIONS" />
-                <template v-if="randomMA !== RandomMAOptionType.NONE">
-                  <OptionRow label="Official Random α" :sub="true"><SwitchInput v-model="modularMA" /></OptionRow>
-                  <div v-if="modularMA" class="create-game-note">
-                    <span v-i18n>The new Milestones and Awards are still in active development. Please don't report anything unless it breaks the game.</span>
-                    <b v-i18n>These are always fully random.</b>
-                  </div>
-                  <OptionRow label="Include fan Milestones/Awards" :sub="true"><SwitchInput v-model="includeFanMA" /></OptionRow>
-                </template>
+                <GoalButton class="create-game-page-column" v-model="goals" />
               </CollapsibleSection>
             </section>
           </Teleport>
@@ -290,7 +282,7 @@ import CreateGameBoardPreview from './CreateGameBoardPreview.vue';
 import CustomCardListCard from './CustomCardListCard.vue';
 import {BoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
-import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
+import GoalButton from '@/client/components/create/goals/GoalButton.vue';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import type {BoardNameType} from '@/common/game/NewGameConfig';
@@ -353,10 +345,9 @@ const escapeVelocityPenalty = field('escapeVelocityPenalty');
 const escapeVelocityPeriod = field('escapeVelocityPeriod');
 const escapeVelocityThreshold = field('escapeVelocityThreshold');
 const fastModeOption = field('fastModeOption');
-const includeFanMA = field('includeFanMA');
+const goals = field('goals');
 const initialDraft = field('initialDraft');
 const initialDraftOneWay = field('initialDraftOneWay');
-const modularMA = field('modularMA');
 const moonStandardProjectVariant = field('moonStandardProjectVariant');
 const moonStandardProjectVariant1 = field('moonStandardProjectVariant1');
 const noEloGame = field('noEloGame');
@@ -365,7 +356,6 @@ const politicalAgendasExtension = field('politicalAgendasExtension');
 const preludeDraftVariant = field('preludeDraftVariant');
 const privateHands = field('privateHands');
 const randomFirstPlayer = field('randomFirstPlayer');
-const randomMA = field('randomMA');
 const removeNegativeGlobalEventsOption = field('removeNegativeGlobalEventsOption');
 const requiresMoonTrackCompletion = field('requiresMoonTrackCompletion');
 const requiresVenusTrackCompletion = field('requiresVenusTrackCompletion');
@@ -424,7 +414,6 @@ const includedCards = computed(() => props.binding.model.includedCards);
 
 const PLAYER_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6].map((value) => ({value, label: value === 1 ? 'Solo' : String(value)}));
 const AGENDA_OPTIONS = [{value: 'Random', label: 'Random'}, {value: 'Chairman', label: 'Chairman'}];
-const MILESTONE_OPTIONS = [{value: RandomMAOptionType.NONE, label: 'Board-defined'}, {value: RandomMAOptionType.LIMITED, label: 'Random limited'}, {value: RandomMAOptionType.UNLIMITED, label: 'Random full'}];
 const RANDOM_BOARD_OPTIONS = [{value: RandomBoardOption.OFFICIAL, label: 'Official'}, {value: RandomBoardOption.ALL, label: 'All'}];
 const expansionGrouping = ref(loadExpansionGrouping());
 const expansionGroups = computed(() => groupExpansions(expansionGrouping.value));

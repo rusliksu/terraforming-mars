@@ -15,7 +15,7 @@ describe('Wrybit player table with our public data', () => {
       conglomeratesData: {coordination: 5}, tags: {[Tag.GALACTIC]: 2}, victoryPointsBreakdown: {total: 42},
       protectedResources: {steel: 'half'}, steel: 12, steelProduction: 4,
       conditionalDiscounts: [{source: CardName.CUTTING_EDGE_TECHNOLOGY_REBALANCED, amount: 2, condition: 'requirements'}],
-      tableau: [{name: CardName.HELION, discount: [{tag: Tag.POWER, amount: 3}]}]});
+      tableau: [{name: CardName.MEDIA_GROUP}, {name: CardName.HELION, discount: [{tag: Tag.POWER, amount: 3}]}]});
     const playerView = fakeViewModel({thisPlayer: undefined, players: [player], game: {tags: [Tag.GALACTIC],
       gameOptions: {showOtherPlayersVP: false, expansions: {conglomerates: true}}}});
     const row = {player, playerIndex: 0, actionLabel: 'active' as const, firstForGen: true};
@@ -53,6 +53,10 @@ describe('Wrybit player table with our public data', () => {
       expect(cellIndex('[data-test="played-cards"]')).lessThan(cells.findIndex((cell) => cell.classes().includes('players-table-cell--tag')));
       expect(wrapper.get('[data-test="tag-power"] .players-table-discount').text()).eq('-3');
       expect(wrapper.get('[data-test="discount-all"]').text()).eq('*');
+      expect(wrapper.get('[data-test="rebate-event"]').text()).eq('+3');
+      await wrapper.get('.hand-discount').trigger('mouseenter');
+      expect(document.querySelector('.hand-discount-tooltip')?.textContent).contains('Media Group');
+      await wrapper.get('.hand-discount').trigger('mouseleave');
       expect(wrapper.get('[data-test="vp"]').text()).eq('?');
       expect(wrapper.get('.players-table-name-marker').text()).eq('BOT');
       // The classic translucent class supplies the persona surface and the matching text tone for

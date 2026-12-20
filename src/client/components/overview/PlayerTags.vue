@@ -8,8 +8,8 @@
       <TagCount tag="tr" :count="player.terraformRating" :size="'big'" :type="'main'" />
       <TagCount v-if="player.handicap !== undefined" :tag="'handicap'" :count="player.handicap" :size="'big'" :type="'main'" :showWhenZero="true" />
       <div class="tag-and-discount">
-        <HandDiscount v-if="all.discount || conditionalDiscounts.length || tagDiscounts.length"
-          :amount="all.discount" :conditional="conditionalDiscounts" :tags="tagDiscounts" data-test="discount-all">
+        <HandDiscount v-if="all.discount || conditionalDiscounts.length || tagDiscounts.length || tagDetails.rebates.length"
+          :amount="all.discount" :conditional="conditionalDiscounts" :tags="tagDiscounts" :rebates="tagDetails.rebates" data-test="discount-all">
           <TagCount tag="cards" :count="cardsInHandCount" :size="'big'" :type="'main'" />
         </HandDiscount>
         <TagCount v-else tag="cards" :count="cardsInHandCount" :size="'big'" :type="'main'" />
@@ -25,6 +25,8 @@
         <div v-else-if="tagDetail.name === 'separator'" class="tag-separator"></div>
         <template v-else-if="tagDetail.name === 'all'"></template>
         <div v-else class="tag-and-discount">
+          <span v-if="tagDetail.rebate" class="tag-rebate" :data-test="'rebate-' + tagDetail.name"
+            :title="$t('Rebates after play')">+{{ tagDetail.rebate }}</span>
           <PlayerTagDiscount v-if="tagDetail.discount > 0" :color="player.color" :amount="tagDetail.discount" :data-test="'discount-' + tagDetail.name" />
           <PointsPerTag :points="tagDetail" />
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
@@ -123,7 +125,7 @@ export default defineComponent({
           return false;
         }
 
-        if (entry.count === 0 && entry.discount === 0 && entry.substitution === undefined) {
+        if (entry.count === 0 && entry.discount === 0 && !entry.rebate && entry.substitution === undefined) {
           if (this.hideZeroTags || concise) {
             return false;
           }
@@ -138,3 +140,19 @@ export default defineComponent({
 });
 
 </script>
+
+<style scoped lang="less">
+.tag-rebate {
+  position: absolute;
+  top: -10px;
+  left: -2px;
+  z-index: 11;
+  pointer-events: none;
+  padding: 1px 3px;
+  border-radius: 5px;
+  background: #a7efba;
+  box-shadow: 0 1px 3px #000;
+  color: #09351f;
+  font: bold 13px / 16px Prototype, sans-serif;
+}
+</style>

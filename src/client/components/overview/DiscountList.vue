@@ -1,14 +1,14 @@
 <template>
   <div class="card-discount-list">
-    <div class="discount-list-title" v-i18n>Card discounts</div>
-    <table>
+    <div v-if="amount || tags?.length || discounts.length" class="discount-list-title" v-i18n>Card discounts</div>
+    <table v-if="amount || tags?.length || discounts.length">
       <tr v-if="amount">
         <td><div class="megacredits">-{{ amount }}</div></td>
         <td colspan="2" v-i18n>All cards</td>
       </tr>
       <tr v-for="tag in tags" :key="tag.name">
         <td><div class="megacredits">-{{ tag.discount }}</div></td>
-        <td colspan="2" class="discount-list-tag"><span :class="['tag-count', 'tag-' + tag.name]"></span>{{ $t(tag.name.charAt(0).toUpperCase() + tag.name.slice(1)) }}</td>
+        <td colspan="2"><span class="discount-list-tag"><span :class="['discount-icon', 'tag-' + tag.name]"></span>{{ $t(tag.name.charAt(0).toUpperCase() + tag.name.slice(1)) }}</span></td>
       </tr>
       <tr v-for="(discount, idx) in discounts" :key="idx">
         <td class="discount-list-amount"><div class="megacredits">-{{ discount.amount }}</div></td>
@@ -16,15 +16,32 @@
         <td class="discount-list-source">{{ $t(discount.source) }}</td>
       </tr>
     </table>
+    <template v-if="rebates?.length">
+      <div class="discount-list-title rebate-title" v-i18n>Rebates after play (M€)</div>
+      <table>
+        <tr v-for="(rebate, idx) in rebates" :key="idx">
+          <td><span class="rebate-amount">+{{ rebate.amount }}</span></td>
+          <td>
+            <span v-if="rebate.tag" class="discount-list-tag">
+              <span :class="['discount-icon', 'tag-' + rebate.tag]"></span>
+              {{ $t(rebate.tag === 'none' ? 'No tags' : rebate.tag.charAt(0).toUpperCase() + rebate.tag.slice(1)) }}
+            </span>
+            <span v-else-if="rebate.condition">{{ $t(rebate.condition) }}</span>
+          </td>
+          <td class="discount-list-source">{{ $t(rebate.source) }}</td>
+        </tr>
+      </table>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
-import {DiscountSource} from '@/client/components/overview/discounts';
+import {DiscountSource, Rebate} from '@/client/components/overview/discounts';
 import type {TagDetail} from '@/client/components/overview/playerTagDetails';
 
 defineProps<{
   amount?: number;
+  rebates?: ReadonlyArray<Rebate>;
   tags?: ReadonlyArray<TagDetail>;
   discounts: ReadonlyArray<DiscountSource>;
 }>();
@@ -52,6 +69,10 @@ defineProps<{
   }
   td {
     padding: 5px 6px;
+    &:first-child {
+      width: 22px;
+      white-space: nowrap;
+    }
   }
 }
 .discount-list-title {
@@ -75,12 +96,29 @@ defineProps<{
   font-size: 13px;
   text-align: right;
 }
-.discount-list-tag .tag-count {
-  display: inline-block;
+.discount-list-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   vertical-align: middle;
-  width: 20px;
-  height: 20px;
-  background-size: cover;
-  margin-right: 6px;
+}
+.discount-icon {
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 110%;
+  box-shadow: 0 1px 2px #000;
+}
+.rebate-title, .rebate-amount {
+  color: #a7efba;
+  font-weight: bold;
+}
+table + .rebate-title {
+  border-top: 1px solid #656565;
+  padding-top: 8px;
+  margin-top: 4px;
 }
 </style>

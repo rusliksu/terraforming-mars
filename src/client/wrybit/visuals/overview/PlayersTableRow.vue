@@ -16,10 +16,11 @@
         <div class="players-table-divider"></div>
         <template v-for="(group, groupIndex) in tagColumns" :key="groupIndex">
           <div v-if="groupIndex > 0" class="players-table-tag-separator"></div>
-          <div v-for="tag in group" :key="tag" :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': !tagDetail(tag).count && tagDetail(tag).discount === 0 && tagDetail(tag).substitution === undefined}]" :data-test="'tag-' + tag">
+          <div v-for="tag in group" :key="tag" :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': !tagDetail(tag).count && tagDetail(tag).discount === 0 && !tagDetail(tag).rebate && tagDetail(tag).substitution === undefined}]" :data-test="'tag-' + tag">
             <Tag :tag="(tag as CardTag)" size="big" type="secondary" />
             <span :class="tagCounterClasses(tag)"><span v-if="protectedTags.includes(tag)" class="players-table-protection shield-icon" :data-test="'protection-' + tag"></span>{{ tagDetail(tag).count || '·' }}<PlayerTagSubstitution v-if="tagDetail(tag).substitution !== undefined" :tag="tagDetail(tag).substitution!" :data-test="'substitution-' + tag" /></span>
             <span v-if="tagDetail(tag).discount > 0" class="players-table-discount" :data-test="'discount-' + tag" :title="$t('Discount')">-{{ tagDetail(tag).discount }}</span>
+            <span v-if="tagDetail(tag).rebate" class="players-table-rebate" :data-test="'rebate-' + tag" :title="$t('Rebates after play')">+{{ tagDetail(tag).rebate }}</span>
             <PointsPerTag :points="tagDetail(tag)" />
           </div>
         </template>
@@ -27,11 +28,12 @@
 
       <template v-if="section === 'score' && visibility.score">
         <div class="players-table-divider"></div>
-        <div class="players-table-cell players-table-cell--score">
+        <HandDiscount class="players-table-cell players-table-cell--score" compact :amount="tagDetails.all.discount"
+          :tags="tagDiscounts" :conditional="tagDetails.conditionalDiscounts" :rebates="tagDetails.rebates">
           <div class="tag-count tag-cards tag-type-main tooltip tooltip-bottom" :data-tooltip="$t('Cards in hand')"></div>
           <span class="players-table-counter" data-test="hand">{{ player.cardsInHandNbr ?? 0 }}</span>
-          <span v-if="handDiscount !== ''" :class="['players-table-discount', {'players-table-discount--wide': handDiscount.length > 1}]" data-test="discount-all" :title="handDiscountTitle">{{ handDiscount.replace('*', '') }}<b v-if="handDiscount.endsWith('*')" class="players-table-discount-mark">*</b></span>
-        </div>
+          <span v-if="handDiscount !== ''" :class="['players-table-discount', {'players-table-discount--wide': handDiscount.length > 1}]" data-test="discount-all" :aria-label="handDiscountTitle">{{ handDiscount.replace('*', '') }}<b v-if="handDiscount.endsWith('*')" class="players-table-discount-mark">*</b></span>
+        </HandDiscount>
         <div class="players-table-cell players-table-cell--score">
           <div class="tag-count tag-action-card tooltip tooltip-bottom" :data-tooltip="$t('The number of available actions on active cards')">
             <div class="blue-stripe"></div>
@@ -89,6 +91,7 @@ import {protectedTagsOf} from '@/client/wrybit/visuals/overview/protectedTags';
 import {InterfaceTagsType, TagDetail, TagDetails, handDiscountLabel, isVictoryPointCountHidden} from '@/client/wrybit/visuals/overview/playerTagDetails';
 import {DESKTOP_SECTION_ORDER, SectionVisibility, TableSection, TagColumnGroups} from '@/client/wrybit/visuals/overview/playersTableLayout';
 import {togglePlayerCards} from '@/client/wrybit/visuals/common/playerCardsToggle';
+import HandDiscount from '@/client/components/overview/HandDiscount.vue';
 import {vueRoot} from '@/client/components/vueRoot';
 
 export default defineComponent({
@@ -97,6 +100,7 @@ export default defineComponent({
   },
   components: {
     PlayerIdentity,
+    HandDiscount,
     PlayersTableGoods,
     PointsPerTag,
     PlayerTagSubstitution,
@@ -176,7 +180,10 @@ export default defineComponent({
     protectedTags(): ReadonlyArray<InterfaceTagsType> {
       return protectedTagsOf(this.player);
     },
-    // Hand discount badge, with * when some cards get an extra discount (e.g. Cutting Edge Technology)
+    tagDiscounts() {
+      return this.tagDetails.tagsInOrder.filter((tag) => tag.discount > 0);
+    },
+    // A star marks discounts that apply to only some cards.
     handDiscount(): string {
       return handDiscountLabel(this.tagDetails);
     },

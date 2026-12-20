@@ -5,11 +5,13 @@ import {SpecialTags} from '@/client/cards/SpecialTags';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {CardName} from '@/common/cards/CardName';
+import {cardRebates, Rebate} from '@/client/components/overview/discounts';
 
 export type InterfaceTagsType = Tag | SpecialTags | 'separator' | 'all';
 export type TagDetail = {
   name: InterfaceTagsType;
   discount: number;
+  rebate?: number;
   points: number;
   halfPoints: number;
   count: number;
@@ -19,6 +21,7 @@ export type TagDetail = {
 
 export type TagDetails = {
   all: TagDetail;
+  rebates: ReadonlyArray<Rebate>;
   tagsInOrder: Array<TagDetail>;
 };
 
@@ -38,6 +41,7 @@ const ORDER: Array<InterfaceTagsType> = [
   Tag.MARS,
   Tag.CRIME,
   Tag.GALACTIC,
+  Tag.INFRASTRUCTURE,
   'separator',
   Tag.EVENT,
   SpecialTags.NONE,
@@ -69,6 +73,7 @@ const isInGame = (tag: InterfaceTagsType, game: GameModel): boolean => {
   case Tag.MARS:
   case Tag.CRIME:
   case Tag.GALACTIC:
+  case Tag.INFRASTRUCTURE:
     return game.tags.includes(tag);
   }
   return true;
@@ -175,6 +180,13 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
     }
   }
 
+  const rebates = cardRebates(player, view);
+  for (const {tag, amount} of rebates) {
+    if (tag && details[tag]) {
+      details[tag].rebate = (details[tag].rebate ?? 0) + amount;
+    }
+  }
+
   // Put them in order.
   const tagsInOrder = [];
   for (const tag of ORDER) {
@@ -184,6 +196,7 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
 
   return {
     all: details['all'],
+    rebates,
     tagsInOrder,
   };
 }

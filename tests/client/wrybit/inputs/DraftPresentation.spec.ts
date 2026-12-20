@@ -37,6 +37,38 @@ describe('source draft and trailing sections with our native selection', () => {
       thisPlayer: fakePublicPlayerModel({needsToDraft})};
   }
 
+  it('restores an unsubmitted pick in the same draft prompt without submitting it', async () => {
+    const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}];
+    const view = {...draftView([], true), requestId: 'draft-1'};
+    const first = form(selection(cards), view);
+    await first.wrapper.get('label[data-card-name="Ants"] input').setValue(true);
+    first.wrapper.unmount();
+
+    const next = form(selection([...cards].reverse()), view);
+    try {
+      expect(next.wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+      next.registry.value = undefined;
+      await flushPromises();
+      expect(next.wrapper.get<HTMLInputElement>('label[data-card-name="Ants"] input').element.checked).is.true;
+      expect(next.save.mock.calls).has.length(0);
+    } finally {
+      next.wrapper.unmount();
+    }
+    const other = form(selection(cards), {...view, requestId: 'draft-2'});
+    expect(other.wrapper.vm.getData()).deep.eq([]);
+    other.wrapper.unmount();
+  });
+
+  it('drops a saved draft selection when the card becomes disabled', async () => {
+    const view = draftView([], true);
+    const first = form(selection([{name: CardName.ANTS}]), view);
+    await first.wrapper.get('label[data-card-name="Ants"] input').setValue(true);
+    first.wrapper.unmount();
+    const next = form(selection([{name: CardName.ANTS, isDisabled: true}]), view);
+    expect(next.wrapper.vm.getData()).deep.eq([]);
+    next.wrapper.unmount();
+  });
+
   it('accepts an intermediate native selection within the offered minimum and maximum across layouts', async () => {
     const input = selection([{name: CardName.ANTS}, {name: CardName.BIRDS}, {name: CardName.ASTEROID}], 1, 3);
     const {wrapper, registry} = form(input);

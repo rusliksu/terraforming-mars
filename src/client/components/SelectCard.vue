@@ -62,7 +62,7 @@ import {CardSelectionBinding, useInputPresentation} from '@/client/wrybit/inputs
 import {partition} from '@/common/utils/utils';
 import {cardDescriptionText, inputSourceCard, isGenericTitle} from '@/client/wrybit/inputs/inputSourceCard';
 import {fullTabTitle} from '@/client/wrybit/inputs/orOptionsShortLabels';
-import {currentDraftPicks, isDraftInput, keepDraftCardOrder} from '@/client/wrybit/inputs/draftCards';
+import {currentDraftPicks, isDraftInput, keepDraftCardOrder, rememberDraftSelection, restoreDraftSelection} from '@/client/wrybit/inputs/draftCards';
 
 type Owner = {
   name: string;
@@ -119,7 +119,20 @@ export default defineComponent({
     AppButton,
   },
   watch: {
+    draftStep: {
+      immediate: true,
+      handler(step: string | undefined) {
+        if (step !== undefined) {
+          this.cards = restoreDraftSelection(this.playerView.id, step, this.playerinput.cards, this.playerinput.max);
+        } else if (this.cards.length > 0) {
+          this.cards = [];
+        }
+      },
+    },
     cards() {
+      if (this.draftStep !== undefined) {
+        rememberDraftSelection(this.playerView.id, this.draftStep, this.getData());
+      }
       this.$emit('cardschanged', this.getData());
     },
   },
@@ -214,6 +227,14 @@ export default defineComponent({
     },
   },
   computed: {
+    draftStep(): string | undefined {
+      if (!this.isDraft) {
+        return undefined;
+      }
+      const {id, game, requestId} = this.playerView;
+      const {cards, optional, promptId} = this.playerinput;
+      return JSON.stringify([id, game.generation, game.phase, requestId, promptId, optional, cards.map((card) => card.name).sort()]);
+    },
     singleDraftPick(): boolean {
       return this.isDraft && this.playerinput.max === 1;
     },

@@ -176,7 +176,8 @@ describe('GameLoader', () => {
     await database.saveGame(game);
     instance.resetForTesting();
 
-    const result = await instance.reconcileSurrenderedBots();
+    const restoreBots = await instance.prepareBotRecovery();
+    const result = restoreBots();
 
     expect(result).deep.include({started: 1, alreadyActive: 0, failed: 0});
     expect(botManager.starts).deep.eq([{
@@ -194,7 +195,8 @@ describe('GameLoader', () => {
     botManager.active.add(game.players[0].id);
     instance.resetForTesting();
 
-    const result = await instance.reconcileSurrenderedBots();
+    const restoreBots = await instance.prepareBotRecovery();
+    const result = restoreBots();
 
     expect(result).deep.include({started: 0, alreadyActive: 1, failed: 0});
     expect(botManager.starts).is.empty;
@@ -206,34 +208,56 @@ describe('GameLoader', () => {
     game.surrenderedPlayerIds.add(game.players[0].id);
     await database.saveGame(game);
     instance.resetForTesting();
-    const result = await instance.reconcileSurrenderedBots();
+    const restoreBots = await instance.prepareBotRecovery();
+    const result = restoreBots();
     expect(result).deep.include({started: 0, failed: 1});
     expect(botManager.starts).is.empty;
   });
 
   it('does not reconcile a finished game', async () => {
     game.phase = Phase.END;
+    game.botPlayerIds.add(game.players[1].id);
     game.surrenderedPlayerIds.add(game.players[0].id);
     await database.saveGame(game);
     instance.resetForTesting();
 
-    const result = await instance.reconcileSurrenderedBots();
+    const restoreBots = await instance.prepareBotRecovery();
+    const result = restoreBots();
 
     expect(result.started).eq(0);
     expect(botManager.starts).is.empty;
   });
 
-  it('does not reconcile an original bot seat', async () => {
+  it('restores both original bot seats without a player request after restart', async () => {
+    game.phase = Phase.ACTION;
+    const ids = game.players.map((player) => player.id);
+    game.setBotPlayerIds(ids);
+    await database.saveGame(game);
+    instance.resetForTesting();
+
+    const restoreBots = await instance.prepareBotRecovery();
+    expect(botManager.starts).is.empty;
+    const result = restoreBots();
+
+    expect(result).deep.include({started: 2, alreadyActive: 0, failed: 0});
+    expect(botManager.starts.map((start) => start.playerId)).deep.eq(ids);
+    expect(restoreBots()).deep.include({started: 0, alreadyActive: 2, failed: 0});
+    await instance.getGame(game.id);
+    expect(botManager.starts).to.have.length(2);
+  });
+
+  it('starts an overlapping original and surrendered seat only once, leaving the human alone', async () => {
     game.phase = Phase.ACTION;
     game.botPlayerIds.add(game.players[0].id);
     game.surrenderedPlayerIds.add(game.players[0].id);
     await database.saveGame(game);
     instance.resetForTesting();
 
-    const result = await instance.reconcileSurrenderedBots();
+    const restoreBots = await instance.prepareBotRecovery();
+    const result = restoreBots();
 
-    expect(result.started).eq(0);
-    expect(botManager.starts).is.empty;
+    expect(result).deep.include({started: 1, alreadyActive: 0, failed: 0});
+    expect(botManager.starts.map((start) => start.playerId)).deep.eq([game.players[0].id]);
   });
 
   it('reports a sanitized reconciliation failure', async () => {
@@ -243,7 +267,8 @@ describe('GameLoader', () => {
     botOptions.startError = new Error('private spawn detail');
     instance.resetForTesting();
 
-    const result = await instance.reconcileSurrenderedBots();
+    const restoreBots = await instance.prepareBotRecovery();
+    const result = restoreBots();
 
     expect(result.failed).eq(1);
     expect(result.started).eq(0);

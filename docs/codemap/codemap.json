@@ -443,8 +443,8 @@
         }
       ],
       "constraints": [
-        "Loaded unfinished games reconcile missing bot processes for surrendered human seats.",
-        "Finished games and original bot seats are skipped."
+        "Startup loads unfinished games with original SmartBot seats or surrendered players. Bot processes start once HTTP is listening.",
+        "Finished games and active seats are skipped. Normal game reads only reconcile surrendered seats."
       ],
       "evidence": [
         {
@@ -454,7 +454,7 @@
         },
         {
           "path": "src/server/database/GameLoader.ts",
-          "symbol": "reconcileSurrenderedBots",
+          "symbol": "prepareBotRecovery",
           "status": "confirmed"
         },
         {
@@ -3327,7 +3327,7 @@
       "evidence": [
         {
           "path": "src/server/database/GameLoader.ts",
-          "symbol": "reconcileSurrenderedBots",
+          "symbol": "prepareBotRecovery",
           "status": "confirmed"
         }
       ]

@@ -49,8 +49,11 @@
 
   <div v-if="players.length > 1" class="player-home-block--milestones-and-awards">
     <a class="hotkey-target"></a>
-    <Milestones :milestones="game.milestones" :conglomeratesExpansion="game.gameOptions.expansions.conglomerates" />
-    <Awards :awards="game.awards" :conglomeratesExpansion="game.gameOptions.expansions.conglomerates" />
+    <CompactStandings v-if="compact && !game.gameOptions.expansions.conglomerates" :game="game" :players="players" />
+    <template v-else>
+      <Milestones :milestones="game.milestones" :conglomeratesExpansion="game.gameOptions.expansions.conglomerates" />
+      <Awards :awards="game.awards" :conglomeratesExpansion="game.gameOptions.expansions.conglomerates" />
+    </template>
   </div>
 
   <template v-if="game.conglomerates">
@@ -66,6 +69,7 @@ import {GameModel} from '@/common/models/GameModel';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {SpaceId} from '@/common/Types';
 import Board from '@/client/components/Board.vue';
+import CompactStandings from '@/client/components/CompactStandings.vue';
 import DeltaProjectBoard from '@/client/components/delta/DeltaProjectBoard.vue';
 import Milestones from '@/client/components/Milestones.vue';
 import Awards from '@/client/components/Awards.vue';
@@ -81,6 +85,7 @@ import {scrollToSpace} from '@/client/utils/boardScroll';
 export default defineComponent({
   name: 'GameBoardView',
   props: {
+    compact: Boolean,
     game: {
       type: Object as () => GameModel,
       required: true,
@@ -96,6 +101,7 @@ export default defineComponent({
   },
   emits: ['toggleTileView'],
   components: {
+    CompactStandings,
     Board,
     DeltaProjectBoard,
     Milestones,

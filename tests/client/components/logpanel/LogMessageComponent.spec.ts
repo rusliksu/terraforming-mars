@@ -135,6 +135,23 @@ describe('LogMessageComponent', () => {
     expect(wrapper.find('.markdown-resource.resource-icon--megacredits').exists()).is.true;
     expect(wrapper.text()).contains('[ -2 -14 ]');
   });
+  it('renders negative plant loss as -2 with a plant resource icon', () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} lost ${1}${2}', [
+      {type: LogMessageDataType.PLAYER, value: 'blue'},
+      {type: LogMessageDataType.RAW_STRING, value: '-2'},
+      {type: LogMessageDataType.RESOURCE, value: Resource.PLANTS},
+    ]);
+    const wrapper = mount(LogMessageComponent, {
+      ...globalConfig,
+      props: {message, viewModel: fakeViewModel()},
+    });
+
+    const icon = wrapper.find('.markdown-resource.resource-icon--plants');
+    expect(icon.exists()).is.true;
+    expect(wrapper.text()).contains('-2');
+    expect(wrapper.find('li').html()).to.match(/-2[\s\S]*resource-icon--plants/);
+  });
+
   it('names a tile icon for assistive technology', () => {
     const message = new LogMessage(LogMessageType.DEFAULT, '${0} placed a :i:greenery: at ${1}', [
       {type: LogMessageDataType.PLAYER, value: 'blue'},

@@ -237,6 +237,9 @@ describe('Stock', () => {
     player.stock.add(Resource.MEGACREDITS, 12, {log: true});
     const logEntry = log[0];
     expect(formatMessage(logEntry)).eq('blue gained 12:r:mc:');
+
+    player.stock.add(Resource.MEGACREDITS, -5, {log: true});
+    expect(formatMessage(log[1])).eq('blue lost -5:r:mc:');
   });
 
   it('add logging from player', () => {
@@ -247,7 +250,7 @@ describe('Stock', () => {
 
     const log = game.gameLog;
     const logEntry = log[log.length - 1];
-    expect(formatMessage(logEntry)).eq('blue lost 5:r:mc: because of red');
+    expect(formatMessage(logEntry)).eq('blue lost -5:r:mc: because of red');
   });
 
   it('add logging from global event', () => {

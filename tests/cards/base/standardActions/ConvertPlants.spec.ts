@@ -56,7 +56,7 @@ describe('ConvertPlants', () => {
     action.cb(action.spaces[0]);
 
     const messages = player.game.gameLog.map(formatMessage);
-    expect(messages).to.include(`blue spent 8:r:plants: to place a :i:greenery: at ${action.spaces[0].id}`);
+    expect(messages).to.include(`blue spent -8:r:plants: to place a :i:greenery: at ${action.spaces[0].id}`);
     expect(messages.filter((message) => message.includes(':i:greenery:'))).to.have.length(1);
     expect(player.plants).eq(0);
   });

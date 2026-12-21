@@ -13,6 +13,7 @@ import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {testGame} from '../../TestGame';
 import {VenusianAnimals} from '../../../src/server/cards/venusNext/VenusianAnimals';
 import {cast} from '../../../src/common/utils/utils';
+import {GiveColonyBonus} from '../../../src/server/deferredActions/GiveColonyBonus';
 
 describe('Leavitt', () => {
   let leavitt: Leavitt;
@@ -136,7 +137,7 @@ describe('Leavitt', () => {
     expect(player2.cardsInHand).is.empty;
   });
 
-  it('Colony bonus: revealed card is publicly logged even when player does not buy', () => {
+  it('Colony bonus: revealed card stays private when player does not buy', () => {
     leavitt.addColony(player);
     player.megaCredits = 10;
     game.gameLog = [];
@@ -153,9 +154,22 @@ describe('Leavitt', () => {
 
     expect(player.cardsInHand).is.empty;
 
-    // The revealed card should appear in the public game log.
+    // The revealed card is visible to the owner, but not to other players.
     const publicMessages = game.gameLog.filter((entry) => entry.playerId === undefined);
-    expect(publicMessages.some((msg) => formatMessage(msg).match(/blue revealed /))).is.true;
+    expect(publicMessages.some((msg) => formatMessage(msg).match(/blue revealed /))).is.false;
+    const privateMessages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(privateMessages.some((msg) => msg.includes('You were offered ' + selectCard.cards[0].name))).is.true;
+  });
+
+  it('does not duplicate a bonus when the deferred action is executed twice', () => {
+    leavitt.addColony(player);
+    const bonus = new GiveColonyBonus(player, leavitt);
+
+    bonus.execute();
+    bonus.execute();
+
+    const selectCard = cast(player.getWaitingFor(), SelectCard);
+    expect(selectCard.cards).has.length(1);
   });
 
   it('Leavitt is compatible with Vitor', () => {

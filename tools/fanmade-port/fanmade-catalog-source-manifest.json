@@ -2758,7 +2758,7 @@
     "src/server/colonies/Callisto.ts": "b28043acfa0fe6041a3f3045f0ce16f9ec12d4570b8a482fa01ac81d0907ac25",
     "src/server/colonies/Ceres.ts": "4f4e48aff0c35911a536fa729a8a9cb3c7fae2cb843a91ad25c8cddb07afba49",
     "src/server/colonies/ColoniesHandler.ts": "275b551c3b30ed99e6845713858b1197d3f8443d6476cca5b39b1581e025f568",
-    "src/server/colonies/Colony.ts": "93c52ab355b76aaa58431e800c1a751b34aad457908389c664799ea4179cee03",
+    "src/server/colonies/Colony.ts": "cc61bd14b86c4d8c0bde959246783c0fb1a026e36172b27c8cc6a8d46392139b",
     "src/server/colonies/ColonyDealer.ts": "3ac3c2c9e05cacfb00491b2eeb2f2017d56e8f3b82a2e6e50865bd573b4508bd",
     "src/server/colonies/ColonyDeserializer.ts": "2f2ccb8b56fcee1ffe53616bd91f698935fcafc126bce2882f84a6b35061e9f1",
     "src/server/colonies/ColonyManifest.ts": "5e86677ef2ef838df00b7695853e5a67cb61f2cfd5f5b8727d60719120afed6a",

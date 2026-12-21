@@ -109,7 +109,7 @@ describe('Production', () => {
 
     const log = game.gameLog;
     const logEntry = log[log.length - 1];
-    expect(formatMessage(logEntry)).eq('blue lost -5:p:mc: because of red');
+    expect(formatMessage(logEntry)).eq('blue lost 5:p:mc: because of red');
   });
 
   it('add logging from global event', () => {

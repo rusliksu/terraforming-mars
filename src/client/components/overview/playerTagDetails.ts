@@ -6,6 +6,8 @@ import {PartyName} from '@/common/turmoil/PartyName';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {CardName} from '@/common/cards/CardName';
 import {cardRebates, Rebate} from '@/client/components/overview/discounts';
+import {Resource} from '@/common/Resource';
+import {sum} from '@/common/utils/utils';
 
 export type InterfaceTagsType = Tag | SpecialTags | 'separator' | 'all';
 export type TagDetail = {
@@ -181,9 +183,12 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
   }
 
   const rebates = cardRebates(player, view);
-  for (const {tag, amount} of rebates) {
-    if (tag && details[tag]) {
-      details[tag].rebate = (details[tag].rebate ?? 0) + amount;
+  for (const {tag, resources} of rebates) {
+    const megacredits = sum(resources
+      .filter((entry) => entry.resource === Resource.MEGACREDITS)
+      .map((entry) => entry.amount));
+    if (tag && details[tag] && megacredits > 0) {
+      details[tag].rebate = (details[tag].rebate ?? 0) + megacredits;
     }
   }
 

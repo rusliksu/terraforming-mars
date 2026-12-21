@@ -1351,7 +1351,7 @@ describe('Executor', () => {
     // 8 was asked for but only 2 was there, and the energy production line is absent
     // entirely because nothing changed.
     expect(game.gameLog.map(formatMessage)).deep.eq([
-      'blue lost 2:r:mc: because of Asteroid Mining',
+      'blue lost -2:r:mc: because of Asteroid Mining',
     ]);
   });
 

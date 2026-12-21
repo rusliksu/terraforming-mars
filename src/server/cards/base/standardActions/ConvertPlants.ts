@@ -70,7 +70,7 @@ export class ConvertPlants extends StandardActionCard {
         const cost = player.plantsNeededForGreenery - InsectPollinators.getDiscount(player, space);
         // One line says what was paid and where the tile went; the generic tile line would repeat it.
         player.game.log('${0} spent ${1}:r:plants: to place a :i:greenery: at ${2}', (b) =>
-          b.player(player).number(cost).space(space),
+          b.player(player).number(-cost).space(space),
         {effect: {kind: 'resource', resource: Resource.PLANTS, production: false, amount: -cost, player: player.color}});
         player.game.addGreenery(player, space, true, {logPlacement: false});
         player.plants -= cost;

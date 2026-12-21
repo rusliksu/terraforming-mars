@@ -13,6 +13,7 @@ import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {testGame} from '../../TestGame';
 import {VenusianAnimals} from '../../../src/server/cards/venusNext/VenusianAnimals';
 import {cast} from '../../../src/common/utils/utils';
+import {GiveColonyBonus} from '../../../src/server/deferredActions/GiveColonyBonus';
 
 describe('Leavitt', () => {
   let leavitt: Leavitt;
@@ -156,6 +157,17 @@ describe('Leavitt', () => {
     // The revealed card should appear in the public game log.
     const publicMessages = game.gameLog.filter((entry) => entry.playerId === undefined);
     expect(publicMessages.some((msg) => formatMessage(msg).match(/blue revealed /))).is.true;
+  });
+
+  it('does not duplicate a bonus when the deferred action is executed twice', () => {
+    leavitt.addColony(player);
+    const bonus = new GiveColonyBonus(player, leavitt);
+
+    bonus.execute();
+    bonus.execute();
+
+    const selectCard = cast(player.getWaitingFor(), SelectCard);
+    expect(selectCard.cards).has.length(1);
   });
 
   it('Leavitt is compatible with Vitor', () => {

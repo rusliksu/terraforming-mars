@@ -234,7 +234,7 @@ export abstract class Colony implements IColony {
       return DrawCards.keepAll(player, quantity);
 
     case ColonyBenefit.DRAW_CARDS_AND_BUY_ONE:
-      return DrawCards.keepSome(player, 1, {paying: true, logDrawnCard: true, queue, annotation: this.name});
+      return DrawCards.keepSome(player, 1, {paying: true, queue, annotation: this.name});
 
     case ColonyBenefit.DRAW_CARDS_AND_DISCARD_ONE:
       (queue ?? game.deferredActions).push(new SimpleDeferredAction(player, () => {

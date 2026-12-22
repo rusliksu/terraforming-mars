@@ -10,7 +10,7 @@ import {cast} from '@/common/utils/utils';
 import {CARD_RENAMES} from '@/common/cards/CardRenames';
 import {sanitizeEscapeVelocityOptions} from '@/common/game/escapeVelocity';
 import {isAiLevel} from '@/common/ai/AiLevel';
-import {BoardName} from '@/common/boards/BoardName';
+import {BoardName, normalizeBoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
 import {boardOptions} from '@/common/boards/randomBoardOptions';
 import {fromGameOptions, toGameOptions} from './goals/conversions';
@@ -51,6 +51,12 @@ function expandLegacyBoardSelection(boards: Array<JSONValue>): Array<JSONValue> 
   return expanded;
 }
 
+function safeString(val: JSONValue): string {
+  if (typeof val === 'string') {
+    return val;
+  }
+  throw new Error(`${val} is not string`);
+}
 /** The customMA, which comes from untrusted JSON, or undefined when it's absent. */
 function safeCustomMA(val: JSONValue | undefined): CustomMA | undefined {
   if (val === undefined || val === null) {
@@ -204,7 +210,19 @@ export class JSONProcessor {
         [board];
     }
     if (Array.isArray(json.boards)) {
-      json.boards = expandLegacyBoardSelection(json.boards);
+      json.boards = expandLegacyBoardSelection(json.boards).map((value) => {
+        const name = safeString(value);
+        const board = normalizeBoardName(name);
+        if (board !== name) {
+          this.warnings.push(`Old board name '${name}' in boards; use '${board}'`);
+        } else if (!Object.values(BoardName).includes(board)) {
+          this.warnings.push(`Unknown board name '${name}' in boards`);
+        }
+        return board;
+      }).filter((board) => Object.values(BoardName).includes(board));
+      if (json.boards.length === 0) {
+        json.boards = [BoardName.THARSIS];
+      }
     }
 
     const ignoredFields = [

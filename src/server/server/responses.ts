@@ -7,6 +7,10 @@ import {isProduction} from '../utils/server';
 import {AppError} from './AppError';
 import {AppErrorResponse} from '@/common/app/AppErrorId';
 import {reportRouteError} from './routeErrorReporting';
+import {asArray} from '@/common/utils/utils';
+import {LoginRequiredResponse} from '@/common/app/LoginRequiredResponse';
+import {SpectatorId} from '@/common/Types';
+import {CookieName} from '@/server/server/auth/CookieName';
 
 export function badRequest(req: Request, res: Response, err?: string): void {
   console.warn('bad request', req.url);
@@ -46,22 +50,25 @@ export function notFound(req: Request, res: Response, err?: string): void {
   res.end();
 }
 
-export function appendCookie(res: Response, cookie: string) {
+/** Adds `cookie` as a `Set-Cookie` header, keeping any cookies already set on `res`. */
+export function appendCookie(res: Response, cookie: string): void {
   const existing = res.getHeader?.('Set-Cookie');
   if (existing === undefined) {
     res.setHeader('Set-Cookie', cookie);
-  } else if (Array.isArray(existing)) {
-    res.setHeader('Set-Cookie', [...existing, cookie]);
   } else {
-    res.setHeader('Set-Cookie', [String(existing), cookie]);
+    res.setHeader('Set-Cookie', asArray(existing).map(String).concat(cookie));
   }
 }
 
-export function setCookie(res: Response, key: string, value: string, lifetimeSeconds: number) {
-  appendCookie(res, `${key}=${value}; HttpOnly; Secure; SameSite=Strict; Max-Age=${lifetimeSeconds}; Path=/`);
+type CookieOptions = number | {maxAge: number; sameSite?: 'Strict' | 'Lax'};
+
+export function setCookie(res: Response, key: CookieName | string, value: string, options: CookieOptions): void {
+  const maxAge = typeof options === 'number' ? options : options.maxAge;
+  const sameSite = typeof options === 'number' ? 'Strict' : options.sameSite ?? 'Strict';
+  appendCookie(res, `${key}=${value}; HttpOnly; Secure; SameSite=${sameSite}; Max-Age=${maxAge}; Path=/`);
 }
 
-export function clearCookie(res: Response, key: string) {
+export function clearCookie(res: Response, key: CookieName | string): void {
   appendCookie(res, `${key}=deleted; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT`);
 }
 
@@ -99,6 +106,7 @@ function internalServerErrorMessage(err: unknown): string {
   return 'Internal server error: unknown error';
 }
 
+/** Refuses a request from a caller who isn't logged in, and might be allowed once they are. */
 export function unauthorized(req: Request, res: Response): void {
   console.warn('Unauthorized', req.method, req.url);
   res.writeHead(statusCode.unauthorized);
@@ -106,10 +114,30 @@ export function unauthorized(req: Request, res: Response): void {
   res.end();
 }
 
+export function forbidden(req: Request, res: Response, err?: string): void {
+  console.warn('Forbidden', req.method, req.url);
+  res.writeHead(statusCode.forbidden);
+  res.write('forbidden');
+  if (err) {
+    res.write(': ');
+    res.write(err);
+  }
+  res.end();
+}
+
 export function notAuthorized(req: Request, res: Response): void {
   console.warn('Not authorized', req.method, req.url);
   res.writeHead(statusCode.forbidden);
   res.write('forbidden');
+  res.end();
+}
+
+/** Refuses a player page in a game that requires login, naming the spectator page to show instead. */
+export function loginRequired(req: Request, res: Response, spectatorId: SpectatorId): void {
+  console.warn('Login required', req.method, req.url);
+  res.writeHead(statusCode.forbidden, {'Content-Type': 'application/json'});
+  const response: LoginRequiredResponse = {spectatorId};
+  res.write(JSON.stringify(response));
   res.end();
 }
 
@@ -127,12 +155,25 @@ export function downgradeRedirect(_req: Request, res: Response, ctx: Context): v
   res.end();
 }
 
-export function writeJson(res: Response, ctx: Context, json: object, space?: string | number | undefined) {
+/**
+ * Writes JSON. Custom routes pass the request `Context` as the second argument (the legacy
+ * signature); upstream routes pass the JSON payload there. Both are accepted so merged routes
+ * and their clients keep one response contract.
+ */
+export function writeJson(res: Response, json: object, space?: string | number): void;
+export function writeJson(res: Response, ctx: Context, json: object, space?: string | number): void;
+export function writeJson(
+  res: Response,
+  jsonOrCtx: object,
+  jsonOrSpace?: object | string | number,
+  space?: string | number,
+): void {
+  const hasContext = typeof jsonOrCtx === 'object' && jsonOrCtx !== null &&
+    'url' in jsonOrCtx && 'urlParams' in jsonOrCtx;
+  const json = hasContext ? jsonOrSpace as object : jsonOrCtx;
+  const indent = hasContext ? space : jsonOrSpace as string | number | undefined;
   res.setHeader('Content-Type', 'application/json');
-  if (ctx.user) {
-    Object.assign(json, {_user: {userid: ctx.user.global_name}});
-  }
-  const s = JSON.stringify(json, undefined, space);
+  const s = JSON.stringify(json, undefined, indent);
   res.setHeader('Content-Length', Buffer.byteLength(s));
   res.end(s);
 }

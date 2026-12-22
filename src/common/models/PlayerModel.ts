@@ -71,6 +71,8 @@ export type PublicPlayerModel = {
   color: Color;
   deltaProject?: DeltaProjectPlayerModel;
   epsilonDample?: DeltaProjectPlayerModel;
+  /** The Discord id of the user holding this seat, when it is claimed. Not sent to spectators. */
+  discordId?: string;
   energy: number;
   energyProduction: number;
   fleetSize: number;

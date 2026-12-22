@@ -78,5 +78,6 @@
     "${0} lost ${1} TR": "${0} verlor ${1} TW",
     "${0} had no events": "${0} hatte keine Ereignisse",
     "${0} has the most ${1} tags and earns 1VP": "${0} besitzt die meisten ${1}-Symbole und erhält 1 SP",
-    "${0} has the most ${1} tags and earns 2VP": "${0} besitzt die meisten ${1}-Symbole und erhält 2 SP"
+    "${0} has the most ${1} tags and earns 2VP": "${0} besitzt die meisten ${1}-Symbole und erhält 2 SP",
+    "Tradesman": "Händler"
 }

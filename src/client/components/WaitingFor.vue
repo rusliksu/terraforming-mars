@@ -84,6 +84,10 @@ import {redirectToLogin} from '@/client/utils/loginRedirect';
 import AppButton from '@/client/components/common/AppButton.vue';
 
 let undoChoiceSequence = 0;
+let failedPolls = 0;
+
+// Failed polls in a row before the player is told. Enough to ride out a server restart.
+const ALERT_AFTER_FAILED_POLLS = 30;
 
 // How often to refresh other players' status during simultaneous phases.
 const OTHER_PLAYERS_INTERVAL = 3000;
@@ -289,6 +293,12 @@ export default defineComponent({
             return;
           }
 
+          if (response.status === statusCode.forbidden) {
+            // The login expired. Fetching the player sends the browser to the login page.
+            root.updatePlayer();
+            return;
+          }
+
           const showAlert = vueRoot(this).showAlert;
           if (response.status === statusCode.unauthorized || response.status === statusCode.forbidden) {
             const message = response.status === statusCode.unauthorized ?
@@ -362,7 +372,7 @@ export default defineComponent({
           root.playerkey++;
         }
         root.screen = 'player-home';
-        if (playerView?.game.phase === 'end' && window.location.pathname !== paths.THE_END) {
+        if (playerView?.game.phase === 'end' && window.location.pathname !== '/' + paths.THE_END) {
           window.location = window.location as unknown as (string & Location);
         }
         this.savedPlayerView = undefined;
@@ -376,12 +386,18 @@ export default defineComponent({
       const revision = this.pollingRevision;
       const current = () => this.active && revision === this.pollingRevision;
       clearTimeout(this.timers.update);
-      const retryAfterWaitingForPollError = (reason: string) => {
+      const pollFailed = (title: string, message: string) => {
         if (!current()) {
           return;
         }
-        console.warn(`${WAITING_FOR_POLL_RETRY_MESSAGE} ${reason}`);
-        vueApp.waitForUpdate();
+        failedPolls++;
+        if (failedPolls < ALERT_AFTER_FAILED_POLLS) {
+          console.warn(`${WAITING_FOR_POLL_RETRY_MESSAGE} ${message}`);
+          vueApp.waitForUpdate();
+          return;
+        }
+        failedPolls = 0;
+        root.showAlert(title, message, () => vueApp.waitForUpdate());
       };
       const askForUpdate = () => {
         if (!current()) {
@@ -390,13 +406,14 @@ export default defineComponent({
         const xhr = new XMLHttpRequest();
         xhr.open('GET', paths.API_WAITING_FOR + window.location.search + '&gameAge=' + this.playerView.game.gameAge + '&undoCount=' + this.playerView.game.undoCount);
         xhr.onerror = function() {
-          retryAfterWaitingForPollError(CANNOT_CONTACT_SERVER);
+          pollFailed('Error fetching state', CANNOT_CONTACT_SERVER);
         };
         xhr.onload = async () => {
           if (!current()) {
             return;
           }
           if (xhr.status === statusCode.ok) {
+            failedPolls = 0;
             const result = xhr.response as WaitingForModel;
             this.playersWaitingFor = result.waitingFor;
             if (result.result === 'GO') {
@@ -424,8 +441,11 @@ export default defineComponent({
               return;
             }
             vueApp.waitForUpdate();
+          } else if (xhr.status === statusCode.forbidden) {
+            // As in `fetchPlayerInput`. Polling again could interrupt the trip to the login page.
+            root.updatePlayer();
           } else {
-            retryAfterWaitingForPollError(`Received unexpected response from server (${xhr.status}).`);
+            pollFailed('Error with input', `Received unexpected response from server (${xhr.status}). This is often due to the server restarting.`);
           }
         };
         xhr.responseType = 'json';

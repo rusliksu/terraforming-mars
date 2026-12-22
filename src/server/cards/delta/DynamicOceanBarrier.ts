@@ -1,61 +1,59 @@
-import {Card} from '../Card';
-import {CardType} from '../../../common/cards/CardType';
-import {CardName} from '../../../common/cards/CardName';
-import {CardRenderer} from '../render/CardRenderer';
-import {IProjectCard} from '../IProjectCard';
-import {IPlayer} from '../../IPlayer';
-import {Space} from '../../boards/Space';
-import {TileType} from '../../../common/TileType';
-import {OrOptions} from '../../inputs/OrOptions';
-import {SelectOption} from '../../inputs/SelectOption';
-import {DeltaProjectExpansion} from '../../delta/DeltaProjectExpansion';
+import {CardName} from '@/common/cards/CardName';
+import {CardType} from '@/common/cards/CardType';
+import {Tag} from '@/common/cards/Tag';
+import {Phase} from '@/common/Phase';
+import {Board} from '@/server/boards/Board';
+import {Space} from '@/server/boards/Space';
+import {Card} from '@/server/cards/Card';
+import {IProjectCard} from '@/server/cards/IProjectCard';
+import {CardRenderer} from '@/server/cards/render/CardRenderer';
+import {DeltaProjectExpansion} from '@/server/delta/DeltaProjectExpansion';
+import {IPlayer} from '@/server/IPlayer';
+import {OrOptions} from '@/server/inputs/OrOptions';
+import {SelectOption} from '@/server/inputs/SelectOption';
+
+const FREE_ADVANCE = {energyCost: 0};
+const ADVANCE_WITH_WAIVER = {energyCost: 1, tagWaivers: 1};
 
 export class DynamicOceanBarrier extends Card implements IProjectCard {
   constructor() {
     super({
-      type: CardType.ACTIVE,
       name: CardName.DYNAMIC_OCEAN_BARRIER,
+      type: CardType.ACTIVE,
       cost: 8,
-
+      tags: [Tag.BUILDING],
       metadata: {
-        cardNumber: 'DP08',
+        cardNumber: 'DP03',
         renderData: CardRenderer.builder((b) => {
-          b.effect('Whenever you place an ocean tile, you may move 1 step on the Delta Project track without paying energy. If you pay 1 energy instead, you may ignore 1 required tag.', (eb) => {
-            eb.oceans(1).startEffect.plate('Delta track');
+          b.effect('Whenever you place an ocean tile, you may advance one step on the Delta Project track for free. If you are missing one required tag, you may spend 1 energy to ignore it for this move.', (eb) => {
+            eb.oceans(1).startEffect.plate('Delta track').asterix();
           });
         }),
       },
     });
   }
 
-  public onTilePlaced(cardOwner: IPlayer, activePlayer: IPlayer, space: Space) {
-    if (cardOwner !== activePlayer || space.tile?.tileType !== TileType.OCEAN) {
+  public onTilePlaced(cardOwner: IPlayer, activePlayer: IPlayer, space: Space): void {
+    if (cardOwner !== activePlayer || cardOwner.game.phase === Phase.SOLAR || !Board.isUncoveredOceanSpace(space)) {
       return;
     }
 
-    const freeAvailable = DeltaProjectExpansion.canForceAdvanceOneStep(cardOwner, 'primary');
-    const paidAvailable = cardOwner.availableEnergy() >= 1 && DeltaProjectExpansion.canForceAdvanceOneStep(cardOwner, 'primary', {ignoreTag: true});
-    if (!freeAvailable && !paidAvailable) {
-      return;
-    }
-
-    const options: Array<SelectOption> = [];
-    if (freeAvailable) {
-      options.push(new SelectOption('Move 1 step on the Delta Project track for free', 'Advance').andThen(() => {
-        DeltaProjectExpansion.forceAdvanceOneStep(cardOwner, 'primary');
+    cardOwner.defer(() => {
+      const free = DeltaProjectExpansion.canAdvance(cardOwner, 1, FREE_ADVANCE);
+      const cost = free ? FREE_ADVANCE : ADVANCE_WITH_WAIVER;
+      if (!free && !DeltaProjectExpansion.canAdvance(cardOwner, 1, cost)) {
         return undefined;
-      }));
-    }
-    if (paidAvailable) {
-      options.push(new SelectOption('Pay 1 energy to move 1 step, ignoring 1 required tag', 'Advance').andThen(() => {
-        return cardOwner.spendEnergy(1, () => {
-          DeltaProjectExpansion.forceAdvanceOneStep(cardOwner, 'primary', {ignoreTag: true});
+      }
+      const title = free ?
+        'Advance one step on the Delta Project track for free' :
+        'Spend 1 energy to advance one step on the Delta Project track and waive one required tag';
+      return new OrOptions(
+        new SelectOption(title, 'Advance').andThen(() => {
+          DeltaProjectExpansion.advance(cardOwner, 1, cost);
           return undefined;
-        });
-      }));
-    }
-    options.push(new SelectOption('Do nothing', 'Do nothing'));
-
-    cardOwner.defer(() => new OrOptions(...options));
+        }),
+        new SelectOption('Skip', 'Skip'),
+      ).setTitle(this.name);
+    });
   }
 }

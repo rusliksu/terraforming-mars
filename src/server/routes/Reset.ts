@@ -70,6 +70,9 @@ export class Reset extends Handler {
     if (player === undefined) {
       throw RouteError.notFound();
     }
+    if (!this.isPlayerUser(player, ctx) && !this.hasServerIdAccess(ctx)) {
+      throw RouteError.forbidden();
+    }
     if (researchMode) {
       try {
         player.undoResearchPurchase();

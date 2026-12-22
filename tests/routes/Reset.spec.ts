@@ -24,6 +24,7 @@ import {appendCanceledLogMessages} from '../../src/server/logs/appendCanceledLog
 import {Diversifier} from '@/server/milestones/Diversifier';
 import {Resource} from '@/common/Resource';
 import {ApiPlayer} from '@/server/routes/ApiPlayer';
+import {statusCode} from '../../src/common/http/statusCode';
 
 describe('Reset', () => {
   let scaffolding: RouteTestScaffolding;
@@ -362,6 +363,19 @@ describe('Reset', () => {
     expect(warningLog?.type).eq(LogMessageType.IRREVERSIBLE_UNDO);
     expect(warningLog?.message)
       .eq('${0} undid an irreversible action after revealing hidden information');
+  });
+
+  it('refuses a seat claimed by someone else', async () => {
+    const player = TestPlayer.BLACK.newPlayer();
+    const game = Game.newInstance('game-id', [player], player.id, 'spectatorid', {experiment: {auth: true}});
+    await scaffolding.ctx.gameLoader.add(game);
+    player.user = 'discord:111';
+    scaffolding.ctx.requireLoginEnabled = true;
+    scaffolding.ctx.user = {id: 'discord:222', provider: 'discord', name: 'bob'};
+
+    scaffolding.url = '/reset?id=' + player.id;
+    await scaffolding.get(Reset.INSTANCE, res);
+    expect(res.statusCode).eq(statusCode.forbidden);
   });
 });
 

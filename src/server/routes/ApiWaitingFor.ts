@@ -100,9 +100,12 @@ export class ApiWaitingFor extends Handler {
       throw RouteError.notFound('player not found');
     }
 
-    if (!this.isUser(player.user, ctx) && !this.hasServerIdAccess(ctx)) {
-      responses.notAuthorized(req, res);
-      return;
+    const loginExperiment = game.gameOptions.experiment?.auth === true;
+    const allowIgnoredExperiment = loginExperiment && !ctx.requireLoginEnabled;
+    const authorized = this.hasServerIdAccess(ctx) || allowIgnoredExperiment ||
+      (this.requiresLogin(game, ctx) ? this.isPlayerUser(player, ctx) : this.isUser(player.user, ctx));
+    if (!authorized) {
+      throw RouteError.forbidden();
     }
     ctx.ipTracker.addParticipant(id, ctx.ip);
     ctx.accessAudit.record({

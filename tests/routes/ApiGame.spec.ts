@@ -71,7 +71,7 @@ describe('ApiGame', () => {
           'aresExtremeVariant': false,
           'bannedCards': [],
           'bannedColonies': [],
-          'boardName': 'tharsis',
+          'boardName': 'Tharsis',
           'draftVariant': false,
           'expansions': {
             'ares': false,

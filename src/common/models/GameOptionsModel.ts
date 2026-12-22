@@ -3,7 +3,7 @@ import {GlobalParametersConfig} from '../GlobalParameterConfig';
 import {RandomMAOptionType} from '../ma/RandomMAOptionType';
 import {AgendaStyle} from '../turmoil/Types';
 import {CardName} from '../cards/CardName';
-import {EscapeVelocityOptions} from '../game/NewGameConfig';
+import {EscapeVelocityOptions, ExperimentOptions} from '../game/NewGameConfig';
 import {ColonyName} from '../colonies/ColonyName';
 import {GameId} from '../Types';
 import {ShowVP} from '../game/ShowVP';
@@ -24,6 +24,7 @@ export type GameOptionsModel = {
   expansions: Expansions,
   draftVariant: boolean,
   escapeVelocity?: EscapeVelocityOptions,
+  experiment?: ExperimentOptions,
   fastModeOption: boolean,
   includedCards: ReadonlyArray<CardName>;
   includeFanMA: boolean,

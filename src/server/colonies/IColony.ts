@@ -11,6 +11,7 @@ export type TradeOptions = {
   usesTradeFleet?: boolean;
   decreaseTrackAfterTrade?: boolean;
   giveColonyBonuses?: boolean;
+  giveTradeIncome?: boolean;
   selfishTrade?: boolean;
 };
 

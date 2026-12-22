@@ -84,7 +84,7 @@ import {TRSource} from '../common/cards/TRSource';
 import {IParty} from './turmoil/parties/IParty';
 import {newStandardDraft} from './Draft';
 import {Message} from '../common/logs/Message';
-import type {DiscordId} from './server/auth/discord';
+import {AuthUserId, toAuthUserId} from '@/server/server/auth/AuthUser';
 import {AlliedParty} from '../common/turmoil/Types';
 import {PlayedCards} from './cards/PlayedCards';
 import {From} from './logs/From';
@@ -96,6 +96,7 @@ import {SURRENDER_ACTION_ANNOTATION, SURRENDER_CONFIRMATION_ANNOTATION} from './
 import {SelectAmount} from './inputs/SelectAmount';
 import {RemoveResourcesFromCard} from './deferredActions/RemoveResourcesFromCard';
 import {Turmoil} from './turmoil/Turmoil';
+import {stringToBoolean} from './database/utils';
 
 type TelegramModule = typeof import('./TelegramBot');
 
@@ -111,7 +112,7 @@ function telegramModule(): TelegramModule {
 function throwStateErrors(): boolean {
   // The worker/engine path must not assume a Node global. Legacy servers still
   // opt into strict state errors through the environment.
-  return typeof process !== 'undefined' && Boolean(process.env.THROW_STATE_ERRORS);
+  return typeof process !== 'undefined' && stringToBoolean(process.env.THROW_STATE_ERRORS, false);
 }
 const TURN_NOTICE_DELAY_MS = 5000;
 const DEFAULT_TURN_NOTICE_REMINDER_MS = 12 * 60 * 60 * 1000;
@@ -261,7 +262,7 @@ export class Player implements IPlayer {
   public earlyGameStats: EarlyGameStats = {version: 1};
   public globalParameterSteps: Record<GlobalParameter, number> = {...DEFAULT_GLOBAL_PARAMETER_STEPS};
 
-  public user?: DiscordId;
+  public user?: AuthUserId;
   public telegramID: string = '';
   public lastNoticeMessageId: number = -1;
   public lastTurnNoticeKey: string = '';
@@ -370,10 +371,6 @@ export class Player implements IPlayer {
   public setup(game: IGame) {
     this.game = game;
     (this.opponents as Array<IPlayer>).push(...game.players.filter((p) => p !== this));
-  }
-
-  public tearDown() {
-    this.game = undefined as unknown as Game;
   }
 
   /**
@@ -1474,6 +1471,9 @@ export class Player implements IPlayer {
       throw new Error(milestone.name + ' is already claimed');
     }
 
+    // Both paths record the claim here so the payment is included in the attribution log
+    // and a Conglomerates team gains coordination. Game.claimMilestone remains the shared
+    // entry point for MarsBot and direct callers.
     const recordClaim = (payment?: Payment) => {
       logClaimedMilestone(this.game, this, milestone, payment);
       this.game.claimedMilestones.push({
@@ -2831,7 +2831,7 @@ export class Player implements IPlayer {
     player.colonies.usedTradeFleets = d.tradesThisGeneration;
     player.turmoilPolicyActionUsed = d.turmoilPolicyActionUsed;
     player.politicalAgendasActionUsedCount = d.politicalAgendasActionUsedCount;
-    player.user = d.user;
+    player.user = d.user === undefined ? undefined : toAuthUserId(d.user);
     player.telegramID = d.telegramID ?? '';
     player.lastNoticeMessageId = d.lastNoticeMessageId ?? -1;
     player.lastTurnNoticeKey = d.lastTurnNoticeKey ?? '';

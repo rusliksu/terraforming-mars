@@ -153,7 +153,11 @@
                 </label>
               </div>
 
-              <div class="create-game-subsection-label" v-i18n>Fan-made</div>
+              <div class="create-game-subsection-label create-game-fan-heading">
+                <span v-i18n>Fan-made</span>
+                <AppButton :title="showFanExpansions ? 'Hide' : 'Show'" size="small" @click="showFanExpansions = !showFanExpansions" />
+              </div>
+              <div class="create-game-fan-expansions" :class="{'create-game-fan-expansions--collapsed': !showFanExpansions}">
 
               <input type="checkbox" name="rebalanced" id="rebalanced-checkbox" v-model="expansions.rebalanced">
               <label for="rebalanced-checkbox" class="expansion-button">
@@ -302,6 +306,7 @@
                 <div class="create-game-expansion-icon expansion-icon-assembler"></div>
                 <span v-i18n>Assembler</span>&nbsp;<span title="A fan expansion: Assemble creates brand-new random cards during the game, priced from a value table, and shuffles them into the deck or your hand">(&#945;)</span>&nbsp;<a :href="wikiUrls.assembler" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
               </label>
+              </div>
             </div>
 
             <div class="create-game-page-column">
@@ -515,6 +520,24 @@
                 </label>
               </template>
 
+              <template v-if="requireLoginEnabled">
+                <div class="create-game-subsection-label" v-i18n>Experiment</div>
+
+                <input type="checkbox" v-model="experiment.auth" id="requireLogin-checkbox">
+                <label for="requireLogin-checkbox">
+                  <span v-i18n>Require login</span>&nbsp;<a :href="wikiUrls.requireLogin" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+              </template>
+              <div v-if="requireLoginEnabled && experiment.auth">
+                <template v-if="loggedInUser !== undefined">
+                  <span v-i18n>Logged in as</span>&nbsp;{{ loggedInUser.name }}
+                </template>
+                <template v-else>
+                  <a :href="paths.LOGIN" target="_blank" v-i18n>Log in</a>
+                  <AppButton title="Retry" size="small" @click="testLogin" />
+                </template>
+              </div>
+
             </div>
 
             <div class="create-game-page-column" v-if="playersCount > 1">
@@ -599,7 +622,7 @@
             </label>
 
             <AppButton class="create-game-action-gap" title="Reset" size="big" @click="resetSettings" />
-            <AppButton class="create-game-action-gap" title="Create game" size="big" @click="createGame" :disabled="hasBlockingValidationErrors" />
+            <AppButton class="create-game-action-gap" title="Create game" size="big" @click="createGame" :disabled="hasBlockingValidationErrors || needsLogin" />
             <span v-if="hasBlockingValidationErrors" class="create-game-custom-preludes-warning create-game-validation-blocker" @click="showValidationErrors = true">&#9888;&#xFE0E;</span>
             <span v-else-if="hasValidationProblems" class="create-game-validation-warning" @click="showValidationErrors = true">&#9888;&#xFE0F;</span>
           </div>
@@ -626,10 +649,12 @@
               <div :class="['form-group col6 create-game-player', getPlayerContainerColorClass(newPlayer.color), creationControls ? 'create-game-player--' + newPlayer.color : '', {'create-game-player--ai': creationControls && newPlayer.isBot}]">
                 <div class="create-game-profile-picker" :class="{'create-game-player-top': creationControls}" @click.stop>
                   <span v-if="creationControls" class="create-game-player-position"><component :is="creationControls.seat" :kind="newPlayer.isBot ? 'ai' : 'human'" :size="20" />{{ index + 1 }}</span>
+                  <template v-if="!requiresLogin">
                   <input
                     class="form-input form-inline create-game-player-name"
                     :class="{'is-open': isPlayerProfilePickerOpen(index)}"
                     :placeholder="getPlayerNamePlaceholder(index)"
+                    :maxlength="constants.MAX_PLAYER_NAME_LENGTH"
                     autocomplete="off"
                     ref="playerProfileNameInput"
                     v-model="newPlayer.name"
@@ -674,6 +699,7 @@
                       <div v-if="getFilteredAvailablePlayerProfiles(newPlayer).length === 0" class="create-game-profile-empty">No matching players</div>
                     </div>
                   </div>
+                  </template>
                 </div>
                 <div class="create-game-page-color-row" :class="{'create-game-swatches': creationControls}">
                   <template v-for="(color, colorIndex) in getPlayerPaletteColors(newPlayer)" :key="color">
@@ -707,7 +733,7 @@
                     <i class="form-icon"></i> <span>Bot</span>
                   </label>
 
-                  <label class="form-label" :class="{'create-game-player-toggle': creationControls}">
+                  <label v-if="!requiresLogin" class="form-label" :class="{'create-game-player-toggle': creationControls}">
                     <component v-if="creationControls" :is="creationControls.stepper" v-model="newPlayer.handicap" :min="0" :max="10" />
                     <input v-else type="number" class="form-input form-inline player-handicap" value="0" min="0" :max="10" v-model.number="newPlayer.handicap">
                     <i class="form-icon"></i><span v-i18n>TR Boost</span>&nbsp;<a :href="wikiUrls.trBoost" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
@@ -912,6 +938,7 @@ import {playerColorClass} from '@/common/utils/utils';
 import GoalButton from '@/client/components/create/goals/GoalButton.vue';
 import {toGameOptions} from '@/client/components/create/goals/conversions';
 import {GameId, JSONObject} from '@/common/Types';
+import {EXPANSIONS, Expansion} from '@/common/cards/GameModule';
 import {AgendaStyle} from '@/common/turmoil/Types';
 import PreferencesIcon from '@/client/components/PreferencesIcon.vue';
 import {byType, getCard, getCards, getCardReplacementRules} from '@/client/cards/ClientCardManifest';
@@ -932,11 +959,13 @@ import {TemplateManager, GameTemplate} from './TemplateManager';
 import {decodeSettingsHash, encodeSettingsHash} from './settingsLink';
 import {getColony} from '@/client/colonies/ClientColonyManifest';
 import {RULEBOOK_URLS, WIKI, WIKI_URLS} from '@/client/utils/WikiLinks';
+import {boardColorClass} from '@/client/utils/boardColorClass';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
 import {ensureEloLoaded, sharedEloState} from '@/client/utils/elo';
 import {sanitizeEscapeVelocityOptions} from '@/common/game/escapeVelocity';
 import {validateNewGameConfig, validationDetails, ValidationErrors} from '@/common/game/validateNewGameConfig';
 import ValidationErrorsPopup from './ValidationErrorsPopup.vue';
+import {ProfileResponse, ProfileUser} from '@/common/app/ProfileResponse';
 
 const PROFILE_TELEGRAM_IDS_KEY = 'tm_player_profile_telegram_ids';
 
@@ -1010,12 +1039,20 @@ type FormModel = {
   customVenusSurfaceBoardCodeInput: string;
   customVenusSurfaceBoardName: string;
   customVenusSurfaceBoardCodeError: string;
+  /** True when the Fan-made expansions section is visible. */
+  showFanExpansions: boolean;
+  /** The logged-in user, or undefined when not logged in or not yet checked. */
+  loggedInUser: ProfileUser | undefined;
+  /** True when this server has Require Login turned on. */
+  requireLoginEnabled: boolean;
 };
 
 type ApplySettingsOptions = {
   preserveAsyncGame?: boolean;
   linkKnownPlayerProfiles?: boolean;
 };
+
+const OFFICIAL_EXPANSIONS: ReadonlyArray<Expansion> = ['corpera', 'promo', 'venus', 'colonies', 'prelude', 'prelude2', 'turmoil'];
 
 export default defineComponent({
   name: 'CreateGameForm',
@@ -1047,6 +1084,9 @@ export default defineComponent({
       customVenusSurfaceBoardCodeInput: '',
       customVenusSurfaceBoardName: '',
       customVenusSurfaceBoardCodeError: '',
+      showFanExpansions: true,
+      loggedInUser: undefined,
+      requireLoginEnabled: false,
     };
   },
   components: {
@@ -1245,10 +1285,16 @@ export default defineComponent({
         this.recomputeConglomeratesTeams();
       }
     },
+    'experiment.auth': function(value: boolean) {
+      if (this.requireLoginEnabled && value === true && this.loggedInUser === undefined) {
+        this.testLogin();
+      }
+    },
   },
   mounted() {
     setDocumentTitle('Create New Game');
     this.restoreLastSettings();
+    this.testLogin();
     void ensureEloLoaded();
     document.addEventListener('click', this.closePlayerProfilePickerFromDocument);
     const urlParams = new URLSearchParams(window.location.search);
@@ -1439,6 +1485,7 @@ export default defineComponent({
         twoCorpsVariant: this.twoCorpsVariant,
         startingCeos: this.startingCeos,
         startingPreludes: this.startingPreludes,
+        experiment: {...this.experiment},
       };
     },
     validationErrors(): ValidationErrors {
@@ -1466,6 +1513,17 @@ export default defineComponent({
     constants(): typeof constants {
       return constants;
     },
+    paths(): typeof paths {
+      return paths;
+    },
+    /** True when the server has Require Login turned on, the game requires it, and the creator isn't logged in. */
+    needsLogin(): boolean {
+      return this.requireLoginEnabled && this.experiment.auth === true && this.loggedInUser === undefined;
+    },
+    /** True when the game requires login, so players get their names from their logins and have no handicap. */
+    requiresLogin(): boolean {
+      return this.requireLoginEnabled && this.experiment.auth === true;
+    },
     DEFAULT_PLAYER_COLORS(): typeof DEFAULT_PLAYER_COLORS {
       return DEFAULT_PLAYER_COLORS;
     },
@@ -1476,6 +1534,12 @@ export default defineComponent({
       set(value: BoardName | RandomBoardOption) {
         this.boards = [value as BoardName];
       },
+    },
+    /** True when anything in the Fan-made section is selected. */
+    hasFanSettings(): boolean {
+      return EXPANSIONS.some((expansion) => !OFFICIAL_EXPANSIONS.includes(expansion) && this.expansions[expansion]) ||
+        this.altVenusBoard ||
+        this.politicalAgendasExtension !== 'Standard';
     },
   },
   methods: {
@@ -1713,6 +1777,9 @@ export default defineComponent({
         this.uploading = false;
         throw e;
       }
+      if (this.hasFanSettings) {
+        this.showFanExpansions = true;
+      }
       nextTick(() => {
         try {
           if (!component.seededGame) {
@@ -1756,6 +1823,7 @@ export default defineComponent({
       Object.assign(this, defaultCreateGameModel(), {
         preludeToggled: false,
         uploading: false,
+        showFanExpansions: true,
         customBoardCodeInput: '', customBoardName: '', customBoardCodeError: '',
         customMoonBoardCodeInput: '', customMoonBoardName: '', customMoonBoardCodeError: '',
         customVenusSurfaceBoardCodeInput: '', customVenusSurfaceBoardName: '', customVenusSurfaceBoardCodeError: '',
@@ -2584,30 +2652,8 @@ export default defineComponent({
       }
     },
     getBoardColorClass(boardName: BoardName | BoardNameType): string {
-      switch (boardName) {
-      case BoardName.THARSIS:
-        return 'create-game-board-hexagon create-game-tharsis';
-      case BoardName.HELLAS:
-        return 'create-game-board-hexagon create-game-hellas';
-      case BoardName.ELYSIUM:
-        return 'create-game-board-hexagon create-game-elysium';
-      case BoardName.UTOPIA_PLANITIA:
-        return 'create-game-board-hexagon create-game-utopia-planitia';
-      case BoardName.VASTITAS_BOREALIS_NOVA:
-        return 'create-game-board-hexagon create-game-vastitas-borealis-nova';
-      case BoardName.AMAZONIS:
-        return 'create-game-board-hexagon create-game-amazonis';
-      case BoardName.ARABIA_TERRA:
-        return 'create-game-board-hexagon create-game-arabia-terra';
-      case BoardName.TERRA_CIMMERIA:
-        return 'create-game-board-hexagon create-game-terra-cimmeria';
-      case BoardName.VASTITAS_BOREALIS:
-        return 'create-game-board-hexagon create-game-vastitas-borealis';
-      case BoardName.HOLLANDIA:
-        return 'create-game-board-hexagon create-game-hollandia';
-      default:
-        return 'create-game-board-hexagon create-game-random';
-      }
+      const colorClass = boardColorClass(boardName as BoardName);
+      return `create-game-board-hexagon ${colorClass === '' ? 'create-game-random' : colorClass}`;
     },
     getPlayerCubeColorClass(color: Color): string {
       return playerColorClass(color, 'bg');
@@ -2629,12 +2675,12 @@ export default defineComponent({
         [BoardName.ELYSIUM]: 'elysium',
         [BoardName.ARABIA_TERRA]: 'arabia-terra',
         [BoardName.UTOPIA_PLANITIA]: 'utopia-planitia',
-        [BoardName.VASTITAS_BOREALIS_NOVA]: 'vastitas-borealis-nova',
-        [BoardName.VASTITAS_BOREALIS]: 'vastitas-borealis',
-        [BoardName.AMAZONIS]: 'amazonis-planatia',
+        [BoardName.VASTITAS_BOREALIS]: 'vastitas-borealis-nova',
+        [BoardName.VASTITAS_BOREALIS_FAN]: 'vastitas-borealis',
         [BoardName.AMAZONIS_PLANITIA]: 'amazonis-planitia',
-        [BoardName.TERRA_CIMMERIA]: 'terra-cimmeria',
-        [BoardName.TERRA_CIMMERIA_NOVA]: 'terra-cimmeria-nova',
+        [BoardName.AMAZONIS_PLANITIA_FAN]: 'amazonis-p',
+        [BoardName.TERRA_CIMMERIA]: 'terra-cimmeria-nova',
+        [BoardName.TERRA_CIMMERIA_FAN]: 'terra-cimmeria',
         [BoardName.HOLLANDIA]: 'hollandia',
         [BoardName.CUSTOM]: '',
         [RandomBoardOption.OFFICIAL]: '',
@@ -2863,6 +2909,7 @@ export default defineComponent({
         showTimers,
         fastModeOption,
         privateHands,
+        requiresDiscordLogin: this.requiresDiscordLogin,
         noEloGame: noEloGame || this.hasAiPlayers,
         turnBasedGame,
         botGame,
@@ -2893,11 +2940,27 @@ export default defineComponent({
         twoCorpsVariant,
         startingCeos,
         startingPreludes,
+        experiment: {...this.experiment},
       };
       return JSON.stringify(dataToSend, undefined, 4);
     },
+    /** Checks whether the creator is logged in, and whether this server has Require Login turned on. */
+    async testLogin() {
+      try {
+        const response = await fetch(paths.API_PROFILE);
+        if (!response.ok) {
+          console.error('Unexpected server response: ' + response.statusText);
+          return;
+        }
+        const data: ProfileResponse = await response.json();
+        this.requireLoginEnabled = data.requireLoginEnabled === true;
+        this.loggedInUser = data.user;
+      } catch (err) {
+        console.error('Error getting session profile data', err);
+      }
+    },
     async createGame() {
-      if (this.hasBlockingValidationErrors) {
+      if (this.hasBlockingValidationErrors || this.needsLogin) {
         return;
       }
       const dataToSend = await this.serializeSettings();

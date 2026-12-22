@@ -6,7 +6,7 @@ import {GameId} from '../../common/Types';
 import {RandomMAOptionType} from '../../common/ma/RandomMAOptionType';
 import {AgendaStyle} from '../../common/turmoil/Types';
 import {DEFAULT_EXPANSIONS, Expansion, Expansions} from '../../common/cards/GameModule';
-import {EscapeVelocityOptions} from '../../common/game/NewGameConfig';
+import {EscapeVelocityOptions, ExperimentOptions} from '../../common/game/NewGameConfig';
 import {CustomBoardDefinition} from '../../common/boards/CustomBoardDefinition';
 import {SimpleCustomBoardDefinition} from '../../common/boards/SimpleCustomBoardDefinition';
 import {GlobalParametersConfig} from '../../common/GlobalParameterConfig';
@@ -131,6 +131,7 @@ export type GameOptions = {
   altVenusBoard: boolean;
   escapeVelocity?: EscapeVelocityOptions;
   twoCorpsVariant: boolean;
+  experiment?: ExperimentOptions;
 } & LegacyExpansionFlags;
 
 

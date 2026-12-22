@@ -27,6 +27,7 @@ import {Capitalist} from './Capitalist';
 import {VElectrician} from './VElectrician';
 import {Coastguard, Irrigator} from './Irrigator';
 import {Smith} from './Smith';
+import {Tradesman} from './Tradesman';
 import {Minimalist} from './amazonisPlanitia/Minimalist';
 import {Tropicalist} from './amazonisPlanitia/Tropicalist';
 import {Collector} from './terraCimmeria/Collector';

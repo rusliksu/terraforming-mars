@@ -20,8 +20,8 @@ import {CapabilityLessCounterEngine, FakeCounterEngine} from './FakeCounterEngin
 
 const GAME_ID = 'g-a5b-undo-spec' as GameId;
 const SPECTATOR_ID = 'spectator-a5b-undo' as SpectatorId;
-const BLUE_USER = 'discord-a5b-undo-blue';
-const RED_USER = 'discord-a5b-undo-red';
+const BLUE_USER = 'discord:discord-a5b-undo-blue';
+const RED_USER = 'discord:discord-a5b-undo-red';
 const SECRET = 'a5b-undo-spec-secret';
 const PROMPT: EnginePromptSnapshot = {type: 'or', fingerprint: 'undo-spec-prompt'};
 const OPTION_INPUT: InputResponse = {type: 'or', index: 0, response: {type: 'option'}};

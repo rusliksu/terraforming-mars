@@ -260,7 +260,7 @@ describe('MilestoneAwardSelector', () => {
 
     it('leaves Minimalist (a maximum, not minimum, threshold) unswapped on Amazonis', () => {
       const mas = choose({
-        boardName: BoardName.AMAZONIS,
+        boardName: BoardName.AMAZONIS_PLANITIA_FAN,
         randomMA: RandomMAOptionType.NONE,
         conglomeratesExpansion: true,
       });

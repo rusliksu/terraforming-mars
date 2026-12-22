@@ -28,6 +28,7 @@ export function projectCreateModel(owner: CreateGameModel): CreateModelView {
     escapeVelocityPenalty: owner.escapeVelocityPenalty,
     escapeVelocityPeriod: owner.escapeVelocityPeriod,
     escapeVelocityThreshold: owner.escapeVelocityThreshold,
+    experiment: owner.experiment,
     expansions: owner.expansions,
     fastModeOption: owner.fastModeOption,
     firstIndex: owner.firstIndex,

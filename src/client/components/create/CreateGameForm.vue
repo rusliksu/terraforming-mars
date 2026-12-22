@@ -938,7 +938,7 @@ import {playerColorClass} from '@/common/utils/utils';
 import GoalButton from '@/client/components/create/goals/GoalButton.vue';
 import {toGameOptions} from '@/client/components/create/goals/conversions';
 import {GameId, JSONObject} from '@/common/Types';
-import {EXPANSIONS, Expansion} from '@/common/cards/GameModule';
+import {EXPANSIONS} from '@/common/cards/GameModule';
 import {AgendaStyle} from '@/common/turmoil/Types';
 import PreferencesIcon from '@/client/components/PreferencesIcon.vue';
 import {byType, getCard, getCards, getCardReplacementRules} from '@/client/cards/ClientCardManifest';
@@ -948,7 +948,6 @@ import {BoardNameType, NewGameConfig, NewPlayerModel, normalizePreludeHandicap} 
 import {vueRoot} from '@/client/components/vueRoot';
 import {CreateGameModel} from './CreateGameModel';
 import {paths} from '@/common/app/paths';
-import raw_settings from '@/genfiles/settings.json';
 import {statusCode} from '@/common/http/statusCode';
 import {redirectToLogin} from '@/client/utils/loginRedirect';
 import {JSONProcessor} from './JSONProcessor';
@@ -966,6 +965,7 @@ import {sanitizeEscapeVelocityOptions} from '@/common/game/escapeVelocity';
 import {validateNewGameConfig, validationDetails, ValidationErrors} from '@/common/game/validateNewGameConfig';
 import ValidationErrorsPopup from './ValidationErrorsPopup.vue';
 import {ProfileResponse, ProfileUser} from '@/common/app/ProfileResponse';
+import {LoginProvider} from '@/common/app/LoginProvider';
 
 const PROFILE_TELEGRAM_IDS_KEY = 'tm_player_profile_telegram_ids';
 
@@ -1045,6 +1045,8 @@ type FormModel = {
   loggedInUser: ProfileUser | undefined;
   /** True when this server has Require Login turned on. */
   requireLoginEnabled: boolean;
+  /** Providers a user can log in with on this server. */
+  loginProviders: ReadonlyArray<LoginProvider>;
 };
 
 type ApplySettingsOptions = {
@@ -1087,6 +1089,7 @@ export default defineComponent({
       showFanExpansions: true,
       loggedInUser: undefined,
       requireLoginEnabled: false,
+      loginProviders: [],
     };
   },
   components: {
@@ -1323,7 +1326,7 @@ export default defineComponent({
       return sharedEloState.loaded;
     },
     discordLoginConfigured(): boolean {
-      return raw_settings.discordClientId !== '';
+      return this.loginProviders.includes('discord');
     },
     /** Every board the Wrybit layout can offer; a custom board needs its own map code. */
     availableBoards(): Array<BoardName> {
@@ -2955,6 +2958,7 @@ export default defineComponent({
         const data: ProfileResponse = await response.json();
         this.requireLoginEnabled = data.requireLoginEnabled === true;
         this.loggedInUser = data.user;
+        this.loginProviders = data.loginProviders ?? [];
       } catch (err) {
         console.error('Error getting session profile data', err);
       }

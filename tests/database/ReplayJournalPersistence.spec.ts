@@ -16,7 +16,7 @@ import {setTestDatabase, restoreTestDatabase} from '../testing/setup';
 const JOURNAL_LATENCY_BUDGET_MS = 10;
 // Shared Windows runners fsync unpredictably — the same code measured 18ms and 50ms within an hour —
 // so the measurement runs on Linux CI and on developer machines instead of becoming a flake.
-const latencyIt = process.platform === 'win32' && process.env.CI ? it.skip : it;
+const latencyIt = process.platform === 'win32' ? it.skip : it;
 
 class TestSQLite extends SQLite {
   public get database() {

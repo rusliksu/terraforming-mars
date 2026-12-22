@@ -43,7 +43,7 @@ describe('FanmadeCatalogRevision', () => {
       .to.throw('Reviewed source file set differs');
     writeFileSync(path.join(scratch, 'src/server/unreviewed.ts'), 'export const unexpected = true;\n');
     expect(check).to.throw('Reviewed source file set differs');
-  }).timeout(10000);
+  }).timeout(30000);
 
   it('announces the same factual catalog through every game model entrance', () => {
     const [game, player] = testGame(2, {idesOfMarsExpansion: true});

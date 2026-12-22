@@ -137,7 +137,7 @@ if (-not $DryRun) {
 }
 
 if (-not $SkipStagingVerify) {
-    $stagingVerifyJson = & pwsh -File $verifyScript -Environment staging -RequireReleaseManifest -CreateGame -GameNamePrefix ReleaseGate -OutputJson
+    $stagingVerifyJson = & pwsh -File $verifyScript -Environment staging -RequireReleaseManifest -CreateGame -GameNamePrefix Gate -OutputJson
     if ($LASTEXITCODE -ne 0) {
         throw "Staging verification failed. Promote aborted."
     }

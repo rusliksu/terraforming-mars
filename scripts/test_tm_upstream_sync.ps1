@@ -4,7 +4,7 @@ $PSDefaultParameterValues["Invoke-TmUpstreamSync:AllowNonReleaseCheckout"] = $tr
 
 $gitPath = (Get-Command git -ErrorAction Stop | Select-Object -First 1).Source
 $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ("tm-upstream-sync-tests-{0}-{1}" -f $PID, ([guid]::NewGuid().ToString("N").Substring(0, 8)))
-$ledgerPath = Join-Path $PSScriptRoot "upstream-sync\adoptions.json"
+$ledgerPath = Join-Path $tempRoot "adoptions.json"
 $passed = 0
 $openPrLookup = {
     param([string]$Repository, [int]$Number)
@@ -149,6 +149,7 @@ function Invoke-TestCase {
 }
 
 [IO.Directory]::CreateDirectory($tempRoot) | Out-Null
+$ledgerPath = New-TestAdoptionLedger -Path $ledgerPath -Id "fixture-default" -CustomCommits @("0000000000000000000000000000000000000000") -Scope @("fixture.txt")
 
 try {
     Invoke-TestCase -Name "no-op when canonical contains upstream" -Body {

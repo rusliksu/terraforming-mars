@@ -10,24 +10,21 @@
         "number": 8311,
         "url": "https://github.com/terraforming-mars/terraforming-mars/pull/8311"
       },
-      "policy": "adopt_upstream",
+      "policy": "keep_custom_overlay",
       "customCommits": [
         "2cd747c540c5bfc156f97a524f8e4daa13fe3877",
-        "6ffbed39f639e6be6291ba2443c7ce3f538d3851"
+        "6ffbed39f639e6be6291ba2443c7ce3f538d3851",
+        "2c00b7940b4df88dfbaf209f0de0c0657da516fc"
       ],
       "scope": [
         "src/server/cards/prelude2/Ecotec.ts",
         "tests/cards/prelude2/Ecotec.spec.ts"
       ],
-      "resolution": {
-        "strategy": "restore_upstream_scope",
-        "auditVersion": 1
-      },
       "regressionTests": [
         "npx mocha --import=tsx --require tests/testing/setup.ts tests/cards/prelude2/Ecotec.spec.ts"
       ],
-      "decision": "When PR 8311 is present in fetched upstream/main, prefer its shared SelectCard behavior and drop the overlapping custom Ecotec-only implementation instead of preserving both patches.",
-      "recordedAt": "2026-07-13"
+      "decision": "PR 8311 is adopted, but the post-audit custom commit 2c00b794 intentionally keeps the EcoTec plant-gain source attribution (from: {card: this}); preserve this narrow custom overlay instead of restoring upstream scope again.",
+      "recordedAt": "2026-12-22"
     }
   ]
 }

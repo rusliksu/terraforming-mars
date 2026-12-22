@@ -15,7 +15,7 @@ import {RouteTestScaffolding} from './RouteTestScaffolding';
 
 const GAME_ID = 'g-bootstrap-v2-spec' as GameId;
 const SPECTATOR_ID = 'spectator-bootstrap-v2' as SpectatorId;
-const BLUE_USER = 'discord-bootstrap-blue';
+const BLUE_USER = 'discord:discord-bootstrap-blue';
 const SECRET = 'bootstrap-route-secret';
 const PROMPT = {type: 'or', fingerprint: 'bootstrap-prompt'};
 
@@ -47,7 +47,7 @@ async function newFixture(): Promise<Fixture> {
     engineVersion: ACTION_GATEWAY_ENGINE_VERSION,
     promptTokenSecret: SECRET,
   });
-  scaffolding.ctx.user = {id: BLUE_USER, username: 'bootstrap-blue', discriminator: '0001'};
+  scaffolding.ctx.user = {id: BLUE_USER, provider: 'discord', name: 'bootstrap-blue'};
   return {scaffolding, req, res, game, player, store, engine, gateway};
 }
 
@@ -95,7 +95,7 @@ describe('GET /player/input/v2/bootstrap', () => {
     await get(fixture.player.id, fixture, readyHandler(fixture));
     expect(fixture.res.statusCode).eq(403);
 
-    fixture.scaffolding.ctx.user = {id: 'discord-intruder', username: 'x', discriminator: '0002'};
+    fixture.scaffolding.ctx.user = {id: 'discord:discord-intruder', provider: 'discord', name: 'x'};
     await get(fixture.player.id, fixture, readyHandler(fixture));
     expect(fixture.res.statusCode).eq(403);
     expect(fixture.res.content).not.contains('view');

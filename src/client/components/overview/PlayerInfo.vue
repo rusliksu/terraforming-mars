@@ -4,7 +4,12 @@
       <div class="player-status">
         <div class="player-info-details">
           <div class="player-info-name-row">
-            <span class="player-info-name" @click="togglePlayerDetails">{{ playerSymbol + player.name }}</span>
+            <span class="player-info-name" @click="togglePlayerDetails">
+              {{ playerSymbol + player.name }}
+              <a v-if="discordProfileUrl !== undefined" class="player-info-discord" :href="discordProfileUrl" target="_blank" :title="$t('Discord profile')" @click.stop>
+                <DiscordLogo class="player-info-discord-logo" />
+              </a>
+            </span>
             <span
               v-if="player.isBotControlled"
               class="bot-controlled-marker"
@@ -25,7 +30,7 @@
           <PlayerStatus :timer="player.timer" :showTimer="playerView.game.gameOptions.showTimers" :liveTimer="!readOnly && playerView.game.phase !== Phase.END" :firstForGen="firstForGen" :actionLabel="actionLabel" />
         </div>
       </div>
-      <PlayerResources :player="player" :conglomeratesExpansion="playerView.game.gameOptions.expansions.conglomerates" />
+      <PlayerResources :player="player" :conglomeratesExpansion="playerView.game.gameOptions.expansions?.conglomerates ?? false" />
       <div class="player-played-cards">
         <div class="player-played-cards-top">
           <div class="played-cards-elements">
@@ -47,7 +52,7 @@
       </div>
     </div>
     <PlayerTags :player="player" :playerView="playerView" :hideZeroTags="hideZeroTags" :isTopBar="isTopBar" />
-    <PlayerAlliedParty :player="player" :morePartiesExpansion="playerView.game.gameOptions.expansions.moreParties" />
+    <PlayerAlliedParty :player="player" :morePartiesExpansion="playerView.game.gameOptions.expansions?.moreParties ?? false" />
   </div>
 </template>
 
@@ -69,6 +74,7 @@ import {Phase} from '@/common/Phase';
 import {ActionLabel} from './ActionLabel';
 import {playerSymbol} from '@/client/utils/playerSymbol';
 import {playerTableauVisibilityKey, spectatorHandVisibilityKey} from './playerVisibilityKeys';
+import DiscordLogo from '@/client/components/auth/DiscordLogo.vue';
 
 export default defineComponent({
   name: 'PlayerInfo',
@@ -112,6 +118,7 @@ export default defineComponent({
     },
   },
   components: {
+    DiscordLogo,
     AppButton,
     PlayerResources,
     PlayerTags,
@@ -122,6 +129,13 @@ export default defineComponent({
   computed: {
     tooltipCss(): string {
       return 'tooltip tooltip-' + (this.isTopBar ? 'bottom' : 'top');
+    },
+    /** The Discord profile of the user holding this seat, when the viewer may see it. */
+    discordProfileUrl(): string | undefined {
+      if (this.player.discordId === undefined) {
+        return undefined;
+      }
+      return 'https://discord.com/users/' + encodeURIComponent(this.player.discordId);
     },
     playerSymbol(): string {
       return playerSymbol(this.player.color, ' ');

@@ -40,6 +40,9 @@
       <template v-else-if="title === CardName.ATHENA">
         <div class="card-athena-logo">Athena</div>
       </template>
+      <template v-else-if="title === CardName.HOTSPRINGS">
+        <div class="card-hotsprings-logo">Hotsprings</div>
+      </template>
       <template v-else-if="title === CardName.CELESTIC">
         <div class="card-celestic-logo">
           <span
@@ -58,6 +61,9 @@
           &nbsp;Cheung Shing <br>
           <div style="margin-left:10px"> ■■MARS■■ </div>
         </div>
+      </template>
+      <template v-else-if="title === CardName.COLONIAL_ONE">
+        <div class="card-colonial-one-logo">Colonial One</div>
       </template>
       <template v-else-if="title === CardName.CRESCENT_RESEARCH_ASSOCIATION">
         <div class="card-crescent-research-association-logo">
@@ -375,6 +381,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.CHEUNG_SHING_MARS]: 'bespoke',
   [CardName.CHIMERA]: 'image',
   [CardName.COLLEGIUM_COPERNICUS]: 'image',
+  [CardName.COLONIAL_ONE]: 'bespoke',
   [CardName.CREDICOR]: 'css',
   [CardName.CRITTERWORLD]: 'bespoke',
   [CardName.CRESCENT_RESEARCH_ASSOCIATION]: 'bespoke',
@@ -391,6 +398,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.HECATE_SPEDITIONS]: 'bespoke',
   [CardName.HELION]: 'css',
   [CardName.HENKEI_GENETICS]: 'bespoke',
+  [CardName.HOTSPRINGS]: 'bespoke',
   [CardName.INCITE]: 'bespoke',
   [CardName.IN_SPIRE]: 'bespoke',
   [CardName.INTERPLANETARY_CINEMATICS]: 'bespoke',
@@ -406,6 +414,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.LUNA_HYPERLOOP_CORPORATION]: 'image',
   [CardName.LUNA_TRADE_FEDERATION]: 'image',
   [CardName.MANUTECH]: 'bespoke',
+  [CardName.MARABOUT_SHIRITORI]: 'image',
   [CardName.MARS_DIRECT]: 'image',
   [CardName.MARS_FRONTIER_ALLIANCE]: 'image',
   [CardName.MARS_MATHS]: 'bespoke',
@@ -431,6 +440,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.POLYPHEMOS]: 'css',
   [CardName.POSEIDON]: 'css',
   [CardName.PRISTAR]: 'css',
+  [CardName.PROJECT_TEN]: 'css',
   [CardName.PROJECT_WORKSHOP]: 'bespoke',
   [CardName.RECYCLON]: 'bespoke',
   [CardName.RINGCOM]: 'image',

@@ -55,7 +55,6 @@ export const milestoneNames = [
   // Vastitas Borealis
   'V. Electrician',
   'Smith',
-  'Tradesman',
   'Irrigator',
   'Capitalist',
 
@@ -94,7 +93,6 @@ export const milestoneNames = [
   'Sponsor',
   'Tactician4',
   'Terraformer29',
-  'Terran5',
   'Thawer',
   'Trader',
   'Tycoon10',
@@ -140,7 +138,6 @@ export const milestoneNames = [
   'Terra Pioneer8',
   'Terraformer53',
   'Terran9',
-  'Tradesman5',
   'Tropicalist5',
   'Tycoon23',
   'V. Electrician6',
@@ -181,6 +178,15 @@ const MILESTONE_RENAMES = new Map<string, MilestoneName>([
 
   // TODO(kberg): remove after 2027-01-25
   ['Spacefarer4', 'Spacefarer'],
+
+  // TODO(kberg): remove after 2027-01-25
+  ['Terran5', 'Terran'],
+
+  // TODO(kberg): remove after 2027-01-25
+  ['Tradesman', 'Trader'],
+
+  // Custom Conglomerates variant: Tradesman merged into Trader upstream.
+  ['Tradesman5', 'Trader5'],
 ]);
 
 export function maybeRenamedMilestone(name: string): MilestoneName {

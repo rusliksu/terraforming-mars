@@ -27,9 +27,7 @@ import {Capitalist} from './Capitalist';
 import {VElectrician} from './VElectrician';
 import {Coastguard, Irrigator} from './Irrigator';
 import {Smith} from './Smith';
-import {Tradesman} from './Tradesman';
 import {Minimalist} from './amazonisPlanitia/Minimalist';
-import {Terran} from './amazonisPlanitia/Terran';
 import {Tropicalist} from './amazonisPlanitia/Tropicalist';
 import {Collector} from './terraCimmeria/Collector';
 import {Firestarter} from './terraCimmeria/Firestarter';
@@ -65,7 +63,7 @@ import {Legend4} from './modular/Legend4';
 import {Metallurgist} from './Metallurgist';
 import {Spacefarer} from './modular/Spacefarer';
 import {Terraformer29} from './modular/Terraformer29';
-import {Terran5} from './modular/Terran5';
+import {Terran} from './modular/Terran';
 import {Tycoon10} from './modular/Tycoon10';
 import {Trader} from './modular/Trader';
 import {Tactician4} from './modular/Tactician4';
@@ -130,7 +128,6 @@ export const CONGLOMERATES_MILESTONE_MAP: Partial<Record<MilestoneName, Mileston
   'Terra Pioneer': 'Terra Pioneer8',
   'Terraformer': 'Terraformer53',
   'Terran': 'Terran9',
-  'Tradesman': 'Tradesman5',
   'Tropicalist': 'Tropicalist5',
   'Tycoon': 'Tycoon23',
   'V. Electrician': 'V. Electrician6',
@@ -215,10 +212,8 @@ export const milestoneManifest: MAManifest<MilestoneName, IMilestone> = {
     'Terraformer': {Factory: Terraformer},
     'Terraformer29': {Factory: Terraformer29, random: 'modular'},
     'Terran': {Factory: Terran, random: 'both'},
-    'Terran5': {Factory: Terran5, deprecated: true},
     'Thawer': {Factory: Thawer, random: 'modular'},
-    'Trader': {Factory: Trader, random: 'modular'},
-    'Tradesman': {Factory: Tradesman},
+    'Trader': {Factory: Trader, random: 'both'},
     'Tropicalist': {Factory: Tropicalist},
     'Tunneler': {Factory: Tunneler, compatibility: 'underworld'},
     'Tycoon': {Factory: Tycoon},
@@ -267,7 +262,6 @@ export const milestoneManifest: MAManifest<MilestoneName, IMilestone> = {
     'Terra Pioneer8': {Factory: conglomeratesVariant('Terra Pioneer8', 'Own 8 tiles on Mars between you and your teammate', () => new TerraPioneer()), compatibility: 'conglomerates'},
     'Terraformer53': {Factory: conglomeratesVariant('Terraformer53', 'Have a terraform rating of 53 (or 39 with Turmoil) between you and your teammate', () => new Terraformer()), compatibility: 'conglomerates'},
     'Terran9': {Factory: conglomeratesVariant('Terran9', 'Have 9 Earth tags in play between you and your teammate', () => new Terran()), compatibility: 'conglomerates'},
-    'Tradesman5': {Factory: conglomeratesVariant('Tradesman5', 'Have 5 different types of non-standard resources between you and your teammate', () => new Tradesman()), compatibility: 'conglomerates'},
     'Tropicalist5': {Factory: conglomeratesVariant('Tropicalist5', 'Own 5 tiles in the middle 3 equatorial rows between you and your teammate', () => new Tropicalist()), compatibility: 'conglomerates'},
     'Tycoon23': {Factory: conglomeratesVariant('Tycoon23', 'Have 23 project cards in play (not events) between you and your teammate', () => new Tycoon()), compatibility: 'conglomerates'},
     'V. Electrician6': {Factory: conglomeratesVariant('V. Electrician6', 'Have 6 power tags in play between you and your teammate', () => new VElectrician()), compatibility: 'conglomerates'},
@@ -295,13 +289,13 @@ export const milestoneManifest: MAManifest<MilestoneName, IMilestone> = {
     [BoardName.THARSIS]: ['Terraformer', 'Mayor', 'Gardener', 'Builder', 'Planner'],
     [BoardName.HELLAS]: ['Diversifier', 'Tactician', 'Polar Explorer', 'Energizer', 'Rim Settler'],
     [BoardName.ELYSIUM]: ['Generalist', 'Specialist', 'Ecologist', 'Tycoon', 'Legend'],
-    [BoardName.AMAZONIS]: ['Pioneer', 'Forester', 'Minimalist', 'Terran', 'Tropicalist'],
+    [BoardName.AMAZONIS_PLANITIA_FAN]: ['Pioneer', 'Forester', 'Minimalist', 'Terran', 'Tropicalist'],
     [BoardName.ARABIA_TERRA]: ['Economizer', 'Pioneer', 'Land Specialist', 'Martian', 'Terran'],
-    [BoardName.TERRA_CIMMERIA]: ['T. Collector', 'Firestarter', 'Terra Pioneer', 'T. Spacefarer', 'Gambler'],
-    [BoardName.VASTITAS_BOREALIS]: ['V. Electrician', 'Smith', 'Tradesman', 'Irrigator', 'Capitalist'],
-    [BoardName.UTOPIA_PLANITIA]: ['Land Specialist', 'Pioneer', 'Tradesman', 'Smith', 'Researcher'],
-    [BoardName.VASTITAS_BOREALIS_NOVA]: ['Agronomist', 'V. Spacefarer', 'Geologist', 'Engineer', 'Farmer'],
-    [BoardName.TERRA_CIMMERIA_NOVA]: ['Planetologist', 'Architect', 'Coastguard', 'C. Forester', 'Fundraiser'],
+    [BoardName.TERRA_CIMMERIA_FAN]: ['T. Collector', 'Firestarter', 'Terra Pioneer', 'T. Spacefarer', 'Gambler'],
+    [BoardName.VASTITAS_BOREALIS_FAN]: ['V. Electrician', 'Smith', 'Trader', 'Irrigator', 'Capitalist'],
+    [BoardName.UTOPIA_PLANITIA]: ['Land Specialist', 'Pioneer', 'Trader', 'Smith', 'Researcher'],
+    [BoardName.VASTITAS_BOREALIS]: ['Agronomist', 'V. Spacefarer', 'Geologist', 'Engineer', 'Farmer'],
+    [BoardName.TERRA_CIMMERIA]: ['Planetologist', 'Architect', 'Coastguard', 'C. Forester', 'Fundraiser'],
     [BoardName.HOLLANDIA]: [],
     [BoardName.CUSTOM]: [],
     [BoardName.AMAZONIS_PLANITIA]: ['Terran', 'Landshaper', 'Merchant3', 'Sponsor', 'Lobbyist'],

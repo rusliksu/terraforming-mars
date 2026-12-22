@@ -12,7 +12,7 @@ import {IMilestone} from './milestones/IMilestone';
 import {Space} from './boards/Space';
 import {Payment} from '../common/inputs/Payment';
 import {LogMessageBuilder} from './logs/LogMessageBuilder';
-import {LogEffect, LogMessage} from '../common/logs/LogMessage';
+import {LogEffect, LogGlobalEffect, LogMessage} from '../common/logs/LogMessage';
 import {Phase} from '../common/Phase';
 import {IPlayer} from './IPlayer';
 import {PlayerId, GameId, SpectatorId, SpaceId, isGameId, ParticipantId} from '../common/Types';
@@ -245,6 +245,7 @@ export interface IGame extends Logger {
   getPlayerById(id: PlayerId): IPlayer;
   defer<T>(action: IDeferredAction<T>, priority?: Priority): AndThen<T>;
   milestoneClaimed(milestone: IMilestone): boolean;
+  claimMilestone(player: IPlayer, milestone: IMilestone): void;
   /** Returns true if Mars is fully terraformed, meaning the game should end with this generation. */
   marsIsTerraformed(): boolean;
   lastSoloGeneration(): number;
@@ -374,9 +375,17 @@ export interface IGame extends Logger {
   getCardPlayerOrUndefined(name: CardName): IPlayer | undefined;
   standardProjects: ReadonlyArray<IStandardProjectCard>;
 
-  logActionContext?: {id: string, actor: IPlayer, generation: number, phase: Phase, ordinal: number, firstMessage: boolean};
+  logActionContext?: {
+    id: string,
+    actor: IPlayer,
+    generation: number,
+    phase: Phase,
+    ordinal: number,
+    firstMessage: boolean,
+    pendingGlobalEffects?: Array<LogGlobalEffect>,
+  };
   log(message: string, f?: (builder: LogMessageBuilder) => void, options?: {reservedFor?: IPlayer, reservedForParticipant?: ParticipantId, hiddenFor?: Array<ParticipantId>, effect?: LogEffect}): void;
-  discardForCost(cardCount: 1 | 2, toPlace: TileType): number;
+  discardForCost(cardCount: number, toPlace?: TileType): number;
   expectedPurgeTimeMs(): number;
   logIllegalState(description: string, metadata: {}): void;
 

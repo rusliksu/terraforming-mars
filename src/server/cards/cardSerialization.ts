@@ -110,7 +110,9 @@ export function deserializeCorporationCard(element: SerializedCard): ICorporatio
   if (element.resourceCount !== undefined) {
     card.resourceCount = element.resourceCount;
   }
-  if (card.hasOwnProperty('data') && element.data !== undefined) {
+  // TODO(kberg): After 2027-01-20, drop this guard (it protects Hotsprings saves from before corporation
+  // `data` was serialized), then merge the corporation and project card serialize/deserialize functions.
+  if (element.data !== undefined) {
     card.data = element.data;
   }
   card.deserialize?.(element);

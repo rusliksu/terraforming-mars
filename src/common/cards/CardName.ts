@@ -740,6 +740,7 @@ export enum CardName {
   AEROTECH = 'Aerotech',
   AGRICOLA_INC = 'Agricola Inc',
   CURIOSITY_II = 'Curiosity II',
+  HOTSPRINGS = 'Hotsprings',
   INCITE = 'Incite',
   MIDAS = 'Midas',
   PLAYWRIGHTS = 'Playwrights',
@@ -749,7 +750,10 @@ export enum CardName {
   ERIS = 'Eris',
   ATHENA = 'Athena',
   SPACEWAYS = 'Spaceways',
+  PROJECT_TEN = 'Project 10',
+  MARABOUT_SHIRITORI = 'Marabout Shiritori',
   SECRET_SANTA_SOCIETY = 'Secret Santa Society',
+  COLONIAL_ONE = 'Colonial One',
 
   // Community preludes
   VALUABLE_GASES = 'Valuable Gases',
@@ -768,6 +772,11 @@ export enum CardName {
   ABANDONED_STEEL_FORGE = 'Abandoned Steel Forge',
   WILDLIFE_SPONSORS = 'Wildlife Sponsors',
   NEW_MARS_RESEARCH_FACILITY = 'New Mars Research Facility',
+  TRADE_INFRASTRUCTURE = 'Trade Infrastructure',
+  SOLAR_BATTERIES = 'Solar Batteries',
+  ENERGY_BEAM = 'Energy Beam',
+  GAMBLING_HOUSE = 'Gambling House',
+  ALLIED_RESEARCH = 'Allied Research',
 
   // Community colonies
   SCIENCE_TAG_BLANK_CARD = '',

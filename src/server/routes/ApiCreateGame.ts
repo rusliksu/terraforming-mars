@@ -28,10 +28,11 @@ import {BotTakeoverManager} from '../bot/BotTakeoverManager';
 import {DEFAULT_EXPANSIONS} from '../../common/cards/GameModule';
 import {readBody} from './readBody';
 import {RouteError} from './RouteError';
-import {CEO_CARDS_DEALT_PER_PLAYER} from '../../common/constants';
+import {CEO_CARDS_DEALT_PER_PLAYER, MAX_PLAYER_NAME_LENGTH} from '../../common/constants';
 import {validateCustomMA} from '../../common/ma/CustomMA';
 import {validateCustomMAExpansions} from '../ma/MilestoneAwardSelector';
 import {hasNegativeEscapeVelocityOption} from '../../common/game/escapeVelocity';
+import {authUserId} from '../server/auth/AuthUser';
 
 export function normalizeTelegramId(telegramID: string | undefined): string {
   return (telegramID ?? '').trim();
@@ -163,6 +164,7 @@ function validateCustomLists(config: NewGameConfig): void {
   validateList(config.customCeos, Math.max(config.startingCeos ?? 0, CEO_CARDS_DEALT_PER_PLAYER), 'CEOs');
 }
 
+
 export class ApiCreateGame extends Handler {
   public static readonly INSTANCE = new ApiCreateGame();
   private quotaHandlers: Array<QuotaHandler>;
@@ -219,6 +221,18 @@ export class ApiCreateGame extends Handler {
       gameReq.expansions.betterMars &&= gameReq.expansions.pathfinders;
       normalizeLegacyBoardSelection(gameReq);
       validateCustomLists(gameReq);
+      if (gameReq.players.some((p) => typeof p.name === 'string' && p.name.length > MAX_PLAYER_NAME_LENGTH)) {
+        throw RouteError.badRequest(`Player names can have at most ${MAX_PLAYER_NAME_LENGTH} characters`);
+      }
+      let requireLogin = gameReq.experiment?.auth === true;
+      if (requireLogin) {
+        if (!ctx.requireLoginEnabled) {
+          gameReq.experiment = {...gameReq.experiment, auth: undefined};
+          requireLogin = false;
+        } else if (ctx.user === undefined) {
+          throw RouteError.forbidden('Log in to create a game that requires login.');
+        }
+      }
       const requiresDiscordLogin = gameReq.requiresDiscordLogin === true;
       if (requiresDiscordLogin && ctx.user === undefined && !this.hasServerIdAccess(ctx)) {
         responses.unauthorized(req, res);
@@ -263,16 +277,16 @@ export class ApiCreateGame extends Handler {
       const players = requestedPlayers.map((p) => {
         const aiLevel = isAiLevel(p.aiLevel) ? p.aiLevel : undefined;
         const player = new Player(
-          aiLevel === undefined ? p.name : aiPlayerName(p.name, aiLevel),
+          aiLevel === undefined ? (requireLogin ? p.color.charAt(0).toUpperCase() + p.color.slice(1) : p.name) : aiPlayerName(p.name, aiLevel),
           p.color,
           p.beginner,
-          Number(p.handicap), // For some reason handicap is coming up a string.
+          requireLogin ? 0 : Number(p.handicap), // For some reason handicap is coming up a string.
           safeCast(generateRandomId('p'), isPlayerId),
           normalizePreludeHandicap(p.preludeHandicap),
         );
         player.aiLevel = aiLevel;
-        if (aiLevel === undefined && p.isBot !== true && p.discordId !== undefined && p.discordId !== '') {
-          player.user = p.discordId;
+        if (!requireLogin && aiLevel === undefined && p.isBot !== true && p.discordId !== undefined && p.discordId !== '') {
+          player.user = authUserId('discord', p.discordId);
         }
         return player;
       });
@@ -343,6 +357,7 @@ export class ApiCreateGame extends Handler {
         clonedGamedId: gameReq.clonedGamedId ?? undefined,
         conglomeratesTeamAssignments: gameReq.expansions.conglomerates ? gameReq.players.map((p) => p.team ?? 0) : undefined,
         expansions: gameReq.expansions,
+        experiment: requireLogin ? {auth: true} : undefined,
         ceosDraftVariant: gameReq.ceosDraftVariant,
         customCeos: gameReq.customCeos,
         customColoniesList: gameReq.customColoniesList,
@@ -402,6 +417,8 @@ export class ApiCreateGame extends Handler {
       let game: IGame;
       if (gameOptions.clonedGamedId !== undefined && !gameOptions.clonedGamedId.startsWith('#')) {
         const serialized = await Database.getInstance().getGameVersion(gameOptions.clonedGamedId, 0);
+        // Requiring login is a choice about the new game, not a part of the setup being cloned.
+        serialized.gameOptions.experiment = gameOptions.experiment;
         requireBotCompatibility(serialized.gameOptions, false);
         game = Cloner.clone(gameId, spectatorId, players, players[firstPlayerIdx].id, serialized, ctx.gameLoader.saveGame.bind(ctx.gameLoader));
       } else {

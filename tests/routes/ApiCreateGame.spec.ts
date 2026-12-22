@@ -317,7 +317,7 @@ describe('ApiCreateGame', () => {
   });
 
   it('creates a protected game and binds seats when logged in', async () => {
-    scaffolding.ctx.user = {id: 'test-user', username: 'test', discriminator: '0000'};
+    scaffolding.ctx.user = {id: 'discord:test-user', provider: 'discord', name: 'test'};
     const discordId = '123456789012345678';
     const config = newGameConfig([{name: 'Player', color: 'blue', beginner: false, handicap: 0, first: true, isBot: false, discordId}]);
     config.requiresDiscordLogin = true;
@@ -326,7 +326,7 @@ describe('ApiCreateGame', () => {
     const model = JSON.parse(res.content) as SimpleGameModel;
     const game = await scaffolding.ctx.gameLoader.getGame(model.id);
     expect(game!.gameOptions.requiresDiscordLogin).is.true;
-    expect(game!.players[0].user).eq(discordId);
+    expect(game!.players[0].user).eq('discord:' + discordId);
   });
 
   it('binds human players to their Discord IDs', async () => {
@@ -336,11 +336,11 @@ describe('ApiCreateGame', () => {
     expect(res.statusCode).eq(statusCode.ok);
     const model = JSON.parse(res.content) as SimpleGameModel;
     const game = await scaffolding.ctx.gameLoader.getGame(model.id);
-    expect(game!.players[0].user).eq(discordId);
+    expect(game!.players[0].user).eq('discord:' + discordId);
   });
 
   it('rejects a missing Discord ID when the game requires Discord login', async () => {
-    scaffolding.ctx.user = {id: 'test-user', username: 'test', discriminator: '0000'};
+    scaffolding.ctx.user = {id: 'discord:test-user', provider: 'discord', name: 'test'};
     const config = newGameConfig([{name: 'Player', color: 'blue', beginner: false, handicap: 0, first: true, isBot: false}]);
     config.requiresDiscordLogin = true;
     delete config.players[0].discordId;
@@ -1258,6 +1258,44 @@ describe('ApiCreateGame', () => {
     await postConfig({...newGameConfigForTest(), boards: []});
     expect(res.statusCode).eq(statusCode.badRequest);
     expect(res.content).contains('Must select at least one board');
+  });
+
+  it('login required, refuses a creator who is not logged in', async () => {
+    scaffolding.ctx.requireLoginEnabled = true;
+    await postConfig({...newGameConfigForTest(), experiment: {auth: true}});
+    expect(res.statusCode).eq(statusCode.forbidden);
+  });
+
+  it('login required, creates the game for a logged-in creator', async () => {
+    scaffolding.ctx.requireLoginEnabled = true;
+    scaffolding.ctx.user = {id: 'discord:111', provider: 'discord', name: 'alice'};
+    await postConfig({...newGameConfigForTest(), experiment: {auth: true}});
+    expect(res.statusCode).eq(statusCode.ok);
+    const model = JSON.parse(res.content) as SimpleGameModel;
+    const game = await scaffolding.ctx.gameLoader.getGame(model.id);
+    expect(game!.gameOptions.experiment).deep.eq({auth: true});
+    expect(game!.players[0].user).is.undefined;
+  });
+
+  it('login required, turned off for the server, creates a normal game', async () => {
+    await postConfig({...newGameConfigForTest(), experiment: {auth: true}});
+    expect(res.statusCode).eq(statusCode.ok);
+    const model = JSON.parse(res.content) as SimpleGameModel;
+    const game = await scaffolding.ctx.gameLoader.getGame(model.id);
+    expect(game!.gameOptions.experiment).is.undefined;
+  });
+
+  it('login required, ignores player names and handicaps', async () => {
+    scaffolding.ctx.requireLoginEnabled = true;
+    scaffolding.ctx.user = {id: 'discord:111', provider: 'discord', name: 'alice'};
+    const config = newGameConfigForTest();
+    config.players[0].handicap = 5;
+    await postConfig({...config, experiment: {auth: true}});
+    expect(res.statusCode).eq(statusCode.ok);
+    const model = JSON.parse(res.content) as SimpleGameModel;
+    const game = await scaffolding.ctx.gameLoader.getGame(model.id);
+    expect(game!.players[0].name).eq('Blue');
+    expect(game!.players[0].handicap).eq(0);
   });
 });
 

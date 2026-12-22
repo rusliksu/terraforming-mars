@@ -67,7 +67,7 @@ const TEMPLATE_INPUT = {
   customPreludes: [],
   bannedCards: [],
   includedCards: [],
-  board: 'tharsis',
+  board: BoardName.THARSIS,
   seed: 0.40189423667985547,
   solarPhaseOption: false,
   aresExtremeVariant: false,
@@ -174,7 +174,7 @@ const TEMPLATE_EXPECTED: CreateGameModel = {
   bannedCards: [],
   bannedColonies: [],
   includedCards: [],
-  boards: ['tharsis' as BoardName],
+  boards: [BoardName.THARSIS],
   seed: 0.40189423667985547,
   seededGame: false,
   solarPhaseOption: false,
@@ -204,6 +204,7 @@ const TEMPLATE_EXPECTED: CreateGameModel = {
   escapeVelocityBonusSeconds: 2,
   escapeVelocityPeriod: 2,
   escapeVelocityPenalty: 1,
+  experiment: {},
   twoCorpsVariant: false,
   customCeos: [],
   startingCeos: 3,
@@ -336,6 +337,36 @@ const cases: Array<Case> = [
       ...TEMPLATE_EXPECTED,
       boards: [...boardOptions(RandomBoardOption.OFFICIAL), BoardName.HOLLANDIA],
     },
+  },
+  {
+    description: 'renamed boards load under their current names',
+    input: {
+      ...TEMPLATE_INPUT,
+      boards: ['vastitas borealis nova', 't. cimmeria', 'tharsis'],
+    },
+    expected: {
+      ...TEMPLATE_EXPECTED,
+      boards: [BoardName.VASTITAS_BOREALIS, BoardName.TERRA_CIMMERIA_FAN, BoardName.THARSIS],
+    },
+    expectedWarnings: [
+      "Old board name 'vastitas borealis nova' in boards; use 'Vastitas Borealis'",
+      "Old board name 't. cimmeria' in boards; use 'Terra Cimmeria Fan'",
+      "Old board name 'tharsis' in boards; use 'Tharsis'",
+    ],
+  },
+  {
+    description: 'warns on unknown board names',
+    input: {
+      ...TEMPLATE_INPUT,
+      boards: ['Mystery Board', BoardName.HELLAS],
+    },
+    expected: {
+      ...TEMPLATE_EXPECTED,
+      boards: [BoardName.HELLAS],
+    },
+    expectedWarnings: [
+      "Unknown board name 'Mystery Board' in boards",
+    ],
   },
 ];
 

@@ -12,7 +12,7 @@ describe('GameLoader solar restore', () => {
 
   beforeEach(() => {
     instance = GameLoader.newTestInstance(
-      {sleepMillis: 0, evictMillis: 100, idleMillis: 1000, sweep: 'manual'},
+      {sleepMillis: 0, evictMillis: 100, idleMillis: 1000, recentAccessMillis: 0, sweep: 'manual'},
       new FakeClock());
     setTestGameLoader(instance);
     setTestDatabase(new InMemoryDatabase());

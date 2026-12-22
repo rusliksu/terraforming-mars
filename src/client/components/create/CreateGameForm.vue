@@ -153,155 +153,160 @@
                 </label>
               </div>
 
-              <div class="create-game-subsection-label" v-i18n>Fan-made</div>
+              <div class="create-game-subsection-label create-game-fan-heading">
+                <span v-i18n>Fan-made</span>
+                <AppButton :title="showFanExpansions ? 'Hide' : 'Show'" size="small" @click="showFanExpansions = !showFanExpansions" />
+              </div>
+              <div class="create-game-fan-expansions" :class="{'create-game-fan-expansions--collapsed': !showFanExpansions}">
 
-              <input type="checkbox" name="rebalanced" id="rebalanced-checkbox" v-model="expansions.rebalanced">
-              <label for="rebalanced-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-rebalanced"></div>
-                <span v-i18n>Rebalanced</span>&nbsp;<a :href="wikiUrls.rebalanced" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
+                <input type="checkbox" name="rebalanced" id="rebalanced-checkbox" v-model="expansions.rebalanced">
+                <label for="rebalanced-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-rebalanced"></div>
+                  <span v-i18n>Rebalanced</span>&nbsp;<a :href="wikiUrls.rebalanced" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
 
-              <input type="checkbox" name="ares" id="ares-checkbox" v-model="expansions.ares">
-              <label for="ares-checkbox" id="ares-label" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-ares"></div>
-                <span v-i18n>Ares</span>&nbsp;<a :href="wikiUrls.ares" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <div v-if="expansions.ares" class="create-game-suboptions" role="group" aria-labelledby="ares-label">
-                <input type="checkbox" v-model="aresExtremeVariant" id="aresExtremeVariantVariant-checkbox">
-                <label for="aresExtremeVariantVariant-checkbox">
+                <input type="checkbox" name="ares" id="ares-checkbox" v-model="expansions.ares">
+                <label for="ares-checkbox" id="ares-label" class="expansion-button">
                   <div class="create-game-expansion-icon expansion-icon-ares"></div>
-                  <span v-i18n>Extreme</span> &nbsp;<a :href="wikiUrls.aresExtreme" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                  <span v-i18n>Ares</span>&nbsp;<a :href="wikiUrls.ares" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <div v-if="expansions.ares" class="create-game-suboptions" role="group" aria-labelledby="ares-label">
+                  <input type="checkbox" v-model="aresExtremeVariant" id="aresExtremeVariantVariant-checkbox">
+                  <label for="aresExtremeVariantVariant-checkbox">
+                    <div class="create-game-expansion-icon expansion-icon-ares"></div>
+                    <span v-i18n>Extreme</span> &nbsp;<a :href="wikiUrls.aresExtreme" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                  </label>
+                </div>
+
+                <input type="checkbox" name="community" id="communityCards-checkbox" v-model="expansions.community">
+                <label for="communityCards-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-community"></div>
+                  <span v-i18n>Community</span>&nbsp;<a :href="wikiUrls.community" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="themoon" id="themoon-checkbox" v-model="expansions.moon">
+                <label for="themoon-checkbox" id="themoon-label" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-themoon"></div>
+                  <span v-i18n>The Moon</span>&nbsp;<a :href="wikiUrls.moon" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <div v-if="expansions.moon" class="create-game-suboptions" role="group" aria-labelledby="themoon-label">
+                  <input type="checkbox" v-model="requiresMoonTrackCompletion" id="requiresMoonTrackCompletion-checkbox">
+                  <label for="requiresMoonTrackCompletion-checkbox">
+                    <span v-i18n>Mandatory Moon Terraforming</span>
+                  </label>
+
+                  <input type="checkbox" v-model="moonStandardProjectVariant" id="moonStandardProjectVariant2-checkbox">
+                  <label for="moonStandardProjectVariant2-checkbox">
+                    <span v-i18n>Standard Project Variant #2</span>&nbsp;<a :href="wikiUrls.moonStandardProjectVariant" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                  </label>
+
+                  <input type="checkbox" v-model="moonStandardProjectVariant1" id="moonStandardProjectVariant1-checkbox">
+                  <label for="moonStandardProjectVariant1-checkbox">
+                    <span v-i18n>Standard Project Variant #1</span>&nbsp;<a :href="wikiUrls.moonStandardProjectVariant" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                  </label>
+
+                  <PresentationHost :hosts="creationHosts.moon" />
+                </div>
+
+                <input type="checkbox" name="pathfinders" id="pathfinders-checkbox" v-model="expansions.pathfinders">
+                <label for="pathfinders-checkbox" id="pathfinders-label" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-pathfinders"></div>
+                  <span v-i18n>Pathfinders</span>&nbsp;<a :href="wikiUrls.pathfinders" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+                <div v-if="expansions.pathfinders" class="create-game-suboptions" role="group" aria-labelledby="pathfinders-label">
+                  <input type="checkbox" name="betterMars" id="betterMars-checkbox" v-model="expansions.betterMars">
+                  <label for="betterMars-checkbox">
+                    <span v-i18n>BetterMars</span>&nbsp;<span title="A fan expansion: Mars-flavoured card variants">(&#945;)</span>&nbsp;<a :href="wikiUrls.betterMars" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                  </label>
+                </div>
+
+                <input type="checkbox" name="ceo" id="ceo-checkbox" v-model="expansions.ceo">
+                <label for="ceo-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-ceo"></div>
+                  <span v-i18n>CEOs</span>&nbsp;<a :href="wikiUrls.ceo" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="starwars" id="starwars-checkbox" v-model="expansions.starwars">
+                <label for="starwars-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-starwars"></div>
+                  <span v-i18n>Star Wars</span><span> </span>&nbsp;<a :href="wikiUrls.starwars" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="ceo" id="underworld-checkbox" v-model="expansions.underworld">
+                <label for="underworld-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-underworld"></div>
+                  <span v-i18n>Underworld 2</span><span></span>&nbsp;<a :href="wikiUrls.underworld" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="deltaProject" id="deltaProject-checkbox" v-model="expansions.deltaProject">
+                <label for="deltaProject-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-deltaproject"></div>
+                  <span v-i18n>Delta Project</span>&nbsp;<span title="Alpha — work in progress">(&#945;)</span><span></span>&nbsp;<a :href="wikiUrls.deltaProject" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="sillyfication" id="sillyfication-checkbox" v-model="expansions.sillyfication">
+                <label for="sillyfication-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-sillyfication"></div>
+                  <span v-i18n>Sillyfication</span>&nbsp;<span title="A silly fan expansion">(&#945;)</span>&nbsp;<a :href="wikiUrls.sillyfication" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+
+                <input type="checkbox" name="customCards" id="customCards-checkbox" v-model="expansions.customCards">
+                <label for="customCards-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-customCards"></div>
+                  <span v-i18n>Custom Cards</span>&nbsp;<span title="Community-submitted cards, approved on /cards">(&#945;)</span>
+                </label>
+
+                <input type="checkbox" name="conglomerates" id="conglomerates-checkbox" v-model="expansions.conglomerates">
+                <label for="conglomerates-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-conglomerates"></div>
+                  <span v-i18n>Conglomerates</span>&nbsp;<span title="A fan expansion: 2v2 team play">(&#945;)</span>&nbsp;<a :href="wikiUrls.conglomerates" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="corporateBetterments" id="corporateBetterments-checkbox" v-model="expansions.corporateBetterments">
+                <label for="corporateBetterments-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-corporateBetterments"></div>
+                  <span v-i18n>Corporate Betterments</span>&nbsp;<span title="A fan expansion">(&#945;)</span>&nbsp;<a :href="wikiUrls.corporateBetterments" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="idesOfMars" id="idesOfMars-checkbox" v-model="expansions.idesOfMars">
+                <label for="idesOfMars-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-idesOfMars"></div>
+                  <span v-i18n>Ides of Mars</span>&nbsp;<span title="A fan expansion">(&#945;)</span>&nbsp;<a :href="wikiUrls.idesOfMars" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="robAntilles" id="robAntilles-checkbox" v-model="expansions.robAntilles">
+                <label for="robAntilles-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-robAntilles"></div>
+                  <span v-i18n>Rob Antilles</span>&nbsp;<span title="A fan expansion">(&#945;)</span>&nbsp;<a :href="wikiUrls.robAntilles" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="industries" id="industries-checkbox" v-model="expansions.industries">
+                <label for="industries-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-industries"></div>
+                  <span v-i18n>Industries</span>&nbsp;<span title="A fan expansion: 7 new standard projects placing industry tiles that raise production and distribute resources nearby">(&#945;)</span>&nbsp;<a :href="wikiUrls.industries" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="highOrbit" id="highOrbit-checkbox" v-model="expansions.highOrbit">
+                <label for="highOrbit-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-highOrbit"></div>
+                  <span v-i18n>High Orbit</span>&nbsp;<span title="A fan expansion: adds the Infrastructure tag and 'Silver' cards, which exist as several physical copies in the deck so multiple players can each own their own">(&#945;)</span>&nbsp;<a :href="wikiUrls.highOrbit" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="solaris" id="solaris-checkbox" v-model="expansions.solaris">
+                <label for="solaris-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-solaris"></div>
+                  <span v-i18n>Solaris</span>&nbsp;<span title="A fan expansion: adds the Galactic tag on a set of very expensive, high-payoff cards, plus a wide mix of Turmoil-integrated project cards">(&#945;)</span>&nbsp;<a :href="wikiUrls.solaris" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+
+                <input type="checkbox" name="assembler" id="assembler-checkbox" v-model="expansions.assembler">
+                <label for="assembler-checkbox" class="expansion-button">
+                  <div class="create-game-expansion-icon expansion-icon-assembler"></div>
+                  <span v-i18n>Assembler</span>&nbsp;<span title="A fan expansion: Assemble creates brand-new random cards during the game, priced from a value table, and shuffles them into the deck or your hand">(&#945;)</span>&nbsp;<a :href="wikiUrls.assembler" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
                 </label>
               </div>
-
-              <input type="checkbox" name="community" id="communityCards-checkbox" v-model="expansions.community">
-              <label for="communityCards-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-community"></div>
-                <span v-i18n>Community</span>&nbsp;<a :href="wikiUrls.community" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="themoon" id="themoon-checkbox" v-model="expansions.moon">
-              <label for="themoon-checkbox" id="themoon-label" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-themoon"></div>
-                <span v-i18n>The Moon</span>&nbsp;<a :href="wikiUrls.moon" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <div v-if="expansions.moon" class="create-game-suboptions" role="group" aria-labelledby="themoon-label">
-                <input type="checkbox" v-model="requiresMoonTrackCompletion" id="requiresMoonTrackCompletion-checkbox">
-                <label for="requiresMoonTrackCompletion-checkbox">
-                  <span v-i18n>Mandatory Moon Terraforming</span>
-                </label>
-
-                <input type="checkbox" v-model="moonStandardProjectVariant" id="moonStandardProjectVariant2-checkbox">
-                <label for="moonStandardProjectVariant2-checkbox">
-                  <span v-i18n>Standard Project Variant #2</span>&nbsp;<a :href="wikiUrls.moonStandardProjectVariant" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-                </label>
-
-                <input type="checkbox" v-model="moonStandardProjectVariant1" id="moonStandardProjectVariant1-checkbox">
-                <label for="moonStandardProjectVariant1-checkbox">
-                  <span v-i18n>Standard Project Variant #1</span>&nbsp;<a :href="wikiUrls.moonStandardProjectVariant" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-                </label>
-
-                <PresentationHost :hosts="creationHosts.moon" />
-              </div>
-
-              <input type="checkbox" name="pathfinders" id="pathfinders-checkbox" v-model="expansions.pathfinders">
-              <label for="pathfinders-checkbox" id="pathfinders-label" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-pathfinders"></div>
-                <span v-i18n>Pathfinders</span>&nbsp;<a :href="wikiUrls.pathfinders" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-              <div v-if="expansions.pathfinders" class="create-game-suboptions" role="group" aria-labelledby="pathfinders-label">
-                <input type="checkbox" name="betterMars" id="betterMars-checkbox" v-model="expansions.betterMars">
-                <label for="betterMars-checkbox">
-                  <span v-i18n>BetterMars</span>&nbsp;<span title="A fan expansion: Mars-flavoured card variants">(&#945;)</span>&nbsp;<a :href="wikiUrls.betterMars" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-                </label>
-              </div>
-
-              <input type="checkbox" name="ceo" id="ceo-checkbox" v-model="expansions.ceo">
-              <label for="ceo-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-ceo"></div>
-                <span v-i18n>CEOs</span>&nbsp;<a :href="wikiUrls.ceo" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="starwars" id="starwars-checkbox" v-model="expansions.starwars">
-              <label for="starwars-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-starwars"></div>
-                <span v-i18n>Star Wars</span><span> </span>&nbsp;<a :href="wikiUrls.starwars" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="ceo" id="underworld-checkbox" v-model="expansions.underworld">
-              <label for="underworld-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-underworld"></div>
-                <span v-i18n>Underworld 2</span><span></span>&nbsp;<a :href="wikiUrls.underworld" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="deltaProject" id="deltaProject-checkbox" v-model="expansions.deltaProject">
-              <label for="deltaProject-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-deltaproject"></div>
-                <span v-i18n>Delta Project</span>&nbsp;<span title="Alpha — work in progress">(&#945;)</span><span></span>&nbsp;<a :href="wikiUrls.deltaProject" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="sillyfication" id="sillyfication-checkbox" v-model="expansions.sillyfication">
-              <label for="sillyfication-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-sillyfication"></div>
-                <span v-i18n>Sillyfication</span>&nbsp;<span title="A silly fan expansion">(&#945;)</span>&nbsp;<a :href="wikiUrls.sillyfication" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-
-              <input type="checkbox" name="customCards" id="customCards-checkbox" v-model="expansions.customCards">
-              <label for="customCards-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-customCards"></div>
-                <span v-i18n>Custom Cards</span>&nbsp;<span title="Community-submitted cards, approved on /cards">(&#945;)</span>
-              </label>
-
-              <input type="checkbox" name="conglomerates" id="conglomerates-checkbox" v-model="expansions.conglomerates">
-              <label for="conglomerates-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-conglomerates"></div>
-                <span v-i18n>Conglomerates</span>&nbsp;<span title="A fan expansion: 2v2 team play">(&#945;)</span>&nbsp;<a :href="wikiUrls.conglomerates" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="corporateBetterments" id="corporateBetterments-checkbox" v-model="expansions.corporateBetterments">
-              <label for="corporateBetterments-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-corporateBetterments"></div>
-                <span v-i18n>Corporate Betterments</span>&nbsp;<span title="A fan expansion">(&#945;)</span>&nbsp;<a :href="wikiUrls.corporateBetterments" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="idesOfMars" id="idesOfMars-checkbox" v-model="expansions.idesOfMars">
-              <label for="idesOfMars-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-idesOfMars"></div>
-                <span v-i18n>Ides of Mars</span>&nbsp;<span title="A fan expansion">(&#945;)</span>&nbsp;<a :href="wikiUrls.idesOfMars" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="robAntilles" id="robAntilles-checkbox" v-model="expansions.robAntilles">
-              <label for="robAntilles-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-robAntilles"></div>
-                <span v-i18n>Rob Antilles</span>&nbsp;<span title="A fan expansion">(&#945;)</span>&nbsp;<a :href="wikiUrls.robAntilles" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="industries" id="industries-checkbox" v-model="expansions.industries">
-              <label for="industries-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-industries"></div>
-                <span v-i18n>Industries</span>&nbsp;<span title="A fan expansion: 7 new standard projects placing industry tiles that raise production and distribute resources nearby">(&#945;)</span>&nbsp;<a :href="wikiUrls.industries" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="highOrbit" id="highOrbit-checkbox" v-model="expansions.highOrbit">
-              <label for="highOrbit-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-highOrbit"></div>
-                <span v-i18n>High Orbit</span>&nbsp;<span title="A fan expansion: adds the Infrastructure tag and 'Silver' cards, which exist as several physical copies in the deck so multiple players can each own their own">(&#945;)</span>&nbsp;<a :href="wikiUrls.highOrbit" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="solaris" id="solaris-checkbox" v-model="expansions.solaris">
-              <label for="solaris-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-solaris"></div>
-                <span v-i18n>Solaris</span>&nbsp;<span title="A fan expansion: adds the Galactic tag on a set of very expensive, high-payoff cards, plus a wide mix of Turmoil-integrated project cards">(&#945;)</span>&nbsp;<a :href="wikiUrls.solaris" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
-
-              <input type="checkbox" name="assembler" id="assembler-checkbox" v-model="expansions.assembler">
-              <label for="assembler-checkbox" class="expansion-button">
-                <div class="create-game-expansion-icon expansion-icon-assembler"></div>
-                <span v-i18n>Assembler</span>&nbsp;<span title="A fan expansion: Assemble creates brand-new random cards during the game, priced from a value table, and shuffles them into the deck or your hand">(&#945;)</span>&nbsp;<a :href="wikiUrls.assembler" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
             </div>
 
             <div class="create-game-page-column">
@@ -515,6 +520,24 @@
                 </label>
               </template>
 
+              <template v-if="requireLoginEnabled">
+                <div class="create-game-subsection-label" v-i18n>Experiment</div>
+
+                <input type="checkbox" v-model="experiment.auth" id="requireLogin-checkbox">
+                <label for="requireLogin-checkbox">
+                  <span v-i18n>Require login</span>&nbsp;<a :href="wikiUrls.requireLogin" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
+                </label>
+              </template>
+              <div v-if="requireLoginEnabled && experiment.auth">
+                <template v-if="loggedInUser !== undefined">
+                  <span v-i18n>Logged in as</span>&nbsp;{{ loggedInUser.name }}
+                </template>
+                <template v-else>
+                  <a :href="paths.LOGIN" target="_blank" v-i18n>Log in</a>
+                  <AppButton title="Retry" size="small" @click="testLogin" />
+                </template>
+              </div>
+
             </div>
 
             <div class="create-game-page-column" v-if="playersCount > 1">
@@ -599,7 +622,7 @@
             </label>
 
             <AppButton class="create-game-action-gap" title="Reset" size="big" @click="resetSettings" />
-            <AppButton class="create-game-action-gap" title="Create game" size="big" @click="createGame" :disabled="hasBlockingValidationErrors" />
+            <AppButton class="create-game-action-gap" title="Create game" size="big" @click="createGame" :disabled="hasBlockingValidationErrors || needsLogin" />
             <span v-if="hasBlockingValidationErrors" class="create-game-custom-preludes-warning create-game-validation-blocker" @click="showValidationErrors = true">&#9888;&#xFE0E;</span>
             <span v-else-if="hasValidationProblems" class="create-game-validation-warning" @click="showValidationErrors = true">&#9888;&#xFE0F;</span>
           </div>
@@ -626,54 +649,57 @@
               <div :class="['form-group col6 create-game-player', getPlayerContainerColorClass(newPlayer.color), creationControls ? 'create-game-player--' + newPlayer.color : '', {'create-game-player--ai': creationControls && newPlayer.isBot}]">
                 <div class="create-game-profile-picker" :class="{'create-game-player-top': creationControls}" @click.stop>
                   <span v-if="creationControls" class="create-game-player-position"><component :is="creationControls.seat" :kind="newPlayer.isBot ? 'ai' : 'human'" :size="20" />{{ index + 1 }}</span>
-                  <input
-                    class="form-input form-inline create-game-player-name"
-                    :class="{'is-open': isPlayerProfilePickerOpen(index)}"
-                    :placeholder="getPlayerNamePlaceholder(index)"
-                    autocomplete="off"
-                    ref="playerProfileNameInput"
-                    v-model="newPlayer.name"
-                    @focus="openPlayerProfilePicker(newPlayer, index)"
-                    @click.stop="openPlayerProfilePicker(newPlayer, index)"
-                    @input="updatePlayerProfileAutocomplete(newPlayer, $event)"
-                    @keydown.enter.stop.prevent="applyFirstFilteredPlayerProfile(newPlayer)"
-                    @keydown.esc.stop.prevent="closePlayerProfilePicker"
-                    @keydown.stop>
-                  <div v-if="getPlayerProfileNameError(newPlayer) !== ''" class="form-input-hint create-game-telegram-error">
-                    {{ getPlayerProfileNameError(newPlayer) }}
-                  </div>
-                  <div
-                    v-if="isPlayerProfilePickerOpen(index)"
-                    class="create-game-profile-menu">
-                    <div class="create-game-profile-option-list">
-                      <button
-                        type="button"
-                        class="create-game-profile-option create-game-profile-option-custom"
-                        @click="applyCustomNickFromPicker(newPlayer)">
-                        <span class="create-game-profile-avatar create-game-profile-avatar--empty">Aa</span>
-                        <span class="create-game-profile-option-main">
-                          <span class="create-game-profile-option-name">Custom nick</span>
-                          <span class="create-game-profile-option-meta">{{ getCustomNickMeta() }}</span>
-                        </span>
-                      </button>
-                      <button
-                        v-for="profile in getFilteredAvailablePlayerProfiles(newPlayer)"
-                        :key="profile.id"
-                        type="button"
-                        :class="getPlayerProfileOptionClasses(profile)"
-                        @click="applyPlayerProfileFromPicker(newPlayer, profile)">
-                        <span :class="['create-game-profile-avatar', ...getPlayerProfileAvatarClasses(profile)]">{{ getPlayerProfileInitials(profile) }}</span>
-                        <span class="create-game-profile-option-main">
-                          <span class="create-game-profile-option-name player-name">{{ profile.name }}</span>
-                          <span class="create-game-profile-option-meta">{{ formatPlayerProfileMeta(profile) }}</span>
-                        </span>
-                        <span class="create-game-profile-color-swatch" :title="getColorTitle(profile.preferredColor)">
-                          <span :class="'create-game-colorbox '+getPlayerCubeColorClass(profile.preferredColor)"></span>
-                        </span>
-                      </button>
-                      <div v-if="getFilteredAvailablePlayerProfiles(newPlayer).length === 0" class="create-game-profile-empty">No matching players</div>
+                  <template v-if="!requiresLogin">
+                    <input
+                      class="form-input form-inline create-game-player-name"
+                      :class="{'is-open': isPlayerProfilePickerOpen(index)}"
+                      :placeholder="getPlayerNamePlaceholder(index)"
+                      :maxlength="constants.MAX_PLAYER_NAME_LENGTH"
+                      autocomplete="off"
+                      ref="playerProfileNameInput"
+                      v-model="newPlayer.name"
+                      @focus="openPlayerProfilePicker(newPlayer, index)"
+                      @click.stop="openPlayerProfilePicker(newPlayer, index)"
+                      @input="updatePlayerProfileAutocomplete(newPlayer, $event)"
+                      @keydown.enter.stop.prevent="applyFirstFilteredPlayerProfile(newPlayer)"
+                      @keydown.esc.stop.prevent="closePlayerProfilePicker"
+                      @keydown.stop>
+                    <div v-if="getPlayerProfileNameError(newPlayer) !== ''" class="form-input-hint create-game-telegram-error">
+                      {{ getPlayerProfileNameError(newPlayer) }}
                     </div>
-                  </div>
+                    <div
+                      v-if="isPlayerProfilePickerOpen(index)"
+                      class="create-game-profile-menu">
+                      <div class="create-game-profile-option-list">
+                        <button
+                          type="button"
+                          class="create-game-profile-option create-game-profile-option-custom"
+                          @click="applyCustomNickFromPicker(newPlayer)">
+                          <span class="create-game-profile-avatar create-game-profile-avatar--empty">Aa</span>
+                          <span class="create-game-profile-option-main">
+                            <span class="create-game-profile-option-name">Custom nick</span>
+                            <span class="create-game-profile-option-meta">{{ getCustomNickMeta() }}</span>
+                          </span>
+                        </button>
+                        <button
+                          v-for="profile in getFilteredAvailablePlayerProfiles(newPlayer)"
+                          :key="profile.id"
+                          type="button"
+                          :class="getPlayerProfileOptionClasses(profile)"
+                          @click="applyPlayerProfileFromPicker(newPlayer, profile)">
+                          <span :class="['create-game-profile-avatar', ...getPlayerProfileAvatarClasses(profile)]">{{ getPlayerProfileInitials(profile) }}</span>
+                          <span class="create-game-profile-option-main">
+                            <span class="create-game-profile-option-name player-name">{{ profile.name }}</span>
+                            <span class="create-game-profile-option-meta">{{ formatPlayerProfileMeta(profile) }}</span>
+                          </span>
+                          <span class="create-game-profile-color-swatch" :title="getColorTitle(profile.preferredColor)">
+                            <span :class="'create-game-colorbox '+getPlayerCubeColorClass(profile.preferredColor)"></span>
+                          </span>
+                        </button>
+                        <div v-if="getFilteredAvailablePlayerProfiles(newPlayer).length === 0" class="create-game-profile-empty">No matching players</div>
+                      </div>
+                    </div>
+                  </template>
                 </div>
                 <div class="create-game-page-color-row" :class="{'create-game-swatches': creationControls}">
                   <template v-for="(color, colorIndex) in getPlayerPaletteColors(newPlayer)" :key="color">
@@ -707,7 +733,7 @@
                     <i class="form-icon"></i> <span>Bot</span>
                   </label>
 
-                  <label class="form-label" :class="{'create-game-player-toggle': creationControls}">
+                  <label v-if="!requiresLogin" class="form-label" :class="{'create-game-player-toggle': creationControls}">
                     <component v-if="creationControls" :is="creationControls.stepper" v-model="newPlayer.handicap" :min="0" :max="10" />
                     <input v-else type="number" class="form-input form-inline player-handicap" value="0" min="0" :max="10" v-model.number="newPlayer.handicap">
                     <i class="form-icon"></i><span v-i18n>TR Boost</span>&nbsp;<a :href="wikiUrls.trBoost" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
@@ -890,7 +916,7 @@ import {
   PLAYER_PROFILES,
 } from '@/common/PlayerProfiles';
 import type {PlayerProfile} from '@/common/PlayerProfiles';
-import {BoardName} from '@/common/boards/BoardName';
+import {BoardName, normalizeBoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
 import {boardOptions} from '@/common/boards/randomBoardOptions';
 import {decodeCustomBoard} from '@/common/boards/customBoardCodec';
@@ -912,6 +938,7 @@ import {playerColorClass} from '@/common/utils/utils';
 import GoalButton from '@/client/components/create/goals/GoalButton.vue';
 import {toGameOptions} from '@/client/components/create/goals/conversions';
 import {GameId, JSONObject} from '@/common/Types';
+import {EXPANSIONS} from '@/common/cards/GameModule';
 import {AgendaStyle} from '@/common/turmoil/Types';
 import PreferencesIcon from '@/client/components/PreferencesIcon.vue';
 import {byType, getCard, getCards, getCardReplacementRules} from '@/client/cards/ClientCardManifest';
@@ -921,7 +948,6 @@ import {BoardNameType, NewGameConfig, NewPlayerModel, normalizePreludeHandicap} 
 import {vueRoot} from '@/client/components/vueRoot';
 import {CreateGameModel} from './CreateGameModel';
 import {paths} from '@/common/app/paths';
-import raw_settings from '@/genfiles/settings.json';
 import {statusCode} from '@/common/http/statusCode';
 import {redirectToLogin} from '@/client/utils/loginRedirect';
 import {JSONProcessor} from './JSONProcessor';
@@ -932,11 +958,14 @@ import {TemplateManager, GameTemplate} from './TemplateManager';
 import {decodeSettingsHash, encodeSettingsHash} from './settingsLink';
 import {getColony} from '@/client/colonies/ClientColonyManifest';
 import {RULEBOOK_URLS, WIKI, WIKI_URLS} from '@/client/utils/WikiLinks';
+import {boardColorClass} from '@/client/utils/boardColorClass';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
 import {ensureEloLoaded, sharedEloState} from '@/client/utils/elo';
 import {sanitizeEscapeVelocityOptions} from '@/common/game/escapeVelocity';
 import {validateNewGameConfig, validationDetails, ValidationErrors} from '@/common/game/validateNewGameConfig';
 import ValidationErrorsPopup from './ValidationErrorsPopup.vue';
+import {ProfileResponse, ProfileUser} from '@/common/app/ProfileResponse';
+import {LoginProvider} from '@/common/app/LoginProvider';
 
 const PROFILE_TELEGRAM_IDS_KEY = 'tm_player_profile_telegram_ids';
 
@@ -1010,12 +1039,22 @@ type FormModel = {
   customVenusSurfaceBoardCodeInput: string;
   customVenusSurfaceBoardName: string;
   customVenusSurfaceBoardCodeError: string;
+  /** True when the Fan-made expansions section is visible. */
+  showFanExpansions: boolean;
+  /** The logged-in user, or undefined when not logged in or not yet checked. */
+  loggedInUser: ProfileUser | undefined;
+  /** True when this server has Require Login turned on. */
+  requireLoginEnabled: boolean;
+  /** Providers a user can log in with on this server. */
+  loginProviders: ReadonlyArray<LoginProvider>;
 };
 
 type ApplySettingsOptions = {
   preserveAsyncGame?: boolean;
   linkKnownPlayerProfiles?: boolean;
 };
+
+const OFFICIAL_EXPANSIONS: ReadonlyArray<Expansion> = ['corpera', 'promo', 'venus', 'colonies', 'prelude', 'prelude2', 'turmoil'];
 
 export default defineComponent({
   name: 'CreateGameForm',
@@ -1047,6 +1086,10 @@ export default defineComponent({
       customVenusSurfaceBoardCodeInput: '',
       customVenusSurfaceBoardName: '',
       customVenusSurfaceBoardCodeError: '',
+      showFanExpansions: true,
+      loggedInUser: undefined,
+      requireLoginEnabled: false,
+      loginProviders: [],
     };
   },
   components: {
@@ -1245,10 +1288,16 @@ export default defineComponent({
         this.recomputeConglomeratesTeams();
       }
     },
+    'experiment.auth': function(value: boolean) {
+      if (this.requireLoginEnabled && value === true && this.loggedInUser === undefined) {
+        this.testLogin();
+      }
+    },
   },
   mounted() {
     setDocumentTitle('Create New Game');
     this.restoreLastSettings();
+    this.testLogin();
     void ensureEloLoaded();
     document.addEventListener('click', this.closePlayerProfilePickerFromDocument);
     const urlParams = new URLSearchParams(window.location.search);
@@ -1277,7 +1326,7 @@ export default defineComponent({
       return sharedEloState.loaded;
     },
     discordLoginConfigured(): boolean {
-      return raw_settings.discordClientId !== '';
+      return this.loginProviders.includes('discord');
     },
     /** Every board the Wrybit layout can offer; a custom board needs its own map code. */
     availableBoards(): Array<BoardName> {
@@ -1439,6 +1488,7 @@ export default defineComponent({
         twoCorpsVariant: this.twoCorpsVariant,
         startingCeos: this.startingCeos,
         startingPreludes: this.startingPreludes,
+        experiment: {...this.experiment},
       };
     },
     validationErrors(): ValidationErrors {
@@ -1466,6 +1516,17 @@ export default defineComponent({
     constants(): typeof constants {
       return constants;
     },
+    paths(): typeof paths {
+      return paths;
+    },
+    /** True when the server has Require Login turned on, the game requires it, and the creator isn't logged in. */
+    needsLogin(): boolean {
+      return this.requireLoginEnabled && this.experiment.auth === true && this.loggedInUser === undefined;
+    },
+    /** True when the game requires login, so players get their names from their logins and have no handicap. */
+    requiresLogin(): boolean {
+      return this.requireLoginEnabled && this.experiment.auth === true;
+    },
     DEFAULT_PLAYER_COLORS(): typeof DEFAULT_PLAYER_COLORS {
       return DEFAULT_PLAYER_COLORS;
     },
@@ -1476,6 +1537,12 @@ export default defineComponent({
       set(value: BoardName | RandomBoardOption) {
         this.boards = [value as BoardName];
       },
+    },
+    /** True when anything in the Fan-made section is selected. */
+    hasFanSettings(): boolean {
+      return EXPANSIONS.some((expansion) => !OFFICIAL_EXPANSIONS.includes(expansion) && this.expansions[expansion]) ||
+        this.altVenusBoard ||
+        this.politicalAgendasExtension !== 'Standard';
     },
   },
   methods: {
@@ -1517,8 +1584,9 @@ export default defineComponent({
         return;
       }
       const validBoardNames: Array<string> = Object.values(BoardName).filter((name) => name !== BoardName.CUSTOM);
-      if (validBoardNames.includes(boardParam)) {
-        this.board = boardParam as BoardName;
+      const boardName = normalizeBoardName(boardParam);
+      if (validBoardNames.includes(boardName)) {
+        this.board = boardName;
       }
     },
     adoptCustomBoardFromEditor() {
@@ -1713,6 +1781,9 @@ export default defineComponent({
         this.uploading = false;
         throw e;
       }
+      if (this.hasFanSettings) {
+        this.showFanExpansions = true;
+      }
       nextTick(() => {
         try {
           if (!component.seededGame) {
@@ -1756,6 +1827,7 @@ export default defineComponent({
       Object.assign(this, defaultCreateGameModel(), {
         preludeToggled: false,
         uploading: false,
+        showFanExpansions: true,
         customBoardCodeInput: '', customBoardName: '', customBoardCodeError: '',
         customMoonBoardCodeInput: '', customMoonBoardName: '', customMoonBoardCodeError: '',
         customVenusSurfaceBoardCodeInput: '', customVenusSurfaceBoardName: '', customVenusSurfaceBoardCodeError: '',
@@ -2584,30 +2656,8 @@ export default defineComponent({
       }
     },
     getBoardColorClass(boardName: BoardName | BoardNameType): string {
-      switch (boardName) {
-      case BoardName.THARSIS:
-        return 'create-game-board-hexagon create-game-tharsis';
-      case BoardName.HELLAS:
-        return 'create-game-board-hexagon create-game-hellas';
-      case BoardName.ELYSIUM:
-        return 'create-game-board-hexagon create-game-elysium';
-      case BoardName.UTOPIA_PLANITIA:
-        return 'create-game-board-hexagon create-game-utopia-planitia';
-      case BoardName.VASTITAS_BOREALIS_NOVA:
-        return 'create-game-board-hexagon create-game-vastitas-borealis-nova';
-      case BoardName.AMAZONIS:
-        return 'create-game-board-hexagon create-game-amazonis';
-      case BoardName.ARABIA_TERRA:
-        return 'create-game-board-hexagon create-game-arabia-terra';
-      case BoardName.TERRA_CIMMERIA:
-        return 'create-game-board-hexagon create-game-terra-cimmeria';
-      case BoardName.VASTITAS_BOREALIS:
-        return 'create-game-board-hexagon create-game-vastitas-borealis';
-      case BoardName.HOLLANDIA:
-        return 'create-game-board-hexagon create-game-hollandia';
-      default:
-        return 'create-game-board-hexagon create-game-random';
-      }
+      const colorClass = boardColorClass(boardName as BoardName);
+      return `create-game-board-hexagon ${colorClass === '' ? 'create-game-random' : colorClass}`;
     },
     getPlayerCubeColorClass(color: Color): string {
       return playerColorClass(color, 'bg');
@@ -2629,12 +2679,12 @@ export default defineComponent({
         [BoardName.ELYSIUM]: 'elysium',
         [BoardName.ARABIA_TERRA]: 'arabia-terra',
         [BoardName.UTOPIA_PLANITIA]: 'utopia-planitia',
-        [BoardName.VASTITAS_BOREALIS_NOVA]: 'vastitas-borealis-nova',
-        [BoardName.VASTITAS_BOREALIS]: 'vastitas-borealis',
-        [BoardName.AMAZONIS]: 'amazonis-planatia',
+        [BoardName.VASTITAS_BOREALIS]: 'vastitas-borealis-nova',
+        [BoardName.VASTITAS_BOREALIS_FAN]: 'vastitas-borealis',
         [BoardName.AMAZONIS_PLANITIA]: 'amazonis-planitia',
-        [BoardName.TERRA_CIMMERIA]: 'terra-cimmeria',
-        [BoardName.TERRA_CIMMERIA_NOVA]: 'terra-cimmeria-nova',
+        [BoardName.AMAZONIS_PLANITIA_FAN]: 'amazonis-p',
+        [BoardName.TERRA_CIMMERIA]: 'terra-cimmeria-nova',
+        [BoardName.TERRA_CIMMERIA_FAN]: 'terra-cimmeria',
         [BoardName.HOLLANDIA]: 'hollandia',
         [BoardName.CUSTOM]: '',
         [RandomBoardOption.OFFICIAL]: '',
@@ -2863,6 +2913,7 @@ export default defineComponent({
         showTimers,
         fastModeOption,
         privateHands,
+        requiresDiscordLogin: this.requiresDiscordLogin,
         noEloGame: noEloGame || this.hasAiPlayers,
         turnBasedGame,
         botGame,
@@ -2893,11 +2944,28 @@ export default defineComponent({
         twoCorpsVariant,
         startingCeos,
         startingPreludes,
+        experiment: {...this.experiment},
       };
       return JSON.stringify(dataToSend, undefined, 4);
     },
+    /** Checks whether the creator is logged in, and whether this server has Require Login turned on. */
+    async testLogin() {
+      try {
+        const response = await fetch(paths.API_PROFILE);
+        if (!response.ok) {
+          console.error('Unexpected server response: ' + response.statusText);
+          return;
+        }
+        const data: ProfileResponse = await response.json();
+        this.requireLoginEnabled = data.requireLoginEnabled === true;
+        this.loggedInUser = data.user;
+        this.loginProviders = data.loginProviders ?? [];
+      } catch (err) {
+        console.error('Error getting session profile data', err);
+      }
+    },
     async createGame() {
-      if (this.hasBlockingValidationErrors) {
+      if (this.hasBlockingValidationErrors || this.needsLogin) {
         return;
       }
       const dataToSend = await this.serializeSettings();

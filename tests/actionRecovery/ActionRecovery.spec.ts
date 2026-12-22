@@ -27,8 +27,8 @@ import {firstInput} from '../actionGateway/InitialCardsTestHelper';
 
 const FIXED_NOW_MS = 1_700_000_000_000;
 const SECRET = 'a5b-recovery-spec-secret';
-const BLUE_USER = 'discord-a5b-blue';
-const RED_USER = 'discord-a5b-red';
+const BLUE_USER = 'discord:discord-a5b-blue';
+const RED_USER = 'discord:discord-a5b-red';
 
 function ensureGlobalInitialized(): void {
   try {

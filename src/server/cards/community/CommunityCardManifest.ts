@@ -3,18 +3,24 @@ import {AccumulatedKnowledge} from './AccumulatedKnowledge';
 import {AerospaceMission} from './AerospaceMission';
 import {Aerotech} from './Aerotech';
 import {AgricolaInc} from './AgricolaInc';
+import {AlliedResearch} from './AlliedResearch';
 import {Athena} from './Athena';
 import {ByElection} from './ByElection';
 import {CardName} from '../../../common/cards/CardName';
+import {ColonialOne} from './ColonialOne';
 import {CuriosityII} from './CuriosityII';
 import {CyanobacteriaPods} from './CyanobacteriaPods';
+import {EnergyBeam} from './EnergyBeam';
 import {Eris} from './Eris';
 import {ExecutiveOrder} from './ExecutiveOrder';
+import {GamblingHouse} from './GamblingHouse';
 import {GlobalEventName} from '../../../common/turmoil/globalEvents/GlobalEventName';
+import {Hotsprings} from './Hotsprings';
 import {Incite} from './Incite';
 import {JunkVentures} from './JunkVentures';
 import {LaserFactory} from './LaserFactory';
 import {LeadershipSummit} from './LeadershipSummit';
+import {MaraboutShiritori} from './MaraboutShiritori';
 import {MartianLumberYard} from './MartianLumberYard';
 import {Midas} from './Midas';
 import {MiningImprovements} from './MiningImprovements';
@@ -22,13 +28,16 @@ import {ModuleManifest} from '../ModuleManifest';
 import {NewMarsResearchFacility} from './NewMarsResearchFacility';
 import {Playwrights} from './Playwrights';
 import {PoliticalUprising} from './PoliticalUprising';
+import {ProjectTen} from './ProjectTen';
 import {ProjectWorkshop} from './ProjectWorkshop';
 import {ResearchGrant} from './ResearchGrant';
 import {SecretSantaSociety} from './SecretSantaSociety';
+import {SolarBatteries} from './SolarBatteries';
 import {Spaceways} from './Spaceways';
 import {SpecialDesignProxy} from './SpecialDesignProxy';
 import {Stakeholders} from './Stakeholders';
 import {TradeAdvance} from './TradeAdvance';
+import {TradeInfrastructure} from './TradeInfrastructure';
 import {UnitedNationsMissionOne} from './UnitedNationsMissionOne';
 import {ValuableGases} from './ValuableGases';
 import {WildlifeSponsors} from './WildlifeSponsors';
@@ -38,9 +47,10 @@ export const COMMUNITY_CARD_MANIFEST = new ModuleManifest({
   corporationCards: {
     [CardName.AEROTECH]: {Factory: Aerotech},
     [CardName.AGRICOLA_INC]: {Factory: AgricolaInc},
-    [CardName.PROJECT_WORKSHOP]: {Factory: ProjectWorkshop},
+    [CardName.HOTSPRINGS]: {Factory: Hotsprings},
     [CardName.INCITE]: {Factory: Incite, compatibility: 'turmoil'},
     [CardName.PLAYWRIGHTS]: {Factory: Playwrights},
+    [CardName.PROJECT_WORKSHOP]: {Factory: ProjectWorkshop},
     [CardName.CURIOSITY_II]: {Factory: CuriosityII},
     [CardName.MIDAS]: {Factory: Midas},
     [CardName.UNITED_NATIONS_MISSION_ONE]: {Factory: UnitedNationsMissionOne},
@@ -48,7 +58,10 @@ export const COMMUNITY_CARD_MANIFEST = new ModuleManifest({
     [CardName.ERIS]: {Factory: Eris, compatibility: 'ares'},
     [CardName.ATHENA]: {Factory: Athena, compatibility: 'ares'},
     [CardName.SPACEWAYS]: {Factory: Spaceways},
+    [CardName.PROJECT_TEN]: {Factory: ProjectTen},
+    [CardName.MARABOUT_SHIRITORI]: {Factory: MaraboutShiritori},
     [CardName.SECRET_SANTA_SOCIETY]: {Factory: SecretSantaSociety},
+    [CardName.COLONIAL_ONE]: {Factory: ColonialOne, compatibility: 'colonies'},
   },
   preludeCards: {
     [CardName.RESEARCH_GRANT]: {Factory: ResearchGrant},
@@ -58,15 +71,20 @@ export const COMMUNITY_CARD_MANIFEST = new ModuleManifest({
     [CardName.POLITICAL_UPRISING]: {Factory: PoliticalUprising, compatibility: 'turmoil'},
     [CardName.BY_ELECTION]: {Factory: ByElection, compatibility: 'turmoil'},
     [CardName.EXECUTIVE_ORDER]: {Factory: ExecutiveOrder, compatibility: 'turmoil'},
+    [CardName.TRADE_INFRASTRUCTURE]: {Factory: TradeInfrastructure, compatibility: 'colonies'},
     [CardName.MARTIAN_LUMBER_YARD]: {Factory: MartianLumberYard},
     [CardName.LASER_FACTORY]: {Factory: LaserFactory},
+    [CardName.SOLAR_BATTERIES]: {Factory: SolarBatteries},
     [CardName.MINING_IMPROVEMENTS]: {Factory: MiningImprovements},
     [CardName.STAKEHOLDERS]: {Factory: Stakeholders},
+    [CardName.ENERGY_BEAM]: {Factory: EnergyBeam},
     [CardName.CYANOBACTERIA_PODS]: {Factory: CyanobacteriaPods},
     [CardName.ACCUMULATED_KNOWLEDGE]: {Factory: AccumulatedKnowledge},
+    [CardName.GAMBLING_HOUSE]: {Factory: GamblingHouse},
     [CardName.ABANDONED_STEEL_FORGE]: {Factory: AbandonedSteelForge},
     [CardName.WILDLIFE_SPONSORS]: {Factory: WildlifeSponsors},
     [CardName.NEW_MARS_RESEARCH_FACILITY]: {Factory: NewMarsResearchFacility},
+    [CardName.ALLIED_RESEARCH]: {Factory: AlliedResearch},
   },
   projectCards: {
     [CardName.SPECIAL_DESIGN_PROXY]: {Factory: SpecialDesignProxy, instantiate: false},

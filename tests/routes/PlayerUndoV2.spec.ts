@@ -15,7 +15,7 @@ import {RouteTestScaffolding} from './RouteTestScaffolding';
 
 const GAME_ID = 'g-undo-v2-spec' as GameId;
 const SPECTATOR_ID = 'spectator-undo-v2' as SpectatorId;
-const BLUE_USER = 'discord-undo-blue';
+const BLUE_USER = 'discord:discord-undo-blue';
 const SECRET = 'undo-route-secret';
 const PROMPT = {type: 'or', fingerprint: 'undo-route-prompt'};
 const INPUT = {type: 'or', index: 0, response: {type: 'option'}};
@@ -39,7 +39,7 @@ async function newFixture(): Promise<Fixture> {
   const blue = TestPlayer.BLUE.newPlayer({beginner: true});
   blue.user = BLUE_USER;
   const red = TestPlayer.RED.newPlayer({beginner: true});
-  red.user = 'discord-undo-red';
+  red.user = 'discord:discord-undo-red';
   const game = Game.newInstance(GAME_ID, [blue, red], blue, SPECTATOR_ID);
   await scaffolding.ctx.gameLoader.add(game);
   const store = new InMemoryActionStore({now: () => 1_700_000_000_000});
@@ -51,7 +51,7 @@ async function newFixture(): Promise<Fixture> {
     engineVersion: ACTION_GATEWAY_ENGINE_VERSION,
     promptTokenSecret: SECRET,
   });
-  scaffolding.ctx.user = {id: BLUE_USER, username: 'undo-blue', discriminator: '0001'};
+  scaffolding.ctx.user = {id: BLUE_USER, provider: 'discord', name: 'undo-blue'};
   return {scaffolding, req, res, game, blue, red, store, engine, gateway};
 }
 

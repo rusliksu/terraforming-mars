@@ -2,6 +2,7 @@ import * as constants from '../src/common/constants';
 import {expect} from 'chai';
 import {Game} from '../src/server/Game';
 import {Mayor} from '../src/server/milestones/Mayor';
+import {VanAllen} from '../src/server/cards/ceos/VanAllen';
 import {Banker} from '../src/server/awards/Banker';
 import {Thermalist} from '../src/server/awards/Thermalist';
 import {Birds} from '../src/server/cards/base/Birds';
@@ -45,6 +46,8 @@ import {Ceres} from '../src/server/colonies/Ceres';
 import {Triton} from '../src/server/colonies/Triton';
 import {captureEarlyGameStats} from '../src/server/game/EarlyGameStats';
 import {Spacefarer} from '@/server/milestones/modular/Spacefarer';
+import {Terran} from '@/server/milestones/modular/Terran';
+import {Trader} from '@/server/milestones/modular/Trader';
 
 function noopGameLoader(): IGameLoader {
   return {
@@ -347,6 +350,13 @@ describe('Game', () => {
     expect(game.getGeneration()).to.eq(2);
   });
 
+  it('Solo games have no milestones or awards', () => {
+    const [game] = testGame(1);
+
+    expect(game.allMilestonesClaimed()).is.true;
+    expect(game.allAwardsFunded()).is.true;
+  });
+
   it('Should not finish game before Venus is terraformed, if chosen', () => {
     const player = TestPlayer.BLUE.newPlayer();
     const player2 = TestPlayer.RED.newPlayer();
@@ -583,8 +593,8 @@ describe('Game', () => {
   it('saves final score snapshot fields needed to resolve equal VP by megacredits', async () => {
     const alice = TestPlayer.BLUE.newPlayer({name: 'Alice'});
     const bob = TestPlayer.RED.newPlayer({name: 'Bob'});
-    alice.user = 'alice-user';
-    bob.user = 'bob-user';
+    alice.user = 'discord:alice-user';
+    bob.user = 'discord:bob-user';
     const game = Game.newInstance('g-score-snapshot-game', [alice, bob], alice, 'spectatorid');
     game.generation = 10;
     alice.setTerraformRating(80);
@@ -620,8 +630,8 @@ describe('Game', () => {
       place: score.place,
       megacredits: score.megacredits,
     }))).deep.eq([
-      {playerName: 'Bob', user: 'bob-user', playerScore: 80, place: 1, megacredits: 30},
-      {playerName: 'Alice', user: 'alice-user', playerScore: 80, place: 2, megacredits: 12},
+      {playerName: 'Bob', user: 'discord:bob-user', playerScore: 80, place: 1, megacredits: 30},
+      {playerName: 'Alice', user: 'discord:alice-user', playerScore: 80, place: 2, megacredits: 12},
     ]);
   });
 
@@ -1035,6 +1045,26 @@ describe('Game', () => {
     expect(() => claimMilestoneAction.options[0].cb()).to.throw(/Terraformer is already claimed/);
     const actions2 = cast(player.getActions(), OrOptions);
     expect(actions2.options.some((option) => option.title === 'Claim a milestone')).is.false;
+  });
+
+  it('claims a milestone for a player without charging them', () => {
+    const [game, player] = testGame(2);
+    player.megaCredits = 20;
+    const milestone = new Mayor();
+
+    game.claimMilestone(player, milestone);
+
+    expect(game.claimedMilestones).deep.eq([{player, milestone}]);
+    expect(player.megaCredits).eq(20);
+  });
+
+  it('pays Van Allen 3 M€ when another player claims a milestone', () => {
+    const [game, player, vanAllenPlayer] = testGame(2);
+    vanAllenPlayer.playedCards.push(new VanAllen());
+
+    game.claimMilestone(player, new Mayor());
+
+    expect(vanAllenPlayer.megaCredits).eq(3);
   });
 
   it('filters specifically-requested corps from disabled expansions', () => {
@@ -1594,6 +1624,60 @@ describe('Game', () => {
     expect(deserialized.claimedMilestones[0].player.id).eq('p-blue-id');
   });
 
+  it('deserializing a game with renamed milestone Terran5', () => {
+    const player = TestPlayer.BLUE.newPlayer();
+    const player2 = TestPlayer.RED.newPlayer();
+    const game = Game.newInstance('gameid', [player, player2], player.id, 'spectatorid');
+    const terran = new Terran();
+
+    game.milestones.unshift(terran);
+
+    game.claimedMilestones.push({
+      milestone: terran,
+      player: player,
+    });
+
+    const serialized = game.serialize();
+    expect(serialized.milestones[0]).eq('Terran');
+    expect(serialized.claimedMilestones[0].name).eq('Terran');
+
+    Reflect.set(serialized.milestones, 0, 'Terran5');
+    Reflect.set(serialized.claimedMilestones[0], 'name', 'Terran5');
+
+    const deserialized = Game.deserialize(serialized);
+    expect(deserialized.milestones[0]).deep.eq(terran);
+    expect(deserialized.claimedMilestones).has.length(1);
+    expect(deserialized.claimedMilestones[0].milestone.name).eq('Terran');
+    expect(deserialized.claimedMilestones[0].player.id).eq('p-blue-id');
+  });
+
+  it('deserializing a game with renamed milestone Tradesman', () => {
+    const player = TestPlayer.BLUE.newPlayer();
+    const player2 = TestPlayer.RED.newPlayer();
+    const game = Game.newInstance('gameid', [player, player2], player.id, 'spectatorid');
+    const trader = new Trader();
+
+    game.milestones.unshift(trader);
+
+    game.claimedMilestones.push({
+      milestone: trader,
+      player: player,
+    });
+
+    const serialized = game.serialize();
+    expect(serialized.milestones[0]).eq('Trader');
+    expect(serialized.claimedMilestones[0].name).eq('Trader');
+
+    Reflect.set(serialized.milestones, 0, 'Tradesman');
+    Reflect.set(serialized.claimedMilestones[0], 'name', 'Tradesman');
+
+    const deserialized = Game.deserialize(serialized);
+    expect(deserialized.milestones[0]).deep.eq(trader);
+    expect(deserialized.claimedMilestones).has.length(1);
+    expect(deserialized.claimedMilestones[0].milestone.name).eq('Trader');
+    expect(deserialized.claimedMilestones[0].player.id).eq('p-blue-id');
+  });
+
   // it('deserializing a game with renamed awards', () => {
   //   const player = TestPlayer.BLUE.newPlayer();
   //   const player2 = TestPlayer.RED.newPlayer();
@@ -1960,6 +2044,16 @@ describe('Game', () => {
       }
     });
   }
+
+  it('discardForCost discards the cards it draws and returns their total cost', () => {
+    const [game] = testGame(1);
+    const cards = [fakeCard({cost: 5}), fakeCard({cost: 12})];
+    game.projectDeck.drawPile.push(...cards);
+
+    expect(game.discardForCost(2)).eq(17);
+
+    expect(game.projectDeck.discardPile.slice(-2)).to.have.members(cards);
+  });
 
   it('timer is disabled until the player picks their corporation', () => {
     const [/* game */, player, player2] = testGame(2, {skipInitialCardSelection: false});

@@ -45,6 +45,11 @@ export const MAX_TRACK_POSITION = DELTA_TRACK_TAGS.length - 1; // 11 (positions 
  * second marker granted by the Epsilon Dample corporation. */
 export type MarkerKind = 'primary' | 'epsilon';
 
+type AdvanceOptions = {
+  energyCost?: number;
+  tagWaivers?: number;
+};
+
 export class DeltaProjectExpansion {
   private constructor() {}
 
@@ -101,7 +106,8 @@ export class DeltaProjectExpansion {
   }
 
   // Whether the player has enough tags (using wilds to fill gaps) to reach targetPos.
-  private static canReachPosition(player: IPlayer, targetPos: number): boolean {
+  // Each waiver covers one missing required tag.
+  private static canReachPosition(player: IPlayer, targetPos: number, tagWaivers = 0): boolean {
     let missing = 0;
     for (let pos = 1; pos <= Math.min(targetPos, 9); pos++) {
       const tag = DELTA_TRACK_TAGS[pos];
@@ -109,7 +115,29 @@ export class DeltaProjectExpansion {
         missing++;
       }
     }
-    return missing <= player.tags.count(Tag.WILD, 'raw');
+    return missing <= player.tags.count(Tag.WILD, 'raw') + tagWaivers;
+  }
+
+  /**
+   * Non-mutating check for whether `advance(player, steps, options)` would succeed.
+   * `energyCost` defaults to one energy per step; `tagWaivers` lets cards ignore
+   * missing required tags.
+   */
+  public static canAdvance(player: IPlayer, steps: number, options: AdvanceOptions = {}): boolean {
+    const progress = player.deltaProjectData;
+    const {energyCost = steps, tagWaivers = 0} = options;
+    if (progress === undefined || progress.blocked === true || !Number.isInteger(steps) || steps < 1 ||
+      DeltaProjectExpansion.availableEnergyForDelta(player) < energyCost) {
+      return false;
+    }
+
+    const destination = progress.position + steps;
+    if (destination > MAX_TRACK_POSITION || !DeltaProjectExpansion.canReachPosition(player, destination, tagWaivers)) {
+      return false;
+    }
+
+    return (destination !== VP2_POSITION && destination !== VP5_POSITION) ||
+      !DeltaProjectExpansion.isOccupiedByOther(player.game, destination, player, 'primary');
   }
 
   /**
@@ -152,9 +180,6 @@ export class DeltaProjectExpansion {
 
     for (let steps = 1; steps <= maxByEnergy; steps++) {
       const newPos = currentPos + steps;
-      if (newPos > MAX_TRACK_POSITION) {
-        break;
-      }
 
       if (!DeltaProjectExpansion.canReachPosition(player, newPos)) {
         continue;
@@ -221,17 +246,25 @@ export class DeltaProjectExpansion {
     return steps.length === 0 ? 0 : Math.max(...steps);
   }
 
-  public static advance(player: IPlayer, steps: number): void {
-    const valid = DeltaProjectExpansion.getValidAdvanceSteps(player);
-    if (!valid.includes(steps)) {
-      throw new Error(`Invalid Delta Project advance: ${String(steps)} step(s) (valid: ${valid.join(', ')})`);
+  public static advance(player: IPlayer, steps: number, options: AdvanceOptions = {}): void {
+    const hasExplicitOptions = options.energyCost !== undefined || options.tagWaivers !== undefined;
+    if (hasExplicitOptions) {
+      if (!DeltaProjectExpansion.canAdvance(player, steps, options)) {
+        throw new Error(`Invalid Delta Project advance: ${String(steps)} step(s)`);
+      }
+    } else {
+      const valid = DeltaProjectExpansion.getValidAdvanceSteps(player);
+      if (!valid.includes(steps)) {
+        throw new Error(`Invalid Delta Project advance: ${String(steps)} step(s) (valid: ${valid.join(', ')})`);
+      }
     }
 
     const progress = DeltaProjectExpansion.getProgress(player);
     const currentPos = progress.position;
     const newPos = currentPos + steps;
+    const energyCost = options.energyCost ?? steps;
 
-    DeltaProjectExpansion.deductEnergyForDelta(player, steps);
+    DeltaProjectExpansion.deductEnergyForDelta(player, energyCost);
     progress.position = newPos;
 
     // Delta Surge: gain every step's reward when advancing multiple steps at once, not
@@ -245,7 +278,11 @@ export class DeltaProjectExpansion {
     }
     DeltaProjectExpansion.notifyMovement(player, steps, true);
 
-    player.game.log('${0} spent ${1}:r:energy: to advance on the Delta Project track', (b) => b.player(player).number(steps));
+    if (energyCost === 0) {
+      player.game.log('${0} advanced on the Delta Project track for free', (b) => b.player(player));
+    } else {
+      player.game.log('${0} spent ${1}:r:energy: to advance on the Delta Project track', (b) => b.player(player).number(energyCost));
+    }
   }
 
   /** Builds the player input for using the Delta Project prelude action. */

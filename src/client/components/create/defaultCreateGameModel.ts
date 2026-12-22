@@ -21,6 +21,7 @@ export function defaultCreateGameModel(): CreateGameModel {
       {name: '', color: 'pink', beginner: false, handicap: 0, preludeHandicap: 2, first: false, isBot: false, telegramID: '', team: 1},
     ],
     expansions: {...DEFAULT_EXPANSIONS},
+    experiment: {},
     draftVariant: true,
     initialDraft: false,
     initialDraftOneWay: false,

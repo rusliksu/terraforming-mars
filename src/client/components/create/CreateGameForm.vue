@@ -916,7 +916,7 @@ import {
   PLAYER_PROFILES,
 } from '@/common/PlayerProfiles';
 import type {PlayerProfile} from '@/common/PlayerProfiles';
-import {BoardName} from '@/common/boards/BoardName';
+import {BoardName, normalizeBoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
 import {boardOptions} from '@/common/boards/randomBoardOptions';
 import {decodeCustomBoard} from '@/common/boards/customBoardCodec';
@@ -1584,8 +1584,9 @@ export default defineComponent({
         return;
       }
       const validBoardNames: Array<string> = Object.values(BoardName).filter((name) => name !== BoardName.CUSTOM);
-      if (validBoardNames.includes(boardParam)) {
-        this.board = boardParam as BoardName;
+      const boardName = normalizeBoardName(boardParam);
+      if (validBoardNames.includes(boardName)) {
+        this.board = boardName;
       }
     },
     adoptCustomBoardFromEditor() {

@@ -30,7 +30,7 @@
           <PlayerStatus :timer="player.timer" :showTimer="playerView.game.gameOptions.showTimers" :liveTimer="!readOnly && playerView.game.phase !== Phase.END" :firstForGen="firstForGen" :actionLabel="actionLabel" />
         </div>
       </div>
-      <PlayerResources :player="player" :conglomeratesExpansion="playerView.game.gameOptions.expansions.conglomerates" />
+      <PlayerResources :player="player" :conglomeratesExpansion="playerView.game.gameOptions.expansions?.conglomerates ?? false" />
       <div class="player-played-cards">
         <div class="player-played-cards-top">
           <div class="played-cards-elements">
@@ -52,7 +52,7 @@
       </div>
     </div>
     <PlayerTags :player="player" :playerView="playerView" :hideZeroTags="hideZeroTags" :isTopBar="isTopBar" />
-    <PlayerAlliedParty :player="player" :morePartiesExpansion="playerView.game.gameOptions.expansions.moreParties" />
+    <PlayerAlliedParty :player="player" :morePartiesExpansion="playerView.game.gameOptions.expansions?.moreParties ?? false" />
   </div>
 </template>
 

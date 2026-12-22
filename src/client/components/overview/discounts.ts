@@ -4,6 +4,7 @@ import {PartyName} from '@/common/turmoil/PartyName';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {CardName} from '@/common/cards/CardName';
 import {ConditionalDiscountModel} from '@/common/models/ConditionalDiscountModel';
+import {Resource} from '@/common/Resource';
 
 export type DiscountSource = {source: CardName; amount: number; appliesTo: string};
 
@@ -19,26 +20,40 @@ export function getConditionalDiscounts(player: PublicPlayerModel): Array<Discou
   }));
 }
 
-export type Rebate = {source: CardName | PartyName; amount: number; tag?: Tag | typeof SpecialTags.NONE; condition?: string};
+export type RebateResource = {resource: Resource; amount: number};
+export type Rebate = {
+  source: CardName | PartyName;
+  resources: ReadonlyArray<RebateResource>;
+  tag?: Tag | typeof SpecialTags.NONE;
+  conditionTags?: ReadonlyArray<Tag>;
+  condition?: string;
+};
 
 const bioTags = [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL];
-const spaceEventRebates = new Map<string, number>([
-  [CardName.OPTIMAL_AEROBRAKING, 3],
-  ['Spaceways', 2],
+const spaceEventRebates = new Map<string, ReadonlyArray<RebateResource>>([
+  [CardName.OPTIMAL_AEROBRAKING, [
+    {resource: Resource.MEGACREDITS, amount: 3},
+    {resource: Resource.HEAT, amount: 3},
+  ]],
+  [CardName.SPACEWAYS, [{resource: Resource.MEGACREDITS, amount: 2}]],
 ]);
+
+function megacredits(amount: number): Array<RebateResource> {
+  return [{resource: Resource.MEGACREDITS, amount}];
+}
 
 /** Only guaranteed payments for a single tag contribute to its badge. */
 export function cardRebates(player: PublicPlayerModel, view: ViewModel): Array<Rebate> {
   const rebates: Array<Rebate> = [];
   function perTag(source: CardName | PartyName, amount: number, ...tags: Array<Tag | typeof SpecialTags.NONE>) {
     for (const tag of tags) {
-      rebates.push({source, amount, tag});
+      rebates.push({source, resources: megacredits(amount), tag});
     }
   }
   for (const {name: source, resources} of player.tableau) {
     const spaceEvent = spaceEventRebates.get(source);
     if (spaceEvent) {
-      rebates.push({source, amount: spaceEvent, condition: 'Space event'});
+      rebates.push({source, resources: spaceEvent, conditionTags: [Tag.SPACE, Tag.EVENT]});
     }
     switch (source) {
     case CardName.MEDIA_GROUP:
@@ -74,30 +89,33 @@ export function cardRebates(player: PublicPlayerModel, view: ViewModel): Array<R
       break;
     case CardName.SAGITTA_FRONTIER_SERVICES:
       perTag(source, 4, SpecialTags.NONE);
-      rebates.push({source, amount: 1, condition: 'Exactly one tag'});
+      rebates.push({source, resources: megacredits(1), condition: 'Exactly one tag'});
       break;
     case CardName.CREDICOR:
-      rebates.push({source, amount: 4, condition: 'Base cost ≥ 20 M€'});
+      rebates.push({source, resources: megacredits(4), condition: 'Base cost ≥ 20 M€'});
       break;
     case CardName.IMMIGRATION_BUREAU:
-      rebates.push({source, amount: 3, condition: 'Earth event'});
+      rebates.push({source, resources: megacredits(3), conditionTags: [Tag.EARTH, Tag.EVENT]});
       break;
     case CardName.VITOR:
     case CardName.VITOR_VITALIS:
-      rebates.push({source, amount: source === CardName.VITOR ? 3 : 1, condition: 'Positive VP icon'});
+      rebates.push({source, resources: megacredits(source === CardName.VITOR ? 3 : 1), condition: 'Positive VP icon'});
       break;
     case CardName.VITOR_REBALANCED:
-      rebates.push({source, amount: 2, condition: 'Non-negative VP icon'});
+      rebates.push({source, resources: megacredits(2), condition: 'Non-negative VP icon'});
       break;
     case CardName.ORBITAL_HEADQUARTERS:
-      rebates.push({source, amount: 1, condition: 'Matches a corporation tag'});
+      rebates.push({source, resources: megacredits(1), condition: 'Matches a corporation tag'});
       break;
     case CardName.SALVAGE_YARD:
-      rebates.push({source, amount: 2, condition: 'Assembled card'});
+      rebates.push({source, resources: megacredits(2), condition: 'Assembled card'});
       break;
     case CardName.SPIRE_TECH:
       if (resources) {
-        rebates.push({source, amount: 1, condition: 'At least two tags'});
+        rebates.push({source, resources: [
+          {resource: Resource.MEGACREDITS, amount: 1},
+          {resource: Resource.TITANIUM, amount: 1},
+        ], condition: 'At least two tags'});
       }
       break;
     }
@@ -105,7 +123,7 @@ export function cardRebates(player: PublicPlayerModel, view: ViewModel): Array<R
   for (const owner of view.players) {
     for (const {name: source} of owner.tableau) {
       if (source === CardName.SPLICE || source === CardName.SPLICE_REBALANCED) {
-        rebates.push({source, amount: 2, condition: 'Per microbe tag or add a microbe'});
+        rebates.push({source, resources: megacredits(2), condition: 'Per microbe tag or add a microbe'});
       }
     }
   }
@@ -115,7 +133,7 @@ export function cardRebates(player: PublicPlayerModel, view: ViewModel): Array<R
     if (policy === 'mp02') {
       perTag(PartyName.MARS, 2, Tag.BUILDING);
     } else if (policy === 'mp03') {
-      rebates.push({source: PartyName.MARS, amount: 2, condition: 'Building or Mars (once)'});
+      rebates.push({source: PartyName.MARS, resources: megacredits(2), condition: 'Building or Mars (once)'});
     }
   }
   if (turmoil?.ruling === PartyName.GREENS && turmoil.politicalAgendas?.greens?.policyId === 'gp03') {

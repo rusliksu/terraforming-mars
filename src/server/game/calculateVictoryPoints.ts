@@ -107,7 +107,7 @@ export function calculateVictoryPoints(player: IPlayer) {
 /** Returns the VP `player` loses to Escape Velocity so far, 0 when the game doesn't use it. */
 export function escapeVelocityPenalty(player: IPlayer): number {
   const options = player.game.gameOptions.escapeVelocity;
-  if (options === undefined) {
+  if (options === undefined || options === null) {
     return 0;
   }
   const elapsedTimeMinutes = player.timer.getElapsedTimeInMinutes();

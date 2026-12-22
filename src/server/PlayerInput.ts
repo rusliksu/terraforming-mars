@@ -4,7 +4,7 @@ import {PlayerInputType} from '../common/input/PlayerInputType';
 import {InputResponse} from '../common/inputs/InputResponse';
 import {IPlayer} from './IPlayer';
 import {PlayerInputModel} from '../common/models/PlayerInputModel';
-import {stringToBoolean} from './database/utils';
+import {stringToBoolean} from '../common/utils/stringToBoolean';
 
 export interface PlayerInput {
     type: PlayerInputType;

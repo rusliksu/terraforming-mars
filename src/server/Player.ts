@@ -96,7 +96,7 @@ import {SURRENDER_ACTION_ANNOTATION, SURRENDER_CONFIRMATION_ANNOTATION} from './
 import {SelectAmount} from './inputs/SelectAmount';
 import {RemoveResourcesFromCard} from './deferredActions/RemoveResourcesFromCard';
 import {Turmoil} from './turmoil/Turmoil';
-import {stringToBoolean} from './database/utils';
+import {stringToBoolean} from '../common/utils/stringToBoolean';
 
 type TelegramModule = typeof import('./TelegramBot');
 

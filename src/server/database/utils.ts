@@ -22,19 +22,7 @@ export function stringToNumber(s: string | undefined, defaultValue: number): num
   return Number.isInteger(parsed) ? parsed : defaultValue;
 }
 
-export function stringToBoolean(s: string | undefined, defaultValue: boolean): boolean {
-  if (s === undefined) {
-    return defaultValue;
-  }
-  if (s === 'true') {
-    return true;
-  }
-  if (s === 'false') {
-    return false;
-  }
-  const parsed = parseInt(s);
-  return Number.isInteger(parsed) ? parsed > 0 : defaultValue;
-}
+export {stringToBoolean} from '../../common/utils/stringToBoolean';
 
 export function daysAgoToSeconds(dayString: string | undefined, defaultValue: number): number {
   const days = stringToNumber(dayString, defaultValue);

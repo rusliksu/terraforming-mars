@@ -63,9 +63,22 @@ foreach ($case in $cases) {
     if ($smokeState.Payload.startingCorporations -ne 2) {
         throw "Smoke must request two corporations, got $($smokeState.Payload.startingCorporations)."
     }
+    if ($smokeState.Payload.players[0].name.Length -gt 20) {
+        throw "Smoke player name exceeds 20 characters: $($smokeState.Payload.players[0].name)."
+    }
     if ($null -eq $case.Error -and ($result.game.corporationCount -ne 2 -or $result.game.initialInputType -ne "initialCards")) {
         throw "Successful smoke did not report the verified initial selection."
     }
+}
+
+$longPrefixFailure = $null
+try {
+    & $verifyScript -Server "http://127.0.0.1" -CreateGame -GameNamePrefix "TooLongPrefix" | Out-Null
+} catch {
+    $longPrefixFailure = $_.Exception.Message
+}
+if ($longPrefixFailure -notmatch "20-character") {
+    throw "Too-long smoke prefix was not rejected with the 20-character limit message: '$longPrefixFailure'."
 }
 
 Write-Host "tm server smoke verification: OK ($($cases.Count) cases)"

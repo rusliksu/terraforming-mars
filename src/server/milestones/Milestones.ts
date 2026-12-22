@@ -27,7 +27,6 @@ import {Capitalist} from './Capitalist';
 import {VElectrician} from './VElectrician';
 import {Coastguard, Irrigator} from './Irrigator';
 import {Smith} from './Smith';
-import {Tradesman} from './Tradesman';
 import {Minimalist} from './amazonisPlanitia/Minimalist';
 import {Tropicalist} from './amazonisPlanitia/Tropicalist';
 import {Collector} from './terraCimmeria/Collector';
@@ -129,7 +128,6 @@ export const CONGLOMERATES_MILESTONE_MAP: Partial<Record<MilestoneName, Mileston
   'Terra Pioneer': 'Terra Pioneer8',
   'Terraformer': 'Terraformer53',
   'Terran': 'Terran9',
-  'Tradesman': 'Tradesman5',
   'Tropicalist': 'Tropicalist5',
   'Tycoon': 'Tycoon23',
   'V. Electrician': 'V. Electrician6',
@@ -264,7 +262,6 @@ export const milestoneManifest: MAManifest<MilestoneName, IMilestone> = {
     'Terra Pioneer8': {Factory: conglomeratesVariant('Terra Pioneer8', 'Own 8 tiles on Mars between you and your teammate', () => new TerraPioneer()), compatibility: 'conglomerates'},
     'Terraformer53': {Factory: conglomeratesVariant('Terraformer53', 'Have a terraform rating of 53 (or 39 with Turmoil) between you and your teammate', () => new Terraformer()), compatibility: 'conglomerates'},
     'Terran9': {Factory: conglomeratesVariant('Terran9', 'Have 9 Earth tags in play between you and your teammate', () => new Terran()), compatibility: 'conglomerates'},
-    'Tradesman5': {Factory: conglomeratesVariant('Tradesman5', 'Have 5 different types of non-standard resources between you and your teammate', () => new Tradesman()), compatibility: 'conglomerates'},
     'Tropicalist5': {Factory: conglomeratesVariant('Tropicalist5', 'Own 5 tiles in the middle 3 equatorial rows between you and your teammate', () => new Tropicalist()), compatibility: 'conglomerates'},
     'Tycoon23': {Factory: conglomeratesVariant('Tycoon23', 'Have 23 project cards in play (not events) between you and your teammate', () => new Tycoon()), compatibility: 'conglomerates'},
     'V. Electrician6': {Factory: conglomeratesVariant('V. Electrician6', 'Have 6 power tags in play between you and your teammate', () => new VElectrician()), compatibility: 'conglomerates'},

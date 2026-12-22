@@ -138,7 +138,6 @@ export const milestoneNames = [
   'Terra Pioneer8',
   'Terraformer53',
   'Terran9',
-  'Tradesman5',
   'Tropicalist5',
   'Tycoon23',
   'V. Electrician6',
@@ -185,6 +184,9 @@ const MILESTONE_RENAMES = new Map<string, MilestoneName>([
 
   // TODO(kberg): remove after 2027-01-25
   ['Tradesman', 'Trader'],
+
+  // Custom Conglomerates variant: Tradesman merged into Trader upstream.
+  ['Tradesman5', 'Trader5'],
 ]);
 
 export function maybeRenamedMilestone(name: string): MilestoneName {

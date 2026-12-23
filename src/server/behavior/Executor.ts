@@ -389,7 +389,7 @@ export class Executor implements BehaviorExecutor {
         titanium: spend.titanium ?? 0,
       }));
       if (spend.plants) {
-        player.stock.deduct(Resource.PLANTS, spend.plants);
+        player.stock.deduct(Resource.PLANTS, spend.plants, {log: true});
       }
       if (spend.energy) {
         player.defer(player.spendEnergy(spend.energy, () => {

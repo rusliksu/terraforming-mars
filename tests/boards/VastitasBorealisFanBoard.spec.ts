@@ -1,7 +1,8 @@
 import {expect} from 'chai';
 import {IGame} from '../../src/server/IGame';
-import {Board} from '../../src/server/boards/Board';
 import {VastitasBorealisFanBoard} from '../../src/server/boards/VastitasBorealisFanBoard';
+import {PlaceOceanTile} from '../../src/server/deferredActions/PlaceOceanTile';
+import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {TileType} from '../../src/common/TileType';
 import {TestPlayer} from '../TestPlayer';
 import {runAllActions} from '../TestingUtils';
@@ -129,5 +130,21 @@ describe('VastitasBorealisFanBoard', () => {
 
     expect(player.megaCredits).eq(0);
     expect(game.getTemperature()).eq(-28);
+  });
+
+  it('Keeps free ocean placement at 0 M€ and credits ocean adjacency once', () => {
+    const firstOcean = board.getSpaceOrThrow('24');
+    const secondOcean = board.getAdjacentSpaces(firstOcean).find((adjacent) => adjacent.spaceType === 'ocean' && adjacent.tile === undefined);
+    expect(secondOcean).not.eq(undefined);
+
+    player.megaCredits = 0;
+    const selectSpace = cast(new PlaceOceanTile(player).execute(), SelectSpace);
+    expect(selectSpace.spaces).includes(firstOcean);
+
+    game.addOcean(player, firstOcean);
+    expect(player.megaCredits).eq(0);
+
+    game.addOcean(player, secondOcean!);
+    expect(player.megaCredits).eq(2);
   });
 });

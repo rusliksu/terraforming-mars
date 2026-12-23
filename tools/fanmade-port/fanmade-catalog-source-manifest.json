@@ -2842,7 +2842,7 @@
     "src/server/deferredActions/GainStock.ts": "00e8304396b8431120341a514299bcae60a8c79855d0babf93c87919a651de9d",
     "src/server/deferredActions/GiveColonyBonus.ts": "15b4081b2b7b56ff2a604a5dfd093a9e646096ee89fb276cb1d107558114c4e3",
     "src/server/deferredActions/IncreaseColonyTrack.ts": "88bb64b6fd931f7f15ed61d4727ae479f29cb868365070b5e982ffd4bf843701",
-    "src/server/deferredActions/LoseProduction.ts": "a2769225ecc0c407183c0906e73220b742cbb7676eeb8175610b0d3cea3280da",
+    "src/server/deferredActions/LoseProduction.ts": "e2ef068d32656a38c5f9155ce56dd93643daf8962d5a24c02ac8781150d07e60",
     "src/server/deferredActions/OrcTurbinesProductionSwap.ts": "46293ce68f8518c7879c17add0f7400b16aec67037c73904f5d84b0913741eb3",
     "src/server/deferredActions/PlaceCityTile.ts": "0313782a5b938ff8290f65f28a4a9654a3371db3cc31baae7fbafb43d0c2e158",
     "src/server/deferredActions/PlaceGreeneryTile.ts": "d5fe7ded5de0c08537462df48ed87180b2f5be32ab7ef61ee4ad7c60c2706366",

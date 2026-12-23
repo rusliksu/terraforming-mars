@@ -3,7 +3,7 @@ import {ICard} from '../../../src/server/cards/ICard';
 import {Stefan} from '../../../src/server/cards/ceos/Stefan';
 import {IGame} from '../../../src/server/IGame';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
-import {forceGenerationEnd, fakeCard, runAllActions} from '../../TestingUtils';
+import {formatMessage, forceGenerationEnd, fakeCard, runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {cast} from '../../../src/common/utils/utils';
@@ -48,6 +48,8 @@ describe('Stefan', () => {
     runAllActions(game);
     expect(player.cardsInHand).has.length(1);
     expect(player.megaCredits).eq(3);
+    const messages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${fake1.name}`))).is.true;
   });
 
   it('Can only act once per game', () => {

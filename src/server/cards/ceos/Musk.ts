@@ -48,7 +48,7 @@ export class Musk extends CeoCard {
         (cards) => {
           player.stock.add(Resource.TITANIUM, cards.length + 6, {log: true});
           for (const card of cards) {
-            player.discardCardFromHand(card);
+            player.discardCardFromHand(card, {log: true});
           }
           player.game.defer(DrawCards.keepAll(player, cards.length, {tag: Tag.SPACE}));
           return undefined;

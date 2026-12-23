@@ -4,7 +4,7 @@ import * as constants from '../../../src/common/constants';
 import {testGame} from '../../TestGame';
 import {SelectAmount} from '../../../src/server/inputs/SelectAmount';
 import {TestPlayer} from '../../TestPlayer';
-import {churn} from '../../TestingUtils';
+import {churn, formatMessage} from '../../TestingUtils';
 import {cast} from '../../../src/common/utils/utils';
 
 describe('StormCraftIncorporated', () => {
@@ -60,5 +60,8 @@ describe('StormCraftIncorporated', () => {
     options.cb(undefined);
     expect(player.heat).to.eq(8);
     expect(card.resourceCount).to.eq(7);
+    const messages = player.game.gameLog.map(formatMessage);
+    expect(messages).includes(`${player.color} lost -2:r:heat:`);
+    expect(messages.some((message) => message.includes('removed 3:cr:floater:'))).is.true;
   });
 });

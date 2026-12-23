@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {DeepwaterDome} from '../../../src/server/cards/underworld/DeepwaterDome';
 import {testGame} from '../../TestGame';
-import {addOcean, runAllActions} from '../../TestingUtils';
+import {addOcean, formatMessage, runAllActions} from '../../TestingUtils';
 import {assertPlaceOcean} from '../../assertions';
 import {UnderworldExpansion} from '../../../src/server/underworld/UnderworldExpansion';
 import {cast} from '../../../src/common/utils/utils';
@@ -42,6 +42,9 @@ describe('DeepwaterDome', () => {
         UnderworldExpansion.claim(player, space);
       }
       expect(player.megaCredits).eq(run.expected);
+      if (run.expected > 0) {
+        expect(player.game.gameLog.map(formatMessage)).includes(`${player.color} gained 2:r:mc:`);
+      }
     });
   }
 });

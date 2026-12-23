@@ -32,7 +32,7 @@ export class EnergyShortcut extends Card implements IProjectCard {
   public override bespokePlay(player: IPlayer) {
     const amount = player.energy;
     if (amount > 0) {
-      player.stock.deduct(Resource.ENERGY, amount);
+      player.stock.deduct(Resource.ENERGY, amount, {log: true});
       player.stock.add(Resource.HEAT, amount, {log: true});
     }
     return undefined;

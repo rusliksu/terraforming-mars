@@ -61,7 +61,7 @@ export class MicroGeodesics extends Card implements IProjectCard, IActionCard {
               .setTitle('Select a token to discard')
               .andThen(([idx]) => {
                 UnderworldExpansion.removeClaimedToken(player, idx);
-                player.stock.add(Resource.PLANTS, 3);
+                player.stock.add(Resource.PLANTS, 3, {log: true});
                 return undefined;
               }));
           }

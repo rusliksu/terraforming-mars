@@ -3034,7 +3034,7 @@
     "src/server/player/Colonies.ts": "8a22840c25fd2e82931a8bc68abde847843032c94859eb19e3879ebd70afb403",
     "src/server/player/Production.ts": "c1b711e5ae35407447befa09df6332a250014d87ca1c3c02088fd5c99ed1393a",
     "src/server/player/Stock.ts": "f4eb1ebac31f44029ed874513b7e2dd7262bae38c9b5fb5dabd34d9910d1331b",
-    "src/server/player/StockBase.ts": "a8d5286169cd6d9e300936d4a92086f086752114b86345013564aa4f19f9ebfa",
+    "src/server/player/StockBase.ts": "90af1007ae4fc89124a7356de8055cfeaabe18d1a32b7ff8598303335619c9f8",
     "src/server/player/Tags.ts": "a34af221318c7a509f1278554450156b783555b04884942ecbf98a93206b13c5",
     "src/server/player/convertHeatToTemperature.ts": "4b3720b76afe70a82b475bb3b0be461f8490d1531a38d80f8fbd6c34f7051fb7",
     "src/server/preludes/PreludesExpansion.ts": "ee92c79444fa9734bf53ee178fc5b3b5a11003595e3842b541927ea7f3fae061",

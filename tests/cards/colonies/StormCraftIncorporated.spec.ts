@@ -61,7 +61,7 @@ describe('StormCraftIncorporated', () => {
     expect(player.heat).to.eq(8);
     expect(card.resourceCount).to.eq(7);
     const messages = player.game.gameLog.map(formatMessage);
-    expect(messages).includes(`${player.color} lost -2:r:heat:`);
+    expect(messages).includes(`${player.color} lost 2:r:heat:`);
     expect(messages.some((message) => message.includes('removed 3:cr:floater:'))).is.true;
   });
 });

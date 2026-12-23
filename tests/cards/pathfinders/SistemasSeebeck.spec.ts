@@ -423,7 +423,7 @@ describe('SistemasSeebeck', () => {
       expect(player.heat).eq(1);
       expect(player.energy).eq(3);
       const messages = player.game.gameLog.map(formatMessage);
-      expect(messages).includes(`${player.color} lost -2:r:heat:`);
+      expect(messages).includes(`${player.color} lost 2:r:heat:`);
       expect(messages).includes(`${player.color} gained 2:r:energy:`);
     });
 

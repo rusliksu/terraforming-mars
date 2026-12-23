@@ -806,7 +806,7 @@ describe('Executor', () => {
     expect(executor.canExecute(behavior, player, fake)).is.true;
     executor.execute(behavior, player, fake);
     expect(player.plants).eq(0);
-    expect(game.gameLog.map(formatMessage)).includes(`${player.color} lost -1:r:plants:`);
+    expect(game.gameLog.map(formatMessage)).includes(`${player.color} lost 1:r:plants:`);
   });
 
   it('spend - plants, raise TR, reds in power', () => {
@@ -1352,7 +1352,7 @@ describe('Executor', () => {
     // 8 was asked for but only 2 was there, and the energy production line is absent
     // entirely because nothing changed.
     expect(game.gameLog.map(formatMessage)).deep.eq([
-      'blue lost -2:r:mc: because of Asteroid Mining',
+      'blue lost 2:r:mc: because of Asteroid Mining',
     ]);
   });
 

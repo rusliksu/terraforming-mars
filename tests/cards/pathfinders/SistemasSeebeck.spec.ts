@@ -3,7 +3,7 @@ import {SistemasSeebeck} from '../../../src/server/cards/pathfinders/SistemasSee
 import {Tag} from '../../../src/common/cards/Tag';
 import {Resource} from '../../../src/common/Resource';
 import {testGame} from '../../TestGame';
-import {runAllActions, fakeCard} from '../../TestingUtils';
+import {formatMessage, runAllActions, fakeCard} from '../../TestingUtils';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
 import {ProductionRequirement} from '../../../src/server/cards/requirements/ProductionRequirement';
@@ -422,6 +422,9 @@ describe('SistemasSeebeck', () => {
 
       expect(player.heat).eq(1);
       expect(player.energy).eq(3);
+      const messages = player.game.gameLog.map(formatMessage);
+      expect(messages).includes(`${player.color} lost -2:r:heat:`);
+      expect(messages).includes(`${player.color} gained 2:r:energy:`);
     });
 
     it('converts production 1:1 without triggering the redistribution prompt', () => {

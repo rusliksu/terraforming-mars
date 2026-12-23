@@ -806,6 +806,7 @@ describe('Executor', () => {
     expect(executor.canExecute(behavior, player, fake)).is.true;
     executor.execute(behavior, player, fake);
     expect(player.plants).eq(0);
+    expect(game.gameLog.map(formatMessage)).includes(`${player.color} lost -1:r:plants:`);
   });
 
   it('spend - plants, raise TR, reds in power', () => {

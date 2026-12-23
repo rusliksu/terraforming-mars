@@ -1429,7 +1429,7 @@
     "src/server/cards/colonies/SubZeroSaltFish.ts": "b4c5e4f35854ca31d88c8914e4b6143627e9f0b780bca4787bb132bc99ace09e",
     "src/server/cards/colonies/TitanAirScrapping.ts": "0fe77d6fa20848458fd206f139d2349c587ccb80f83bd8acc30b84844d4dd227",
     "src/server/cards/colonies/TitanFloatingLaunchPad.ts": "9009b740e8a96641676f533f4e8bb85c2194003302a8b6e09e2274c4350be62e",
-    "src/server/cards/colonies/TitanShuttles.ts": "b9a3eea3cfbbedad688ba639522ff9ba658a7aed76ed262f412a9b8f3ddf63c6",
+    "src/server/cards/colonies/TitanShuttles.ts": "cb7e0e3b922abd5456bf15104c3568e5e9db15f9e44a7dd2e0592243bf45b393",
     "src/server/cards/colonies/TradeEnvoys.ts": "e6ac2b5f2efa25c892f081044c07dc3c283f73585238e732ba0ee40757e35bdd",
     "src/server/cards/colonies/TradingColony.ts": "af2019cd5788b627ff60441f04b06f57e9137fd1d8d730462bf1da63d2b4d358",
     "src/server/cards/colonies/UrbanDecomposers.ts": "f2c68c3c7c3d80f2b36ce36b74cfb274f5302a9b650d30de9d751efe41d30c30",

@@ -46,7 +46,7 @@ export class PharmacyOnLuna extends Card implements IProjectCard {
     }
     return new OrOptions(
       new SelectOption('Spend 2 M€ to draw a card', 'Spend').andThen(() => {
-        player.stock.deduct(Resource.MEGACREDITS, 2);
+        player.stock.deduct(Resource.MEGACREDITS, 2, {log: true});
         player.drawCard();
         return undefined;
       }),

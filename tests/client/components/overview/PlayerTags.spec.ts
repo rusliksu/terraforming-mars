@@ -3,11 +3,12 @@ import {globalConfig} from '../getLocalVue';
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
 import PlayerTags from '@/client/components/overview/PlayerTags.vue';
-import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
+import {PlayerViewModel, PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
 import {RecursivePartial} from '@/common/utils/utils';
 import {Tag} from '@/common/cards/Tag';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {asComplete} from '../utils/models';
+import {nextTick} from 'vue';
 
 describe('PlayerTags', () => {
   let wrapper: VueWrapper<InstanceType<typeof PlayerTags>>;
@@ -281,5 +282,73 @@ describe('PlayerTags', () => {
       },
     });
     expect(amount(elem(Tag.MICROBE))).to.eq('8');
+  });
+
+  it('shows trade fleets after colonies and expands their sources', async () => {
+    const basePlayer: PublicPlayerModel = wrapper.props('player');
+    const baseView: ViewModel = wrapper.props('playerView');
+    const player = asComplete<PublicPlayerModel>({
+      ...basePlayer,
+      fleetSize: 2,
+      tableau: [{name: CardName.SKY_DOCKS}],
+    });
+    const playerView = asComplete<ViewModel>({
+      ...baseView,
+      thisPlayer: player,
+      players: [player],
+      game: {
+        ...baseView.game,
+        gameOptions: {
+          ...baseView.game.gameOptions,
+          expansions: {...baseView.game.gameOptions.expansions, colonies: true},
+        },
+      },
+    });
+    wrapper = mount(PlayerTags, {
+      ...globalConfig,
+      parentComponent: {methods: {getVisibilityState: () => {}}},
+      props: {player, playerView, hideZeroTags: false, conciseTagsViewDefaultValue: false},
+    });
+    const tags = wrapper.findAll('.player-tags-secondary .tag-count-container');
+    const colony = tags.findIndex((tag) => tag.find('.tag-colony-count').exists());
+    const fleet = tags.findIndex((tag) => tag.find('.tag-fleet-count').exists());
+    expect(colony).not.eq(-1);
+    expect(fleet).eq(colony + 1);
+    const fleetTag = tags[fleet]!;
+    expect(fleetTag.find('.tag-count-display').text()).eq('2');
+    await fleetTag.get('.tag-buffs-toggle').trigger('mouseenter');
+    await nextTick();
+    const popup = document.querySelector('[data-test="tag-buffs-popup"]');
+    expect(popup?.textContent).contains('Trade Fleets');
+    expect(popup?.textContent).contains('Sky Docks');
+    wrapper.unmount();
+  });
+
+  it('shows tag-trigger sources under the played tag', async () => {
+    const basePlayer: PublicPlayerModel = wrapper.props('player');
+    const baseView: ViewModel = wrapper.props('playerView');
+    const player = asComplete<PublicPlayerModel>({
+      ...basePlayer,
+      fleetSize: 1,
+      tableau: [{name: CardName.VENUSIAN_ANIMALS}],
+    });
+    const playerView = asComplete<ViewModel>({
+      ...baseView,
+      thisPlayer: player,
+      players: [player],
+    });
+    wrapper = mount(PlayerTags, {
+      ...globalConfig,
+      parentComponent: {methods: {getVisibilityState: () => {}}},
+      props: {player, playerView, hideZeroTags: false, conciseTagsViewDefaultValue: false},
+    });
+    const science = wrapper.findAll('.player-tags-secondary .tag-and-discount').find((tag) => tag.find('.tag-science').exists());
+    expect(science?.find('.tag-buffs-toggle').exists()).eq(true);
+    await science!.get('.tag-buffs-toggle').trigger('mouseenter');
+    await nextTick();
+    const popup = document.querySelector('[data-test="tag-buffs-popup"]');
+    expect(popup?.textContent).contains('Venusian Animals');
+    expect(popup?.textContent).contains('When you play a science tag');
+    wrapper.unmount();
   });
 });

@@ -31,6 +31,7 @@
           <PointsPerTag :points="tagDetail" />
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
           <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'" />
+          <TagBuffs v-if="buffsFor(tagDetail.name).length > 0" :buffs="buffsFor(tagDetail.name)" :label="buffsLabel(tagDetail.name)" />
         </div>
       </div>
     </div>
@@ -48,8 +49,10 @@ import {getConditionalDiscounts} from '@/client/components/overview/discounts';
 import PlayerTagDiscount from '@/client/components/overview/PlayerTagDiscount.vue';
 import PointsPerTag from '@/client/components/overview/PointsPerTag.vue';
 import PlayerTagSubstitution from '@/client/components/overview/PlayerTagSubstitution.vue';
+import TagBuffs from '@/client/components/overview/TagBuffs.vue';
+import {buildTagBuffs, TagBuffMap} from '@/client/components/overview/tagBuffs';
 import {vueRoot} from '@/client/components/vueRoot';
-import {buildTagDetails, TagDetails, TagDetail, isTagInGame, isVictoryPointCountHidden} from './playerTagDetails';
+import {buildTagDetails, TagDetails, TagDetail, InterfaceTagsType, isTagInGame, isVictoryPointCountHidden} from './playerTagDetails';
 
 export default defineComponent({
   name: 'PlayerTags',
@@ -82,10 +85,14 @@ export default defineComponent({
     PlayerTagDiscount,
     PointsPerTag,
     PlayerTagSubstitution,
+    TagBuffs,
   },
   computed: {
     tagDetails(): TagDetails {
       return buildTagDetails(this.player, this.playerView);
+    },
+    tagBuffs(): TagBuffMap {
+      return buildTagBuffs(this.player, this.playerView);
     },
     all(): TagDetail {
       return this.tagDetails.all;
@@ -135,6 +142,14 @@ export default defineComponent({
     },
     SpecialTags() {
       return SpecialTags;
+    },
+  },
+  methods: {
+    buffsFor(tag: InterfaceTagsType) {
+      return this.tagBuffs[tag] ?? [];
+    },
+    buffsLabel(tag: InterfaceTagsType): string {
+      return tag === SpecialTags.FLEET_COUNT ? 'Trade Fleets' : 'Tag effects';
     },
   },
 });

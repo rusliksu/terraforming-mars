@@ -3,6 +3,7 @@ export const SpecialTags = {
   INFLUENCE: 'influence-count',
   CITY_COUNT: 'city-count',
   COLONY_COUNT: 'colony-count',
+  FLEET_COUNT: 'fleet-count',
   UNDERGROUND_TOKEN_COUNT: 'underground-token-count',
   CORRUPTION: 'corruption-count',
   NEGATIVE_VP: 'negative-vp',

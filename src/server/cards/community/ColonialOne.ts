@@ -33,10 +33,10 @@ export class ColonialOne extends CorporationCard implements ICorporationCard, IA
           b.br.br;
           b.megacredits(35).tradeFleet().resource(CardResource.FIGHTER, 3);
           b.corpBox('action', (ce) => {
-            ce.vSpace(Size.LARGE);
             ce.action(undefined, (eb) => {
               eb.empty().startAction.text('+/-', {size: Size.LARGE}).colonies(1, {size: Size.SMALL}).text(' TRACK', {size: Size.SMALL});
             });
+            ce.br;
             ce.action('Increase or decrease any colony tile track 1 step, or spend 1 fighter resource on this card to trade for free.', (eb) => {
               eb.or(Size.MEDIUM).nbsp.resource(CardResource.FIGHTER).startAction.trade();
             });

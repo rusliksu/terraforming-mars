@@ -87,8 +87,14 @@
     display: flex;
     flex-flow: column;
     align-items: center;
+    max-width: 100%;
+    min-width: 0;
     .card-item-container {
       margin: 0;
+    }
+    .card-description {
+      max-width: 100%;
+      overflow-wrap: break-word;
     }
     .card-effect-box-row {
       display: flex;
@@ -111,6 +117,8 @@
     flex-flow: row;
     align-items: center;
     margin: 0 4px;
+    max-width: 100%;
+    min-width: 0;
   }
 
   .nextto-leftside {

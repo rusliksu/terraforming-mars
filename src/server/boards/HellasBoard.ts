@@ -7,6 +7,7 @@ import {BoardBuilder} from './BoardBuilder';
 import {Random} from '../../common/utils/Random';
 import {GameOptions} from '../game/GameOptions';
 import {MarsBoard} from './MarsBoard';
+import {IPlayer} from '../IPlayer';
 
 export class HellasBoard extends MarsBoard {
   public static newInstance(gameOptions: GameOptions, rng: Random): HellasBoard {
@@ -47,6 +48,15 @@ export class HellasBoard extends MarsBoard {
     if (space.id === SpaceName.HELLAS_OCEAN_TILE) {
       costs.megacredits = HELLAS_BONUS_OCEAN_COST;
       costs.tr.oceans = 1;
+    }
+    return costs;
+  }
+
+  protected override spaceCostsFor(player: IPlayer, space: Space): SpaceCosts {
+    const costs = super.spaceCostsFor(player, space);
+    if (space.id === SpaceName.HELLAS_OCEAN_TILE && !player.game.canAddOcean()) {
+      costs.megacredits = 0;
+      delete costs.tr.oceans;
     }
     return costs;
   }

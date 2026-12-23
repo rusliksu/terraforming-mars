@@ -5,7 +5,7 @@ import {TestPlayer} from '../TestPlayer';
 import {BoardName} from '../../src/common/boards/BoardName';
 import {SpaceName} from '../../src/common/boards/SpaceName';
 import {HellasBoard} from '../../src/server/boards/HellasBoard';
-import {runAllActions} from '../TestingUtils';
+import {maxOutOceans, runAllActions} from '../TestingUtils';
 import {DEFAULT_GAME_OPTIONS} from '../../src/server/game/GameOptions';
 import {SeededRandom} from '../../src/common/utils/Random';
 import {Manutech} from '../../src/server/cards/venusNext/Manutech';
@@ -158,6 +158,19 @@ describe('HellasBoard', () => {
     runAllActions(game);
 
     expect(target!.tile?.tileType).eq(TileType.OCEAN);
+    expect(player.megaCredits).eq(0);
+  });
+
+  it('Does not charge the ocean bonus when oceans are already maxed', () => {
+    const southPole = board.getSpaceOrThrow(SpaceName.HELLAS_OCEAN_TILE);
+    maxOutOceans(player);
+    player.megaCredits = 0;
+
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(southPole.id);
+
+    game.addTile(player, southPole, {tileType: TileType.CITY});
+    runAllActions(game);
+
     expect(player.megaCredits).eq(0);
   });
 

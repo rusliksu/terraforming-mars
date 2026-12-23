@@ -2,6 +2,16 @@ import {DEFAULT_GAME_OPTIONS} from '../../src/server/game/GameOptions';
 import {expect} from 'chai';
 import {TerraCimmeriaBoard} from '../../src/server/boards/TerraCimmeriaBoard';
 import {SeededRandom} from '../../src/common/utils/Random';
+import {testGame} from '../TestGame';
+import {TestPlayer} from '../TestPlayer';
+import {IGame} from '../../src/server/IGame';
+import {BoardName} from '../../src/common/boards/BoardName';
+import {SpaceBonus} from '../../src/common/boards/SpaceBonus';
+import {TileType} from '../../src/common/TileType';
+import {cast, toID} from '../../src/common/utils/utils';
+import {runAllActions} from '../TestingUtils';
+import {SelectColony} from '../../src/server/inputs/SelectColony';
+import {Space} from '../../src/server/boards/Space';
 
 describe('TerraCimmeriaBoard', () => {
   it('sanity test', () => {
@@ -72,5 +82,44 @@ describe('TerraCimmeriaBoard', () => {
       {id: '63', spaceType: 'ocean', x: 8, y: 8, bonus: [2], edge: true},
     ]);
     expect(board.volcanicSpaceIds).to.deep.eq(['05', '21', '27', '38']);
+  });
+
+  describe('colony placement bonus', () => {
+    let game: IGame;
+    let player: TestPlayer;
+    let board: TerraCimmeriaBoard;
+    let colonySpace: Space;
+
+    beforeEach(() => {
+      [game, player] = testGame(2, {boardName: BoardName.TERRA_CIMMERIA, expansions: {colonies: true}});
+      board = cast(game.board, TerraCimmeriaBoard);
+      colonySpace = board.spaces.find((space) => space.bonus.includes(SpaceBonus.COLONY))!;
+    });
+
+    it('has no adjacent ocean spaces, so ocean adjacency cannot fund the colony fee', () => {
+      expect(colonySpace).not.eq(undefined);
+      expect(board.getAdjacentSpaces(colonySpace).filter((space) => space.spaceType === 'ocean')).is.empty;
+      player.megaCredits = 0;
+      expect(board.getAvailableSpacesOnLand(player).map(toID)).does.not.include(colonySpace.id);
+    });
+
+    it('requires 5 M€ and builds a colony when placed', () => {
+      player.megaCredits = 4;
+      expect(board.getAvailableSpacesOnLand(player).map(toID)).does.not.include(colonySpace.id);
+
+      player.megaCredits = 5;
+      expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(colonySpace.id);
+
+      game.addTile(player, colonySpace, {tileType: TileType.CITY});
+      runAllActions(game);
+
+      expect(player.megaCredits).eq(0);
+      const selectColony = cast(player.popWaitingFor(), SelectColony);
+      expect(selectColony.colonies).is.not.empty;
+      const colony = selectColony.colonies[0];
+      selectColony.cb(colony);
+      runAllActions(game);
+      expect(colony.colonies).includes(player.id);
+    });
   });
 });

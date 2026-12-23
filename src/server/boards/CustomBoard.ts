@@ -4,8 +4,12 @@ import {Space} from './Space';
 import {MarsBoard} from './MarsBoard';
 import {GameOptions} from '../game/GameOptions';
 import {Random} from '../../common/utils/Random';
-import {CustomBoardDefinition} from '../../common/boards/CustomBoardDefinition';
+import {CustomBoardDefinition, PlacementBonusCosts} from '../../common/boards/CustomBoardDefinition';
 import {addExpansionColonySpaces, colonySpace} from './BoardBuilder';
+import {SpaceBonus} from '../../common/boards/SpaceBonus';
+import {SpaceCosts} from './Board';
+import {IPlayer} from '../IPlayer';
+import * as constants from '../../common/constants';
 
 /**
  * A board built from a user-authored `CustomBoardDefinition` (see `GameOptions.customBoard`),
@@ -13,15 +17,17 @@ import {addExpansionColonySpaces, colonySpace} from './BoardBuilder';
  * sizes and carved outlines.
  */
 export class CustomBoard extends MarsBoard {
+  private readonly placementBonusCosts?: PlacementBonusCosts;
+
   public static newInstance(gameOptions: GameOptions, rng: Random): CustomBoard {
     const def = gameOptions.customBoard;
     if (def === undefined) {
       throw new Error('Custom board selected but no custom board definition was provided.');
     }
-    return new CustomBoard(buildCustomSpaces(def, gameOptions, rng), def.rows);
+    return new CustomBoard(buildCustomSpaces(def, gameOptions, rng), def.rows, def.placementBonusCosts);
   }
 
-  public constructor(spaces: ReadonlyArray<Space>, rows?: number) {
+  public constructor(spaces: ReadonlyArray<Space>, rows?: number, placementBonusCosts?: PlacementBonusCosts) {
     // A carved outline can leave the top or bottom row empty, which would move the
     // `computeAdjacentSpaces` middle-row pivot; anchor it to the intended row count.
     const marsSpaces = spaces.filter((s) => s.spaceType !== SpaceType.COLONY);
@@ -32,11 +38,63 @@ export class CustomBoard extends MarsBoard {
         maxY: Math.max(...marsSpaces.map((s) => s.y)),
       };
     super(spaces, undefined, extent);
+    this.placementBonusCosts = placementBonusCosts;
     // A custom outline has no printed edge; a space is on the edge when it is missing neighbours
     // (the same perimeter rule MarsBoard.getEdges uses).
     for (const space of this.spaces) {
       space.edge = space.spaceType !== SpaceType.COLONY && this.getAdjacentSpaces(space).length < 6;
     }
+  }
+
+  private oceanBonusCost(): number {
+    return this.placementBonusCosts?.ocean ?? constants.HELLAS_BONUS_OCEAN_COST;
+  }
+
+  private temperatureBonusCost(): number {
+    return this.placementBonusCosts?.temperature ?? constants.VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST;
+  }
+
+  private colonyBonusCost(): number {
+    return this.placementBonusCosts?.colony ?? constants.TERRA_CIMMERIA_COLONY_COST;
+  }
+
+  public override spaceCosts(space: Space): SpaceCosts {
+    const costs = super.spaceCosts(space);
+    if (space.bonus.includes(SpaceBonus.OCEAN)) {
+      costs.megacredits += this.oceanBonusCost();
+      costs.tr.oceans = (costs.tr.oceans ?? 0) + 1;
+    }
+    if (space.bonus.includes(SpaceBonus.TEMPERATURE)) {
+      costs.megacredits += this.temperatureBonusCost();
+      costs.tr.temperature = (costs.tr.temperature ?? 0) + 1;
+    }
+    if (space.bonus.includes(SpaceBonus.COLONY)) {
+      costs.megacredits += this.colonyBonusCost();
+    }
+    return costs;
+  }
+
+  protected override spaceCostsFor(player: IPlayer, space: Space): SpaceCosts {
+    const costs = super.spaceCostsFor(player, space);
+    if (space.bonus.includes(SpaceBonus.OCEAN) && !player.game.canAddOcean()) {
+      costs.megacredits -= this.oceanBonusCost();
+      const remaining = (costs.tr.oceans ?? 0) - 1;
+      if (remaining > 0) {
+        costs.tr.oceans = remaining;
+      } else {
+        delete costs.tr.oceans;
+      }
+    }
+    if (space.bonus.includes(SpaceBonus.TEMPERATURE) && player.game.getTemperature() >= player.game.max.temperature) {
+      costs.megacredits -= this.temperatureBonusCost();
+      const remaining = (costs.tr.temperature ?? 0) - 1;
+      if (remaining > 0) {
+        costs.tr.temperature = remaining;
+      } else {
+        delete costs.tr.temperature;
+      }
+    }
+    return costs;
   }
 
   protected override isReservedSpace(space: Space): boolean {

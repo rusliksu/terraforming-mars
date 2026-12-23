@@ -50,7 +50,7 @@ export class FocusedOrganization extends PreludeCard implements IActionCard {
         }),
       new SelectCard('Select card to discard', 'select', player.cardsInHand)
         .andThen(([card]) => {
-          player.discardCardFromHand(card);
+          player.discardCardFromHand(card, {log: true});
           return undefined;
         })).andThen(() => {
       player.drawCard();

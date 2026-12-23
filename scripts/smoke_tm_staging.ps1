@@ -1,6 +1,6 @@
 param(
     [string]$Server = "https://staging.tm.knightbyte.win",
-    [string]$GameNamePrefix = "StagingSmoke",
+    [string]$GameNamePrefix = "Smoke",
     [switch]$IncludeCancelAction,
     [switch]$OutputJson
 )

@@ -32,7 +32,7 @@ describe('EnergyShortcut', () => {
     expect(player.energy).to.eq(0);
     expect(player.heat).to.eq(5);
     const messages = player.game.gameLog.map(formatMessage);
-    expect(messages).includes(`${player.color} lost -4:r:energy:`);
+    expect(messages).includes(`${player.color} lost 4:r:energy:`);
     expect(messages).includes(`${player.color} gained 4:r:heat:`);
   });
 });

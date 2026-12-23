@@ -1025,7 +1025,7 @@ export class Game implements IGame, Logger {
       }
     }
     if (this.players.length === 1 && this.gameOptions.expansions.colonies) {
-      this.players[0].production.add(Resource.MEGACREDITS, -2);
+      this.players[0].production.add(Resource.MEGACREDITS, -2, {log: true});
       this.defer(new RemoveColonyFromGame(this.players[0]));
     }
   }

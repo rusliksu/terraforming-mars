@@ -7,7 +7,6 @@ import {ICard} from '@/server/cards/ICard';
 import {CorporationCard} from '@/server/cards/corporation/CorporationCard';
 import {ICorporationCard} from '@/server/cards/corporation/ICorporationCard';
 import {CardRenderer} from '@/server/cards/render/CardRenderer';
-import {Size} from '@/common/cards/render/Size';
 import {all} from '@/server/cards/Options';
 
 export class Spaceways extends CorporationCard implements ICorporationCard {
@@ -27,11 +26,10 @@ export class Spaceways extends CorporationCard implements ICorporationCard {
         renderData: CardRenderer.builder((b) => {
           b.megacredits(42).titanium(2);
           b.corpBox('effect', (ce) => {
-            ce.vSpace(Size.LARGE);
             ce.effect(undefined, (eb) => {
               eb.tag(Tag.SPACE, {all}).tag(Tag.EVENT, {all}).startEffect.megacredits(2);
             });
-            ce.vSpace();
+            ce.br;
             ce.effect('When any player plays a space event, gain 2 M€. When you play a space event, increase your M€ production 1 step.', (eb) => {
               eb.tag(Tag.SPACE).tag(Tag.EVENT).startEffect.production((pb) => pb.megacredits(1));
             });

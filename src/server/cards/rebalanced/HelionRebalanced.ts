@@ -26,6 +26,7 @@ export class HelionRebalanced extends CorporationCard implements ICorporationCar
             ce.effect('You may use heat as M€. You may not use M€ as heat.', (eb) => {
               eb.startEffect.text('x').heat(1).equals().megacredits(1, {text: 'x'});
             });
+            ce.br;
             ce.effect('You may always spend 7 heat, instead of 8, to raise temperature.', (eb) => {
               eb.heat(7).startAction.temperature(1);
             });

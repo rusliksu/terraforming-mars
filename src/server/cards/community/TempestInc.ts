@@ -86,11 +86,10 @@ export class TempestInc extends CorporationCard implements ICorporationCard, IAc
         renderData: CardRenderer.builder((b) => {
           b.megacredits(28).oxygen(2, {size: Size.SMALL});
           b.corpBox('action', (ce) => {
-            ce.vSpace(Size.LARGE);
             ce.action(undefined, (eb) => {
               eb.empty().startAction.resource(CardResource.FLOATER).or();
             });
-            ce.vSpace(Size.SMALL);
+            ce.br;
             ce.action('Add 1 floater to this card, OR remove 1 floater from this card to raise any global parameter 1 step.', (eb) => {
               eb.resource(CardResource.FLOATER).startAction.temperature(1, {size: Size.SMALL}).slash().oxygen(1, {size: Size.SMALL}).slash().oceans(1, {size: Size.SMALL});
             });

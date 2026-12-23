@@ -46,6 +46,8 @@ import {Ceres} from '../src/server/colonies/Ceres';
 import {Triton} from '../src/server/colonies/Triton';
 import {captureEarlyGameStats} from '../src/server/game/EarlyGameStats';
 import {Spacefarer} from '@/server/milestones/modular/Spacefarer';
+import {Terran} from '@/server/milestones/modular/Terran';
+import {Trader} from '@/server/milestones/modular/Trader';
 
 function noopGameLoader(): IGameLoader {
   return {
@@ -591,8 +593,8 @@ describe('Game', () => {
   it('saves final score snapshot fields needed to resolve equal VP by megacredits', async () => {
     const alice = TestPlayer.BLUE.newPlayer({name: 'Alice'});
     const bob = TestPlayer.RED.newPlayer({name: 'Bob'});
-    alice.user = 'alice-user';
-    bob.user = 'bob-user';
+    alice.user = 'discord:alice-user';
+    bob.user = 'discord:bob-user';
     const game = Game.newInstance('g-score-snapshot-game', [alice, bob], alice, 'spectatorid');
     game.generation = 10;
     alice.setTerraformRating(80);
@@ -628,8 +630,8 @@ describe('Game', () => {
       place: score.place,
       megacredits: score.megacredits,
     }))).deep.eq([
-      {playerName: 'Bob', user: 'bob-user', playerScore: 80, place: 1, megacredits: 30},
-      {playerName: 'Alice', user: 'alice-user', playerScore: 80, place: 2, megacredits: 12},
+      {playerName: 'Bob', user: 'discord:bob-user', playerScore: 80, place: 1, megacredits: 30},
+      {playerName: 'Alice', user: 'discord:alice-user', playerScore: 80, place: 2, megacredits: 12},
     ]);
   });
 
@@ -1619,6 +1621,60 @@ describe('Game', () => {
     expect(deserialized.milestones[0]).deep.eq(spacefarer);
     expect(deserialized.claimedMilestones).has.length(1);
     expect(deserialized.claimedMilestones[0].milestone.name).eq('Spacefarer');
+    expect(deserialized.claimedMilestones[0].player.id).eq('p-blue-id');
+  });
+
+  it('deserializing a game with renamed milestone Terran5', () => {
+    const player = TestPlayer.BLUE.newPlayer();
+    const player2 = TestPlayer.RED.newPlayer();
+    const game = Game.newInstance('gameid', [player, player2], player.id, 'spectatorid');
+    const terran = new Terran();
+
+    game.milestones.unshift(terran);
+
+    game.claimedMilestones.push({
+      milestone: terran,
+      player: player,
+    });
+
+    const serialized = game.serialize();
+    expect(serialized.milestones[0]).eq('Terran');
+    expect(serialized.claimedMilestones[0].name).eq('Terran');
+
+    Reflect.set(serialized.milestones, 0, 'Terran5');
+    Reflect.set(serialized.claimedMilestones[0], 'name', 'Terran5');
+
+    const deserialized = Game.deserialize(serialized);
+    expect(deserialized.milestones[0]).deep.eq(terran);
+    expect(deserialized.claimedMilestones).has.length(1);
+    expect(deserialized.claimedMilestones[0].milestone.name).eq('Terran');
+    expect(deserialized.claimedMilestones[0].player.id).eq('p-blue-id');
+  });
+
+  it('deserializing a game with renamed milestone Tradesman', () => {
+    const player = TestPlayer.BLUE.newPlayer();
+    const player2 = TestPlayer.RED.newPlayer();
+    const game = Game.newInstance('gameid', [player, player2], player.id, 'spectatorid');
+    const trader = new Trader();
+
+    game.milestones.unshift(trader);
+
+    game.claimedMilestones.push({
+      milestone: trader,
+      player: player,
+    });
+
+    const serialized = game.serialize();
+    expect(serialized.milestones[0]).eq('Trader');
+    expect(serialized.claimedMilestones[0].name).eq('Trader');
+
+    Reflect.set(serialized.milestones, 0, 'Tradesman');
+    Reflect.set(serialized.claimedMilestones[0], 'name', 'Tradesman');
+
+    const deserialized = Game.deserialize(serialized);
+    expect(deserialized.milestones[0]).deep.eq(trader);
+    expect(deserialized.claimedMilestones).has.length(1);
+    expect(deserialized.claimedMilestones[0].milestone.name).eq('Trader');
     expect(deserialized.claimedMilestones[0].player.id).eq('p-blue-id');
   });
 

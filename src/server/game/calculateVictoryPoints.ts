@@ -104,6 +104,21 @@ export function calculateVictoryPoints(player: IPlayer) {
   return builder.build();
 }
 
+/** Returns the VP `player` loses to Escape Velocity so far, 0 when the game doesn't use it. */
+export function escapeVelocityPenalty(player: IPlayer): number {
+  const options = player.game.gameOptions.escapeVelocity;
+  if (options === undefined || options === null) {
+    return 0;
+  }
+  const elapsedTimeMinutes = player.timer.getElapsedTimeInMinutes();
+  const bonusActionMinutes = player.actionsTakenThisGame * (options.bonusSectionsPerAction / 60);
+  const overageMin = elapsedTimeMinutes - bonusActionMinutes - options.thresholdMinutes;
+  if (overageMin <= 0) {
+    return 0;
+  }
+  return options.penaltyVPPerPeriod * Math.floor(overageMin / options.penaltyPeriodMinutes);
+}
+
 /**
  * A player's negative VP from cards and the Vermin penalty -- the same total the Underworld
  * corruption bribe above offsets.
@@ -136,21 +151,6 @@ function calculateNegativeVP(player: IPlayer): number {
     negativeVP -= player.game.board.getCities(player).length + VenusPhase2Expansion.getCitiesCount(player.game, player);
   }
   return negativeVP;
-}
-
-/** Returns the VP `player` loses to Escape Velocity so far, 0 when the game doesn't use it. */
-export function escapeVelocityPenalty(player: IPlayer): number {
-  const options = player.game.gameOptions.escapeVelocity;
-  if (options === undefined || options === null) {
-    return 0;
-  }
-  const elapsedTimeMinutes = player.timer.getElapsedTimeInMinutes();
-  const bonusActionMinutes = player.actionsTakenThisGame * (options.bonusSectionsPerAction / 60);
-  const overageMin = elapsedTimeMinutes - bonusActionMinutes - options.thresholdMinutes;
-  if (overageMin <= 0) {
-    return 0;
-  }
-  return options.penaltyVPPerPeriod * Math.floor(overageMin / options.penaltyPeriodMinutes);
 }
 
 function maybeSetVP(thisPlayer: IPlayer, awardWinner: IPlayer, fundedAward: FundedAward, vps: number, place: '1st' | '2nd', builder: VictoryPointsBreakdownBuilder) {

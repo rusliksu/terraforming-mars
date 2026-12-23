@@ -156,9 +156,7 @@
                 <span v-i18n>Fan-made</span>
                 <AppButton :title="showFanExpansions ? 'Hide' : 'Show'" size="small" @click="showFanExpansions = !showFanExpansions" />
               </div>
-
               <div class="create-game-fan-expansions" :class="{'create-game-fan-expansions--collapsed': !showFanExpansions}">
-
                 <input type="checkbox" name="rebalanced" id="rebalanced-checkbox" v-model="expansions.rebalanced">
                 <label for="rebalanced-checkbox" class="expansion-button">
                   <div class="create-game-expansion-icon expansion-icon-rebalanced"></div>
@@ -522,14 +520,13 @@
               </template>
               <div v-if="requireLoginEnabled && experiment.auth">
                 <template v-if="loggedInUser !== undefined">
-                  <span v-i18n>Logged in as</span>&nbsp;{{ loggedInUser }}
+                  <span v-i18n>Logged in as</span>&nbsp;{{ loggedInUser.name }}
                 </template>
                 <template v-else>
                   <a :href="paths.LOGIN" target="_blank" v-i18n>Log in</a>
                   <AppButton title="Retry" size="small" @click="testLogin" />
                 </template>
               </div>
-
             </div>
 
             <div class="create-game-page-column" v-if="playersCount > 1">
@@ -578,49 +575,12 @@
                 <span v-i18n>Random first player</span>
               </label>
 
-              <input type="checkbox" name="randomMAToggle" id="randomMA-checkbox" :checked="isRandomMAEnabled()" @change="randomMAToggle()">
-              <label for="randomMA-checkbox">
-                <span v-i18n>Random Milestones/Awards</span>&nbsp;<a :href="wikiUrls.randomMilestonesAndAwards" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-              </label>
+              <GoalButton v-model="goals" />
 
-              <div class="create-game-page-column-row" v-if="isRandomMAEnabled()">
-                <div>
-                  <input type="radio" name="randomMAOption" v-model="randomMA" :value="getRandomMaOptionType('limited')" id="limitedRandomMA-radio">
-                  <label class="label-randomMAOption" for="limitedRandomMA-radio">
-                    <span v-i18n>{{ getRandomMaOptionType('limited') }}</span>
-                  </label>
-                </div>
-
-                <div>
-                  <input type="radio" name="randomMAOption" v-model="randomMA" :value="getRandomMaOptionType('full')" id="unlimitedRandomMA-radio">
-                  <label class="label-randomMAOption" for="unlimitedRandomMA-radio">
-                    <span v-i18n>{{ getRandomMaOptionType('full') }}</span>
-                  </label>
-                </div>
-                <div>
-                  <input type="checkbox" name="modularMA" v-model="modularMA" id="modularMA-checkbox">
-                  <label for="modularMA-checkbox">
-                    <span v-i18n>Official Random α</span>
-                  </label>
-                </div>
-              </div>
-
-              <div v-if="modularMA">
-                The new Milestones and Awards are still in active development.<br>
-                Please don't report anything unless it breaks the game.<br>
-                These are <b>always fully random</b>.
-              </div>
               <template v-if="expansions.venus">
                 <input type="checkbox" v-model="requiresVenusTrackCompletion" id="requiresVenusTrackCompletion-checkbox">
                 <label for="requiresVenusTrackCompletion-checkbox">
                   <span v-i18n>Mandatory Venus Terraforming</span> &nbsp;<a :href="wikiUrls.venusTerraforming" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
-                </label>
-              </template>
-
-              <template v-if="randomMA !== RandomMAOptionType.NONE">
-                <input type="checkbox" v-model="includeFanMA" id="fanMA-checkbox">
-                <label for="fanMA-checkbox">
-                  <span v-i18n>Include fan Milestones/Awards</span>
                 </label>
               </template>
 
@@ -678,55 +638,57 @@
               <div :class="['form-group col6 create-game-player', getPlayerContainerColorClass(newPlayer.color), creationControls ? 'create-game-player--' + newPlayer.color : '', {'create-game-player--ai': creationControls && newPlayer.isBot}]">
                 <div class="create-game-profile-picker" :class="{'create-game-player-top': creationControls}" @click.stop>
                   <span v-if="creationControls" class="create-game-player-position"><component :is="creationControls.seat" :kind="newPlayer.isBot ? 'ai' : 'human'" :size="20" />{{ index + 1 }}</span>
-                  <input
-                    v-if="!requiresLogin"
-                    class="form-input form-inline create-game-player-name"
-                    :class="{'is-open': isPlayerProfilePickerOpen(index)}"
-                    :placeholder="getPlayerNamePlaceholder(index)"
-                    autocomplete="off"
-                    ref="playerProfileNameInput"
-                    v-model="newPlayer.name"
-                    @focus="openPlayerProfilePicker(newPlayer, index)"
-                    @click.stop="openPlayerProfilePicker(newPlayer, index)"
-                    @input="updatePlayerProfileAutocomplete(newPlayer, $event)"
-                    @keydown.enter.stop.prevent="applyFirstFilteredPlayerProfile(newPlayer)"
-                    @keydown.esc.stop.prevent="closePlayerProfilePicker"
-                    @keydown.stop>
-                  <div v-if="!requiresLogin && getPlayerProfileNameError(newPlayer) !== ''" class="form-input-hint create-game-telegram-error">
-                    {{ getPlayerProfileNameError(newPlayer) }}
-                  </div>
-                  <div
-                    v-if="!requiresLogin && isPlayerProfilePickerOpen(index)"
-                    class="create-game-profile-menu">
-                    <div class="create-game-profile-option-list">
-                      <button
-                        type="button"
-                        class="create-game-profile-option create-game-profile-option-custom"
-                        @click="applyCustomNickFromPicker(newPlayer)">
-                        <span class="create-game-profile-avatar create-game-profile-avatar--empty">Aa</span>
-                        <span class="create-game-profile-option-main">
-                          <span class="create-game-profile-option-name">Custom nick</span>
-                          <span class="create-game-profile-option-meta">{{ getCustomNickMeta() }}</span>
-                        </span>
-                      </button>
-                      <button
-                        v-for="profile in getFilteredAvailablePlayerProfiles(newPlayer)"
-                        :key="profile.id"
-                        type="button"
-                        :class="getPlayerProfileOptionClasses(profile)"
-                        @click="applyPlayerProfileFromPicker(newPlayer, profile)">
-                        <span :class="['create-game-profile-avatar', ...getPlayerProfileAvatarClasses(profile)]">{{ getPlayerProfileInitials(profile) }}</span>
-                        <span class="create-game-profile-option-main">
-                          <span class="create-game-profile-option-name player-name">{{ profile.name }}</span>
-                          <span class="create-game-profile-option-meta">{{ formatPlayerProfileMeta(profile) }}</span>
-                        </span>
-                        <span class="create-game-profile-color-swatch" :title="getColorTitle(profile.preferredColor)">
-                          <span :class="'create-game-colorbox '+getPlayerCubeColorClass(profile.preferredColor)"></span>
-                        </span>
-                      </button>
-                      <div v-if="getFilteredAvailablePlayerProfiles(newPlayer).length === 0" class="create-game-profile-empty">No matching players</div>
+                  <template v-if="!requiresLogin">
+                    <input
+                      class="form-input form-inline create-game-player-name"
+                      :class="{'is-open': isPlayerProfilePickerOpen(index)}"
+                      :placeholder="getPlayerNamePlaceholder(index)"
+                      :maxlength="constants.MAX_PLAYER_NAME_LENGTH"
+                      autocomplete="off"
+                      ref="playerProfileNameInput"
+                      v-model="newPlayer.name"
+                      @focus="openPlayerProfilePicker(newPlayer, index)"
+                      @click.stop="openPlayerProfilePicker(newPlayer, index)"
+                      @input="updatePlayerProfileAutocomplete(newPlayer, $event)"
+                      @keydown.enter.stop.prevent="applyFirstFilteredPlayerProfile(newPlayer)"
+                      @keydown.esc.stop.prevent="closePlayerProfilePicker"
+                      @keydown.stop>
+                    <div v-if="getPlayerProfileNameError(newPlayer) !== ''" class="form-input-hint create-game-telegram-error">
+                      {{ getPlayerProfileNameError(newPlayer) }}
                     </div>
-                  </div>
+                    <div
+                      v-if="isPlayerProfilePickerOpen(index)"
+                      class="create-game-profile-menu">
+                      <div class="create-game-profile-option-list">
+                        <button
+                          type="button"
+                          class="create-game-profile-option create-game-profile-option-custom"
+                          @click="applyCustomNickFromPicker(newPlayer)">
+                          <span class="create-game-profile-avatar create-game-profile-avatar--empty">Aa</span>
+                          <span class="create-game-profile-option-main">
+                            <span class="create-game-profile-option-name">Custom nick</span>
+                            <span class="create-game-profile-option-meta">{{ getCustomNickMeta() }}</span>
+                          </span>
+                        </button>
+                        <button
+                          v-for="profile in getFilteredAvailablePlayerProfiles(newPlayer)"
+                          :key="profile.id"
+                          type="button"
+                          :class="getPlayerProfileOptionClasses(profile)"
+                          @click="applyPlayerProfileFromPicker(newPlayer, profile)">
+                          <span :class="['create-game-profile-avatar', ...getPlayerProfileAvatarClasses(profile)]">{{ getPlayerProfileInitials(profile) }}</span>
+                          <span class="create-game-profile-option-main">
+                            <span class="create-game-profile-option-name player-name">{{ profile.name }}</span>
+                            <span class="create-game-profile-option-meta">{{ formatPlayerProfileMeta(profile) }}</span>
+                          </span>
+                          <span class="create-game-profile-color-swatch" :title="getColorTitle(profile.preferredColor)">
+                            <span :class="'create-game-colorbox '+getPlayerCubeColorClass(profile.preferredColor)"></span>
+                          </span>
+                        </button>
+                        <div v-if="getFilteredAvailablePlayerProfiles(newPlayer).length === 0" class="create-game-profile-empty">No matching players</div>
+                      </div>
+                    </div>
+                  </template>
                 </div>
                 <div class="create-game-page-color-row" :class="{'create-game-swatches': creationControls}">
                   <template v-for="(color, colorIndex) in getPlayerPaletteColors(newPlayer)" :key="color">
@@ -896,7 +858,6 @@
     /></InputPortal>
     <InputPortal :target="creationHosts.banned.target.value"><div class="create-game--block" v-if="showBannedCards">
       <CardsFilter
-        ref="cardsFilter"
         @cards-list-changed="updateBannedCards"
         :title="'Cards to exclude from the game'"
         :hint="'Start typing the card name to exclude'"
@@ -906,7 +867,6 @@
     </div></InputPortal>
     <InputPortal :target="creationHosts.included.target.value"><div class="create-game--block" v-if="showIncludedCards">
       <CardsFilter
-        ref="cardsFilter2"
         @cards-list-changed="updateIncludedCards"
         :title="'Cards to include in the game'"
         :hint="'Start typing the card name to include'"
@@ -965,7 +925,8 @@ import {COMMUNITY_COLONY_NAMES, OFFICIAL_COLONY_NAMES, PATHFINDERS_COLONY_NAMES}
 import CardsFilter from '@/client/components/create/CardsFilter.vue';
 import AppButton from '@/client/components/common/AppButton.vue';
 import {playerColorClass} from '@/common/utils/utils';
-import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
+import GoalButton from '@/client/components/create/goals/GoalButton.vue';
+import {toGameOptions} from '@/client/components/create/goals/conversions';
 import {GameId, JSONObject} from '@/common/Types';
 import {AgendaStyle} from '@/common/turmoil/Types';
 import PreferencesIcon from '@/client/components/PreferencesIcon.vue';
@@ -976,7 +937,6 @@ import {BoardNameType, NewGameConfig, NewPlayerModel, normalizePreludeHandicap} 
 import {vueRoot} from '@/client/components/vueRoot';
 import {CreateGameModel} from './CreateGameModel';
 import {paths} from '@/common/app/paths';
-import raw_settings from '@/genfiles/settings.json';
 import {statusCode} from '@/common/http/statusCode';
 import {redirectToLogin} from '@/client/utils/loginRedirect';
 import {JSONProcessor} from './JSONProcessor';
@@ -992,7 +952,8 @@ import {ensureEloLoaded, sharedEloState} from '@/client/utils/elo';
 import {sanitizeEscapeVelocityOptions} from '@/common/game/escapeVelocity';
 import {validateNewGameConfig, validationDetails, ValidationErrors} from '@/common/game/validateNewGameConfig';
 import ValidationErrorsPopup from './ValidationErrorsPopup.vue';
-import {ProfileResponse} from '@/common/app/ProfileResponse';
+import {ProfileResponse, ProfileUser} from '@/common/app/ProfileResponse';
+import {LoginProvider} from '@/common/app/LoginProvider';
 
 const PROFILE_TELEGRAM_IDS_KEY = 'tm_player_profile_telegram_ids';
 
@@ -1038,8 +999,6 @@ type SyncCustomSelectionOptions = {
 type Refs = {
   file: HTMLInputElement;
   templateFile: HTMLInputElement;
-  cardsFilter: InstanceType<typeof CardsFilter>;
-  cardsFilter2: InstanceType<typeof CardsFilter>;
   playerProfileNameInput?: HTMLInputElement | Array<HTMLInputElement>;
 };
 
@@ -1070,10 +1029,12 @@ type FormModel = {
   customVenusSurfaceBoardCodeError: string;
   /** True when the Fan-made expansions section is visible. */
   showFanExpansions: boolean;
-  /** The logged-in user's name, or undefined when not logged in or not yet checked. */
-  loggedInUser: string | undefined;
+  /** The logged-in user, or undefined when not logged in or not yet checked. */
+  loggedInUser: ProfileUser | undefined;
   /** True when this server has Require Login turned on. */
   requireLoginEnabled: boolean;
+  /** Providers a user can log in with on this server. */
+  loginProviders: ReadonlyArray<LoginProvider>;
 };
 
 type ApplySettingsOptions = {
@@ -1116,12 +1077,14 @@ export default defineComponent({
       showFanExpansions: true,
       loggedInUser: undefined,
       requireLoginEnabled: false,
+      loginProviders: [],
     };
   },
   components: {
     PresentationHost,
     InputPortal,
     BoardSelector,
+    GoalButton,
     AppButton,
     CardsFilter,
     CeosFilter,
@@ -1297,6 +1260,11 @@ export default defineComponent({
     twoCorpsVariant() {
       this.syncCustomSelectionsWithExpansions();
     },
+    eloProfilesLoaded(loaded: boolean) {
+      if (loaded && this.turnBasedGame) {
+        this.fillKnownTelegramIdsForPlayers(this.getPlayers());
+      }
+    },
     turnBasedGame(value: boolean) {
       if (value === true) {
         this.fillKnownTelegramIdsForPlayers(this.getPlayers());
@@ -1342,8 +1310,11 @@ export default defineComponent({
     hasAiPlayers(): boolean {
       return this.players.slice(0, this.playersCount).some((player) => player.aiLevel !== undefined);
     },
+    eloProfilesLoaded(): boolean {
+      return sharedEloState.loaded;
+    },
     discordLoginConfigured(): boolean {
-      return raw_settings.discordClientId !== '';
+      return this.loginProviders.includes('discord');
     },
     /** Every board the Wrybit layout can offer; a custom board needs its own map code. */
     availableBoards(): Array<BoardName> {
@@ -1444,6 +1415,9 @@ export default defineComponent({
     wikiUrls(): typeof RULEBOOK_URLS & typeof WIKI_URLS {
       return {...RULEBOOK_URLS, ...WIKI_URLS};
     },
+    goalOptions() {
+      return toGameOptions(this.playersCount === 1 ? {...this.goals, type: 'board'} : this.goals);
+    },
     /**
      * The game settings, as they'd be sent to the server.
      *
@@ -1477,8 +1451,7 @@ export default defineComponent({
         showTimers: this.showTimers,
         fastModeOption: this.fastModeOption,
         removeNegativeGlobalEventsOption: this.removeNegativeGlobalEventsOption,
-        includeFanMA: this.includeFanMA,
-        modularMA: this.modularMA,
+        ...this.goalOptions,
         startingCorporations: this.startingCorporations,
         soloTR: this.soloTR,
         clonedGamedId: this.seededGame ? this.clonedGameId : undefined,
@@ -1486,7 +1459,6 @@ export default defineComponent({
         initialDraftOneWay: this.initialDraft && this.initialDraftOneWay,
         preludeDraftVariant: this.preludeDraftVariant ?? false,
         ceosDraftVariant: this.ceosDraftVariant ?? false,
-        randomMA: this.randomMA,
         shuffleMapOption: this.shuffleMapOption,
         randomFirstPlayer: this.randomFirstPlayer,
         requiresVenusTrackCompletion: this.requiresVenusTrackCompletion,
@@ -1528,9 +1500,6 @@ export default defineComponent({
     },
     typedRefs(): Refs {
       return this.$refs as Refs;
-    },
-    RandomMAOptionType(): typeof RandomMAOptionType {
-      return RandomMAOptionType;
     },
     constants(): typeof constants {
       return constants;
@@ -1603,9 +1572,9 @@ export default defineComponent({
         return;
       }
       const validBoardNames: Array<string> = Object.values(BoardName).filter((name) => name !== BoardName.CUSTOM);
-      const normalized = normalizeBoardName(boardParam);
-      if (validBoardNames.includes(normalized)) {
-        this.board = normalized;
+      const boardName = normalizeBoardName(boardParam);
+      if (validBoardNames.includes(boardName)) {
+        this.board = boardName;
       }
     },
     adoptCustomBoardFromEditor() {
@@ -1769,7 +1738,6 @@ export default defineComponent({
     },
     applySettings(json: JSONObject, options: ApplySettingsOptions = {}): JSONProcessor {
       const component: CreateGameModel = this;
-      const refs = this.typedRefs;
       const hasCustomColonyExclusions = Array.isArray(json['customColonyExclusions']);
       const processor = new JSONProcessor(component);
       this.uploading = true;
@@ -1806,12 +1774,6 @@ export default defineComponent({
       }
       nextTick(() => {
         try {
-          if (component.showBannedCards && refs.cardsFilter) {
-            refs.cardsFilter.selectedCards = processor.bannedCards;
-          }
-          if (component.showIncludedCards && refs.cardsFilter2) {
-            refs.cardsFilter2.selectedCards = processor.includedCards;
-          }
           if (!component.seededGame) {
             component.seed = Math.random();
           }
@@ -1863,15 +1825,6 @@ export default defineComponent({
         customPreludesExclusions: [],
         customColonyExclusions: [],
         showFanExpansions: true,
-      });
-      nextTick(() => {
-        const refs = this.typedRefs;
-        if (refs.cardsFilter) {
-          refs.cardsFilter.selectedCards = [];
-        }
-        if (refs.cardsFilter2) {
-          refs.cardsFilter2.selectedCards = [];
-        }
       });
     },
     async loadRematchSetup(gameId: GameId) {
@@ -2021,13 +1974,6 @@ export default defineComponent({
       this.bannedCards = [];
       this.bannedColonies = [];
       this.includedCards = [];
-      const refs = this.typedRefs;
-      if (refs.cardsFilter) {
-        refs.cardsFilter.selectedCards = [];
-      }
-      if (refs.cardsFilter2) {
-        refs.cardsFilter2.selectedCards = [];
-      }
     },
     async downloadSettings() {
       const serializedData = await this.serializeSettings();
@@ -2075,7 +2021,7 @@ export default defineComponent({
       const lockedName = getLockedPlayerName(player.color);
       if (lockedName !== undefined) {
         if (player.name !== lockedName) {
-          player.profileId = undefined;
+          this.clearPlayerProfileSelection(player);
         }
         player.name = lockedName;
         const lockedProfile = getPlayerProfileByName(lockedName, this.getPlayerProfiles());
@@ -2092,7 +2038,7 @@ export default defineComponent({
       const lockedName = getLockedPlayerName(player.color);
       if (selectedProfile === undefined && lockedName !== undefined && player.name === lockedName) {
         player.name = '';
-        player.profileId = undefined;
+        this.clearPlayerProfileSelection(player);
       }
       player.color = color;
       this.manualPlayerColors.add(player);
@@ -2342,7 +2288,9 @@ export default defineComponent({
     updatePlayerProfileAutocomplete(player: NewPlayerModel, event: Event) {
       const value = event.target instanceof window.HTMLInputElement ? event.target.value : this.playerProfileSearch;
       this.playerProfileSearch = value;
-      player.profileId = undefined;
+      if (player.profileId !== undefined) {
+        this.clearPlayerProfileSelection(player);
+      }
       player.name = value.trim();
     },
     applyFirstFilteredPlayerProfile(player: NewPlayerModel) {
@@ -2355,7 +2303,7 @@ export default defineComponent({
       this.applyPlayerProfileFromPicker(player, profile);
     },
     applyCustomNickFromPicker(player: NewPlayerModel) {
-      player.profileId = undefined;
+      this.clearPlayerProfileSelection(player);
       const requestedName = this.playerProfileSearch.trim();
       const identity = getPlayerIdentityByName(requestedName);
       player.name = identity?.name ?? requestedName;
@@ -2400,6 +2348,9 @@ export default defineComponent({
     },
     applyPlayerProfile(player: NewPlayerModel, profile: PlayerProfile) {
       const previousColor = player.color;
+      if (player.profileId !== profile.id) {
+        player.telegramID = '';
+      }
       player.profileId = profile.id;
       player.name = profile.name;
       this.manualPlayerColors.delete(player);
@@ -2450,6 +2401,7 @@ export default defineComponent({
     },
     clearPlayerProfileSelection(player: NewPlayerModel) {
       player.profileId = undefined;
+      player.telegramID = '';
     },
     applyPlayerProfileFromPicker(player: NewPlayerModel, profile: PlayerProfile) {
       if (!this.getAvailablePlayerProfiles(player).some((candidate) => candidate.id === profile.id)) {
@@ -2544,11 +2496,7 @@ export default defineComponent({
       }
     },
     getKnownTelegramIdForProfile(profile: PlayerProfile): string {
-      const profileTelegramID = this.normalizeTelegramId(profile.telegramID);
-      if (profileTelegramID !== '') {
-        return profileTelegramID;
-      }
-      return this.readProfileTelegramIds()[profile.id] ?? '';
+      return this.readProfileTelegramIds()[profile.id] ?? this.normalizeTelegramId(profile.telegramID);
     },
     fillKnownTelegramIdForPlayer(player: NewPlayerModel, profile?: PlayerProfile) {
       const selectedProfile = profile ?? this.getSelectedPlayerProfile(player);
@@ -2654,25 +2602,6 @@ export default defineComponent({
         }
       });
     },
-    isRandomMAEnabled(): boolean {
-      return this.randomMA !== RandomMAOptionType.NONE;
-    },
-    randomMAToggle() {
-      if (this.randomMA === RandomMAOptionType.NONE) {
-        this.randomMA = RandomMAOptionType.LIMITED;
-      } else {
-        this.randomMA = RandomMAOptionType.NONE;
-      }
-    },
-    getRandomMaOptionType(type: 'limited' | 'full'): RandomMAOptionType {
-      if (type === 'limited') {
-        return RandomMAOptionType.LIMITED;
-      } else if (type === 'full') {
-        return RandomMAOptionType.UNLIMITED;
-      } else {
-        return RandomMAOptionType.NONE;
-      }
-    },
     isPoliticalAgendasExtensionEnabled(): boolean {
       return this.politicalAgendasExtension !== 'Standard';
     },
@@ -2715,7 +2644,8 @@ export default defineComponent({
       }
     },
     getBoardColorClass(boardName: BoardName | BoardNameType): string {
-      return 'create-game-board-hexagon ' + boardColorClass(boardName as BoardName);
+      const colorClass = boardColorClass(boardName as BoardName);
+      return `create-game-board-hexagon ${colorClass === '' ? 'create-game-random' : colorClass}`;
     },
     getPlayerCubeColorClass(color: Color): string {
       return playerColorClass(color, 'bg');
@@ -2884,7 +2814,6 @@ export default defineComponent({
       const draftVariant = this.draftVariant;
       const initialDraft = this.initialDraft;
       const initialDraftOneWay = this.initialDraftOneWay;
-      const randomMA = this.randomMA;
       const showOtherPlayersVP = this.showOtherPlayersVP;
       this.syncSolarPhaseOptionToPlayerCount(players.length);
       const solarPhaseOption = this.solarPhaseOption;
@@ -2904,7 +2833,6 @@ export default defineComponent({
       const noEloGame = this.noEloGame;
       const privateHands = this.privateHands;
       const removeNegativeGlobalEventsOption = this.removeNegativeGlobalEventsOption;
-      const includeFanMA = this.includeFanMA;
       const startingCorporations = this.startingCorporations;
       const soloTR = this.soloTR;
       const randomFirstPlayer = this.randomFirstPlayer;
@@ -2978,8 +2906,7 @@ export default defineComponent({
         turnBasedGame,
         botGame,
         removeNegativeGlobalEventsOption,
-        includeFanMA,
-        modularMA: this.modularMA,
+        ...this.goalOptions,
         startingCorporations,
         soloTR,
         clonedGamedId,
@@ -2987,7 +2914,6 @@ export default defineComponent({
         initialDraftOneWay: initialDraft ? initialDraftOneWay : false,
         preludeDraftVariant: this.preludeDraftVariant ?? false,
         ceosDraftVariant: this.ceosDraftVariant ?? false,
-        randomMA,
         shuffleMapOption,
         // beginnerOption,
         randomFirstPlayer,
@@ -3020,7 +2946,8 @@ export default defineComponent({
         }
         const data: ProfileResponse = await response.json();
         this.requireLoginEnabled = data.requireLoginEnabled === true;
-        this.loggedInUser = data._user === undefined ? undefined : (data._user.userid ?? '');
+        this.loggedInUser = data.user;
+        this.loginProviders = data.loginProviders ?? [];
       } catch (err) {
         console.error('Error getting session profile data', err);
       }

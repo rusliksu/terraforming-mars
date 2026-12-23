@@ -1,6 +1,6 @@
 param(
     [string]$Server = "https://staging.tm.knightbyte.win",
-    [string]$PlayerNamePrefix = "CancelActionSmoke",
+    [string]$PlayerNamePrefix = "Cancl",
     [switch]$OutputJson
 )
 
@@ -148,6 +148,7 @@ if (([System.Uri]$Server).Host -eq "tm.knightbyte.win") {
 }
 
 $playerName = "{0}-{1}" -f $PlayerNamePrefix, (Get-Date -Format "yyyyMMddHHmmss")
+Assert-True ($playerName.Length -le 20) "Smoke player name '$playerName' exceeds the 20-character player name limit; shorten PlayerNamePrefix."
 $createBody = (New-CancelActionSmokePayload -PlayerName $playerName) | ConvertTo-Json -Depth 10 -Compress
 $created = Invoke-RestMethod -Method Post -Uri "$Server/api/creategame" -ContentType "application/json" -Body $createBody -TimeoutSec 30
 

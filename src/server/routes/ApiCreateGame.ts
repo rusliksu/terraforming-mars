@@ -28,10 +28,11 @@ import {BotTakeoverManager} from '../bot/BotTakeoverManager';
 import {DEFAULT_EXPANSIONS} from '../../common/cards/GameModule';
 import {readBody} from './readBody';
 import {RouteError} from './RouteError';
-import {CEO_CARDS_DEALT_PER_PLAYER} from '../../common/constants';
+import {CEO_CARDS_DEALT_PER_PLAYER, MAX_PLAYER_NAME_LENGTH} from '../../common/constants';
 import {validateCustomMA} from '../../common/ma/CustomMA';
 import {validateCustomMAExpansions} from '../ma/MilestoneAwardSelector';
 import {hasNegativeEscapeVelocityOption} from '../../common/game/escapeVelocity';
+import {authUserId} from '../server/auth/AuthUser';
 
 export function normalizeTelegramId(telegramID: string | undefined): string {
   return (telegramID ?? '').trim();
@@ -163,6 +164,7 @@ function validateCustomLists(config: NewGameConfig): void {
   validateList(config.customCeos, Math.max(config.startingCeos ?? 0, CEO_CARDS_DEALT_PER_PLAYER), 'CEOs');
 }
 
+
 export class ApiCreateGame extends Handler {
   public static readonly INSTANCE = new ApiCreateGame();
   private quotaHandlers: Array<QuotaHandler>;
@@ -224,6 +226,9 @@ export class ApiCreateGame extends Handler {
         // Compatibility: the old custom-server flag is an alias for the canonical experiment option.
         gameReq.experiment = {...gameReq.experiment, auth: true};
       }
+      if (gameReq.players.some((p) => typeof p.name === 'string' && p.name.length > MAX_PLAYER_NAME_LENGTH)) {
+        throw RouteError.badRequest(`Player names can have at most ${MAX_PLAYER_NAME_LENGTH} characters`);
+      }
       let requireLogin = gameReq.experiment?.auth === true;
       if (requireLogin) {
         if (requiresDiscordLogin) {
@@ -239,8 +244,6 @@ export class ApiCreateGame extends Handler {
           throw RouteError.forbidden('Log in to create a game that requires login.');
         }
       }
-      // Canonical Require Login claims seats by login. Legacy requiresDiscordLogin still requires every
-      // human seat to carry a Discord ID where it's supported.
       this.validateDiscordIds(gameReq.players, requiresDiscordLogin);
       const turnBasedGame = gameReq.turnBasedGame === true;
       const botGame = gameReq.botGame === true;
@@ -291,10 +294,10 @@ export class ApiCreateGame extends Handler {
           normalizePreludeHandicap(p.preludeHandicap),
         );
         player.aiLevel = aiLevel;
-        // Canonical Require Login leaves seats unclaimed; the first logged-in visitor takes one.
-        // Legacy requiresDiscordLogin and regular games keep binding an explicit Discord ID.
+        // Canonical Require Login leaves seats unclaimed; legacy requiresDiscordLogin and regular
+        // games keep binding an explicit Discord ID.
         if (!claimFlowRequireLogin && aiLevel === undefined && p.isBot !== true && p.discordId !== undefined && p.discordId !== '') {
-          player.user = p.discordId;
+          player.user = authUserId('discord', p.discordId);
         }
         return player;
       });
@@ -425,6 +428,8 @@ export class ApiCreateGame extends Handler {
       let game: IGame;
       if (gameOptions.clonedGamedId !== undefined && !gameOptions.clonedGamedId.startsWith('#')) {
         const serialized = await Database.getInstance().getGameVersion(gameOptions.clonedGamedId, 0);
+        // Requiring login is a choice about the new game, not a part of the setup being cloned.
+        serialized.gameOptions.experiment = gameOptions.experiment;
         requireBotCompatibility(serialized.gameOptions, false);
         game = Cloner.clone(gameId, spectatorId, players, players[firstPlayerIdx].id, serialized, ctx.gameLoader.saveGame.bind(ctx.gameLoader));
       } else {

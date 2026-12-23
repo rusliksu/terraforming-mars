@@ -1,10 +1,57 @@
 import type {CardModel} from '@/common/models/CardModel';
 import type {CardName} from '@/common/cards/CardName';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
-import type {PlayerInputModel} from '@/common/models/PlayerInputModel';
+import type {PlayerInputModel, SelectCardModel} from '@/common/models/PlayerInputModel';
 import {toRaw} from 'vue';
 
 const ORDER_PREFIX = 'wrybit:draft-card-order:';
+const PICK_PREFIX = 'draft-selection:';
+
+export function rememberDraftSelection(playerId: string, step: string, names: Array<CardName>) {
+  try {
+    if (names.length === 0) {
+      sessionStorage.removeItem(PICK_PREFIX + playerId);
+    } else {
+      sessionStorage.setItem(PICK_PREFIX + playerId, JSON.stringify({step, names}));
+    }
+  } catch {
+    // Drafting still works with storage disabled.
+  }
+}
+
+// The previous client saved the transient request ID alongside the full server prompt.
+function matchesLegacyStep(step: string, view: PlayerViewModel, input: SelectCardModel): boolean {
+  if (!step.startsWith('[') || !input.promptId) {
+    return false;
+  }
+  const [, , , requestId] = JSON.parse(step);
+  return step === JSON.stringify([view.id, view.game.generation, view.game.phase, requestId,
+    input.promptId, input.optional, input.cards.map((card) => card.name).sort()]);
+}
+
+export function restoreDraftSelection(view: PlayerViewModel, step: string, input: SelectCardModel): Array<CardModel> {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(PICK_PREFIX + view.id) ?? 'null');
+    if (!Array.isArray(saved?.names) || saved.names.length > input.max ||
+      (saved.step !== step && !matchesLegacyStep(saved.step, view, input))) {
+      return [];
+    }
+    const selected: Array<CardModel> = [];
+    for (const name of saved.names) {
+      const card = input.cards.find((candidate) => candidate.name === name && !candidate.isDisabled);
+      if (card === undefined || selected.includes(card)) {
+        return [];
+      }
+      selected.push(card);
+    }
+    if (saved.step !== step) {
+      rememberDraftSelection(view.id, step, saved.names);
+    }
+    return selected;
+  } catch {
+    return [];
+  }
+}
 
 /** The native actor flag identifies a draft, including optional repicks while waiting. */
 export function isDraftInput(view: PlayerViewModel, input: PlayerInputModel | undefined = view.waitingFor): boolean {

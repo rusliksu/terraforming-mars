@@ -12,7 +12,7 @@ import {IMilestone} from './milestones/IMilestone';
 import {Space} from './boards/Space';
 import {Payment} from '../common/inputs/Payment';
 import {LogMessageBuilder} from './logs/LogMessageBuilder';
-import {LogEffect, LogMessage} from '../common/logs/LogMessage';
+import {LogEffect, LogGlobalEffect, LogMessage} from '../common/logs/LogMessage';
 import {Phase} from '../common/Phase';
 import {IPlayer} from './IPlayer';
 import {PlayerId, GameId, SpectatorId, SpaceId, isGameId, ParticipantId} from '../common/Types';
@@ -352,7 +352,12 @@ export interface IGame extends Logger {
    *
    * `onStandardResource` is called with the resource chosen for a STANDARD_RESOURCE bonus.
    */
-  grantSpaceBonus(player: IPlayer, spaceBonus: SpaceBonus, count?: number, onStandardResource?: (resource: Resource) => void): void;
+  grantSpaceBonus(
+    player: IPlayer,
+    spaceBonus: SpaceBonus,
+    count?: number,
+    options?: {space?: Space, onStandardResource?: (resource: Resource) => void},
+  ): void;
   addGreenery(player: IPlayer, space: Space, shouldRaiseOxygen?: boolean, options?: {logPlacement?: boolean}): void;
   addCity(player: IPlayer, space: Space, cardName?: CardName | undefined): void;
   canAddOcean(): boolean;
@@ -370,7 +375,15 @@ export interface IGame extends Logger {
   getCardPlayerOrUndefined(name: CardName): IPlayer | undefined;
   standardProjects: ReadonlyArray<IStandardProjectCard>;
 
-  logActionContext?: {id: string, actor: IPlayer, generation: number, phase: Phase, ordinal: number, firstMessage: boolean};
+  logActionContext?: {
+    id: string,
+    actor: IPlayer,
+    generation: number,
+    phase: Phase,
+    ordinal: number,
+    firstMessage: boolean,
+    pendingGlobalEffects?: Array<LogGlobalEffect>,
+  };
   log(message: string, f?: (builder: LogMessageBuilder) => void, options?: {reservedFor?: IPlayer, reservedForParticipant?: ParticipantId, hiddenFor?: Array<ParticipantId>, effect?: LogEffect}): void;
   discardForCost(cardCount: number, toPlace?: TileType): number;
   expectedPurgeTimeMs(): number;

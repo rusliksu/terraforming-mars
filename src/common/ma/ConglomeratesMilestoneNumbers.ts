@@ -47,7 +47,6 @@ export const CONGLOMERATES_MILESTONE_NUMBERS: Partial<Record<MilestoneName, numb
   'Terra Pioneer8': 8,
   'Terraformer53': 53,
   'Terran9': 9,
-  'Tradesman5': 5,
   'Tropicalist5': 5,
   'Tycoon23': 23,
   'V. Electrician6': 6,

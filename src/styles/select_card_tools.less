@@ -1,32 +1,7 @@
 @import (reference) "./variables.less";
-@import (reference) "./wrybit/card_filter_bar.less";
 
-// Classic SelectCard: Wrybit filter and sort controls inside the classic action panel.
+// Classic SelectCard: source card intro, draft pick markers and action buttons.
 .select-card-tools {
-  .wrybit-card-filter-styles();
-
-  > .card-filter-bar {
-    position: relative;
-    top: auto;
-    z-index: 110;
-    flex-wrap: wrap;
-    width: 100%;
-    margin: 0 0 14px;
-    padding: 8px 0;
-    background: transparent;
-    backdrop-filter: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  }
-
-  // Classic .wf-component--select-card hides every input; the cost range is a real control.
-  &.wf-component--select-card .card-filter-bar input[type="range"] {
-    display: block;
-  }
-
-  > .card-filter-empty {
-    margin-bottom: 12px;
-  }
-
   > .select-card-actions {
     display: flex;
     flex-wrap: wrap;

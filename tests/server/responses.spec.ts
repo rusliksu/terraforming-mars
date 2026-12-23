@@ -44,14 +44,14 @@ describe('Route', () => {
   });
 
   it('writeJson sets Content-Length to the byte length of the body', () => {
-    responses.writeJson(res, scaffolding.ctx, {foo: 'bar'});
+    responses.writeJson(res, {foo: 'bar'});
     expect(res.getHeader('Content-Length')).eq(Buffer.byteLength(res.content));
   });
 
   it('writeJson sets Content-Length by byte length, not string length', () => {
     // A multi-byte character makes byte length diverge from string length,
     // guarding against a regression back to using `s.length`.
-    responses.writeJson(res, scaffolding.ctx, {name: '🚀'});
+    responses.writeJson(res, {name: '🚀'});
     expect(res.getHeader('Content-Length')).eq(Buffer.byteLength(res.content));
     expect(res.getHeader('Content-Length')).not.eq(res.content.length);
   });
@@ -65,18 +65,6 @@ describe('Route', () => {
     responses.badInputRequest(scaffolding.req, other, {internal: 'details'});
     expect(JSON.parse(other.content).message).eq('Invalid input');
   });
-
-  for (const run of [
-    {globalName: 'Alice', expected: 'Alice'},
-    {globalName: null, expected: 'alice'},
-    {globalName: undefined, expected: 'alice'},
-  ]) {
-    it('writeJson names the logged-in user ' + JSON.stringify(run), () => {
-      scaffolding.ctx.user = {id: '111', username: 'alice', discriminator: '0', global_name: run.globalName};
-      responses.writeJson(res, scaffolding.ctx, {});
-      expect(JSON.parse(res.content)._user.userid).eq(run.expected);
-    });
-  }
 });
 
 function withEnv(values: Record<string, string | undefined>, fn: () => void): void {

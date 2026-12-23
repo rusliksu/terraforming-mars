@@ -6,14 +6,21 @@ import {Response} from '../Response';
 import {ProfileResponse} from '@/common/app/ProfileResponse';
 
 /**
- * Reports who is logged in, and whether this server has Require Login turned on.
+ * Reports who is logged in, whether this server has Require Login turned on, and how users can log in.
  */
 export class ApiProfile extends Handler {
   public static readonly INSTANCE = new ApiProfile();
 
   public override get(_req: Request, res: Response, ctx: Context): Promise<void> {
-    const response: ProfileResponse = {success: true, requireLoginEnabled: ctx.requireLoginEnabled};
-    responses.writeJson(res, ctx, response);
+    const response: ProfileResponse = {
+      success: true,
+      requireLoginEnabled: ctx.requireLoginEnabled,
+      loginProviders: ctx.loginProviders,
+    };
+    if (ctx.user !== undefined) {
+      response.user = {name: ctx.user.name};
+    }
+    responses.writeJson(res, response);
     return Promise.resolve();
   }
 }

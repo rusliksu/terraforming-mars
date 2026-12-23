@@ -29,6 +29,7 @@ describe('QuotaHandler', () => {
         appendLine: () => {},
       }),
       requireLoginEnabled: false,
+      loginProviders: [],
       ids: {
         serverId: '1',
         statsId: '2',

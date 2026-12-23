@@ -1,59 +1,73 @@
 import {expect} from 'chai';
-import {CardType} from '../../../src/common/cards/CardType';
-import {StormSurgeBarrier} from '../../../src/server/cards/delta/StormSurgeBarrier';
-import {TestPlayer} from '../../TestPlayer';
+import {TileType} from '@/common/TileType';
+import {cast} from '@/common/utils/utils';
+import {StormSurgeBarrier} from '@/server/cards/delta/StormSurgeBarrier';
+import {OrOptions} from '@/server/inputs/OrOptions';
 import {testGame} from '../../TestGame';
-import {IGame} from '../../../src/server/IGame';
-import {addOcean, addCity} from '../../TestingUtils';
-import {OrOptions} from '../../../src/server/inputs/OrOptions';
-import {cast} from '../../../src/common/utils/utils';
+import {runAllActions} from '../../TestingUtils';
 
 describe('StormSurgeBarrier', () => {
-  let card: StormSurgeBarrier;
-  let game: IGame;
-  let player: TestPlayer;
-
-  beforeEach(() => {
-    card = new StormSurgeBarrier();
-    [game, player] = testGame(2, {deltaProjectExpansion: true});
-  });
-
-  it('cannot play without a tile adjacent to an ocean', () => {
+  it('requires the player to own a city adjacent to an ocean', () => {
+    const [game, player, opponent] = testGame(2, {expansions: {deltaProject: true}});
+    const card = new StormSurgeBarrier();
+    const ocean = game.board.getAvailableSpacesForOcean(player)[0];
+    const city = game.board.getAdjacentSpaces(ocean)[0];
+    city.tile = {tileType: TileType.CITY};
+    city.player = player;
     expect(card.canPlay(player)).is.false;
-  });
 
-  it('can play with a city adjacent to an ocean', () => {
-    const ocean = addOcean(player);
-    const adjacentSpace = game.board.getAdjacentSpaces(ocean)[0];
-    addCity(player, adjacentSpace.id);
+    ocean.tile = {tileType: TileType.OCEAN};
+    city.player = opponent;
+    expect(card.canPlay(player)).is.false;
+
+    city.player = player;
     expect(card.canPlay(player)).is.true;
   });
 
-  it('action gains 1 energy per own tile adjacent to an ocean', () => {
-    player.playedCards.push(card);
-    const ocean = addOcean(player);
-    const adjacentSpace = game.board.getAdjacentSpaces(ocean)[0];
-    addCity(player, adjacentSpace.id);
-    player.energy = 0;
+  it('gains energy once per owned coastal tile and ignores land claims and opposing tiles', () => {
+    const [game, player, opponent] = testGame(2, {expansions: {deltaProject: true}});
+    const card = new StormSurgeBarrier();
+    const ocean = game.board.spaces.find((space) => game.board.getAdjacentSpaces(space).length === 6)!;
+    const [city, secondOcean, otherTile, opposingTile, claim] = game.board.getAdjacentSpaces(ocean);
+    ocean.tile = {tileType: TileType.OCEAN};
+    secondOcean.tile = {tileType: TileType.OCEAN};
+    city.tile = {tileType: TileType.CITY};
+    city.player = player;
+    otherTile.tile = {tileType: TileType.GREENERY};
+    otherTile.player = player;
+    opposingTile.tile = {tileType: TileType.GREENERY};
+    opposingTile.player = opponent;
+    claim.player = player;
+    expect(game.board.getAdjacentSpaces(city)).includes(secondOcean);
 
     expect(card.action(player)).is.undefined;
-
-    expect(player.energy).eq(1);
+    expect(player.energy).eq(2);
   });
 
-  it('offers a choice when both energy and Delta advance are possible', () => {
+  it('can take the action for zero energy when neither branch changes the board', () => {
+    const [/* game */, player] = testGame(2, {expansions: {deltaProject: true}});
+    const card = new StormSurgeBarrier();
     player.playedCards.push(card);
-    const ocean = addOcean(player);
-    const adjacentSpace = game.board.getAdjacentSpaces(ocean)[0];
-    addCity(player, adjacentSpace.id);
-    player.energy = 1;
-    player.tagsForTest = {building: 1};
 
-    const orOptions = cast(card.action(player), OrOptions);
-    expect(orOptions.options).has.length(2);
+    expect(card.canAct()).is.true;
+    expect(card.action(player)).is.undefined;
+    expect(player.energy).eq(0);
+    expect(player.deltaProjectData!.position).eq(0);
   });
 
-  it('is a blue (Active) card', () => {
-    expect(card.type).eq(CardType.ACTIVE);
+  it('offers both actions when it can advance and resolves the one-step reward', () => {
+    const [game, player] = testGame(2, {expansions: {deltaProject: true}});
+    const card = new StormSurgeBarrier();
+    player.playedCards.push(card);
+    player.energy = 2;
+    player.defer(card.action(player));
+    runAllActions(game);
+
+    const input = cast(player.getWaitingFor(), OrOptions);
+    expect(input.options.map((option) => option.buttonLabel)).deep.eq(['Gain energy', 'Advance']);
+    player.process({type: 'or', index: 1, response: {type: 'option'}});
+    expect(player.energy).eq(1);
+    expect(player.deltaProjectData!.position).eq(1);
+    expect(cast(player.getWaitingFor(), OrOptions).options.map((option) => option.buttonLabel)).deep.eq(['Gain steel', 'Gain plants']);
   });
 });

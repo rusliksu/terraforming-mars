@@ -37,6 +37,56 @@ describe('source draft and trailing sections with our native selection', () => {
       thisPlayer: fakePublicPlayerModel({needsToDraft})};
   }
 
+  it('restores an unsubmitted pick after the server rebuilds the same hand with a new request ID', async () => {
+    const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}];
+    const view = {...draftView([], true), requestId: 'draft-1'};
+    const first = form({...selection(cards), promptId: 'original'}, view);
+    await first.wrapper.get('label[data-card-name="Ants"] input').setValue(true);
+    first.wrapper.unmount();
+
+    const next = form({...selection([...cards].reverse()), promptId: 'rebuilt'}, {...view, requestId: 'draft-2'});
+    try {
+      expect(next.wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+      next.registry.value = undefined;
+      await flushPromises();
+      expect(next.wrapper.get<HTMLInputElement>('label[data-card-name="Ants"] input').element.checked).is.true;
+      expect(next.save.mock.calls).has.length(0);
+    } finally {
+      next.wrapper.unmount();
+    }
+    const other = form(selection(cards), draftView([{name: CardName.ASTEROID}], true));
+    expect(other.wrapper.vm.getData()).deep.eq([]);
+    other.wrapper.unmount();
+  });
+
+  it('upgrades a pick saved before deployment only for the same server prompt', async () => {
+    const input = {...selection([{name: CardName.ANTS}, {name: CardName.BIRDS}]), promptId: 'original'};
+    const view = fakePlayerViewModel({...draftView([], true), requestId: 'restarted'});
+    const key = 'draft-selection:' + view.id;
+    const step = JSON.stringify([view.id, view.game.generation, view.game.phase, 'old', input.promptId, input.optional, [CardName.ANTS, CardName.BIRDS]]);
+    const previous = JSON.stringify({step, names: [CardName.ANTS]});
+    sessionStorage.setItem(key, previous);
+    const other = form({...input, promptId: 'different'}, view);
+    expect(other.wrapper.vm.getData()).deep.eq([]);
+    other.wrapper.unmount();
+    sessionStorage.setItem(key, previous);
+    const restored = form(input, view);
+    expect(restored.wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+    await flushPromises();
+    expect(sessionStorage.getItem(key)).not.eq(previous);
+    restored.wrapper.unmount();
+  });
+
+  it('drops a saved draft selection when the card becomes disabled', async () => {
+    const view = draftView([], true);
+    const first = form(selection([{name: CardName.ANTS}]), view);
+    await first.wrapper.get('label[data-card-name="Ants"] input').setValue(true);
+    first.wrapper.unmount();
+    const next = form(selection([{name: CardName.ANTS, isDisabled: true}]), view);
+    expect(next.wrapper.vm.getData()).deep.eq([]);
+    next.wrapper.unmount();
+  });
+
   it('accepts an intermediate native selection within the offered minimum and maximum across layouts', async () => {
     const input = selection([{name: CardName.ANTS}, {name: CardName.BIRDS}, {name: CardName.ASTEROID}], 1, 3);
     const {wrapper, registry} = form(input);
@@ -51,6 +101,26 @@ describe('source draft and trailing sections with our native selection', () => {
       await flushPromises();
       expect(wrapper.get<HTMLButtonElement>('.select-card-actions button').element.disabled).is.false;
       expect(wrapper.vm.getData()).deep.eq([CardName.ANTS, CardName.BIRDS]);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('switches a single draft pick directly in both layouts without submitting', async () => {
+    const input = selection([{name: CardName.ANTS}, {name: CardName.BIRDS}]);
+    const {wrapper, registry, save} = form(input, draftView([], true));
+    try {
+      await flushPromises();
+      await wrapper.get('label[data-card-name="Ants"]').trigger('click');
+      await wrapper.get('label[data-card-name="Birds"]').trigger('click');
+      expect(wrapper.vm.getData()).deep.eq([CardName.BIRDS]);
+      registry.value = undefined;
+      await flushPromises();
+      await wrapper.get('label[data-card-name="Ants"]').trigger('click');
+      expect(wrapper.vm.getData()).deep.eq([CardName.ANTS]);
+      await wrapper.get('label[data-card-name="Ants"]').trigger('click');
+      expect(wrapper.vm.getData()).deep.eq([]);
+      expect(save.mock.calls).has.length(0);
     } finally {
       wrapper.unmount();
     }

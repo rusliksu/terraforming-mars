@@ -1,4 +1,6 @@
 import {expect} from 'chai';
+import {Payment} from '@/common/inputs/Payment';
+import {SelectPayment} from '@/server/inputs/SelectPayment';
 import {Leavitt} from '../../../src/server/cards/community/Leavitt';
 import {Vitor} from '../../../src/server/cards/prelude/Vitor';
 import {SelfReplicatingRobots} from '../../../src/server/cards/promo/SelfReplicatingRobots';
@@ -11,6 +13,7 @@ import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {testGame} from '../../TestGame';
 import {VenusianAnimals} from '../../../src/server/cards/venusNext/VenusianAnimals';
 import {cast} from '../../../src/common/utils/utils';
+import {GiveColonyBonus} from '../../../src/server/deferredActions/GiveColonyBonus';
 
 describe('Leavitt', () => {
   let leavitt: Leavitt;
@@ -62,18 +65,43 @@ describe('Leavitt', () => {
 
     runAllActions(game);
 
-    const selectCard2 = cast(player2.popWaitingFor(), SelectCard);
+    const selectCard2 = cast(player2.getWaitingFor(), SelectCard);
 
     expect(selectCard2.cards).has.length(1);
     expect(selectCard2.config.max).eq(1);
 
-    selectCard2.cb([selectCard2.cards[0]]);
-
-    runAllActions(game);
+    player2.process({type: 'card', cards: [selectCard2.cards[0].name]});
 
     expect(player2.megaCredits).eq(2);
     expect(player.megaCredits).eq(5);
     expect(player2.cardsInHand).deep.eq([selectCard2.cards[0]]);
+  });
+
+  it('resolves payment before the same owner gets a second offer', () => {
+    leavitt.addColony(player);
+    leavitt.addColony(player);
+    leavitt.addColony(player2);
+    player.canUseHeatAsMegaCredits = true;
+    player.heat = 3;
+    player2.megaCredits = 3;
+    leavitt.trade(player2);
+    let completed = 0;
+    game.drainQueue(() => completed++);
+    expect(player.getWaitingFor()).is.undefined;
+    const trade = cast(player2.getWaitingFor(), SelectCard);
+    player2.process({type: 'card', cards: [trade.cards[0].name]});
+    const offer = cast(player.getWaitingFor(), SelectCard);
+    cast(player2.getWaitingFor(), SelectCard);
+    player.process({type: 'card', cards: [offer.cards[0].name]});
+    cast(player.getWaitingFor(), SelectPayment);
+    player2.process({type: 'card', cards: []});
+    expect(completed).eq(0);
+    player.process({type: 'payment', payment: Payment.of({heat: 3})});
+    expect(player.cardsInHand).deep.eq([offer.cards[0]]);
+    expect(cast(player.getWaitingFor(), SelectCard).config.max).eq(0);
+    expect(completed).eq(0);
+    player.process({type: 'card', cards: []});
+    expect(completed).eq(1);
   });
 
   it('Should trade + bonus, player cannot afford bonus', () => {
@@ -109,7 +137,7 @@ describe('Leavitt', () => {
     expect(player2.cardsInHand).is.empty;
   });
 
-  it('Colony bonus: revealed card is publicly logged even when player does not buy', () => {
+  it('Colony bonus: revealed card stays private when player does not buy', () => {
     leavitt.addColony(player);
     player.megaCredits = 10;
     game.gameLog = [];
@@ -126,9 +154,22 @@ describe('Leavitt', () => {
 
     expect(player.cardsInHand).is.empty;
 
-    // The revealed card should appear in the public game log.
+    // The revealed card is visible to the owner, but not to other players.
     const publicMessages = game.gameLog.filter((entry) => entry.playerId === undefined);
-    expect(publicMessages.some((msg) => formatMessage(msg).match(/blue revealed /))).is.true;
+    expect(publicMessages.some((msg) => formatMessage(msg).match(/blue revealed /))).is.false;
+    const privateMessages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(privateMessages.some((msg) => msg.includes('You were offered ' + selectCard.cards[0].name))).is.true;
+  });
+
+  it('does not duplicate a bonus when the deferred action is executed twice', () => {
+    leavitt.addColony(player);
+    const bonus = new GiveColonyBonus(player, leavitt);
+
+    bonus.execute();
+    bonus.execute();
+
+    const selectCard = cast(player.getWaitingFor(), SelectCard);
+    expect(selectCard.cards).has.length(1);
   });
 
   it('Leavitt is compatible with Vitor', () => {

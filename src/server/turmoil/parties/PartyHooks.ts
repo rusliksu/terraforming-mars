@@ -43,6 +43,7 @@ export class PartyHooks {
     if (player.isMarsBot) {
       return false;
     }
+    // Optional chaining keeps tests that build a player outside a game working.
     const turmoil = player.game?.turmoil;
     if (!turmoil) {
       return false;

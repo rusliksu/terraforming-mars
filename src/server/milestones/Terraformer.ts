@@ -18,7 +18,8 @@ export class Terraformer implements IMilestone {
     return player.game.turmoil ? this.terraformRatingTurmoil : this.terraformRating;
   }
   public canClaim(player: IPlayer): boolean {
-    return ConglomeratesExpansion.meetsTeamThreshold(player, this.target(player), (p) => this.getScore(p));
+    const target = this.target(player);
+    return ConglomeratesExpansion.meetsTeamThreshold(player, target, (p) => this.getScore(p));
   }
   public stepsToMeet(player: IPlayer): number {
     return Math.max(0, this.target(player) - this.getScore(player));

@@ -21,7 +21,7 @@ import {
 import {globalInitialize} from '../../src/server/globalInitialize';
 import {firstInput} from './InitialCardsTestHelper';
 
-const USER = 'discord-engine-integration';
+const USER = 'discord:discord-engine-integration';
 const SECRET = 'engine-integration-prompt-token-secret';
 const FIXED_NOW_MS = 1_700_000_000_000;
 

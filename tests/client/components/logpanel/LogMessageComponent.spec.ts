@@ -89,6 +89,20 @@ describe('LogMessageComponent', () => {
     );
   });
 
+  it('renders the event tag after printed tags and respects hidden tags in saved logs', () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} ${1} ${2}', [
+      {type: LogMessageDataType.CARD, value: CardName.MARTIAN_SURVEY},
+      {type: LogMessageDataType.CARDS, value: [CardName.FLOODING, CardName.ANTS]},
+      {type: LogMessageDataType.CARD, value: CardName.MARTIAN_SURVEY, attrs: {tags: false}},
+    ]);
+    const wrapper = shallowMount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+    const [survey, flooding, ants, hidden] = wrapper.findAll('.log-card');
+    expect(survey.find('.tag-science + .tag-event').exists()).is.true;
+    expect(flooding.findAll('.tag-event')).has.length(1);
+    expect(ants.find('.tag-event').exists()).is.false;
+    expect(hidden.find('.log-tag').exists()).is.false;
+  });
+
   it('marks canceled log messages', () => {
     const message = new LogMessage(LogMessageType.DEFAULT, 'Test message', []);
     message.canceled = true;
@@ -121,6 +135,23 @@ describe('LogMessageComponent', () => {
     expect(wrapper.find('.markdown-resource.resource-icon--megacredits').exists()).is.true;
     expect(wrapper.text()).contains('[ -2 -14 ]');
   });
+  it('renders negative plant loss as -2 with a plant resource icon', () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} lost ${1}${2}', [
+      {type: LogMessageDataType.PLAYER, value: 'blue'},
+      {type: LogMessageDataType.RAW_STRING, value: '-2'},
+      {type: LogMessageDataType.RESOURCE, value: Resource.PLANTS},
+    ]);
+    const wrapper = mount(LogMessageComponent, {
+      ...globalConfig,
+      props: {message, viewModel: fakeViewModel()},
+    });
+
+    const icon = wrapper.find('.markdown-resource.resource-icon--plants');
+    expect(icon.exists()).is.true;
+    expect(wrapper.text()).contains('-2');
+    expect(wrapper.find('li').html()).to.match(/-2[\s\S]*resource-icon--plants/);
+  });
+
   it('names a tile icon for assistive technology', () => {
     const message = new LogMessage(LogMessageType.DEFAULT, '${0} placed a :i:greenery: at ${1}', [
       {type: LogMessageDataType.PLAYER, value: 'blue'},
@@ -274,6 +305,29 @@ describe('LogMessageComponent', () => {
     } finally {
       PreferencesManager.resetForTest();
     }
+  });
+
+  it('shows card counts and the Asteroid Rights reward as named icons in saved logs', async () => {
+    const player = {type: LogMessageDataType.STRING, value: 'Player'} as const;
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} ${1} ${2} card(s)', [
+      player, {type: LogMessageDataType.STRING, value: 'drew'}, {type: LogMessageDataType.RAW_STRING, value: '2'},
+    ]);
+    const wrapper = shallowMount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+    expect(wrapper.text()).eq('Player drew 2');
+    expect(wrapper.get('.markdown-icon-card').attributes('aria-label')).eq('card');
+    await wrapper.setProps({message: new LogMessage(LogMessageType.DEFAULT, '${0} removed ${1}${2} from ${3} to ${4}', [
+      player, {type: LogMessageDataType.RAW_STRING, value: '1'}, {type: LogMessageDataType.CARD_RESOURCE, value: CardResource.ASTEROID},
+      {type: LogMessageDataType.CARD, value: CardName.ASTEROID_RIGHTS}, {type: LogMessageDataType.STRING, value: 'gain 2 titanium'},
+    ])});
+    expect(wrapper.text()).contains('to gain 2');
+    expect(wrapper.get('.resource-icon--titanium').attributes('aria-label')).eq('titanium');
+    const original = wrapper.props('message');
+    expect(original.data[4].value).eq('gain 2 titanium');
+    await wrapper.setProps({message: new LogMessage(LogMessageType.DEFAULT, original.message, [
+      ...original.data.slice(0, 4), {type: LogMessageDataType.STRING, value: 'gain 3 titanium'},
+    ])});
+    expect(wrapper.text()).contains('to gain 3');
+    expect(wrapper.find('.resource-icon--titanium').exists()).is.true;
   });
 
   it('renders icons in plain text and STRING data', () => {

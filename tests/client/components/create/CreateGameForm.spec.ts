@@ -2,6 +2,7 @@ import {mount, shallowMount} from '@vue/test-utils';
 import {creationTransport, globalConfig} from './creationTestConfig';
 import {expect} from 'chai';
 import CreateGameForm from '@/client/components/create/CreateGameForm.vue';
+import GoalPopup from '@/client/components/create/goals/GoalPopup.vue';
 import BoardSelector from '@/client/components/create/BoardSelector.vue';
 import {CreateGameSettingsStorage} from '@/client/components/create/CreateGameSettingsStorage';
 import {sharedEloState} from '@/client/utils/elo';
@@ -175,29 +176,44 @@ describe('CreateGameForm', () => {
     }
   });
 
-  it('keeps the randomMA and agendas toggle checkboxes in sync with restored state', async () => {
-    // Regression: these two checkboxes toggle their bound value via @change instead of
-    // v-model, so restoring settings (e.g. after a page refresh) updated the underlying data
-    // and the sub-option radios (which do use v-model) but left the checkbox itself showing
-    // unchecked -- looking like the feature was off while its sub-option was highlighted on.
+  it('shows the restored goals and agendas in the form', async () => {
     const wrapper = mount(CreateGameForm, {...globalConfig});
     const vm = wrapper.vm as any;
 
-    vm.playersCount = 2; // the randomMA/agendas section only renders for 2+ players
-    vm.randomMA = RandomMAOptionType.LIMITED;
+    vm.applySettings(createGameSettings({randomMA: RandomMAOptionType.UNLIMITED, includeFanMA: true}));
     vm.expansions.turmoil = true;
     vm.politicalAgendasExtension = 'Random';
     await wrapper.vm.$nextTick();
 
-    expect((wrapper.find('#randomMA-checkbox').element as HTMLInputElement).checked).to.be.true;
+    expect(wrapper.get('label[for="maSelector-checkbox"]').text()).contains('Random, Maps + Fan maps, Full random');
+    expect(vm.newGameConfig).includes({randomMA: RandomMAOptionType.UNLIMITED, includeFanMA: true});
     expect((wrapper.find('#politicalAgendas-checkbox').element as HTMLInputElement).checked).to.be.true;
 
-    vm.randomMA = RandomMAOptionType.NONE;
+    await wrapper.get('#maSelector-checkbox').setValue(true);
+    const popup = wrapper.getComponent(GoalPopup);
+    await popup.get('#randomGoalType-board-radio').setValue();
+    await popup.get('.close-button').trigger('click');
     vm.politicalAgendasExtension = 'Standard';
     await wrapper.vm.$nextTick();
 
-    expect((wrapper.find('#randomMA-checkbox').element as HTMLInputElement).checked).to.be.false;
+    expect(wrapper.get('label[for="maSelector-checkbox"]').text()).contains('(Board)');
+    expect(vm.newGameConfig).includes({randomMA: RandomMAOptionType.NONE, includeFanMA: false});
     expect((wrapper.find('#politicalAgendas-checkbox').element as HTMLInputElement).checked).to.be.false;
+  });
+
+  it('sends manual goals on rematch and drops them for solo play', async () => {
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    const customMA = {milestones: ['Terraformer', 'Mayor', 'Gardener'], awards: ['Landlord', 'Banker', 'Scientist']};
+    vm.applySettings(createGameSettings({randomMA: RandomMAOptionType.MANUAL, customMA}));
+    await vm.$nextTick();
+    const settings = JSON.parse((await vm.serializeSettings())!);
+    expect(settings.randomMA).eq(RandomMAOptionType.MANUAL);
+    expect(settings.customMA).deep.eq(customMA);
+    vm.playersCount = 1;
+    const solo = JSON.parse((await vm.serializeSettings())!);
+    expect(solo.randomMA).eq(RandomMAOptionType.NONE);
+    expect(solo.customMA).eq(undefined);
   });
 
   it('has a custom map code field that loads a board from a pasted code', async () => {
@@ -574,6 +590,26 @@ describe('CreateGameForm', () => {
     expect(payload.customColoniesList).to.include(ColonyName.CALLISTO);
   });
 
+  it('restores card lists without opening either picker and shows the saved choices on demand', async () => {
+    const wrapper = mount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    vm.applySettings(createGameSettings({
+      bannedCards: [CardName.POINT_LUNA, CardName.VITOR, CardName.MANUTECH, CardName.DOUBLE_DOWN],
+      includedCards: [CardName.ASTEROID],
+      showBannedCards: true,
+    }));
+    await vm.$nextTick();
+    expect(wrapper.find('.cards-filter').exists()).is.false;
+    expect(wrapper.get('label[for="bannedCards-checkbox"]').text()).contains('(4)');
+    expect(vm.newGameConfig.includedCards).deep.eq([CardName.ASTEROID]);
+    await wrapper.get('#bannedCards-checkbox').setValue(true);
+    expect(wrapper.findAll('.cards-filter-result')).has.length(4);
+    await wrapper.get('.close-button').trigger('click');
+    expect(vm.newGameConfig.bannedCards).has.length(4);
+    await wrapper.get('#includedCards-checkbox').setValue(true);
+    expect(wrapper.get('.cards-filter-result').text()).contains(CardName.ASTEROID);
+  });
+
   it('loads rematch setup from cloneGameId without enabling predefined game', async () => {
     window.history.replaceState({}, '', '/new-game?cloneGameId=g456');
     global.fetch = (async (url: unknown) => {
@@ -677,6 +713,46 @@ describe('CreateGameForm', () => {
     expect(vm.turnBasedGame).to.eq(true);
     expect(vm.getSelectedPlayerProfile(vm.players[0])?.id).to.eq('leha');
     expect(vm.players[0].telegramID).to.eq('123456789');
+  });
+
+  it('fills missing IDs when the async setup arrives before the Elo profiles', async () => {
+    window.localStorage.setItem('tm_player_profile_telegram_ids', JSON.stringify({late: '501111', dasha: '502222'}));
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    vm.applySettings(createGameSettings({
+      turnBasedGame: true,
+      players: [
+        {name: 'Late', color: 'blue', beginner: false, handicap: 0, first: true},
+        {name: 'Даша', color: 'green', beginner: false, handicap: 0, first: false},
+      ],
+    }), {preserveAsyncGame: true, linkKnownPlayerProfiles: true});
+    await vm.$nextTick();
+    expect(vm.players[0].telegramID).eq(undefined);
+    expect(vm.players[1].telegramID).eq('502222');
+    vm.players[1].telegramID = '503333';
+    sharedEloState.players = {late: {displayName: 'Late', games: 1}, dasha: {displayName: 'Даша', games: 1}};
+    sharedEloState.loaded = true;
+    await vm.$nextTick();
+    expect(vm.players[0].telegramID).eq('501111');
+    expect(vm.players[1].telegramID).eq('503333');
+  });
+
+  it('remembers a corrected ID for the profile and clears it on a different seat occupant', async () => {
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    const player = vm.players[0];
+    const profiles = vm.getPlayerProfiles();
+    const first = profiles.find((profile) => profile.id === 'dasha')!;
+    const second = profiles.find((profile) => profile.id === 'leha')!;
+    vm.applyPlayerProfile(player, first);
+    player.telegramID = '507777';
+    vm.normalizeAndRememberTelegramId(player);
+    vm.applyPlayerProfile(player, second);
+    expect(player.telegramID).eq('');
+    vm.applyPlayerProfile(player, first);
+    expect(player.telegramID).eq('507777');
+    await wrapper.get('.create-game-player-name').setValue('Guest');
+    expect(player.telegramID).eq('');
   });
 
   it('blocks invalid telegram ids during serialization', async () => {
@@ -1761,7 +1837,6 @@ describe('CreateGameForm', () => {
       penaltyVPPerPeriod: 1,
     });
   });
-
   it('serializes AI seats and forces a training game', async () => {
     const {config} = await serializeTwoPlayerGameSettings((model) => {
       model.players[1].aiLevel = 'hard';
@@ -1828,10 +1903,10 @@ describe('CreateGameForm', () => {
       await wrapper.vm.$nextTick();
       expect(createGameButton()?.props('disabled')).is.true;
 
-      profile = {success: true, requireLoginEnabled: true, _user: {userid: 'alice'}};
+      profile = {success: true, requireLoginEnabled: true, user: {name: 'alice'}};
       await wrapper.vm.testLogin();
       await wrapper.vm.$nextTick();
-      expect(wrapper.vm.loggedInUser).eq('alice');
+      expect(wrapper.vm.loggedInUser).deep.eq({name: 'alice'});
       expect(createGameButton()?.props('disabled')).is.false;
     } finally {
       global.fetch = originalFetch;
@@ -1862,7 +1937,7 @@ describe('CreateGameForm', () => {
     const vm = wrapper.vm as any;
     vm.playersCount = 2;
     vm.requireLoginEnabled = true;
-    vm.loggedInUser = 'alice';
+    vm.loggedInUser = {name: 'alice'};
     vm.experiment.auth = true;
     vm.players[0].discordId = 'not-a-snowflake';
     await wrapper.vm.$nextTick();

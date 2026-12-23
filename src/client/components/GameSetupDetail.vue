@@ -107,12 +107,11 @@
 
 import {defineComponent} from 'vue';
 import {GameOptionsModel} from '@/common/models/GameOptionsModel';
-import {BoardName, boardNameToString} from '@/common/boards/BoardName';
-import {gameSetupBoardClass} from '@/client/utils/boardColorClass';
+import {boardNameToString} from '@/common/boards/BoardName';
 import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
 import {translateTextWithParams} from '@/client/directives/i18n';
 import {RULEBOOK_URLS} from '@/client/utils/WikiLinks';
-
+import {gameSetupBoardClass} from '@/client/utils/boardColorClass';
 
 export default defineComponent({
   name: 'GameSetupDetail',
@@ -138,14 +137,10 @@ export default defineComponent({
       return (this.gameOptions.politicalAgendasExtension !== 'Standard');
     },
     boardColorClass(): string {
-      return this.gameOptions.boardName === BoardName.CUSTOM ?
-        'game-config board-custom map' :
-        gameSetupBoardClass(this.gameOptions.boardName);
+      return gameSetupBoardClass(this.gameOptions.boardName);
     },
     boardDisplayName(): string {
-      return this.gameOptions.boardName === BoardName.CUSTOM ?
-        'custom' :
-        boardNameToString(this.gameOptions.boardName);
+      return boardNameToString(this.gameOptions.boardName);
     },
     escapeVelocityDescription(): string {
       if (this.gameOptions.escapeVelocity === undefined) {

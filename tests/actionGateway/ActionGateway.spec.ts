@@ -20,8 +20,8 @@ import {FakeActionEngine} from './FakeActionEngine';
 
 const GAME_ID = 'g-action-gateway-spec' as GameId;
 const SPECTATOR_ID = 'spectator-spec' as SpectatorId;
-const BLUE_USER = 'discord-blue-user';
-const RED_USER = 'discord-red-user';
+const BLUE_USER = 'discord:discord-blue-user';
+const RED_USER = 'discord:discord-red-user';
 const SECRET = 'spec-prompt-token-secret';
 const ENGINE_VERSION = ACTION_GATEWAY_ENGINE_VERSION;
 const INITIAL_PROMPT: EnginePromptSnapshot = {type: 'or', fingerprint: 'prompt-a'};

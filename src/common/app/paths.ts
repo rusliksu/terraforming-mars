@@ -30,6 +30,8 @@ export const paths = {
   ASSEMBLER: 'assembler',
   AUTH_DISCORD_CALLBACK: 'auth/discord/callback',
   AUTH_DISCORD_START: 'auth/discord/start',
+  AUTH_GOOGLE_CALLBACK: 'auth/google/callback',
+  AUTH_GOOGLE_START: 'auth/google/start',
   AUTOPASS: 'autopass',
   CARD_LIBRARY: 'card-library',
   CARDS: 'cards',

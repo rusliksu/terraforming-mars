@@ -28,6 +28,18 @@ runtime file may contain `SENTRY_DSN` and `SENTRY_ENVIRONMENT`, but
 the service user with mode `600`. The staging wrapper checks this boundary on
 the VPS before it changes the release symlink or restarts the app.
 
+Server error reporting requires a runtime DSN, a clean release manifest and a
+full Git SHA. The staging process uses `SENTRY_ENVIRONMENT=staging` with a
+`staging` manifest. The production unit sets `SENTRY_ENVIRONMENT=production`
+for its Node process after loading the shared file. Only a `prod` manifest
+matches this setting. Preview and mismatched releases send no events.
+
+Production events include the error category, application source locations,
+release, service and error boundary. They omit the error message, request,
+gameplay input, game ID and player ID. The production unit template must be
+applied at an approved production rollout. Deploying the application to
+staging does not update installed units.
+
 ## Safe default source
 
 The staging release source is the sibling clean checkout:
@@ -346,6 +358,12 @@ Sentry release/deploy for project `terraforming-mars-staging`. The runtime
 event release, Sentry release version, and manifest `gitSha` all use the same
 full 40-character SHA. The release API runs only on the VPS; the auth token is
 never passed back to the Windows caller.
+
+`release_tm_prod.ps1` runs the isolated Sentry preflight before staging verification
+and promote. After a verified prod promote, the release gate, and the post-promote
+snapshot, it idempotently records the production deploy (`environment=production`,
+deploy name `tm-prod`) for the same Sentry project. With `-SkipProdVerify`, production
+Sentry deploy reporting is skipped because the promoted release was not verified.
 
 Preview and emergency direct deploy still package an existing local build; build that `SourceRoot` yourself when using this fallback.
 

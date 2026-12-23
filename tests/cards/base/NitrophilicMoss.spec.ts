@@ -33,6 +33,13 @@ describe('NitrophilicMoss', () => {
     expect(card.canPlay(player)).is.true;
 
     card.play(player);
+    const log = player.game.gameLog.at(-1);
+    expect(log?.message).to.eq('${0} lost ${1}${2}');
+    expect(log?.data).to.deep.equal([
+      {type: 2, value: player.color},
+      {type: 1, value: '-2'},
+      {type: 15, value: 'plants'},
+    ]);
     expect(player.plants).to.eq(0);
     expect(player.production.plants).to.eq(2);
   });

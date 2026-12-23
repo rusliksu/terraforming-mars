@@ -10,6 +10,7 @@ import {OrOptions} from '../../inputs/OrOptions';
 import {SelectAmount} from '../../inputs/SelectAmount';
 import {SelectPaymentDeferred} from '../../deferredActions/SelectPaymentDeferred';
 import {CardRenderer} from '../render/CardRenderer';
+import {Payment} from '@/common/inputs/Payment';
 
 export class EnergyMarket extends Card implements IProjectCard {
   constructor() {
@@ -44,7 +45,11 @@ export class EnergyMarket extends Card implements IProjectCard {
       })
       .andThen((amount) => {
         player.game.defer(new SelectPaymentDeferred(player, amount * 2))
-          .andThen(() => player.stock.add(Resource.ENERGY, amount, {log: true}));
+          .andThen((payment) => {
+            player.game.log('${0} paid for energy from ${1} [ ${2} ]', (b) =>
+              b.player(player).card(this).markdown(Payment.toLogString(payment)));
+            player.stock.add(Resource.ENERGY, amount, {log: true});
+          });
         return undefined;
       });
   }

@@ -6,8 +6,8 @@ import {Request} from '../Request';
 import {Response} from '../Response';
 import {getUserAgent} from './auditRequest';
 import {RouteError} from './RouteError';
-import {IPlayer} from '@/server/IPlayer';
-import {IGame} from '@/server/IGame';
+import {IPlayer} from '../IPlayer';
+import {IGame} from '../IGame';
 import {stringToBoolean} from '@/server/database/utils';
 
 export class ApiPlayer extends Handler {
@@ -46,10 +46,15 @@ export class ApiPlayer extends Handler {
       console.warn(`unable to find player ${playerId}`, err);
       throw RouteError.notFound();
     }
-
-    const serverIdAccess = this.hasServerIdAccess(ctx);
     await this.maybeClaimSeat(player, ctx);
-    if (!this.isPlayerUser(player, ctx) && !serverIdAccess) {
+    const serverIdAccess = this.hasServerIdAccess(ctx);
+    const loginExperiment = game.gameOptions.experiment?.auth === true;
+    // Require Login being off means an auth experiment is ignored (upstream behavior). For games
+    // without the experiment, keep the custom server's ownership check even when AUTH_ENABLED is off.
+    const allowIgnoredExperiment = loginExperiment && !ctx.requireLoginEnabled;
+    const authorized = serverIdAccess || allowIgnoredExperiment ||
+      (this.requiresLogin(game, ctx) ? this.isPlayerUser(player, ctx) : this.isUser(player.user, ctx));
+    if (!authorized) {
       this.recordDeniedView(req, ctx, game, player);
       if (this.requiresLogin(game, ctx)) {
         if (ctx.user === undefined) {
@@ -57,18 +62,12 @@ export class ApiPlayer extends Handler {
         } else {
           responses.loginRequired(req, res, game.spectatorId);
         }
-        return;
+      } else if (player.user !== undefined && ctx.user === undefined) {
+        responses.unauthorized(req, res);
+      } else {
+        responses.notAuthorized(req, res);
       }
-      if (player.user !== undefined) {
-        // A regular game with a seat pre-bound to a Discord account.
-        if (ctx.user === undefined) {
-          responses.unauthorized(req, res);
-        } else {
-          responses.notAuthorized(req, res);
-        }
-        return;
-      }
-      throw RouteError.forbidden();
+      return;
     }
 
     ctx.ipTracker.addParticipant(playerId, ctx.ip);
@@ -88,7 +87,7 @@ export class ApiPlayer extends Handler {
   /**
    * Gives an unclaimed seat in a game that requires login to the logged-in caller.
    *
-   * The seat takes the caller's Discord display name, or their username when they have none.
+   * The seat takes the caller's login name, `AuthUser.name`.
    *
    * A caller who already holds another seat in the game doesn't get this one, unless `allowMultipleSeats` is set.
    */
@@ -102,7 +101,7 @@ export class ApiPlayer extends Handler {
     }
     const previousName = player.name;
     player.user = user.id;
-    player.name = user.global_name ?? user.username;
+    player.name = user.name;
     try {
       await ctx.gameLoader.saveGame(player.game);
     } catch (e) {

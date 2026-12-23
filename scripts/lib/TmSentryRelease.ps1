@@ -62,6 +62,8 @@ function Invoke-TmSentryRemoteReporter {
         [string]$HostAlias,
         [Parameter(Mandatory = $true)]
         [string]$RemoteScriptPath,
+        [ValidateSet("staging", "prod")]
+        [string]$Target = "staging",
         [switch]$PreflightOnly,
         [string]$ReleaseGitSha,
         [string]$StartedAtUtc,
@@ -74,8 +76,11 @@ function Invoke-TmSentryRemoteReporter {
     if (-not (Test-Path -LiteralPath $RemoteScriptPath -PathType Leaf)) {
         throw "Missing Sentry remote reporter: $RemoteScriptPath"
     }
+    if ($Target -notin @("staging", "prod")) {
+        throw "Target must be staging or prod."
+    }
 
-    $remoteArguments = "--preflight-only"
+    $remoteArguments = "--target $Target --preflight-only"
     if (-not $PreflightOnly) {
         if ($ReleaseGitSha -notmatch '^[0-9a-f]{40}$') {
             throw "ReleaseGitSha must be a lowercase full 40-character git SHA."
@@ -88,7 +93,7 @@ function Invoke-TmSentryRemoteReporter {
         if ($started -notmatch '^[0-9T:.+Z-]+$' -or $finished -notmatch '^[0-9T:.+Z-]+$') {
             throw "Normalized deploy timestamps contain unsupported characters."
         }
-        $remoteArguments = "--release $ReleaseGitSha --started-at $started --finished-at $finished"
+        $remoteArguments = "--target $Target --release $ReleaseGitSha --started-at $started --finished-at $finished"
     }
 
     $python = (Get-Content -Raw -LiteralPath $RemoteScriptPath) -replace "`r`n", "`n"

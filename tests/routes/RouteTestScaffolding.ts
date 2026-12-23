@@ -30,6 +30,7 @@ export class RouteTestScaffolding {
       gameLoader: new FakeGameLoader(),
       sessionManager: new FakeSessionManager(),
       requireLoginEnabled: false,
+      loginProviders: [],
       ids: {
         serverId: '1',
         statsId: '2',

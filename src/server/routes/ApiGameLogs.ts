@@ -33,7 +33,7 @@ export class ApiGameLogs extends Handler {
       res.setHeader('Content-Type', 'text/plain');
       res.end(logs);
     } else {
-      if (isPlayerId(id) && !this.isPlayerUser(game.getPlayerById(id), ctx) && !this.hasServerIdAccess(ctx)) {
+      if (isPlayerId(id) && !this.isPlayerUser(game.getPlayerById(id), ctx)) {
         throw RouteError.forbidden();
       }
       const generation = searchParams.get('generation');

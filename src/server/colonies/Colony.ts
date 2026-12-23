@@ -3,6 +3,7 @@ import {ColonyBenefit} from '../../common/colonies/ColonyBenefit';
 import {IDeferredAction, SimpleDeferredAction} from '../deferredActions/DeferredAction';
 import {Priority} from '../deferredActions/Priority';
 import {DiscardCards} from '../deferredActions/DiscardCards';
+import type {DeferredActionsQueue} from '@/server/deferredActions/DeferredActionsQueue';
 import {DrawCards} from '../deferredActions/DrawCards';
 import {GiveColonyBonus} from '../deferredActions/GiveColonyBonus';
 import {IncreaseColonyTrack} from '../deferredActions/IncreaseColonyTrack';
@@ -184,32 +185,23 @@ export abstract class Colony implements IColony {
     }
   }
 
-  public giveColonyBonus(player: IPlayer, isGiveColonyBonus: boolean = false): undefined | PlayerInput {
-    return this.giveBonus(player, this.metadata.colony.type, this.metadata.colony.quantity, this.metadata.colony.resource, isGiveColonyBonus);
+  public giveColonyBonus(player: IPlayer, immediate = false, queue?: DeferredActionsQueue): undefined | PlayerInput {
+    const {type, quantity, resource} = this.metadata.colony;
+    if (immediate) {
+      return this.computeBonus(player, type, quantity, resource, queue)?.execute();
+    }
+    this.giveBonus(player, type, quantity, resource);
+    return undefined;
   }
 
-  private giveBonus(player: IPlayer, bonusType: ColonyBenefit, quantity: number, resource: Resource | undefined, isGiveColonyBonus: boolean = false): undefined | PlayerInput {
+  private giveBonus(player: IPlayer, bonusType: ColonyBenefit, quantity: number, resource: Resource | undefined): void {
     const action = this.computeBonus(player, bonusType, quantity, resource);
-    if (action === undefined) {
-      return undefined;
-    }
-    if (isGiveColonyBonus) {
-      /*
-        * When this method is called from within the GiveColonyBonus deferred action
-        * we return the player input directly instead of deferring it.
-        *
-        * This is related to how certain colony bonuses require player interaction.
-        * The deferred action queue doesn't work well when asking for inputs for
-        * multiple players.
-        */
-      return action.execute();
-    } else {
+    if (action !== undefined) {
       player.game.defer(action);
-      return undefined;
     }
   }
 
-  private computeBonus(player: IPlayer, bonusType: ColonyBenefit, quantity: number, resource: Resource | undefined): IDeferredAction | undefined {
+  private computeBonus(player: IPlayer, bonusType: ColonyBenefit, quantity: number, resource: Resource | undefined, queue?: DeferredActionsQueue): IDeferredAction | undefined {
     const game = player.game;
     switch (bonusType) {
     case ColonyBenefit.ADD_RESOURCES_TO_CARD:
@@ -247,13 +239,14 @@ export abstract class Colony implements IColony {
       return DrawCards.keepAll(player, quantity);
 
     case ColonyBenefit.DRAW_CARDS_AND_BUY_ONE:
-      return DrawCards.keepSome(player, 1, {paying: true, logDrawnCard: true});
+      return DrawCards.keepSome(player, 1, {paying: true, queue, annotation: this.name});
 
     case ColonyBenefit.DRAW_CARDS_AND_DISCARD_ONE:
-      player.defer(() => {
+      (queue ?? game.deferredActions).push(new SimpleDeferredAction(player, () => {
         player.drawCard();
-        game.defer(new DiscardCards(player, 1, 1, this.name + ' colony bonus. Select a card to discard'), Priority.SUPERPOWER);
-      });
+        const discard = new DiscardCards(player, 1, 1, this.name + ' colony bonus. Select a card to discard');
+        return discard.execute()?.annotate(this.name);
+      }));
       return undefined;
 
     case ColonyBenefit.DRAW_CARDS_AND_KEEP_ONE:
@@ -346,7 +339,6 @@ export abstract class Colony implements IColony {
 
     case ColonyBenefit.INCREASE_VENUS_SCALE:
       game.increaseVenusScaleLevel(player, quantity as 3|2|1);
-      game.log('${0} increased :i:venus: scale ${1} step(s)', (b) => b.player(player).number(quantity));
       return undefined;
 
     case ColonyBenefit.LOSE_RESOURCES:

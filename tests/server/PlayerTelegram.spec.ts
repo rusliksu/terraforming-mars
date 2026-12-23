@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {EventEmitter} from 'events';
+import {mock} from 'node:test';
 import * as fs from 'fs';
 import https from 'https';
 import * as os from 'os';
@@ -11,6 +12,11 @@ import {SelectOption} from '../../src/server/inputs/SelectOption';
 import {FakeGameLoader} from '../routes/FakeGameLoader';
 import {restoreTestGameLoader, setTestGameLoader} from '../testing/setup';
 import {sendTurnNotice} from '../../src/server/TelegramBot';
+import {testGame} from '../TestGame';
+import {Pluto} from '@/server/colonies/Pluto';
+import {Leavitt} from '@/server/cards/community/Leavitt';
+import {SelectCard} from '@/server/inputs/SelectCard';
+import {cast} from '@/common/utils/utils';
 
 describe('Player telegram state', () => {
   function clearTelegramTimers(player: Player): void {
@@ -284,6 +290,66 @@ describe('Player telegram state', () => {
       }
     }
   });
+
+  for (const {Colony, label} of [
+    {Colony: Pluto, label: 'Плутон'},
+    {Colony: Leavitt, label: 'Ливитт'},
+  ]) {
+    it(`notifies both ${Colony.name} owners and clears only the answering player's notice`, async () => {
+      const [game, trader, first, second] = testGame(3, {turnBasedGame: true, expansions: {colonies: true}});
+      game.phase = Phase.ACTION;
+      const colony = new Colony();
+      game.colonies = [colony];
+      colony.addColony(first);
+      colony.addColony(second);
+      game.drainQueue(() => {});
+      first.megaCredits = second.megaCredits = 5;
+      trader.telegramID = '100';
+      first.telegramID = '101';
+      second.telegramID = '102';
+      const env = process.env;
+      const store = path.join(os.tmpdir(), `tm-colony-notices-${process.pid}-${Colony.name}.json`);
+      const telegram = stubTelegramApi([71, 72, 73]);
+      try {
+        process.env = {...env, TM_BOT_TOKEN: 'token', TM_BOT_TOKEN_FILE: '', TM_DISABLE_TELEGRAM: '0', TM_TURN_NOTICE_STORE: store};
+        mock.timers.enable({apis: ['setTimeout']});
+        colony.trade(trader);
+        game.drainQueue(() => trader.setWaitingFor(new SelectOption('Next action')));
+        if (colony instanceof Leavitt) {
+          const trade = cast(trader.getWaitingFor(), SelectCard);
+          trader.process({type: 'card', cards: [trade.cards[0].name]});
+        }
+        mock.timers.tick(5000);
+        await new Promise((resolve) => setImmediate(resolve));
+        const notices = telegram.calls.filter((call) => call.path.includes('/sendMessage'));
+        expect(notices.map((call) => call.body.chat_id)).deep.eq(['101', '102']);
+        for (const [index, owner] of [first, second].entries()) {
+          expect(notices[index].body.text).contains(label).and.contains('/player?id=' + owner.id);
+        }
+        const answer = (owner: typeof first) => owner.process({
+          type: 'card', cards: colony instanceof Pluto ? [owner.cardsInHand[0].name] : [],
+        });
+        answer(second);
+        expect(telegram.calls.filter((call) => call.path.includes('/deleteMessage')).map((call) => call.body.message_id)).deep.eq([72]);
+        expect(first.lastNoticeMessageId).eq(71);
+        expect(trader.getWaitingFor()).is.undefined;
+        answer(first);
+        expect(first.lastNoticeMessageId).eq(-1);
+        cast(trader.getWaitingFor(), SelectOption);
+        mock.timers.tick(5000);
+        await new Promise((resolve) => setImmediate(resolve));
+        expect(telegram.calls.filter((call) => call.path.includes('/sendMessage')).map((call) => call.body.chat_id)).deep.eq(['101', '102', '100']);
+      } finally {
+        for (const player of [trader, first, second]) {
+          clearTelegramTimers(player);
+        }
+        mock.timers.reset();
+        process.env = env;
+        telegram.restore();
+        fs.rmSync(store, {force: true});
+      }
+    });
+  }
 
   it('does not schedule turn notices for non-async games with stale telegram ids', () => {
     const originalSetTimeout = global.setTimeout;

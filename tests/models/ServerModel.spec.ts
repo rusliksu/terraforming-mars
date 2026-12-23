@@ -153,8 +153,11 @@ describe('ServerModel', () => {
   let player2: TestPlayer;
   let game: IGame;
 
-  function createTestGame(showVP: ShowVP, undoStepOption = false) {
-    [game, player, player2] = testGame(2, {showVP, undoStepOption});
+  function createTestGame(showVP: ShowVP | boolean, undoStepOption = false) {
+    [game, player, player2] = testGame(2, {
+      showVP: typeof showVP === 'boolean' ? (showVP ? 'all' : 'yours') : showVP,
+      undoStepOption,
+    });
     // Claim milestone
     const milestone = new Mayor();
 
@@ -457,7 +460,7 @@ describe('ServerModel', () => {
 
   it('sends the Discord ids of seat owners', () => {
     [game, player, player2] = testGame(2, {experiment: {auth: true}});
-    player.user = '111';
+    player.user = 'discord:111';
 
     const players = Server.getPlayerModel(player2).players;
 
@@ -467,7 +470,7 @@ describe('ServerModel', () => {
 
   it('hides Discord ids from spectators', () => {
     [game, player, player2] = testGame(2, {experiment: {auth: true}});
-    player.user = '111';
+    player.user = 'discord:111';
 
     expect(Server.getSpectatorModel(game).players.find((p) => p.color === player.color)?.discordId).is.undefined;
   });

@@ -6,6 +6,8 @@ import {IPlayer} from '../../IPlayer';
 import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
 import {getPlantsOnCardPlayed} from '../ICard';
+import {LogHelper} from '../../LogHelper';
+import {Resource} from '../../../common/Resource';
 
 export class Potatoes extends Card implements IProjectCard {
   constructor() {
@@ -36,6 +38,7 @@ export class Potatoes extends Card implements IProjectCard {
   }
 
   public override bespokePlay(player: IPlayer) {
+    LogHelper.logResourceLoss(player, Resource.PLANTS, 2);
     player.plants -= 2;
     return undefined;
   }

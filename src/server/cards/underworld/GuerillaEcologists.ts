@@ -9,6 +9,8 @@ import {IPlayer} from '../../IPlayer';
 import {Space} from '../../boards/Space';
 import {SelectSpace} from '../../inputs/SelectSpace';
 import {getPlantsOnCardPlayed} from '../ICard';
+import {LogHelper} from '../../LogHelper';
+import {Resource} from '../../../common/Resource';
 
 export class GuerillaEcologists extends Card implements IProjectCard {
   constructor() {
@@ -48,6 +50,7 @@ export class GuerillaEcologists extends Card implements IProjectCard {
       return undefined;
     }
 
+    LogHelper.logResourceLoss(player, Resource.PLANTS, 4);
     player.plants -= 4; // This temporarily breaks things if the player only has 3, but Viral Enhancers makes up for it.
     return new SelectSpace('Select space for greenery tile', availableSpaces)
       .andThen((space) => {

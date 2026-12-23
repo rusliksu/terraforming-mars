@@ -11,7 +11,7 @@ import {SelectCard} from '../../src/server/inputs/SelectCard';
 import {IProjectCard} from '../../src/server/cards/IProjectCard';
 import {isIStandardProjectCard} from '../../src/server/cards/IStandardProjectCard';
 import {MAX_COLONY_TRACK_POSITION} from '../../src/common/constants';
-import {formatMessage, runAllActions, setRulingParty} from '../TestingUtils';
+import {formatMessage, runAllActions, setRulingParty, setVenusScaleLevel} from '../TestingUtils';
 import {TestPlayer} from '../TestPlayer';
 import {CardName} from '../../src/common/cards/CardName';
 import {Pallas} from '../../src/server/cards/community/Pallas';
@@ -324,6 +324,25 @@ describe('Colony', () => {
     expect(isBuildColonyStandardProjectAvailable(player)).to.be.true;
   });
 
+  for (const atMax of [false, true]) {
+    it(`Should log only an actual Venus scale increase when building a colony (at maximum: ${atMax})`, () => {
+      [game, player] = testGame(2, {expansions: {colonies: true, venus: true}});
+      const venus = new Venus();
+      venus.isActive = true;
+      game.colonies = [venus];
+      setVenusScaleLevel(game, atMax ? game.max.venus : game.max.venus - 2);
+      const logStart = game.gameLog.length;
+
+      venus.addColony(player);
+
+      expect(game.getVenusScaleLevel()).to.eq(game.max.venus);
+      const venusLogs = game.gameLog.slice(logStart)
+        .map((entry) => entry.message)
+        .filter((message) => message.includes(':i:venus: scale'));
+      expect(venusLogs).to.deep.eq(atMax ? [] : ['${0} raised the :i:venus: scale ${1} step(s)']);
+    });
+  }
+
   it('Should not ask where to place zero resources from Venus trade', () => {
     [game, player] = testGame(1, {coloniesExtension: true, venusNextExtension: true});
     const venus = new Venus();
@@ -415,7 +434,7 @@ describe('Colony', () => {
     expect(isTradeWithColonyActionAvailable(player2)).to.be.false;
   });
 
-  it('Testing GiveTradeBonus Deferred Action', () => {
+  it('lets Pluto owners discard in any order and waits for everyone', () => {
     const card = new DustSeals();
     player.cardsInHand.push(card);
     player2.cardsInHand.push(card);
@@ -433,16 +452,16 @@ describe('Colony', () => {
     });
     expect(callbackWasCalled).to.be.false;
 
-    cast(player.getWaitingFor()!, SelectCard<IProjectCard>);
-    player.process({type: 'card', cards: [CardName.DUST_SEALS]}); // Discard a card
+    for (const owner of [player, player2, player3]) {
+      cast(owner.getWaitingFor(), SelectCard<IProjectCard>);
+    }
+    player3.process({type: 'card', cards: [CardName.DUST_SEALS]});
     expect(callbackWasCalled).to.be.false;
 
-    cast(player2.getWaitingFor()!, SelectCard<IProjectCard>);
-    player2.process({type: 'card', cards: [CardName.DUST_SEALS]}); // Discard a card
+    player2.process({type: 'card', cards: [CardName.DUST_SEALS]});
     expect(callbackWasCalled).to.be.false;
 
-    cast(player3.getWaitingFor()!, SelectCard<IProjectCard>);
-    player3.process({type: 'card', cards: [CardName.DUST_SEALS]}); // Discard a card
+    player.process({type: 'card', cards: [CardName.DUST_SEALS]});
     expect(callbackWasCalled).to.be.true;
   });
 

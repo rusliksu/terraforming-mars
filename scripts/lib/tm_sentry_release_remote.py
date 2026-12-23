@@ -20,7 +20,12 @@ from urllib.request import Request, urlopen
 ORGANIZATION = "ruslan-gayanov"
 PROJECT = "terraforming-mars-staging"
 REPOSITORY = "rusliksu/terraforming-mars"
-ENVIRONMENT = "staging"
+DEFAULT_TARGET = "staging"
+TARGETS: dict[str, dict[str, str]] = {
+    "staging": {"environment": "staging", "name": "tm-staging"},
+    "prod": {"environment": "production", "name": "tm-prod"},
+}
+ENVIRONMENT = TARGETS[DEFAULT_TARGET]["environment"]
 API_BASE_URL = "https://sentry.io/api/0/"
 CONFIG_ROOT = Path.home() / ".config"
 TOKEN_FILE = CONFIG_ROOT / "tm-sentry-release.env"
@@ -32,6 +37,13 @@ FULL_SHA = re.compile(r"^[0-9a-f]{40}$")
 
 class ReleaseTrackingError(RuntimeError):
     pass
+
+
+def _target_config(target: str) -> dict[str, str]:
+    config = TARGETS.get(target)
+    if config is None:
+        raise ReleaseTrackingError(f"Unknown Sentry release target: {target}")
+    return config
 
 
 def _metadata_safe_file(path: Path, *, allow_missing: bool = False) -> os.stat_result | None:
@@ -217,28 +229,36 @@ def _next_page(headers: Any) -> str | None:
     return None
 
 
-def find_environment_deploy(api: SentryApi, release: str) -> dict[str, Any] | None:
+def find_environment_deploy(api: SentryApi, release: str, environment: str = ENVIRONMENT) -> dict[str, Any] | None:
     resource: str | None = _release_resource(release) + "deploys/"
     while resource is not None:
         _, headers, payload = api.request("GET", resource)
         if not isinstance(payload, list):
             raise ReleaseTrackingError("Sentry deploy list returned an incompatible response.")
         for deploy in payload:
-            if isinstance(deploy, dict) and deploy.get("environment") == ENVIRONMENT:
+            if isinstance(deploy, dict) and deploy.get("environment") == environment:
                 return deploy
         resource = _next_page(headers)
     return None
 
 
-def ensure_deploy(api: SentryApi, release: str, started_at: str, finished_at: str) -> str:
-    if find_environment_deploy(api, release) is not None:
+def ensure_deploy(
+    api: SentryApi,
+    release: str,
+    started_at: str,
+    finished_at: str,
+    target: str = DEFAULT_TARGET,
+) -> str:
+    config = _target_config(target)
+    environment = config["environment"]
+    if find_environment_deploy(api, release, environment) is not None:
         return "existing"
     api.request(
         "POST",
         _release_resource(release) + "deploys/",
         {
-            "environment": ENVIRONMENT,
-            "name": "tm-staging",
+            "environment": environment,
+            "name": config["name"],
             "projects": [PROJECT],
             "dateStarted": started_at,
             "dateFinished": finished_at,
@@ -262,6 +282,7 @@ def report_release(
     release: str,
     started_at: str,
     finished_at: str,
+    target: str = DEFAULT_TARGET,
     *,
     token_file: Path = TOKEN_FILE,
     runtime_file: Path = RUNTIME_FILE,
@@ -269,6 +290,7 @@ def report_release(
     api_base_url: str = API_BASE_URL,
     hold_lock_seconds: float = 0,
 ) -> tuple[str, str]:
+    _target_config(target)
     if FULL_SHA.fullmatch(release) is None:
         raise ReleaseTrackingError("Release must be a lowercase full 40-character git SHA.")
     normalized_started = _parse_timestamp(started_at, "started-at")
@@ -283,13 +305,14 @@ def report_release(
             time.sleep(hold_lock_seconds)
         api = SentryApi(token, api_base_url)
         release_result = ensure_release(api, release)
-        deploy_result = ensure_deploy(api, release, normalized_started, normalized_finished)
+        deploy_result = ensure_deploy(api, release, normalized_started, normalized_finished, target=target)
     return release_result, deploy_result
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     parser.add_argument("--preflight-only", action="store_true")
+    parser.add_argument("--target", choices=tuple(TARGETS), default=DEFAULT_TARGET)
     parser.add_argument("--release")
     parser.add_argument("--started-at")
     parser.add_argument("--finished-at")
@@ -299,15 +322,18 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def main(argv: list[str]) -> int:
     args = parse_args(argv)
     try:
+        config = _target_config(args.target)
         if args.preflight_only:
             preflight()
             print("sentry_preflight=PASS token_file_mode=600 runtime_token_lines=0")
             return 0
         if args.release is None or args.started_at is None or args.finished_at is None:
             raise ReleaseTrackingError("release, started-at and finished-at are required.")
-        release_result, deploy_result = report_release(args.release, args.started_at, args.finished_at)
-        print(f"sentry_release={release_result} version={args.release} project={PROJECT}")
-        print(f"sentry_deploy={deploy_result} environment={ENVIRONMENT}")
+        release_result, deploy_result = report_release(
+            args.release, args.started_at, args.finished_at, target=args.target
+        )
+        print(f"sentry_release={release_result} version={args.release} project={PROJECT} target={args.target}")
+        print(f"sentry_deploy={deploy_result} environment={config['environment']} name={config['name']}")
         return 0
     except ReleaseTrackingError as error:
         print(f"sentry_release_tracking=FAILED reason={error}", file=sys.stderr)

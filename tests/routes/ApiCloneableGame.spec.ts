@@ -110,6 +110,15 @@ describe('ApiCloneableGame', () => {
     Database.getInstance().getGameVersion = originalGetGameVersion;
   });
 
+  it('retains hand-picked milestones and awards', async () => {
+    const customMA = {milestones: ['Terraformer', 'Mayor', 'Gardener'], awards: ['Landlord', 'Banker', 'Scientist']};
+    Database.getInstance().getPlayerCount = async () => 2;
+    Database.getInstance().getGameVersion = async () => makeSerializedGame({randomMA: RandomMAOptionType.MANUAL, customMA});
+    scaffolding.url = '/api/cloneablegame?id=g456&setup=true';
+    await scaffolding.get(ApiCloneableGame.INSTANCE, res);
+    expect(JSON.parse(res.content).setup.customMA).deep.eq(customMA);
+  });
+
   it('retains the custom map and teams for a rematch', async () => {
     const board = blankCustomBoard(7, 'Rematch');
     const serialized = makeSerializedGame({boardName: BoardName.CUSTOM, customBoard: board,

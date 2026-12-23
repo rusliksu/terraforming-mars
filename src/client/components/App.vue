@@ -372,12 +372,12 @@ export default defineComponent({
           return resp.json();
         })
         .then((model: ViewModel | undefined) => {
-          if (model === undefined) {
-            return false;
-          }
           if (revision !== app.refreshRevision || (path === paths.PLAYER && app.isServerSideRequestInProgress)) {
             // A newer refresh is already in flight and owns the next poll.
             return true;
+          }
+          if (model === undefined) {
+            return false;
           }
           if (path === paths.PLAYER) {
             const playerView = model as PlayerViewModel;

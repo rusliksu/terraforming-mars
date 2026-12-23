@@ -16,7 +16,7 @@
         <PlayerCube :color="group.owner.color" view="slight" :size="11" />{{ group.owner.name }} <small>{{ group.cards.length }}</small>
       </h3>
       <label v-for="card in group.cards" :key="card.name" :data-card-name="card.name" :class="['cardbox', visibilityClass(card), pickClass(card), {'cardbox--unaffordable': cannotAfford}]" @click="keepCurrentPick(card)">
-        <input v-if="!card.isDisabled" type="checkbox" v-model="selected" :value="card" :disabled="binding.selected.length >= binding.playerinput.max && !proposed(card)">
+        <input v-if="!card.isDisabled" type="checkbox" v-model="selected" :value="card" :disabled="binding.selectionFull && !proposed(card)">
         <Card :card="card" :robotCard="binding.robotCard(card)">
           <span v-if="currentPicks.has(card.name) && !proposed(card)" class="current-pick-tab" :role="card.isDisabled ? 'button' : undefined" :tabindex="card.isDisabled ? 0 : undefined"
             :aria-label="card.isDisabled ? $t('Keep current pick') : undefined" @keydown.enter.prevent="keepCurrentPick(card)" @keydown.space.prevent="keepCurrentPick(card)">

@@ -340,16 +340,32 @@ describe('Executor', () => {
     expect(levels()).deep.eq([-24, 3, 8]);
   });
 
-  it('tr', () => {
+  it('tr - logs a fixed gain with its source but not a fixed loss or zero', () => {
+    game.gameLog = [];
     expect(player.terraformRating).eq(20);
 
     executor.execute({tr: 2}, player, fake);
-
     expect(player.terraformRating).eq(22);
 
     executor.execute({tr: -1}, player, fake);
-
+    executor.execute({tr: 0}, player, fake);
     expect(player.terraformRating).eq(21);
+
+    expect(game.gameLog.map(formatMessage)).deep.eq(['blue gained 2:i:tr: from Fake Card']);
+  });
+
+  it('tr - keeps the existing log for calculated gains and losses but skips zero', () => {
+    game.gameLog = [];
+    fake.resourceCount = 2;
+    executor.execute({tr: {resourcesHere: {}}}, player, fake);
+    expect(player.terraformRating).eq(22);
+
+    executor.execute({tr: {resourcesHere: {}, each: -1}}, player, fake);
+    fake.resourceCount = 0;
+    executor.execute({tr: {resourcesHere: {}}}, player, fake);
+    expect(player.terraformRating).eq(20);
+
+    expect(game.gameLog.map(formatMessage)).deep.eq(['blue gained 2:i:tr:', 'blue lost 2:i:tr:']);
   });
 
   it('ocean - first player places, acting player is credited (Icy Impactors)', () => {
@@ -790,6 +806,7 @@ describe('Executor', () => {
     expect(executor.canExecute(behavior, player, fake)).is.true;
     executor.execute(behavior, player, fake);
     expect(player.plants).eq(0);
+    expect(game.gameLog.map(formatMessage)).includes(`${player.color} lost -1:r:plants:`);
   });
 
   it('spend - plants, raise TR, reds in power', () => {
@@ -1335,7 +1352,7 @@ describe('Executor', () => {
     // 8 was asked for but only 2 was there, and the energy production line is absent
     // entirely because nothing changed.
     expect(game.gameLog.map(formatMessage)).deep.eq([
-      'blue lost 2:r:mc: because of Asteroid Mining',
+      'blue lost -2:r:mc: because of Asteroid Mining',
     ]);
   });
 

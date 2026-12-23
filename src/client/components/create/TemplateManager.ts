@@ -1,10 +1,12 @@
 import {JSONObject} from '@/common/Types';
 import {CreateGameModel} from './CreateGameModel';
 import {BoardName} from '@/common/boards/BoardName';
+import {GoalGameOptions, toGameOptions} from '@/client/components/create/goals/conversions';
 
+type TemplateFields = CreateGameModel & GoalGameOptions;
 type ScalarFieldTypes = {
-  [K in keyof CreateGameModel]?: NonNullable<CreateGameModel[K]> extends boolean ? 'boolean' :
-    NonNullable<CreateGameModel[K]> extends number ? 'number' : NonNullable<CreateGameModel[K]> extends string ? 'string' : never
+  [K in keyof TemplateFields]?: NonNullable<TemplateFields[K]> extends boolean ? 'boolean' :
+    NonNullable<TemplateFields[K]> extends number ? 'number' : NonNullable<TemplateFields[K]> extends string ? 'string' : never
 };
 
 /** Native preset fields, shared by serialization and public-link validation. */
@@ -165,7 +167,11 @@ export class TemplateManager {
 
   /** Serialize current form state for storage (compatible with JSONProcessor.applyJSON) */
   static serializeFormState(model: CreateGameModel): JSONObject {
-    const state: JSONObject = {};
+    const {customMA, ...options} = toGameOptions(model.goals);
+    const state: JSONObject = {...options};
+    if (customMA !== undefined) {
+      state.customMA = {milestones: [...customMA.milestones], awards: [...customMA.awards]};
+    }
     const customSelectionModel = model as CreateGameModel & {
       customCorporationExclusions?: Array<string>;
       customPreludesExclusions?: Array<string>;
@@ -184,9 +190,9 @@ export class TemplateManager {
       'draftVariant', 'showOtherPlayersVP', 'boards', 'solarPhaseOption',
       'customBoardCode', 'customMoonBoardCode', 'customVenusSurfaceBoardCode',
       'aresExtremeVariant', 'politicalAgendasExtension', 'undoOption', 'undoStepOption', 'showTimers',
-      'fastModeOption', 'removeNegativeGlobalEventsOption', 'includeFanMA', 'modularMA',
+      'fastModeOption', 'removeNegativeGlobalEventsOption',
       'noEloGame', 'privateHands', 'turnBasedGame', 'botGame', 'startingCorporations', 'soloTR', 'initialDraft', 'initialDraftOneWay', 'preludeDraftVariant',
-      'ceosDraftVariant', 'randomMA', 'shuffleMapOption', 'randomFirstPlayer',
+      'ceosDraftVariant', 'shuffleMapOption', 'randomFirstPlayer',
       'requiresVenusTrackCompletion', 'requiresMoonTrackCompletion',
       'moonStandardProjectVariant', 'moonStandardProjectVariant1', 'altVenusBoard',
       'escapeVelocityMode', 'escapeVelocityBonusSeconds', 'escapeVelocityPenalty',

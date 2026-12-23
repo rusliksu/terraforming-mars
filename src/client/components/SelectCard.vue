@@ -14,15 +14,8 @@
       </div>
       <div v-else class="nofloat wf-component-title">{{ $t(introTitle) }}</div>
     </template>
-    <CardFilterBar v-if="showsFilterBar" :cards="orderedCards" :filter="filter" :context="filterContext" :show-zoom="false">
-      <template #sort="{compact}">
-        <HandSortControl v-if="isHandSelection" :playerView="playerView" :compact="compact" :allowManual="true" />
-        <CardSortMenu v-else v-model="playedSortOrder" :compact="compact" :allowManual="false" />
-      </template>
-    </CardFilterBar>
-    <CardFilterEmptyHint v-if="nothingShown" @reset="resetFilter" />
-    <label v-for="card in orderedCards" :key="card.name" :data-card-name="card.name" :class="[getCardBoxClass(card), visibilityClass(card), pickClass(card)]" @click="keepCurrentPick(card)">
-      <input v-if="!card.isDisabled" type="checkbox" v-model="cards" :value="card" :disabled="playerinput.max !== undefined && cards.length >= playerinput.max && !cards.some((selected) => selected.name === card.name)">
+    <label v-for="card in orderedCards" :key="card.name" :data-card-name="card.name" :class="[getCardBoxClass(card), pickClass(card)]" @click="keepCurrentPick(card)">
+      <input v-if="!card.isDisabled" type="checkbox" v-model="selection" :value="card" :disabled="selectionFull && !proposed(card)">
       <Card :card="card" :actionUsed="isCardActivated(card)" :robotCard="robotCard(card)">
         <span v-if="currentPicks.has(card.name) && !proposed(card)" class="current-pick-tab"
           :role="card.isDisabled ? 'button' : undefined" :tabindex="card.isDisabled ? 0 : undefined"
@@ -40,7 +33,6 @@
     <div v-if="hasCardWarning()" class="card-warning" v-i18n>{{ warning }}</div>
     <WarningsComponent :warnings="warnings" />
     <div v-if="showsave === true" class="nofloat select-card-actions">
-      <span v-if="hiddenSelectedCount > 0" class="card-filter-hidden-note">{{ $t('Selected cards hidden by filters') }}: {{ hiddenSelectedCount }}</span>
       <AppButton v-if="showSelectAll" @click="toggleSelectAll" type="submit" :title="allSelected ? $t('Deselect All') : $t('Select All')" />
       <AppButton :disabled="!canSave() || (isOptionalToManyCards && cardsSelected() === 0)" type="submit" hotkey="confirm" @click="saveData()" :title="buttonLabel()" />
       <AppButton :disabled="isOptionalToManyCards && cardsSelected() > 0" v-if="isOptionalToManyCards" hotkey="cancel" @click="saveData()" type="submit" :title="$t('Skip this action')" />
@@ -50,8 +42,6 @@
 
 <script lang="ts">
 import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-import type {CardVisibility} from '@/client/wrybit/visuals/common/cardVisibility';
-import type {CardFilter, CardFilterContext} from '@/client/wrybit/visuals/cardfilter/cardFilter';
 
 import {defineComponent} from 'vue';
 import AppButton from '@/client/components/common/AppButton.vue';
@@ -66,21 +56,13 @@ import {CardModel} from '@/common/models/CardModel';
 import {CardName} from '@/common/cards/CardName';
 import {SelectCardModel} from '@/common/models/PlayerInputModel';
 import {sortActiveCards} from '@/client/utils/ActiveCardsSortingOrder';
-import {SortOrder, sortCards} from '@/client/utils/SortOrder';
 import {SelectCardResponse} from '@/common/inputs/InputResponse';
 import {Warning} from '@/common/cards/Warning';
 import {CardSelectionBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import {partition} from '@/common/utils/utils';
 import {cardDescriptionText, inputSourceCard, isGenericTitle} from '@/client/wrybit/inputs/inputSourceCard';
 import {fullTabTitle} from '@/client/wrybit/inputs/orOptionsShortLabels';
-import {currentDraftPicks, isDraftInput, keepDraftCardOrder} from '@/client/wrybit/inputs/draftCards';
-import CardFilterBar from '@/client/wrybit/visuals/cardfilter/CardFilterBar.vue';
-import CardFilterEmptyHint from '@/client/wrybit/visuals/cardfilter/CardFilterEmptyHint.vue';
-import CardSortMenu from '@/client/wrybit/visuals/cardfilter/CardSortMenu.vue';
-import HandSortControl from '@/client/wrybit/visuals/HandSortControl.vue';
-import {emptyCardFilter, resetCardFilter} from '@/client/wrybit/visuals/cardfilter/cardFilter';
-import {activateCardFilterOwner, cardVisibility, handCardFilter, playedCardFilter, playedCardsSortOrder} from '@/client/wrybit/visuals/cardfilter/cardFilterState';
-import {handSortState} from '@/client/wrybit/visuals/cardfilter/handSort';
+import {currentDraftPicks, isDraftInput, keepDraftCardOrder, rememberDraftSelection, restoreDraftSelection} from '@/client/wrybit/inputs/draftCards';
 
 type Owner = {
   name: string;
@@ -135,20 +117,23 @@ export default defineComponent({
     Card,
     WarningsComponent,
     AppButton,
-    CardFilterBar,
-    CardFilterEmptyHint,
-    CardSortMenu,
-    HandSortControl,
   },
   watch: {
-    cards() {
-      this.$emit('cardschanged', this.getData());
-    },
-    'playerView.id': {
-      handler(id: string) {
-        activateCardFilterOwner(id);
-      },
+    draftStep: {
       immediate: true,
+      handler(step: string | undefined) {
+        if (step !== undefined) {
+          this.cards = restoreDraftSelection(this.playerView, step, this.playerinput);
+        } else if (this.cards.length > 0) {
+          this.cards = [];
+        }
+      },
+    },
+    cards() {
+      if (this.draftStep !== undefined) {
+        rememberDraftSelection(this.playerView.id, this.draftStep, this.getData());
+      }
+      this.$emit('cardschanged', this.getData());
     },
   },
   methods: {
@@ -226,13 +211,6 @@ export default defineComponent({
         this.cards = this.selectableCards.slice();
       }
     },
-    visibilityOf(card: CardModel): CardVisibility {
-      return cardVisibility(card, this.filter, this.filterContext);
-    },
-    visibilityClass(card: CardModel): string | undefined {
-      const visibility = this.visibilityOf(card);
-      return visibility === 'shown' ? undefined : 'card-filter-' + visibility;
-    },
     proposed(card: CardModel): boolean {
       return this.cards.some((selected) => selected.name === card.name);
     },
@@ -247,11 +225,36 @@ export default defineComponent({
         this.cards = [];
       }
     },
-    resetFilter() {
-      resetCardFilter(this.filter);
-    },
   },
   computed: {
+    draftStep(): string | undefined {
+      if (!this.isDraft) {
+        return undefined;
+      }
+      // Restoring a saved game creates a fresh requestId for the same draft hand.
+      const {id, gameId, game, draftedCards} = this.playerView;
+      const {cards, optional, min, max} = this.playerinput;
+      return JSON.stringify({
+        id, gameId, generation: game.generation, phase: game.phase, optional: !!optional, min, max,
+        offered: cards.map((card) => card.name).sort(),
+        disabled: cards.filter((card) => card.isDisabled).map((card) => card.name).sort(),
+        kept: draftedCards.map((card) => card.name).sort(),
+      });
+    },
+    singleDraftPick(): boolean {
+      return this.isDraft && this.playerinput.max === 1;
+    },
+    selectionFull(): boolean {
+      return !this.singleDraftPick && this.cards.length >= this.playerinput.max;
+    },
+    selection: {
+      get(): Array<CardModel> {
+        return this.cards;
+      },
+      set(cards: Array<CardModel>) {
+        this.cards = this.singleDraftPick ? cards.slice(-1) : cards;
+      },
+    },
     introSourceCard(): CardName | undefined {
       return inputSourceCard(this.playerinput);
     },
@@ -270,41 +273,6 @@ export default defineComponent({
       }
       return isDraftInput(this.playerView, this.playerinput);
     },
-    isHandSelection(): boolean {
-      if (this.playerinput.cards === undefined) {
-        return false;
-      }
-      const hand = [
-        ...(this.playerView.preludeCardsInHand ?? []),
-        ...(this.playerView.ceoCardsInHand ?? []),
-        ...(this.playerView.cardsInHand ?? []),
-      ];
-      const inHand = new Set(hand.map((card) => card.name));
-      return this.playerinput.cards.some((card) => inHand.has(card.name));
-    },
-    showsFilterBar(): boolean {
-      return this.isHandSelection || this.playerinput.selectBlueCardAction;
-    },
-    filter(): CardFilter {
-      if (this.isHandSelection) {
-        return handCardFilter;
-      }
-      if (this.playerinput.selectBlueCardAction) {
-        return playedCardFilter;
-      }
-      return emptyCardFilter();
-    },
-    filterContext(): CardFilterContext {
-      return {withCost: this.isHandSelection};
-    },
-    playedSortOrder: {
-      get(): SortOrder | undefined {
-        return playedCardsSortOrder.value;
-      },
-      set(value: SortOrder | undefined) {
-        playedCardsSortOrder.value = value;
-      },
-    },
     orderedCards(): ReadonlyArray<CardModel> {
       let cards: ReadonlyArray<CardModel> = [];
       if (this.playerinput.cards !== undefined) {
@@ -312,11 +280,7 @@ export default defineComponent({
           cards = keepDraftCardOrder(this.playerView.id, this.playerinput.cards);
         } else if (this.playerinput.selectBlueCardAction) {
           cards = sortActiveCards(this.playerinput.cards);
-          if (this.playedSortOrder !== undefined) {
-            cards = sortCards(cards, this.playedSortOrder);
-          }
         } else {
-          handSortState(this.playerView.id).revision;
           cards = CardOrderStorage.getOrdered(
             CardOrderStorage.getCardOrder(this.playerView.id),
             this.playerinput.cards,
@@ -345,12 +309,6 @@ export default defineComponent({
       }
       return currentDraftPicks(this.playerView, this.playerinput);
     },
-    nothingShown(): boolean {
-      return this.orderedCards.length > 0 && this.orderedCards.every((card) => this.visibilityOf(card) === 'hidden');
-    },
-    hiddenSelectedCount(): number {
-      return this.cards.filter((card) => this.visibilityOf(card) === 'hidden').length;
-    },
     presentationBinding(): CardSelectionBinding {
       const orderedCards = this.orderedCards;
       this.hasCardWarning();
@@ -360,8 +318,8 @@ export default defineComponent({
         optionalMany: this.isOptionalToManyCards, showSelectAll: this.showSelectAll, allSelected: this.allSelected,
         buttonLabel: this.buttonLabel(), warning: this.warning, warnings: this.warnings,
         owner: (card) => this.getOwner(card), robotCard: (card) => this.robotCard(card),
-        canSave: this.canSave(), select: (cards) => {
-          this.cards = cards;
+        canSave: this.canSave(), selectionFull: this.selectionFull, select: (cards) => {
+          this.selection = cards;
         },
         toggleAll: () => this.toggleSelectAll(), save: () => this.saveData(),
       };

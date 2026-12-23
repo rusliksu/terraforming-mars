@@ -55,7 +55,7 @@ const TO_STRING_MAP = {
   [BoardName.AMAZONIS_PLANITIA_FAN]: 'Amazonis Planitia (🪭)',
   [BoardName.TERRA_CIMMERIA_FAN]: 'Terra Cimmeria (🪭)',
   [BoardName.HOLLANDIA]: 'Hollandia',
-  [BoardName.CUSTOM]: 'Custom',
+  [BoardName.CUSTOM]: 'custom',
 } satisfies Record<BoardName, string>;
 
 /** The untranslated name shown for `boardName`. */

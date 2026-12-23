@@ -5,12 +5,15 @@
     </header>
     <section class="games-overview-card login-card">
       <template v-if="user !== undefined">
-        <p><span v-i18n="[user]">You are ${0}</span></p>
+        <p><span v-i18n="[user.name]">You are ${0}</span></p>
         <a class="btn btn-tone-quiet" :href="logoutURL" v-i18n>Log out</a>
       </template>
       <template v-else>
-        <p v-if="loginUrl === ''" v-i18n>Discord login is not configured on this server.</p>
-        <a v-else class="btn btn-primary" :href="loginUrl"><span v-i18n>Login with Discord</span></a>
+        <template v-if="loaded">
+          <a v-if="loginProviders.includes('discord')" class="btn btn-primary" :href="loginUrl('discord')"><span v-i18n>Login with Discord</span></a>
+          <a v-if="loginProviders.includes('google')" class="btn btn-primary" :href="loginUrl('google')"><span v-i18n>Login with Google</span></a>
+          <p v-if="loginProviders.length === 0" v-i18n>Login isn't available on this server.</p>
+        </template>
       </template>
     </section>
   </div>
@@ -18,21 +21,29 @@
 
 <script lang="ts">
 import {defineComponent} from 'vue';
-import raw_settings from '@/genfiles/settings.json';
 import {paths} from '@/common/app/paths';
 import {APP_NAME} from '@/common/constants';
+import {consumeLoginReturnTo} from '@/client/utils/loginRedirect';
+import {ProfileResponse, ProfileUser} from '@/common/app/ProfileResponse';
+import {LoginProvider} from '@/common/app/LoginProvider';
 import HomeLink from '@/client/components/common/HomeLink.vue';
 
+const START_PATHS: Readonly<Record<LoginProvider, string>> = {
+  discord: paths.AUTH_DISCORD_START,
+  google: paths.AUTH_GOOGLE_START,
+};
+
 type Data = {
-  user: string | undefined;
-  discordClientId: string;
+  user: ProfileUser | undefined;
+  loginProviders: ReadonlyArray<LoginProvider>;
+  loaded: boolean;
 };
 
 export default defineComponent({
   name: 'WrybitLoginHome',
   components: {HomeLink},
   data(): Data {
-    return {user: undefined, discordClientId: raw_settings.discordClientId};
+    return {user: undefined, loginProviders: [], loaded: false};
   },
   mounted() {
     fetch(paths.API_PROFILE)
@@ -43,34 +54,38 @@ export default defineComponent({
         }
         return resp.json();
       })
-      .then((data) => {
-        if (data) {
-          try {
-            this.user = data._user.userid;
-          } catch (e) {
-            console.log('Error processing fetch response: ' + e);
+      .then((data: ProfileResponse | null) => {
+        this.user = data?.user;
+        this.loginProviders = data?.loginProviders ?? [];
+        if (this.user !== undefined) {
+          const returnTo = consumeLoginReturnTo();
+          if (returnTo !== undefined) {
+            window.location.href = returnTo;
           }
         }
       })
-      .catch((err) => console.error(err));
+      .catch((err) => console.error(err))
+      .finally(() => {
+        this.loaded = true;
+      });
   },
   computed: {
     APP_NAME(): string {
       return APP_NAME;
     },
-    loginUrl(): string {
-      const thisUrl = window.location.href;
-      const idx = window.location.href.lastIndexOf('/' + paths.LOGIN);
-      const url = thisUrl.substring(0, idx) + '/' + paths.AUTH_DISCORD_CALLBACK;
-      const encoded = encodeURI(url);
-      const clientId = this.discordClientId;
-      if (!clientId) {
-        return '';
-      }
-      return 'https://discord.com/oauth2/authorize?client_id=' + clientId + '&response_type=code&scope=identify&redirect_uri=' + encoded;
-    },
     logoutURL(): string {
       return paths.API_LOGOUT;
+    },
+  },
+  methods: {
+    /** The URL that starts a login with `provider`, and returns to the page in this page's `redirect` parameter. */
+    loginUrl(provider: LoginProvider): string {
+      const start = '/' + START_PATHS[provider];
+      const redirect = new URLSearchParams(window.location.search).get('redirect');
+      if (redirect === null) {
+        return start;
+      }
+      return start + '?redirect=' + encodeURIComponent(redirect);
     },
   },
 });

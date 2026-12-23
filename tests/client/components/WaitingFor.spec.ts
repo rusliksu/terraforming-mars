@@ -483,6 +483,53 @@ describe('WaitingFor', () => {
     }
   });
 
+  it('resynchronizes immediately after the server restarts', async () => {
+    const originalFetch = global.fetch;
+    let refreshes = 0;
+    let alerts = 0;
+    (global as any).fetch = () => Promise.resolve({
+      ok: false,
+      status: 400,
+      clone: () => ({
+        json: () => Promise.resolve({
+          id: '#invalid-run-id',
+          message: 'The server has restarted. Click OK to refresh this page.',
+        }),
+      }),
+    });
+
+    try {
+      const wrapper = mountWaitingFor({
+        ...globalConfig,
+        global: {
+          ...globalConfig.global,
+          stubs: {
+            'PlayerInputFactory': true,
+          },
+        },
+        props: {
+          playerView: playerView as PlayerViewModel,
+          waitingfor: {
+            type: 'option',
+            title: 'test',
+            buttonLabel: 'save',
+          },
+        },
+      });
+      const root = wrapper.vm.$root as any;
+      root.updatePlayer = () => refreshes++;
+      root.showAlert = () => alerts++;
+
+      wrapper.vm.fetchPlayerInput('player/input?id=p-player-id', {method: 'POST'});
+      await new Promise((resolve) => window.setTimeout(resolve, 0));
+
+      expect(refreshes).eq(1);
+      expect(alerts).eq(0);
+    } finally {
+      (global as any).fetch = originalFetch;
+    }
+  });
+
   it('shows a notification after permission is granted', async () => {
     PreferencesManager.INSTANCE.set('enable_sounds', false);
 

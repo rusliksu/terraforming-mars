@@ -1,4 +1,5 @@
 import {IPlayer} from '../IPlayer';
+import type {DeferredActionsQueue} from '@/server/deferredActions/DeferredActionsQueue';
 import {PlayerInput} from '../PlayerInput';
 import {PlayerId} from '../../common/Types';
 import {IGame} from '../IGame';
@@ -34,6 +35,6 @@ export interface IColony {
   isFull(): boolean;
   addColony(player: IPlayer, options?: {giveBonusTwice: boolean}): void;
   trade(player: IPlayer, tradeOptions?: TradeOptions, bonusTradeOffset?: number): void;
-  giveColonyBonus(player: IPlayer, isGiveColonyBonus?: boolean): undefined | PlayerInput;
+  giveColonyBonus(player: IPlayer, immediate?: boolean, queue?: DeferredActionsQueue): undefined | PlayerInput;
   serialize(): SerializedColony;
 }

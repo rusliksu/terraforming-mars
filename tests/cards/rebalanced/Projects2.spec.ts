@@ -41,7 +41,7 @@ import {Research} from '@/server/cards/base/Research';
 import {AdaptationTechnology} from '@/server/cards/base/AdaptationTechnology';
 import {AmazonisEngineer} from '@/server/awards/amazonisPlanitia/AmazonisEngineer';
 import {testGame} from '../../TestGame';
-import {runAllActions, addCity, churn, fakeCard, setRulingParty, setTemperature, setOxygenLevel} from '../../TestingUtils';
+import {formatMessage, runAllActions, addCity, churn, fakeCard, setRulingParty, setTemperature, setOxygenLevel} from '../../TestingUtils';
 
 describe('Rebalanced projects, group 2', () => {
   const cards: ReadonlyArray<[new () => IProjectCard, number, Array<Tag>, number, CardType]> = [
@@ -289,6 +289,8 @@ describe('Rebalanced projects, group 2', () => {
     const choice = cast(player.popWaitingFor(), OrOptions);
     cast(choice.options[0], SelectCard).cb([discarded]);
     expect(player.cardsInHand).has.lengthOf(1);
+    const messages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${discarded.name}`))).is.true;
     expect(player.cardsInHand[0]).not.eq(discarded);
     expect(game.projectDeck.discardPile).includes(discarded);
     card.onCardPlayed(player, new Research());

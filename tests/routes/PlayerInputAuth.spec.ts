@@ -2,13 +2,13 @@ import {expect} from 'chai';
 import {PlayerInput} from '../../src/server/routes/PlayerInput';
 import {OrOptions} from '../../src/server/inputs/OrOptions';
 import {SelectOption} from '../../src/server/inputs/SelectOption';
-import {DiscordUser} from '../../src/server/server/auth/discord';
+import {AuthUser} from '../../src/server/server/auth/AuthUser';
 import {MockRequest, MockResponse} from './HttpMocks';
 import {RouteTestScaffolding} from './RouteTestScaffolding';
 import {testGame} from '../TestGame';
 
 type PostOptions = {
-  user?: DiscordUser;
+  user?: AuthUser;
   owned?: boolean;
   allowUnauthenticated?: string | undefined;
   serverId?: string;
@@ -22,8 +22,8 @@ type Result = {
   waiting: boolean;
 };
 
-function user(id: string): DiscordUser {
-  return {id, username: id, discriminator: '0000'};
+function user(id: string): AuthUser {
+  return {id: `discord:${id}`, provider: 'discord', name: id};
 }
 
 async function post(options: PostOptions = {}): Promise<Result> {
@@ -40,7 +40,7 @@ async function post(options: PostOptions = {}): Promise<Result> {
       experiment: options.experimentAuth === true ? {auth: true} : undefined,
     });
     if (options.owned !== false) {
-      blue.user = 'discord-owner';
+      blue.user = 'discord:discord-owner';
     }
     blue.setWaitingFor(new OrOptions(
       new SelectOption('Option A', 'A'),

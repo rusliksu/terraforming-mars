@@ -39,12 +39,13 @@ import {runId} from '../utils/server-ids';
 import {cardsToModel, coloniesToModel} from './ModelUtils';
 import {toName} from '../../common/utils/utils';
 import {MAX_MILESTONES} from '../../common/constants';
-import {escapeVelocityPenalty} from '../game/calculateVictoryPoints';
 import {getOceanPlacementContext} from './OceanPlacementContext';
 import {projectFinalGreenery} from './finalGreeneryPresentation';
 import {AstraMechanica} from '../cards/promo/AstraMechanica';
 import {promptIdForModel} from './promptId';
 import {aiHandOf} from '../aiFeedback/aiHandView';
+import {escapeVelocityPenalty} from '../game/calculateVictoryPoints';
+import {providerId} from '@/server/server/auth/AuthUser';
 
 /* Who a player model is for: the player themselves, another player in the game, or a spectator. */
 type Viewer = 'self' | 'opponent' | 'spectator';
@@ -157,7 +158,8 @@ export class Server {
     const game = player.game;
     const waitingFor = player.getWaitingFor();
 
-    const players: Array<PublicPlayerModel> = game.playersInGenerationOrder.map((p) => this.getPlayer(p, p.color === player.color ? 'self' : 'opponent', {}, player));
+    const players: Array<PublicPlayerModel> = game.playersInGenerationOrder.map((p) =>
+      this.getPlayer(p, p.color === player.color ? 'self' : 'opponent', {}, player));
 
     const thisPlayerIndex = players.findIndex((p) => p.color === player.color);
     const thisPlayer: PublicPlayerModel = players[thisPlayerIndex];
@@ -314,12 +316,15 @@ export class Server {
    * Builds the public model of `player` as `viewer` sees it.
    *
    * Players see their own VP even if the feature is off. Spectators don't see Discord ids.
+   * The legacy boolean form is still accepted for custom callers and tests: true = self, false = opponent.
    */
-  public static getPlayer(player: IPlayer, viewer: Viewer, options?: {includePrivateCards?: boolean}, reader?: IPlayer): PublicPlayerModel;
-  /** Older boolean form of `viewer`, kept for existing callers. */
-  public static getPlayer(player: IPlayer, modelIsForThisPlayer: boolean, options?: {includePrivateCards?: boolean}, reader?: IPlayer): PublicPlayerModel;
-  public static getPlayer(player: IPlayer, viewerOrThisPlayer: Viewer | boolean, options: {includePrivateCards?: boolean} = {}, reader?: IPlayer): PublicPlayerModel {
-    const viewer: Viewer = typeof viewerOrThisPlayer === 'boolean' ? (viewerOrThisPlayer ? 'self' : 'opponent') : viewerOrThisPlayer;
+  public static getPlayer(
+    player: IPlayer,
+    viewer: Viewer | boolean,
+    options: {includePrivateCards?: boolean} = {},
+    reader?: IPlayer,
+  ): PublicPlayerModel {
+    const resolvedViewer: Viewer = typeof viewer === 'boolean' ? (viewer ? 'self' : 'opponent') : viewer;
     const game = player.game;
     const useHandicap = game.players.some((p) => p.handicap !== 0);
     const model: PublicPlayerModel = {
@@ -335,7 +340,7 @@ export class Server {
       citiesCount: game.board.getCities(player).length + VenusPhase2Expansion.getCitiesCount(game, player),
       coloniesCount: player.getColoniesCount(),
       color: player.color,
-      discordId: viewer === 'spectator' ? undefined : player.user,
+      discordId: resolvedViewer === 'spectator' || player.user === undefined ? undefined : providerId(player.user, 'discord'),
       energy: player.energy,
       energyProduction: player.production.energy,
       fleetSize: player.colonies.getFleetSize(),
@@ -401,7 +406,7 @@ export class Server {
       globalParameterSteps: {},
     };
 
-    if (Server.isVictoryPointsVisible(game, viewer)) {
+    if (Server.isVictoryPointsVisible(game, resolvedViewer)) {
       model.victoryPointsBreakdown = player.getVictoryPoints();
       model.victoryPointsByGeneration = player.victoryPointsByGeneration;
       model.globalParameterSteps = player.globalParameterSteps;
@@ -424,11 +429,11 @@ export class Server {
     model.deltaProject = player.deltaProjectData;
     model.epsilonDample = player.epsilonDampleData;
 
-    if (viewer === 'self' && game.gameOptions.expansions.colonies) {
+    if (resolvedViewer === 'self' && game.gameOptions.expansions.colonies) {
       model.colonyTradeContext = player.colonies.getTradeContext();
     }
 
-    if (viewer === 'self') {
+    if (resolvedViewer === 'self') {
       model.oceanPlacementContext = getOceanPlacementContext(player);
     }
 

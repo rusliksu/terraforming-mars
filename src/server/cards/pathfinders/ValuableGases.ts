@@ -42,13 +42,13 @@ export class ValuableGases extends PreludeCard implements IProjectCard {
   }
 
   public override bespokePlay(player: IPlayer) {
-    player.stock.add(Resource.MEGACREDITS, 10);
+    player.stock.add(Resource.MEGACREDITS, 10, {log: true});
 
     const playableCards = this.getPlayableCards(player);
     if (playableCards.length !== 0) {
       player.defer(new SelectProjectCardToPlay(player, playableCards)
         .andThen((card) => {
-          player.addResourceTo(card, 5);
+          player.addResourceTo(card, {qty: 5, log: true});
           return undefined;
         }));
     }

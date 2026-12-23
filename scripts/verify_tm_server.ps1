@@ -2,7 +2,7 @@ param(
     [string]$Server,
     [ValidateSet("staging", "prod", "preview")]
     [string]$Environment = "staging",
-    [string]$GameNamePrefix = "TMVerify",
+    [string]$GameNamePrefix = "TMVer",
     [switch]$CreateGame,
     [switch]$AllowProdCreateGame,
     [switch]$RequireReleaseManifest,
@@ -224,6 +224,7 @@ if ($null -ne $releaseManifest) {
 $gameResult = $null
 if ($CreateGame) {
     $gameName = "{0}-{1}" -f $GameNamePrefix, (Get-Date -Format "yyyyMMddHHmmss")
+    Assert-True ($gameName.Length -le 20) "Smoke game name '$gameName' exceeds the 20-character player name limit; shorten GameNamePrefix."
     $payload = New-SmokeGamePayload -Name $gameName
     $body = $payload | ConvertTo-Json -Depth 6 -Compress
     $create = Invoke-RestMethod -Method Post -Uri "$Server/api/creategame" -ContentType "application/json" -Body $body -TimeoutSec 30

@@ -35,7 +35,7 @@ export class DeepwaterDome extends PreludeCard implements IPreludeCard {
   public onClaim(player: IPlayer, isExcavate: boolean, space: Space | undefined): void {
     if (isExcavate && space) {
       if (player.game.board.getAdjacentSpaces(space).some((s) => Board.isOceanSpace(s))) {
-        player.stock.add(Resource.MEGACREDITS, 2);
+        player.stock.add(Resource.MEGACREDITS, 2, {log: true});
       }
     }
   }

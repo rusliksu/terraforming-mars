@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import contextlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
@@ -332,6 +333,135 @@ class TmSentryReleaseTests(unittest.TestCase):
                 )
         finally:
             MODULE.SentryApi = original_api
+
+    def test_prod_target_creates_production_deploy_with_tm_prod_name(self) -> None:
+        class ProdApi:
+            def __init__(self) -> None:
+                self.calls: list[tuple[str, str, object]] = []
+
+            def request(self, method: str, resource: str, payload=None, expected=(200,)):
+                self.calls.append((method, resource, payload))
+                if method == "GET" and resource.endswith(f"/releases/{SHA}/deploys/"):
+                    return 200, {}, []
+                if method == "POST" and resource.endswith("/deploys/"):
+                    return 201, {}, {"environment": "production", "id": "prod-deploy"}
+                raise AssertionError((method, resource, payload, expected))
+
+        api = ProdApi()
+        self.assertEqual(MODULE.ensure_deploy(api, SHA, STARTED, FINISHED, target="prod"), "created")
+        self.assertEqual(api.calls, [
+            ("GET", f"organizations/{MODULE.ORGANIZATION}/releases/{SHA}/deploys/", None),
+            ("POST", f"organizations/{MODULE.ORGANIZATION}/releases/{SHA}/deploys/", {
+                "environment": "production",
+                "name": "tm-prod",
+                "projects": [MODULE.PROJECT],
+                "dateStarted": STARTED,
+                "dateFinished": FINISHED,
+            }),
+        ])
+
+    def test_prod_target_reuses_existing_production_deploy(self) -> None:
+        class ExistingProdApi:
+            def __init__(self) -> None:
+                self.calls: list[str] = []
+
+            def request(self, method: str, resource: str, payload=None, expected=(200,)):
+                self.calls.append(method)
+                if method == "GET" and resource.endswith(f"/releases/{SHA}/deploys/"):
+                    return 200, {}, [{"environment": "production", "id": "prod-existing"}]
+                raise AssertionError((method, resource, payload, expected))
+
+        api = ExistingProdApi()
+        self.assertEqual(MODULE.ensure_deploy(api, SHA, STARTED, FINISHED, target="prod"), "existing")
+        self.assertEqual(api.calls, ["GET"])
+
+    def test_unknown_target_is_rejected_before_api(self) -> None:
+        class UnexpectedApi:
+            def request(self, method: str, resource: str, payload=None, expected=(200,)):
+                raise AssertionError("API must not be called for an unknown target")
+
+        with self.assertRaises(MODULE.ReleaseTrackingError):
+            MODULE.ensure_deploy(UnexpectedApi(), SHA, STARTED, FINISHED, target="moon")
+
+    def test_parse_args_target_defaults_to_staging_and_accepts_prod(self) -> None:
+        self.assertEqual(MODULE.parse_args(["--preflight-only"]).target, "staging")
+        self.assertEqual(
+            MODULE.parse_args(["--target", "prod", "--preflight-only"]).target,
+            "prod",
+        )
+        self.assertEqual(MODULE.TARGETS["prod"], {"environment": "production", "name": "tm-prod"})
+
+    def test_real_http_client_sends_prod_deploy_contract(self) -> None:
+        RecordingHandler.requests = []
+        RecordingHandler.deploy_exists = False
+        server = ThreadingHTTPServer(("127.0.0.1", 0), RecordingHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            release_result, deploy_result = MODULE.report_release(
+                SHA,
+                STARTED,
+                FINISHED,
+                target="prod",
+                token_file=self.token_file,
+                runtime_file=self.runtime_file,
+                lock_file=self.lock_file,
+                api_base_url=f"http://127.0.0.1:{server.server_port}/api/0/",
+            )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+            server.server_close()
+
+        self.assertEqual((release_result, deploy_result), ("created", "created"))
+        self.assertEqual(
+            [request["method"] for request in RecordingHandler.requests],
+            ["POST", "GET", "PUT", "GET", "POST"],
+        )
+        self.assertEqual(RecordingHandler.requests[-1]["payload"], {
+            "environment": "production",
+            "name": "tm-prod",
+            "projects": [MODULE.PROJECT],
+            "dateStarted": STARTED,
+            "dateFinished": FINISHED,
+        })
+
+    def test_cli_prod_target_reports_production_environment_and_tm_prod_name(self) -> None:
+        original_report_release = MODULE.report_release
+        captured: dict[str, str] = {}
+
+        def fake_report_release(
+            release: str,
+            started_at: str,
+            finished_at: str,
+            target: str = MODULE.DEFAULT_TARGET,
+        ) -> tuple[str, str]:
+            captured.update(release=release, started_at=started_at, finished_at=finished_at, target=target)
+            return "existing", "created"
+
+        MODULE.report_release = fake_report_release
+        try:
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                exit_code = MODULE.main([
+                    "--target", "prod",
+                    "--release", SHA,
+                    "--started-at", STARTED,
+                    "--finished-at", FINISHED,
+                ])
+        finally:
+            MODULE.report_release = original_report_release
+
+        self.assertEqual(exit_code, 0)
+        self.assertEqual(captured, {
+            "release": SHA,
+            "started_at": STARTED,
+            "finished_at": FINISHED,
+            "target": "prod",
+        })
+        self.assertIn("environment=production", output.getvalue())
+        self.assertIn("name=tm-prod", output.getvalue())
+
 
 
 if __name__ == "__main__":

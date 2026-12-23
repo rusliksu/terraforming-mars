@@ -287,6 +287,21 @@ export class MarsBoard extends Board {
     return megacredits;
   }
 
+  /** Best ocean-adjacency income available from a bonus ocean placement. */
+  public maxOceanPlacementMegacredits(player: IPlayer): number {
+    return this.getAvailableSpacesForOcean(player).reduce(
+      (max, oceanSpace) => Math.max(max, this.megacreditsFromOceanPlacement(player, oceanSpace)),
+      0);
+  }
+
+  protected override placementMegacredits(player: IPlayer, space: Space): number {
+    let megacredits = this.megacreditsFromOceanPlacement(player, space);
+    if (space.bonus.includes(SpaceBonus.OCEAN) && player.game.canAddOcean()) {
+      megacredits += this.maxOceanPlacementMegacredits(player);
+    }
+    return megacredits;
+  }
+
   /**
    * Returns true when the player can afford the M€ (and Reds TR tax) that each of the
    * space's placement bonuses will charge.

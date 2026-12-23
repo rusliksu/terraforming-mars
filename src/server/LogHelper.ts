@@ -33,6 +33,12 @@ export class LogHelper {
       b.player(player).number(qty).cardResource(card.resourceType).card(card).string(effect));
   }
 
+  static logResourceLoss(player: IPlayer, resource: Resource, amount: number): void {
+    player.game.log('${0} lost ${1}${2}', (b) =>
+      b.player(player).number(-amount).resource(resource),
+    {effect: {kind: 'resource', resource, production: false, amount: -amount, player: player.color}});
+  }
+
   static logTilePlacement(player: IPlayer, space: Space, tileType: TileType) {
     // A tile with artwork reads as the board icon instead of the word, like the parameter lines.
     const icon = TILE_ICONS[tileType];

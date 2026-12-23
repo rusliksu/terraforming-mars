@@ -8,6 +8,7 @@ import {MarsUniversity} from '../../../src/server/cards/base/MarsUniversity';
 import {Comet} from '../../../src/server/cards/base/Comet';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
+import {formatMessage} from '../../TestingUtils';
 
 describe('MiningTheBelt', () => {
   let card: MiningTheBelt;
@@ -30,6 +31,8 @@ describe('MiningTheBelt', () => {
     selectCard.cb([marsUniversity]);
 
     expect(player.cardsInHand).does.not.include(marsUniversity);
+    const messages = player.game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${marsUniversity.name}`))).is.true;
     expect(player.production.steel).eq(1);
     expect(player.production.titanium).eq(0);
   });
@@ -42,6 +45,8 @@ describe('MiningTheBelt', () => {
     selectCard.cb([comet]);
 
     expect(player.production.steel).eq(0);
+    const messages = player.game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${comet.name}`))).is.true;
     expect(player.production.titanium).eq(1);
   });
 });

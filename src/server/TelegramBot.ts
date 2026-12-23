@@ -7,6 +7,8 @@ import {BotTakeoverManager} from './bot/BotTakeoverManager';
 import {isGameId, isPlayerId, PlayerId} from '../common/Types';
 import type {IDatabase} from '@/server/database/IDatabase';
 import {Phase} from '../common/Phase';
+import {ColonyName} from '@/common/colonies/ColonyName';
+import type {PlayerInput} from './PlayerInput';
 
 const SERVER_URL = process.env.TM_SERVER_URL ?? 'https://tm.knightbyte.win';
 const RECENT_TURN_REMINDER_SUPPRESS_MS = 60 * 1000;
@@ -133,7 +135,13 @@ function callTelegramApi(method: string, body: object): Promise<TelegramResponse
   });
 }
 
+type TurnPrompt = Partial<Pick<PlayerInput, 'annotation' | 'type' | 'title' | 'buttonLabel'>> & {
+  config?: {min: number; max: number};
+  amount?: number;
+};
+
 export interface TelegramNotifiable {
+  getWaitingFor?(): TurnPrompt | undefined;
   name: string;
   id: PlayerId;
   telegramID: string;
@@ -141,6 +149,7 @@ export interface TelegramNotifiable {
   lastTurnNoticeKey?: string;
   game?: {
     id: string;
+    name?: string;
     generation: number;
     phase?: string;
     players: ReadonlyArray<{name: string; color: string}>;
@@ -162,8 +171,8 @@ function buildParticipantsSummary(player: {game?: TelegramGameContext}): string 
   return participants.map((participant) => `${participant.name} (${describeColor(participant.color)})`).join(', ');
 }
 
-function shortGameId(gameId: string): string {
-  return gameId.length > 8 ? gameId.slice(0, 8) : gameId;
+function gameLabel(game: TelegramGameContext): string {
+  return game.name?.trim() || game.id.slice(0, 8);
 }
 
 function buildGameSummary(player: {game?: TelegramGameContext}): string | undefined {
@@ -172,7 +181,7 @@ function buildGameSummary(player: {game?: TelegramGameContext}): string | undefi
     return undefined;
   }
 
-  const parts = [`Игра ${shortGameId(game.id)}`, `Gen ${game.generation}`];
+  const parts = [`Игра ${gameLabel(game)}`, `Gen ${game.generation}`];
   if (game.phase) {
     parts.push(game.phase);
   }
@@ -384,13 +393,59 @@ export function buildTurnNoticeText(player: TelegramNotifiable, options: TurnNot
   return lines.join('\n');
 }
 
-function buildTurnNoticeHeader(player: TelegramNotifiable, options: TurnNoticeOptions): string {
-  if (player.game?.phase === Phase.INITIALDRAFTING) {
-    return options.reminder === true ?
-      'Напоминание: нужно выбрать карту в начальном драфте!' :
-      'Нужно выбрать карту в начальном драфте!';
+function describeTurnPrompt(prompt: TurnPrompt): string | undefined {
+  // Match known prompts without sending card names or arbitrary prompt text to Telegram.
+  switch (prompt.title) {
+  case 'Take your first action': return 'Выбери первое действие.';
+  case 'Take your next action': return 'Выбери следующее действие.';
+  case 'Select prelude card to play': return 'Выбери прелюдию для розыгрыша.';
+  case 'Place any final greenery from plants': return 'Реши, размещать ли последний лес.';
+  case 'You cannot afford any cards': return 'Подтверди пропуск покупки карт.';
   }
-  return options.reminder === true ? 'Напоминание: твой ход!' : 'Твой ход!';
+  switch (prompt.type) {
+  case 'initialCards': return 'Выбери стартовые карты и корпорацию.';
+  case 'payment': return prompt.amount === undefined ? 'Выбери способ оплаты.' : `Выбери, как заплатить ${prompt.amount} М€.`;
+  case 'space': return 'Выбери клетку на поле.';
+  case 'player': return 'Выбери игрока.';
+  case 'colony': return 'Выбери колонию.';
+  case 'resource': return 'Выбери ресурс.';
+  case 'resources': return 'Выбери ресурсы.';
+  case 'amount': return 'Укажи количество.';
+  case 'party': return 'Выбери партию.';
+  case 'projectCard': return 'Выбери проект для розыгрыша.';
+  case 'card':
+    if (prompt.buttonLabel === 'Buy') {
+      return 'Выбери карты для покупки или пропусти покупку.';
+    }
+    if (prompt.buttonLabel === 'Discard') {
+      return 'Выбери карты для сброса.';
+    }
+    return prompt.config?.max === 1 ? 'Выбери карту.' : 'Выбери карты.';
+  case 'or': return 'Выбери один из вариантов.';
+  default: return undefined;
+  }
+}
+
+function buildTurnNoticeHeader(player: TelegramNotifiable, options: TurnNoticeOptions): string {
+  const prompt = player.getWaitingFor?.();
+  const bonus = prompt?.annotation;
+  if (bonus === ColonyName.PLUTO) {
+    return options.reminder ? 'Напоминание. Выбери карту для сброса на Плутоне.' : 'Плутон. Выбери карту для сброса.';
+  }
+  if (bonus === ColonyName.LEAVITT) {
+    return options.reminder ? 'Напоминание. Проверь карту с Ливитт.' : 'Ливитт. Проверь предложенную карту.';
+  }
+  const initialDraft = player.game?.phase === Phase.INITIALDRAFTING;
+  if (initialDraft || player.game?.phase === Phase.DRAFTING) {
+    const cards = prompt?.config?.min === 2 ? 'две карты' : 'карту';
+    const draft = initialDraft ? 'начальном драфте' : 'драфте';
+    return options.reminder === true ?
+      `Напоминание: нужно выбрать ${cards} в ${draft}!` :
+      `Нужно выбрать ${cards} в ${draft}!`;
+  }
+  const header = options.reminder ? 'Напоминание: твой ход!' : 'Твой ход!';
+  const action = prompt && describeTurnPrompt(prompt);
+  return action ? `${header} ${action}` : header;
 }
 
 function retryDelayMs(response: TelegramResponse): number | undefined {
@@ -534,11 +589,11 @@ export async function sendGameStartNotice(player: TelegramNotifiable): Promise<b
     return false;
   }
   const link = `${SERVER_URL}/player?id=${player.id}`;
+  const gameLine = player.game ? `Игра ${gameLabel(player.game)}\n` : '';
   try {
     const resp = await callTelegramApi('sendMessage', {
       chat_id: player.telegramID,
-      text: `${player.name}, new game start! 🚀\nYour link: ${link}`,
-      parse_mode: 'HTML',
+      text: `${player.name}, new game start! 🚀\n${gameLine}Your link: ${link}`,
     });
     const messageId = typeof resp.result === 'object' ? resp.result.message_id : undefined;
     if (resp.ok) {

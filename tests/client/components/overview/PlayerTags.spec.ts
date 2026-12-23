@@ -149,6 +149,80 @@ describe('PlayerTags', () => {
     expect(amount(elem('all'))).to.eq('4');
   });
 
+  it('shows public discounts on the hand counter and refreshes the amounts', async () => {
+    const player = {...wrapper.props('player'), cardsInHandNbr: 8, conditionalDiscounts: [
+      {source: CardName.CUTTING_EDGE_TECHNOLOGY, condition: 'requirements' as const, amount: 7},
+    ]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
+    const hand = overview.get('.hand-discount');
+    expect(hand.get('.megacredits').text()).eq('-4*');
+    expect(hand.get('.tag-count-display').text()).eq('8');
+    await hand.trigger('mouseenter');
+    const tooltip = document.querySelector('.hand-discount-tooltip')!;
+    expect(tooltip.textContent).contains('All cards');
+    expect(tooltip.textContent).contains('Microbe');
+    expect(tooltip.textContent).contains('cards with requirements');
+    expect(tooltip.textContent).contains('-7');
+    await overview.setProps({player: {...player, conditionalDiscounts: []}});
+    expect(tooltip.textContent).not.contains('cards with requirements');
+    await hand.trigger('mouseleave');
+    expect(document.querySelector('.hand-discount-tooltip')).eq(null);
+    await hand.trigger('focus');
+    expect(document.querySelector('.hand-discount-tooltip')).not.eq(null);
+    await hand.trigger('keydown', {key: 'Escape'});
+    expect(document.querySelector('.hand-discount-tooltip')).eq(null);
+  });
+
+  it('totals event rebates even at zero tags and shows space event rebates as tags with all resources', async () => {
+    const player = {...wrapper.props('player'), cardDiscount: 0, tableau: [
+      {name: CardName.MEDIA_GROUP}, {name: CardName.INTERPLANETARY_CINEMATICS}, {name: CardName.OPTIMAL_AEROBRAKING},
+    ]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
+    try {
+      expect(overview.get('[data-test="rebate-event"]').text()).eq('+5');
+      expect(overview.find('[data-test="rebate-space"]').exists()).is.false;
+      await overview.get('.hand-discount').trigger('mouseenter');
+      const tooltip = document.querySelector('.hand-discount-tooltip')!;
+      expect(tooltip.textContent).contains('Rebates after play');
+      expect(tooltip.textContent).not.contains('Rebates after play (M€)');
+      expect(tooltip.textContent).not.contains('Space event');
+      expect(tooltip.textContent).contains('Media Group');
+      expect(tooltip.textContent).contains('Optimal Aerobraking');
+      const optimal = Array.from(tooltip.querySelectorAll('.rebate-row'))
+        .find((row) => row.textContent?.includes('Optimal Aerobraking'))!;
+      expect(optimal.querySelector('[data-test="rebate-resource-megacredits"]')?.textContent).eq('+3');
+      expect(optimal.querySelector('[data-test="rebate-resource-heat"]')?.textContent).eq('+3');
+      expect(optimal.querySelector('.rebate-condition-tags .tag-space')).not.eq(null);
+      expect(optimal.querySelector('.rebate-condition-tags .tag-event')).not.eq(null);
+      expect(optimal.querySelector('.rebate-condition-tags')?.textContent).contains('Space').contains('Event');
+      const media = Array.from(tooltip.querySelectorAll('.rebate-row'))
+        .find((row) => row.textContent?.includes('Media Group'))!;
+      expect(media.querySelector('[data-test="rebate-resource-megacredits"]')?.textContent).eq('+3');
+      expect(media.querySelector('[data-test="rebate-resource-heat"]')).eq(null);
+      expect(media.querySelector('.discount-icon.tag-event')).not.eq(null);
+      await overview.setProps({player: {...player, tableau: []}});
+      expect(overview.find('.hand-discount').exists()).is.false;
+    } finally {
+      overview.unmount();
+    }
+  });
+
+  it('reports Spire Tech rebates in titanium as well as M€', async () => {
+    const player = {...wrapper.props('player'), cardDiscount: 0, tableau: [{name: CardName.SPIRE_TECH, resources: 1}]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
+    try {
+      await overview.get('.hand-discount').trigger('mouseenter');
+      const tooltip = document.querySelector('.hand-discount-tooltip')!;
+      const row = Array.from(tooltip.querySelectorAll('.rebate-row'))
+        .find((candidate) => candidate.textContent?.includes(CardName.SPIRE_TECH))!;
+      expect(row.querySelector('[data-test="rebate-resource-megacredits"]')?.textContent).eq('+1');
+      expect(row.querySelector('[data-test="rebate-resource-titanium"]')?.textContent).eq('+1');
+      expect(row.textContent).contains('At least two tags');
+    } finally {
+      overview.unmount();
+    }
+  });
+
   it('tag discounts - earth', () => {
     expect(elem(Tag.EARTH).exists()).to.eq(false);
   });

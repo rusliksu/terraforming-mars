@@ -62,6 +62,9 @@
           <div style="margin-left:10px"> ■■MARS■■ </div>
         </div>
       </template>
+      <template v-else-if="title === CardName.COLONIAL_ONE">
+        <div class="card-colonial-one-logo">Colonial One</div>
+      </template>
       <template v-else-if="title === CardName.CRESCENT_RESEARCH_ASSOCIATION">
         <div class="card-crescent-research-association-logo">
           <div class="crescent-research-association-image"></div>
@@ -237,6 +240,9 @@
           <div class="stormcraft4">PORATED</div>
         </div>
       </template>
+      <template v-else-if="title === CardName.TEMPEST_INC">
+        <div class="card-tempest-inc-logo">Tempest Inc.</div>
+      </template>
       <template v-else-if="title === CardName.TERRALABS_RESEARCH">
         <div
           style="font-size: 13px;left:32px;top:10px;font-family:Prototype, sans-serif;color:#222;transform:scale(2,1);position:absolute;">
@@ -378,6 +384,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.CHEUNG_SHING_MARS]: 'bespoke',
   [CardName.CHIMERA]: 'image',
   [CardName.COLLEGIUM_COPERNICUS]: 'image',
+  [CardName.COLONIAL_ONE]: 'bespoke',
   [CardName.CREDICOR]: 'css',
   [CardName.CRITTERWORLD]: 'bespoke',
   [CardName.CRESCENT_RESEARCH_ASSOCIATION]: 'bespoke',
@@ -410,6 +417,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.LUNA_HYPERLOOP_CORPORATION]: 'image',
   [CardName.LUNA_TRADE_FEDERATION]: 'image',
   [CardName.MANUTECH]: 'bespoke',
+  [CardName.MARABOUT_SHIRITORI]: 'image',
   [CardName.MARS_DIRECT]: 'image',
   [CardName.MARS_FRONTIER_ALLIANCE]: 'image',
   [CardName.MARS_MATHS]: 'bespoke',
@@ -435,6 +443,7 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.POLYPHEMOS]: 'css',
   [CardName.POSEIDON]: 'css',
   [CardName.PRISTAR]: 'css',
+  [CardName.PROJECT_TEN]: 'css',
   [CardName.PROJECT_WORKSHOP]: 'bespoke',
   [CardName.RECYCLON]: 'bespoke',
   [CardName.RINGCOM]: 'image',
@@ -442,15 +451,18 @@ const logos: Partial<Record<CardName, 'image' | 'css' | 'bespoke'>> = {
   [CardName.ROBINSON_INDUSTRIES]: 'bespoke',
   [CardName.SAGITTA_FRONTIER_SERVICES]: 'bespoke',
   [CardName.SATURN_SYSTEMS]: 'bespoke',
+  [CardName.SECRET_SANTA_SOCIETY]: 'image',
   [CardName.SEPTUM_TRIBUS]: 'bespoke',
   [CardName.SISTEMAS_SEEBECK]: 'bespoke',
   [CardName.SOLBANK]: 'bespoke',
   [CardName.SOYLENT_SEEDLING_SYSTEMS]: 'image',
+  [CardName.SPACEWAYS]: 'image',
   [CardName.SPIRE]: 'image',
   [CardName.SPLICE]: 'bespoke',
   [CardName.STEELARIS]: 'image',
   [CardName.STORMCRAFT_INCORPORATED]: 'bespoke',
   [CardName.TEMPEST_CONSULTANCY]: 'image',
+  [CardName.TEMPEST_INC]: 'bespoke',
   [CardName.TERACTOR]: 'css',
   [CardName.TERRALABS_RESEARCH]: 'bespoke',
   [CardName.THARSIS_REPUBLIC]: 'bespoke',

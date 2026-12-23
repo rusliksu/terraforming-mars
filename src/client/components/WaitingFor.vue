@@ -319,11 +319,15 @@ export default defineComponent({
               }
               return;
             }
-            let cb: () => void = () => {
+            const cb: () => void = () => {
               void root.updatePlayer();
             };
             if (resp.id === INVALID_RUN_ID || resp.id === INVALID_REQUEST_ID) {
-              cb = () => setTimeout(() => window.location.reload(), 100);
+              // The server has the authoritative state after a restart. Refresh it
+              // immediately instead of waiting for an alert confirmation or replaying
+              // the stale input from this page.
+              void root.updatePlayer();
+              return;
             }
             showAlert('Error with input', resp.message, cb);
           } else {
@@ -368,7 +372,7 @@ export default defineComponent({
           root.playerkey++;
         }
         root.screen = 'player-home';
-        if (playerView?.game.phase === 'end' && window.location.pathname !== paths.THE_END) {
+        if (playerView?.game.phase === 'end' && window.location.pathname !== '/' + paths.THE_END) {
           window.location = window.location as unknown as (string & Location);
         }
         this.savedPlayerView = undefined;
@@ -382,20 +386,14 @@ export default defineComponent({
       const revision = this.pollingRevision;
       const current = () => this.active && revision === this.pollingRevision;
       clearTimeout(this.timers.update);
-      const retryAfterWaitingForPollError = (reason: string) => {
-        if (!current()) {
-          return;
-        }
-        console.warn(`${WAITING_FOR_POLL_RETRY_MESSAGE} ${reason}`);
-        vueApp.waitForUpdate();
-      };
       const pollFailed = (title: string, message: string) => {
         if (!current()) {
           return;
         }
         failedPolls++;
         if (failedPolls < ALERT_AFTER_FAILED_POLLS) {
-          retryAfterWaitingForPollError(message);
+          console.warn(`${WAITING_FOR_POLL_RETRY_MESSAGE} ${message}`);
+          vueApp.waitForUpdate();
           return;
         }
         failedPolls = 0;

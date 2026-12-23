@@ -2,12 +2,14 @@ import {IPlayer} from '../IPlayer';
 import {NEUTRAL_COLONY_OWNER, PlayerId} from '../../common/Types';
 import {IColony} from '../colonies/IColony';
 import {DeferredAction} from './DeferredAction';
+import {DeferredActionsQueue} from './DeferredActionsQueue';
 import {Priority} from './Priority';
 import {MultiSet} from 'mnemonist';
 
 export class GiveColonyBonus extends DeferredAction {
   private waitingFor = new MultiSet<PlayerId>();
   private playersWithBonuses = new Set<PlayerId>();
+  private started = false;
 
   constructor(
     player: IPlayer,
@@ -18,6 +20,14 @@ export class GiveColonyBonus extends DeferredAction {
   }
 
   public execute() {
+    // A deferred action may be retried by a queue callback while an owner's
+    // input is still pending. Rebuilding the owner multiset here would issue
+    // the same colony bonus more than once.
+    if (this.started) {
+      return undefined;
+    }
+    this.started = true;
+
     for (const playerId of this.colony.colonies) {
       // A sold colony slot (Colony Sale) belongs to no one - it gets no bonus.
       if (playerId === NEUTRAL_COLONY_OWNER) {
@@ -50,11 +60,14 @@ export class GiveColonyBonus extends DeferredAction {
   private giveColonyBonus(player: IPlayer): void {
     if ((this.waitingFor.get(player.id) ?? 0) > 0) {
       this.waitingFor.remove(player.id);
-      const input = this.colony.giveColonyBonus(player, true);
+      // A purchase can require a second input before this owner's next bonus.
+      const queue = new DeferredActionsQueue();
+      const input = this.colony.giveColonyBonus(player, true, queue);
+      const finish = () => queue.runAll(() => this.giveColonyBonus(player));
       if (input !== undefined) {
-        player.setWaitingFor(input, () => this.giveColonyBonus(player));
+        player.setWaitingFor(input, finish);
       } else {
-        this.giveColonyBonus(player);
+        finish();
       }
     } else {
       this.playersWithBonuses.delete(player.id);

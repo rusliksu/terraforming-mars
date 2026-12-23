@@ -258,7 +258,7 @@ describe('PlayerInfo', () => {
       const playerView: RecursivePartial<PlayerViewModel> = {
         thisPlayer: thisPlayer,
         id: 'playerid-foo',
-        game: {gameOptions: {showTimers: false, expansions: {conglomerates: false}}},
+        game: {gameOptions: {showTimers: false}},
         players: [thisPlayer],
       };
       const playerInfo = shallowMount(PlayerInfo, {

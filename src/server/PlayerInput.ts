@@ -4,25 +4,7 @@ import {PlayerInputType} from '../common/input/PlayerInputType';
 import {InputResponse} from '../common/inputs/InputResponse';
 import {IPlayer} from './IPlayer';
 import {PlayerInputModel} from '../common/models/PlayerInputModel';
-
-function throwStateErrors(): boolean {
-  // Keep the engine import graph free of database modules.
-  if (typeof process === 'undefined') {
-    return false;
-  }
-  const raw = process.env.THROW_STATE_ERRORS;
-  if (raw === undefined) {
-    return false;
-  }
-  if (raw === 'true') {
-    return true;
-  }
-  if (raw === 'false') {
-    return false;
-  }
-  const parsed = parseInt(raw);
-  return Number.isInteger(parsed) ? parsed > 0 : false;
-}
+import {stringToBoolean} from '../common/utils/stringToBoolean';
 
 export interface PlayerInput {
     type: PlayerInputType;
@@ -82,7 +64,8 @@ export abstract class BasePlayerInput<T> implements PlayerInput {
 
   public andThen(cb: (param: T) => PlayerInput | undefined): this {
     if (this.cb !== NULL_FUNCTION) {
-      if (throwStateErrors()) {
+      const THROW_STATE_ERRORS = stringToBoolean(process.env.THROW_STATE_ERRORS, false);
+      if (THROW_STATE_ERRORS) {
         throw new Error('andThen called twice');
       } else {
         console.error('andThen called twice');

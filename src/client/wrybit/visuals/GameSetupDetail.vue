@@ -48,12 +48,12 @@ const BOARD_TONE: Record<BoardName, string> = {
   [BoardName.ELYSIUM]: 'board-elysium',
   [BoardName.UTOPIA_PLANITIA]: 'board-utopia-planitia',
   [BoardName.VASTITAS_BOREALIS]: 'board-vastitas-borealis',
-  [BoardName.VASTITAS_BOREALIS_FAN]: 'board-vastitas-borealis',
   [BoardName.TERRA_CIMMERIA]: 'board-terra-cimmeria',
-  [BoardName.TERRA_CIMMERIA_FAN]: 'board-terra-cimmeria',
   [BoardName.AMAZONIS_PLANITIA]: 'board-amazonis',
-  [BoardName.AMAZONIS_PLANITIA_FAN]: 'board-amazonis',
   [BoardName.ARABIA_TERRA]: 'board-arabia-terra',
+  [BoardName.VASTITAS_BOREALIS_FAN]: 'board-vastitas-borealis',
+  [BoardName.AMAZONIS_PLANITIA_FAN]: 'board-amazonis',
+  [BoardName.TERRA_CIMMERIA_FAN]: 'board-terra-cimmeria',
   [BoardName.HOLLANDIA]: 'board-hollandia',
   [BoardName.CUSTOM]: 'board-custom',
 };
@@ -104,6 +104,7 @@ const randomMAValues = computed((): Array<SetupValue> => {
   const options = props.gameOptions;
   const values: Array<SetupValue> = [];
   switch (options.randomMA) {
+  case RandomMAOptionType.MANUAL: values.push(chip('Manually chosen')); break;
   case RandomMAOptionType.NONE: values.push(chip('Board-defined')); break;
   case RandomMAOptionType.LIMITED: values.push(chip('Randomized with limited synergy')); break;
   case RandomMAOptionType.UNLIMITED: values.push(chip('Full randomized')); break;

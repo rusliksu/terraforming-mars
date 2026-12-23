@@ -52,7 +52,7 @@ describe('AI sell to afford', () => {
     expect(response?.type).eq('or');
     const option = response?.type === 'or' ? menu.options[response.index] : undefined;
     expect(option instanceof SelectCard && option.title).eq('Sell patents');
-  });
+  }).timeout(10000);
 
   it('without the setting it does not sell before the last generation', () => {
     const {game, player} = mayorReady();

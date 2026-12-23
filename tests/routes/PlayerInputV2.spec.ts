@@ -21,7 +21,7 @@ import {RouteTestScaffolding} from './RouteTestScaffolding';
 
 const GAME_ID = 'g-player-input-v2-spec' as GameId;
 const SPECTATOR_ID = 'spectator-v2-spec' as SpectatorId;
-const BLUE_USER = 'discord-v2-blue';
+const BLUE_USER = 'discord:discord-v2-blue';
 const SECRET = 'route-spec-prompt-token-secret';
 const PROMPT: EnginePromptSnapshot = {type: 'or', fingerprint: 'route-prompt-a'};
 const NEXT_PROMPT: EnginePromptSnapshot = {type: 'or', fingerprint: 'route-prompt-b'};
@@ -117,8 +117,8 @@ describe('PlayerInputV2 route', () => {
     await fixture.store.initialize();
     fixture.scaffolding.ctx.user = {
       id: BLUE_USER,
-      username: 'v2-blue',
-      discriminator: '0001',
+      provider: 'discord',
+      name: 'v2-blue',
     };
   });
 
@@ -158,9 +158,9 @@ describe('PlayerInputV2 route', () => {
 
   it('rejects a foreign principal with 403 and no private data', async () => {
     fixture.scaffolding.ctx.user = {
-      id: 'discord-v2-intruder',
-      username: 'intruder',
-      discriminator: '0002',
+      id: 'discord:discord-v2-intruder',
+      provider: 'discord',
+      name: 'intruder',
     };
     const handler = readyHandler(fixture);
     await postBody(fixture, handler, envelope(fixture.player.id));

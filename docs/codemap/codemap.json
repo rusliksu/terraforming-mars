@@ -443,8 +443,8 @@
         }
       ],
       "constraints": [
-        "Loaded unfinished games reconcile missing bot processes for surrendered human seats.",
-        "Finished games and original bot seats are skipped."
+        "Startup loads unfinished games with original SmartBot seats or surrendered players. Bot processes start once HTTP is listening.",
+        "Finished games and active seats are skipped. Normal game reads only reconcile surrendered seats."
       ],
       "evidence": [
         {
@@ -454,7 +454,7 @@
         },
         {
           "path": "src/server/database/GameLoader.ts",
-          "symbol": "reconcileSurrenderedBots",
+          "symbol": "prepareBotRecovery",
           "status": "confirmed"
         },
         {
@@ -892,7 +892,7 @@
       "label": "Sentry reporter",
       "type": "service",
       "path": "src/server/server/SentryReporter.ts",
-      "role": "Fail-closed privacy boundary for staging error events.",
+      "role": "Фильтрует ошибки staging и production перед отправкой в Sentry.",
       "entrypoints": [
         {
           "path": "src/server/server/SentryReporter.ts",
@@ -920,9 +920,9 @@
         }
       ],
       "constraints": [
-        "Включается только при DSN + exact staging + full clean staging SHA из assets/release.json.",
+        "Нужны DSN, полный SHA и чистый манифест. Окружению staging соответствует staging, production соответствует prod.",
         "Финальный event строится по allowlist и повторно очищается beforeSend.",
-        "Реальная доставка в Sentry остаётся отдельным delivery gate."
+        "В production передаются категория ошибки и позиции в загруженных модулях приложения. Текст исключения, запрос, данные хода и идентификаторы игроков и партий исключены."
       ],
       "evidence": [
         {
@@ -3327,7 +3327,7 @@
       "evidence": [
         {
           "path": "src/server/database/GameLoader.ts",
-          "symbol": "reconcileSurrenderedBots",
+          "symbol": "prepareBotRecovery",
           "status": "confirmed"
         }
       ]
@@ -4501,7 +4501,7 @@
     },
     {
       "id": "flow-sentry-observability",
-      "name": "Staging error observability",
+      "name": "Server error reporting",
       "trigger": "Unexpected process, request, undo, player lookup or player input error",
       "steps": [
         "server-entry",
@@ -4510,7 +4510,7 @@
         "api-handlers",
         "sentry-reporter"
       ],
-      "outcome": "Локальный gameplay/HTTP path сохраняется, а в Sentry формируется один очищенный staging event; внешняя доставка gated."
+      "outcome": "Сбой отправки не влияет на обработку запроса. Для production служба tm-server задаёт окружение процесса поверх общих настроек."
     },
     {
       "id": "flow-staging-release",

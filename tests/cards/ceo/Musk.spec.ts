@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {Musk} from '../../../src/server/cards/ceos/Musk';
 import {Tag} from '../../../src/common/cards/Tag';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
-import {fakeCard, runAllActions} from '../../TestingUtils';
+import {fakeCard, formatMessage, runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 
@@ -49,6 +49,8 @@ describe('Musk', () => {
     runAllActions(player.game);
     expect(player.titanium).to.eq(7);
     expect(player.cardsInHand).has.length(1);
+    const messages = player.game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${earthCard.name}`))).is.true;
   });
 
   it('Takes action with three Earth cards, discards all', () => {
@@ -62,7 +64,7 @@ describe('Musk', () => {
     runAllActions(player.game);
     expect(player.titanium).to.eq(9);
     expect(player.cardsInHand).has.length(3);
-    // Make sure all the drawn cards have Space tag
+    // Make sure all the drawn cards have space tag
     expect(player.cardsInHand.some((card) => !card.tags.includes(Tag.SPACE))).is.false;
   });
 
@@ -79,7 +81,7 @@ describe('Musk', () => {
     expect(player.cardsInHand).has.length(3);
     expect(player.cardsInHand[0].tags.includes(Tag.EARTH)).is.true;
     player.cardsInHand.shift(); // Drop the Earth card
-    // Make sure all the remaining/drawn cards have Space tag
+    // Make sure all the remaining/drawn cards have space tag
     expect(player.cardsInHand.some((card) => !card.tags.includes(Tag.SPACE))).is.false;
   });
 });

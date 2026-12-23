@@ -30,6 +30,7 @@ export type CardSelectionBinding = {
   showsave: boolean;
   orderedCards: ReadonlyArray<CardModel>;
   selected: Array<CardModel>;
+  selectionFull: boolean;
   count: number;
   canSave: boolean;
   optionalMany: boolean;

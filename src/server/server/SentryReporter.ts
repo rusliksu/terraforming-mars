@@ -1,5 +1,6 @@
 import {isIP} from 'node:net';
 import fs from 'node:fs';
+import path from 'node:path';
 import {
   defaultStackParser,
   Event,
@@ -49,6 +50,7 @@ const MAX_DEPTH = '[MaxDepth]';
 const UNREADABLE = '[Unreadable]';
 const UNSUPPORTED = '[Unsupported]';
 const VALID_RELEASE_GIT_SHA = /^[0-9a-f]{40}$/i;
+type SentryEnvironment = 'staging' | 'production';
 const VALID_BOUNDARIES = new Set<string>([
   'process',
   'request',
@@ -311,16 +313,46 @@ function isValidContext(context: unknown): context is ErrorDiagnosticContext {
   return typeof boundary === 'string' && VALID_BOUNDARIES.has(boundary);
 }
 
-function buildEvent(error: unknown, context: ErrorDiagnosticContext): Event {
+// A production exception may contain a private game link or a player's hand, even in its message.
+function productionException(error: unknown): Exception {
+  const type = [TypeError, RangeError, ReferenceError, SyntaxError, URIError, EvalError]
+    .find((kind) => error instanceof kind)?.name ?? (error instanceof Error ? 'Error' : 'NonError');
+  const exception: Exception = {type, value: 'Unexpected server error'};
+  if (!(error instanceof Error) || typeof error.stack !== 'string') {
+    return exception;
+  }
+
+  const frames: StackFrame[] = [];
+  const sourceRoot = path.resolve(__dirname, '../..');
+  for (const frame of defaultStackParser(error.stack)) {
+    // Error messages can contain stack-like lines. Only accept modules loaded by this server.
+    if (!frame.filename || !path.isAbsolute(frame.filename) || !Object.hasOwn(require.cache, frame.filename)) {
+      continue;
+    }
+    const file = path.relative(sourceRoot, frame.filename).replace(/\\/g, '/');
+    if (/^(server|common)\/(?:[\w-]+\/)*[\w-]+\.[jt]s$/.test(file)) {
+      frames.push({filename: 'src/' + file, lineno: frame.lineno, colno: frame.colno, in_app: true});
+    }
+  }
+  if (frames.length > 0) {
+    exception.stacktrace = {frames};
+  }
+  return exception;
+}
+
+function buildEvent(error: unknown, context: ErrorDiagnosticContext, environment: SentryEnvironment): Event {
   const tags: NonNullable<Event['tags']> = {
     'tm.boundary': context.boundary,
   };
   const event: Event = {
     level: 'error',
     platform: 'node',
-    exception: {values: [exceptionFor(error)]},
+    exception: {values: [environment === 'production' ? productionException(error) : exceptionFor(error)]},
     tags,
   };
+  if (environment === 'production') {
+    return event;
+  }
   const request: NonNullable<Event['request']> = {};
   const method = normalizeMethod(context.method);
   const route = normalizeRoute(context.route);
@@ -345,7 +377,7 @@ function buildEvent(error: unknown, context: ErrorDiagnosticContext): Event {
   return event;
 }
 
-function allowlistedEvent(event: Event, release: string): ErrorEvent | null {
+function allowlistedEvent(event: Event, release: string, environment: SentryEnvironment): ErrorEvent | null {
   const values = event.exception?.values;
   const boundary = event.tags?.['tm.boundary'];
   if (values === undefined || values.length === 0 ||
@@ -357,7 +389,7 @@ function allowlistedEvent(event: Event, release: string): ErrorEvent | null {
     'tm.boundary': boundary,
   };
   const output: Event = {
-    environment: 'staging',
+    environment,
     release,
     level: 'error',
     platform: 'node',
@@ -380,6 +412,10 @@ function allowlistedEvent(event: Event, release: string): ErrorEvent | null {
   }
   if (event.timestamp !== undefined) {
     output.timestamp = event.timestamp;
+  }
+  if (environment === 'production') {
+    tags.service = 'tm-server';
+    return output as ErrorEvent;
   }
   if (event.sdk !== undefined) {
     output.sdk = event.sdk;
@@ -411,16 +447,20 @@ function allowlistedEvent(event: Event, release: string): ErrorEvent | null {
   return output as ErrorEvent;
 }
 
-function isEnabled(config: ReporterRuntimeConfig): config is Required<ReporterRuntimeConfig> {
+function isEnabled(config: ReporterRuntimeConfig): config is Required<ReporterRuntimeConfig> & {environment: SentryEnvironment} {
   return typeof config.dsn === 'string' && config.dsn.trim() !== '' &&
-    config.environment === 'staging' &&
+    (config.environment === 'staging' || config.environment === 'production') &&
     typeof config.releaseGitSha === 'string' && VALID_RELEASE_GIT_SHA.test(config.releaseGitSha);
 }
 
-export function readRuntimeReleaseGitSha(manifestPath = 'assets/release.json'): string | undefined {
+export function readRuntimeReleaseGitSha(environment: string | undefined, manifestPath = 'assets/release.json'): string | undefined {
+  if (environment !== 'staging' && environment !== 'production') {
+    return undefined;
+  }
   try {
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as Record<string, unknown>;
-    if (manifest.environment !== 'staging' || manifest.sourceTreeClean !== true ||
+    const expected = environment === 'production' ? 'prod' : 'staging';
+    if (manifest.environment !== expected || manifest.sourceTreeClean !== true ||
         typeof manifest.gitSha !== 'string' || !VALID_RELEASE_GIT_SHA.test(manifest.gitSha)) {
       return undefined;
     }
@@ -440,9 +480,10 @@ export function createSentryReporter(
 
   try {
     const release = config.releaseGitSha.toLowerCase();
+    const environment = config.environment;
     const client = new NodeClient({
       dsn: config.dsn.trim(),
-      environment: 'staging',
+      environment,
       release,
       enabled: true,
       integrations: [],
@@ -469,7 +510,7 @@ export function createSentryReporter(
         stackFrameVariables: false,
         frameContextLines: 0,
       },
-      beforeSend: (event) => allowlistedEvent(event, release),
+      beforeSend: (event) => allowlistedEvent(event, release, environment),
     });
     client.init();
 
@@ -479,7 +520,7 @@ export function createSentryReporter(
           return;
         }
         try {
-          client.captureEvent(buildEvent(error, context));
+          client.captureEvent(buildEvent(error, context, environment));
         } catch (_error) {
           return;
         }
@@ -492,10 +533,11 @@ export function createSentryReporter(
   }
 }
 
+const environment = process.env.SENTRY_ENVIRONMENT;
 const defaultReporter = createSentryReporter({
   dsn: process.env.SENTRY_DSN,
-  environment: process.env.SENTRY_ENVIRONMENT,
-  releaseGitSha: readRuntimeReleaseGitSha(),
+  environment,
+  releaseGitSha: readRuntimeReleaseGitSha(environment),
 });
 
 export function capture(error: unknown, context: ErrorDiagnosticContext): void {

@@ -20,7 +20,7 @@ export class DiscardCards extends DeferredAction<ReadonlyArray<IProjectCard>> {
     if (this.player.cardsInHand.length <= this.min) {
       const discards = [...this.player.cardsInHand];
       for (const card of discards) {
-        this.player.discardCardFromHand(card);
+        this.player.discardCardFromHand(card, {log: true});
       }
       this.cb(discards);
       return undefined;
@@ -45,7 +45,7 @@ export class DiscardCards extends DeferredAction<ReadonlyArray<IProjectCard>> {
       {min: this.min, max: this.max})
       .andThen((discards) => {
         for (const card of discards) {
-          this.player.discardCardFromHand(card);
+          this.player.discardCardFromHand(card, {log: true});
         }
         this.cb(discards);
         return undefined;

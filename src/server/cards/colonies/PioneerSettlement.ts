@@ -50,7 +50,7 @@ export class PioneerSettlement extends Card implements IProjectCard {
     player.game.defer(new BuildColony(player, {
       title: 'Select colony for Pioneer Settlement',
       colonies: player.colonies.getPlayableColonies(false, 0, 2),
-    })).andThen(() => player.production.add(Resource.MEGACREDITS, -2));
+    })).andThen(() => player.production.add(Resource.MEGACREDITS, -2, {log: true}));
     return undefined;
   }
 }

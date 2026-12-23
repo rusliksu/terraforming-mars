@@ -1,4 +1,5 @@
 import {Space} from './Space';
+import {SpaceBonus} from '../../common/boards/SpaceBonus';
 import {CanAffordOptions, IPlayer} from '../IPlayer';
 import {PlayerId, SpaceId} from '../../common/Types';
 import {SpaceType} from '../../common/boards/SpaceType';
@@ -160,9 +161,16 @@ export abstract class Board {
     return {megacredits: 0, production: {...EMPTY_ARES_PRODUCTION_COST}, tr: {}};
   }
 
-  /** Computes the board and Ares costs, excluding political payments and later effects. */
-  public getAdditionalCosts(player: IPlayer, space: Space, multiplier: number | undefined, subjectToHazardAdjacency: boolean): SpaceCosts {
-    const costs: SpaceCosts = this.spaceCosts(space);
+  /**
+   * Costs of the space's paid placement bonuses for `player`. Subclasses waive a bonus cost
+   * when its effect is unavailable (e.g. temperature already maxed, or no ocean tile left).
+   */
+  protected spaceCostsFor(_player: IPlayer, space: Space): SpaceCosts {
+    return this.spaceCosts(space);
+  }
+
+  private effectiveSpaceCosts(player: IPlayer, space: Space, multiplier: number | undefined): SpaceCosts {
+    const costs: SpaceCosts = this.spaceCostsFor(player, space);
     if (player.isMarsBot) {
       // MarsBot never collects placement bonuses, so it never pays what they cost either.
       costs.megacredits = 0;
@@ -177,6 +185,12 @@ export abstract class Board {
         }
       }
     }
+    return costs;
+  }
+
+  /** Computes the board and Ares costs, excluding political payments and later effects. */
+  public getAdditionalCosts(player: IPlayer, space: Space, multiplier: number | undefined, subjectToHazardAdjacency: boolean): SpaceCosts {
+    const costs = this.effectiveSpaceCosts(player, space, multiplier);
 
     if (player.game.gameOptions.expansions.ares === false) {
       return costs;
@@ -196,7 +210,9 @@ export abstract class Board {
    * placement-cost payments. MarsBoard adds the ocean-adjacency bonus on top.
    */
   protected placementMegacredits(_player: IPlayer, space: Space): number {
-    return space.undergroundResources === 'place6mc' ? 6 : 0;
+    let megacredits = space.undergroundResources === 'place6mc' ? 6 : 0;
+    megacredits += space.bonus.filter((bonus) => bonus === SpaceBonus.MEGACREDITS).length;
+    return megacredits;
   }
 
   /**
@@ -205,10 +221,14 @@ export abstract class Board {
    * `subjectToHazardAdjacency` is false for ocean tiles, which don't pay Ares hazard production costs.
    */
   public canAfford(player: IPlayer, space: Space, canAffordOptions?: CanAffordOptions, subjectToHazardAdjacency: boolean = true) {
+    const placementCosts = this.effectiveSpaceCosts(player, space, canAffordOptions?.bonusMultiplier);
     const additionalCosts = this.getAdditionalCosts(player, space, canAffordOptions?.bonusMultiplier, subjectToHazardAdjacency);
     if (additionalCosts.megacredits > 0) {
       const plan: CanAffordOptions = canAffordOptions !== undefined ? {...canAffordOptions} : {cost: 0, tr: {}};
-      plan.cost += additionalCosts.megacredits - this.placementMegacredits(player, space);
+      // Placement income only pays for paid placement bonuses (ocean/temperature/colony).
+      // Ares adjacency/hazard M€ costs are mandatory and paid before placement bonuses.
+      const paidByPlacementBonus = Math.min(placementCosts.megacredits, this.placementMegacredits(player, space));
+      plan.cost += additionalCosts.megacredits - paidByPlacementBonus;
       plan.tr = additionalCosts.tr;
 
       const afford = player.canAfford(plan);

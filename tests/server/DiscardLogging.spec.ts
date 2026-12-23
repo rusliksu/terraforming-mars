@@ -54,5 +54,6 @@ describe('Discard logging', () => {
       const source = readFileSync(path.join(ROOT, relative), 'utf8');
       expect(source).to.include(marker, 'the allowlisted custom log must remain in ' + relative);
     }
-  });
+    // Reads every server source file; on a loaded Windows runner this can exceed the 2 s default.
+  }).timeout(15_000);
 });

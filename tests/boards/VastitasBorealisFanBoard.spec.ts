@@ -5,7 +5,7 @@ import {PlaceOceanTile} from '../../src/server/deferredActions/PlaceOceanTile';
 import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {TileType} from '../../src/common/TileType';
 import {TestPlayer} from '../TestPlayer';
-import {runAllActions} from '../TestingUtils';
+import {runAllActions, setTemperature} from '../TestingUtils';
 import {BoardName} from '../../src/common/boards/BoardName';
 import {SpaceName} from '../../src/common/boards/SpaceName';
 import {testGame} from '../TestGame';
@@ -146,5 +146,19 @@ describe('VastitasBorealisFanBoard', () => {
 
     game.addOcean(player, secondOcean!);
     expect(player.megaCredits).eq(2);
+  });
+
+  it('Does not charge the temperature bonus when temperature is already maxed', () => {
+    const space = board.getSpaceOrThrow(SpaceName.VASTITAS_BOREALIS_NORTH_POLE);
+    setTemperature(game, game.max.temperature);
+    player.megaCredits = 0;
+
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(space.id);
+
+    game.addTile(player, space, {tileType: TileType.CITY});
+    runAllActions(game);
+
+    expect(player.megaCredits).eq(0);
+    expect(game.getTemperature()).eq(game.max.temperature);
   });
 });

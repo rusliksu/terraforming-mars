@@ -60,6 +60,8 @@ export class TitanShuttles extends Card implements IProjectCard {
       ).andThen((amount) => {
         player.removeResourceFrom(this, amount, {log: false});
         player.titanium += amount;
+        player.game.log('${0} removed ${1}:cr:floater: from ${2} to gain ${3}:r:titanium:', (b) =>
+          b.player(player).number(amount).card(this).number(amount));
         return undefined;
       }),
     );

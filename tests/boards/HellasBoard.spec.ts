@@ -13,6 +13,8 @@ import {DomedCrater} from '../../src/server/cards/base/DomedCrater';
 import {Resource} from '../../src/common/Resource';
 import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {cast, toID} from '../../src/common/utils/utils';
+import {Space} from '../../src/server/boards/Space';
+import {TileType} from '../../src/common/TileType';
 
 describe('HellasBoard', () => {
   let board: HellasBoard;
@@ -123,6 +125,40 @@ describe('HellasBoard', () => {
     player.megaCredits = 9;
     availableSpacesOnLand = board.getAvailableSpacesOnLand(player);
     expect(availableSpacesOnLand.map(toID)).to.include(SpaceName.HELLAS_OCEAN_TILE);
+  });
+
+  it('Funds the Hellas south pole bonus ocean from its own ocean adjacency at 0 M€', () => {
+    const southPole = board.getSpaceOrThrow(SpaceName.HELLAS_OCEAN_TILE);
+    let target: Space | undefined;
+    let adjacentOceans: Array<Space> = [];
+    for (const oceanSpace of board.getAvailableSpacesForOcean(player)) {
+      const adjacent = board.getAdjacentSpaces(oceanSpace)
+        .filter((space) => space.spaceType === 'ocean' && space.id !== oceanSpace.id);
+      if (adjacent.length >= 3) {
+        target = oceanSpace;
+        adjacentOceans = adjacent.slice(0, 3);
+        break;
+      }
+    }
+    expect(target).not.eq(undefined);
+
+    player.megaCredits = 0;
+    adjacentOceans[0].tile = {tileType: TileType.OCEAN};
+    adjacentOceans[1].tile = {tileType: TileType.OCEAN};
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).does.not.include(SpaceName.HELLAS_OCEAN_TILE);
+
+    adjacentOceans[2].tile = {tileType: TileType.OCEAN};
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(SpaceName.HELLAS_OCEAN_TILE);
+
+    game.addTile(player, southPole, {tileType: TileType.CITY});
+    runAllActions(game);
+    const selectSpace = cast(player.popWaitingFor(), SelectSpace);
+    expect(selectSpace.spaces).includes(target!);
+    selectSpace.cb(target!);
+    runAllActions(game);
+
+    expect(target!.tile?.tileType).eq(TileType.OCEAN);
+    expect(player.megaCredits).eq(0);
   });
 
   it('Cannot place on ocean space EVEN if Manutech can make up the difference - replicates #931', () => {

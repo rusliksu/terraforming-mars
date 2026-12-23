@@ -287,8 +287,19 @@ export class MarsBoard extends Board {
     return megacredits;
   }
 
+  /** Best ocean-adjacency income available from a bonus ocean placement. */
+  public maxOceanPlacementMegacredits(player: IPlayer): number {
+    return this.getAvailableSpacesForOcean(player).reduce(
+      (max, oceanSpace) => Math.max(max, this.megacreditsFromOceanPlacement(player, oceanSpace)),
+      0);
+  }
+
   protected override placementMegacredits(player: IPlayer, space: Space): number {
-    return this.megacreditsFromOceanPlacement(player, space);
+    let megacredits = this.megacreditsFromOceanPlacement(player, space);
+    if (space.bonus.includes(SpaceBonus.OCEAN) && player.game.canAddOcean()) {
+      megacredits += this.maxOceanPlacementMegacredits(player);
+    }
+    return megacredits;
   }
 
   /**

@@ -287,6 +287,10 @@ export class MarsBoard extends Board {
     return megacredits;
   }
 
+  protected override placementMegacredits(player: IPlayer, space: Space): number {
+    return this.megacreditsFromOceanPlacement(player, space);
+  }
+
   /**
    * Returns true when the player can afford the M€ (and Reds TR tax) that each of the
    * space's placement bonuses will charge.

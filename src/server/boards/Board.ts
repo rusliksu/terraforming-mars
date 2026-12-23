@@ -192,6 +192,14 @@ export abstract class Board {
   }
 
   /**
+   * M€ the player receives immediately from placing a tile on `space`, before any deferred
+   * placement-cost payments. MarsBoard adds the ocean-adjacency bonus on top.
+   */
+  protected placementMegacredits(_player: IPlayer, space: Space): number {
+    return space.undergroundResources === 'place6mc' ? 6 : 0;
+  }
+
+  /**
    * Returns true when `player` can pay the additional costs of placing a tile on `space`.
    *
    * `subjectToHazardAdjacency` is false for ocean tiles, which don't pay Ares hazard production costs.
@@ -200,12 +208,8 @@ export abstract class Board {
     const additionalCosts = this.getAdditionalCosts(player, space, canAffordOptions?.bonusMultiplier, subjectToHazardAdjacency);
     if (additionalCosts.megacredits > 0) {
       const plan: CanAffordOptions = canAffordOptions !== undefined ? {...canAffordOptions} : {cost: 0, tr: {}};
-      plan.cost += additionalCosts.megacredits;
+      plan.cost += additionalCosts.megacredits - this.placementMegacredits(player, space);
       plan.tr = additionalCosts.tr;
-
-      if (space.undergroundResources === 'place6mc') {
-        plan.cost -= 6;
-      }
 
       const afford = player.canAfford(plan);
       if (afford === false) {

@@ -1,5 +1,6 @@
 import {expect} from 'chai';
 import {IGame} from '../../src/server/IGame';
+import {Board} from '../../src/server/boards/Board';
 import {VastitasBorealisFanBoard} from '../../src/server/boards/VastitasBorealisFanBoard';
 import {TileType} from '../../src/common/TileType';
 import {TestPlayer} from '../TestPlayer';
@@ -101,6 +102,27 @@ describe('VastitasBorealisFanBoard', () => {
     player.megaCredits = 4;
     expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(SpaceName.VASTITAS_BOREALIS_NORTH_POLE);
     expect(game.getTemperature()).eq(-30);
+
+    game.addTile(player, space, {tileType: TileType.CITY});
+    runAllActions(game);
+
+    expect(player.megaCredits).eq(0);
+    expect(game.getTemperature()).eq(-28);
+  });
+
+  it('Funds the temperature bonus from ocean adjacency when at 0 M€', () => {
+    const space = board.getSpaceOrThrow(SpaceName.VASTITAS_BOREALIS_NORTH_POLE);
+    const adjacentOceans = board.getAdjacentSpaces(space).filter((adjacent) => adjacent.spaceType === 'ocean');
+    expect(adjacentOceans.length).at.least(2);
+
+    player.megaCredits = 0;
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).does.not.include(SpaceName.VASTITAS_BOREALIS_NORTH_POLE);
+
+    adjacentOceans[0].tile = {tileType: TileType.OCEAN};
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).does.not.include(SpaceName.VASTITAS_BOREALIS_NORTH_POLE);
+
+    adjacentOceans[1].tile = {tileType: TileType.OCEAN};
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(SpaceName.VASTITAS_BOREALIS_NORTH_POLE);
 
     game.addTile(player, space, {tileType: TileType.CITY});
     runAllActions(game);

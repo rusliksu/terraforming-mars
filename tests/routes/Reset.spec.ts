@@ -24,7 +24,7 @@ import {appendCanceledLogMessages} from '../../src/server/logs/appendCanceledLog
 import {Diversifier} from '@/server/milestones/Diversifier';
 import {Resource} from '@/common/Resource';
 import {ApiPlayer} from '@/server/routes/ApiPlayer';
-import {statusCode} from '../../src/common/http/statusCode';
+import {statusCode} from '@/common/http/statusCode';
 
 describe('Reset', () => {
   let scaffolding: RouteTestScaffolding;

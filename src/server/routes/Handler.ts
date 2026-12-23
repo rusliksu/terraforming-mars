@@ -8,6 +8,7 @@ import {IPlayer} from '@/server/IPlayer';
 import {IGame} from '@/server/IGame';
 import {RouteError} from './RouteError';
 import {assertNever} from '../../common/utils/utils';
+import {isLoginRequired} from '@/common/game/NewGameConfig';
 
 export type Options = {
   validateServerId: boolean;
@@ -81,19 +82,24 @@ export abstract class Handler implements IHandler {
     return false;
   }
 
-  /** True when `game` requires login and this server has Require Login turned on. */
+  /** True when `game` requires login and login is enforced on this server. */
   protected requiresLogin(game: IGame, ctx: Context): boolean {
-    return ctx.requireLoginEnabled && game.gameOptions.experiment?.auth === true;
+    if (!isLoginRequired(game.gameOptions)) {
+      return false;
+    }
+    // Legacy games created with `requiresDiscordLogin` keep their protection even when AUTH_ENABLED is off.
+    return game.gameOptions.requiresDiscordLogin === true || ctx.requireLoginEnabled;
   }
 
   /**
    * True when the caller may see and act as `player`.
    *
-   * When the server has Require Login turned off, anyone may. In a game that requires login, nobody may use a seat
-   * until it's claimed.
+   * In a game that requires login, nobody may use a seat until it's claimed. A regular game keeps enforcing a seat
+   * pre-bound to a Discord account. When Require Login is turned off, an experiment.auth game treats every seat as open.
    */
   protected isPlayerUser(player: IPlayer, ctx: Context): boolean {
-    if (!ctx.requireLoginEnabled) {
+    const options = player.game.gameOptions;
+    if (options.requiresDiscordLogin !== true && options.experiment?.auth === true && !ctx.requireLoginEnabled) {
       return true;
     }
     if (!this.requiresLogin(player.game, ctx)) {

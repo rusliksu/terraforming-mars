@@ -164,7 +164,6 @@ export class Cache extends EventEmitter {
     const game = this.games.get(gameId);
     const known = this.games.has(gameId);
     if (game !== undefined) {
-      game.players.forEach((p) => p.tearDown());
       // Assembler (fan): this game's generated cards are registered by name; they're re-registered on reload.
       unregisterAssembledCards(game.assembledCards.map((d) => d.name));
     }

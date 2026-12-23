@@ -178,7 +178,7 @@ describe('ServerModel', () => {
   }
 
   it('Should always return current player\'s VP', () => {
-    createTestGame(false);
+    createTestGame('yours');
     const response = Server.getPlayerModel(player);
     expect(response.thisPlayer.victoryPointsBreakdown.total).eq(25);
     expect(response.thisPlayer.victoryPointsBreakdown.milestones).eq(5);
@@ -187,7 +187,7 @@ describe('ServerModel', () => {
   });
 
   it('Should return all players\' VP', () => {
-    createTestGame(true);
+    createTestGame('all');
     const response = Server.getPlayerModel(player);
     expect(response.thisPlayer.victoryPointsBreakdown.total).eq(25);
     expect(response.players[0].victoryPointsBreakdown.total).eq(25);
@@ -230,14 +230,14 @@ describe('ServerModel', () => {
   });
 
   it('Should hide all players\' VP when spectator', () => {
-    createTestGame(false);
+    createTestGame('yours');
     const response = Server.getSpectatorModel(game);
     expect(response.players[0].victoryPointsBreakdown.total).eq(0);
     expect(response.players[1].victoryPointsBreakdown.total).eq(0);
   });
 
   it('Should hide player hands from spectator when private hands are enabled', () => {
-    createTestGame(false);
+    createTestGame('yours');
     player.cardsInHand.push(new MicroMills());
 
     const response = Server.getSpectatorModel(game);
@@ -271,7 +271,7 @@ describe('ServerModel', () => {
   });
 
   it('Should include globalParameterSteps at game end', () => {
-    createTestGame(false);
+    createTestGame('yours');
     // Simulate players contributing to global parameters
     player.globalParameterSteps[GlobalParameter.TEMPERATURE] = 5;
     player.globalParameterSteps[GlobalParameter.OXYGEN] = 3;
@@ -297,7 +297,7 @@ describe('ServerModel', () => {
   });
 
   it('Should not include globalParameterSteps during game', () => {
-    createTestGame(false);
+    createTestGame('yours');
     player.globalParameterSteps[GlobalParameter.TEMPERATURE] = 5;
     player2.globalParameterSteps[GlobalParameter.OXYGEN] = 3;
 
@@ -315,7 +315,7 @@ describe('ServerModel', () => {
   });
 
   it('Should include globalParameterSteps when showOtherPlayersVP is true', () => {
-    createTestGame(true);
+    createTestGame('all');
     player.globalParameterSteps[GlobalParameter.TEMPERATURE] = 4;
     player2.globalParameterSteps[GlobalParameter.OXYGEN] = 7;
 
@@ -332,7 +332,7 @@ describe('ServerModel', () => {
   });
 
   it('Should expose game inputSeq for shadow correlation', () => {
-    createTestGame(false);
+    createTestGame('yours');
     game.shadowInputSeq = 12;
 
     const response = Server.getPlayerModel(player);
@@ -341,7 +341,7 @@ describe('ServerModel', () => {
   });
 
   it('exposes current-generation CEO effect state', () => {
-    createTestGame(false);
+    createTestGame('yours');
     const rogers = new Rogers();
     player.playedCards.push(rogers);
 
@@ -406,7 +406,7 @@ describe('ServerModel', () => {
   });
 
   it('exposes step-back capability only to the journal actor', () => {
-    createTestGame(false, true);
+    createTestGame('yours', true);
     game.actionReplayState = {
       rootSnapshot: game.serialize(),
       entries: [{

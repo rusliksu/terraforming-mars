@@ -114,6 +114,7 @@ describe('ApiWaitingFor', () => {
     expect(res.statusCode).eq(statusCode.ok);
     expect(res.content).eq('{"result":"WAIT","waitingFor":["black","red"]}');
   });
+
   it('skips spectator polling audit by default', async () => {
     delete process.env.TM_ACCESS_AUDIT_WAITING_FOR;
     const auditEvents: Array<AccessAuditRecordInput> = [];

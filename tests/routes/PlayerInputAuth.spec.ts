@@ -13,6 +13,7 @@ type PostOptions = {
   allowUnauthenticated?: string | undefined;
   serverId?: string;
   requiresDiscordLogin?: boolean;
+  experimentAuth?: boolean;
 };
 
 type Result = {
@@ -34,7 +35,10 @@ async function post(options: PostOptions = {}): Promise<Result> {
   }
   try {
     const [game, blue] = testGame(2);
-    Object.assign(game.gameOptions, {requiresDiscordLogin: options.requiresDiscordLogin === true});
+    Object.assign(game.gameOptions, {
+      requiresDiscordLogin: options.requiresDiscordLogin === true,
+      experiment: options.experimentAuth === true ? {auth: true} : undefined,
+    });
     if (options.owned !== false) {
       blue.user = 'discord:discord-owner';
     }
@@ -117,6 +121,13 @@ describe('legacy PlayerInput ownership', () => {
     const result = await post({owned: false, requiresDiscordLogin: true, allowUnauthenticated: '1'});
     expect(result.statusCode).eq(200);
     expect(result.content).contains('"cardsInHand"');
+  });
+
+  it('keeps legacy protection when the game also has experiment.auth', async () => {
+    const result = await post({owned: false, requiresDiscordLogin: true, experimentAuth: true});
+    expect(result.statusCode).eq(401);
+    expect(result.content).not.contains('cardsInHand');
+    expect(result.waiting).eq(true);
   });
 
   it('allows server-id access for internal automation', async () => {

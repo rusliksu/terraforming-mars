@@ -33,7 +33,7 @@ export class AlliedResearch extends PreludeCard implements IProjectCard, IAction
   public action(player: IPlayer) {
     const hand = [...player.cardsInHand];
     for (const card of hand) {
-      player.discardCardFromHand(card);
+      player.discardCardFromHand(card, {log: true});
     }
     player.stock.add(Resource.MEGACREDITS, hand.length, {log: true});
     player.drawCard(4);

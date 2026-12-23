@@ -6,7 +6,7 @@ import {FloatingHabs} from '../../../src/server/cards/venusNext/FloatingHabs';
 import {JovianLanterns} from '../../../src/server/cards/colonies/JovianLanterns';
 import {LocalShading} from '../../../src/server/cards/venusNext/LocalShading';
 import {AirRaid} from '../../../src/server/cards/colonies/AirRaid';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
 import {toName} from '../../../src/common/utils/utils';
 import {SelectProjectCardToPlay} from '../../../src/server/inputs/SelectProjectCardToPlay';
 import {CardName} from '../../../src/common/cards/CardName';
@@ -55,6 +55,7 @@ describe('ValuableGases', () => {
     const selectProjectCardToPlay = cast(player.popWaitingFor(), SelectProjectCardToPlay);
     expect(selectProjectCardToPlay.cards.map(toName)).has.members([CardName.LOCAL_SHADING, CardName.FLOATING_HABS]);
     expect(player.megaCredits).eq(10);
+    expect(player.game.gameLog.map(formatMessage)).includes(`${player.color} gained 10:r:mc:`);
 
     selectProjectCardToPlay.payAndPlay(localShading, {
       ...Payment.EMPTY,
@@ -62,6 +63,7 @@ describe('ValuableGases', () => {
     });
 
     expect(localShading.resourceCount).eq(5);
+    expect(player.game.gameLog.map(formatMessage).some((message) => message.includes('added 5:cr:floater: to'))).is.true;
 
     player.playCard(jovianLanterns);
     expect(airRaid.resourceCount).eq(0);

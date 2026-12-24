@@ -2221,10 +2221,7 @@ export class Player implements IPlayer {
     }
 
     // Turmoil
-    const turmoilInput = TurmoilHandler.partyAction(this);
-    if (turmoilInput !== undefined) {
-      action.options.push(turmoilInput);
-    }
+    action.options.push(...TurmoilHandler.partyActions(this));
 
     // Action cards
     const playableActionCards = this.getPlayableActionCards();

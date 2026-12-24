@@ -81,7 +81,7 @@ class KelvinistsPolicy02 implements IPolicy {
 
 // Hack: action() returns the SelectOption that Player.getActions() drops into
 // the Convert Heat slot, instead of performing the conversion itself. To avoid
-// rendering it twice, TurmoilHandler.partyAction() skips kp03.
+// rendering it twice, TurmoilHandler.partyActions() skips kp03.
 class KelvinistsPolicy03 implements IPolicy {
   readonly id = 'kp03' as const;
   readonly description = 'Convert 6 heat into temperature';

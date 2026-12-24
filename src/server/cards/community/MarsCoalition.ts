@@ -24,7 +24,7 @@ export class MarsCoalition extends CorporationCard implements ICorporationCard, 
             ce.effect('You may use the dominant party’s ruling policy IF IT IS DIFFERENT from the current ruling party.', (eb) => {
               eb.startEffect.plate('Dominant party');
             });
-            ce.vSpace(Size.SMALL);
+            ce.br;
             ce.action('Place a delegate.', (eb) => {
               eb.empty().startAction.delegates(1);
             });

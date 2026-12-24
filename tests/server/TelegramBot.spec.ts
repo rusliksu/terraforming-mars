@@ -9,11 +9,18 @@ import {newStandardDraft} from '@/server/Draft';
 import {SelectCard} from '@/server/inputs/SelectCard';
 import {SelectPayment} from '@/server/inputs/SelectPayment';
 import {testGame} from '../TestGame';
+import {TestPlayer} from '../TestPlayer';
+import {Game} from '../../src/server/Game';
+import {IGameLoader} from '../../src/server/database/IGameLoader';
+import {InMemoryDatabase} from '../testing/InMemoryDatabase';
+import {restoreTestDatabase, restoreTestGameLoader, setTestDatabase, setTestGameLoader} from '../testing/setup';
 import {BotTakeoverManager} from '../../src/server/bot/BotTakeoverManager';
 import {
+  buildGameEndNoticeText,
   buildTurnNoticeText,
   deleteTurnNotice,
   pruneStaleTurnNotices,
+  sendGameEndNotice,
   sendGameStartNotice,
   sendTurnNotice,
 } from '../../src/server/TelegramBot';
@@ -928,5 +935,173 @@ describe('TelegramBot', () => {
     } finally {
       telegram.restore();
     }
+  });
+
+  it('builds a game end notice with the game label and player link', () => {
+    const text = buildGameEndNoticeText({
+      name: 'Руслан',
+      id: 'p-ruslan' as const,
+      telegramID: '123456',
+      lastNoticeMessageId: -1,
+      game: {
+        id: 'g-telegram',
+        name: 'Latent Hydrogen Mass',
+        generation: 8,
+        phase: 'end',
+        players: [],
+      },
+    });
+
+    expect(text).contains('Руслан, игра закончилась!');
+    expect(text).contains('Игра Latent Hydrogen Mass');
+    expect(text).contains('/player?id=p-ruslan');
+  });
+
+  it('sends a game end notice and logs success without the chat id', async () => {
+    const telegram = stubTelegramApi({ok: true, result: {message_id: 789}});
+    const logs = captureConsole('log');
+    try {
+      await withTelegramEnabled(async () => {
+        const sent = await sendGameEndNotice({
+          name: 'Руслан',
+          id: 'p-ruslan' as const,
+          telegramID: '123456',
+          lastNoticeMessageId: -1,
+          game: {
+            id: 'g-telegram',
+            name: 'Latent Hydrogen Mass',
+            generation: 8,
+            phase: 'end',
+            players: [],
+          },
+        });
+
+        expect(sent).eq(true);
+      });
+
+      const sendCalls = telegram.calls.filter((call) => call.path.includes('/sendMessage'));
+      expect(sendCalls).has.length(1);
+      expect(sendCalls[0].body.chat_id).eq('123456');
+      expect(sendCalls[0].body.text).contains('Руслан, игра закончилась!');
+      expect(sendCalls[0].body.text).contains('Игра Latent Hydrogen Mass');
+      expect(sendCalls[0].body.text).contains('/player?id=p-ruslan');
+      expect(logs.messages).has.length(1);
+      expect(logs.messages[0]).contains('Telegram end notice sent');
+      expect(logs.messages[0]).contains('game=g-telegram');
+      expect(logs.messages[0]).contains('player=p-ruslan');
+      expect(logs.messages[0]).contains('message=789');
+      expect(logs.messages[0]).does.not.contain('123456');
+    } finally {
+      logs.restore();
+      telegram.restore();
+    }
+  });
+
+  it('warns when telegram rejects a game end notice', async () => {
+    const telegram = stubTelegramApi({ok: false, error_code: 403, description: 'Forbidden'});
+    const warnings = captureConsole('warn');
+    try {
+      await withTelegramEnabled(async () => {
+        const sent = await sendGameEndNotice({
+          name: 'Руслан',
+          id: 'p-ruslan' as const,
+          telegramID: '123456',
+          lastNoticeMessageId: -1,
+          game: {id: 'g-telegram', generation: 8, players: []},
+        });
+        expect(sent).eq(false);
+      });
+
+      expect(warnings.messages).has.length(1);
+      expect(warnings.messages[0]).contains('Telegram end notice failed');
+      expect(warnings.messages[0]).contains('code=403');
+      expect(warnings.messages[0]).does.not.contain('123456');
+    } finally {
+      warnings.restore();
+      telegram.restore();
+    }
+  });
+
+  it('warns when a game end notice cannot be sent because the token is missing', async () => {
+    const telegram = stubTelegramApi({ok: true, result: {message_id: 790}});
+    const warnings = captureConsole('warn');
+    const original = process.env.TM_BOT_TOKEN;
+    const originalDisabled = process.env.TM_DISABLE_TELEGRAM;
+    try {
+      await withTelegramEnabled(async () => {
+        delete process.env.TM_BOT_TOKEN;
+        delete process.env.TM_BOT_TOKEN_FILE;
+        delete process.env.TM_DISABLE_TELEGRAM;
+        const sent = await sendGameEndNotice({
+          name: 'Руслан',
+          id: 'p-ruslan' as const,
+          telegramID: '123456',
+          lastNoticeMessageId: -1,
+          game: {id: 'g-telegram', generation: 8, players: []},
+        });
+        expect(sent).eq(false);
+      });
+
+      expect(warnings.messages).has.length(1);
+      expect(warnings.messages[0]).contains('Telegram end notice skipped');
+      expect(warnings.messages[0]).contains('reason=missing TM_BOT_TOKEN');
+      expect(warnings.messages[0]).does.not.contain('123456');
+      expect(telegram.calls).has.length(0);
+    } finally {
+      warnings.restore();
+      if (original === undefined) {
+        delete process.env.TM_BOT_TOKEN;
+      } else {
+        process.env.TM_BOT_TOKEN = original;
+      }
+      if (originalDisabled === undefined) {
+        delete process.env.TM_DISABLE_TELEGRAM;
+      } else {
+        process.env.TM_DISABLE_TELEGRAM = originalDisabled;
+      }
+      telegram.restore();
+    }
+  });
+
+  it('sends a game end notice to turn-based players when the game finishes', async () => {
+    const alice = TestPlayer.BLUE.newPlayer({name: 'Alice'});
+    alice.telegramID = '111';
+    const bob = TestPlayer.RED.newPlayer({name: 'Bob'});
+    bob.telegramID = '';
+    const game = Game.newInstance('g-telegram-end', [alice, bob], alice, 'spectatorid', {turnBasedGame: true});
+    const telegram = stubTelegramApi({ok: true, result: {message_id: 901}});
+    const gameLoader: IGameLoader = {
+      add: () => Promise.resolve(),
+      getIds: () => Promise.resolve([]),
+      getGame: () => Promise.resolve(undefined),
+      getGameAt: () => Promise.reject(new Error('not implemented')),
+      getGameAtOrBefore: () => Promise.reject(new Error('not implemented')),
+      restoreGameAt: () => Promise.reject(new Error('not implemented')),
+      mark: () => {},
+      saveGame: () => Promise.resolve(),
+      completeGame: () => Promise.resolve(),
+      maintenance: () => Promise.resolve(),
+      deleteGame: () => Promise.resolve(),
+      flush: () => Promise.resolve(),
+    };
+    const database = new InMemoryDatabase();
+    database.saveGameResults = () => {};
+    setTestDatabase(database);
+    setTestGameLoader(gameLoader);
+    try {
+      await withTelegramEnabled(async () => {
+        await (game as unknown as {gotoEndGame: () => Promise<void>}).gotoEndGame();
+      });
+    } finally {
+      restoreTestGameLoader();
+      restoreTestDatabase();
+      telegram.restore();
+    }
+
+    const sendCalls = telegram.calls.filter((call) => call.path.includes('/sendMessage'));
+    expect(sendCalls).has.length(1);
+    expect(sendCalls[0].body.chat_id).eq('111');
+    expect(sendCalls[0].body.text).contains('Alice, игра закончилась!');
+    expect(sendCalls[0].body.text).contains('/player?id=' + alice.id);
   });
 });

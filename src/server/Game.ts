@@ -1551,9 +1551,22 @@ export class Game implements IGame, Logger {
     }
     const {Database} = require('./database/Database') as DatabaseModule;
     Database.getInstance().saveGameResults(this.id, this.players.length, this.generation, this.gameOptions, scores);
-    // The game is ending, so remove turn notices that no longer match any live turn.
+    // The game is ending, so remove turn notices that no longer match any live turn,
+    // and tell turn-based players in Telegram that the game is over.
+    const telegram = this.gameOptions.turnBasedGame === true && this.players.some((player) => player.telegramID) ?
+      require('./TelegramBot') as typeof import('./TelegramBot') : undefined;
     for (const player of this.players) {
       player.clearTelegramTurnNotices();
+      if (telegram !== undefined && player.telegramID) {
+        void telegram.sendGameEndNotice({
+          name: player.name,
+          id: player.id,
+          telegramID: player.telegramID,
+          lastNoticeMessageId: player.lastNoticeMessageId,
+          lastTurnNoticeKey: player.lastTurnNoticeKey,
+          game: player.game,
+        });
+      }
     }
     this.phase = Phase.END;
     const {GameLoader} = require('./database/GameLoader') as GameLoaderModule;

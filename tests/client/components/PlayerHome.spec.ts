@@ -98,7 +98,7 @@ describe('PlayerHome', () => {
     const input = wrapper.getComponent(WaitingFor).vm;
     try {
       expect(wrapper.classes()).not.include('player-home--experimental');
-      PreferencesManager.INSTANCE.set('experimental_layout', true);
+      PreferencesManager.INSTANCE.set('classic_mobile', true);
       await wrapper.vm.$nextTick();
       expect(wrapper.classes()).include('player-home--experimental');
       expect(viewport.content).eq('width=device-width, initial-scale=1, viewport-fit=cover');
@@ -115,6 +115,29 @@ describe('PlayerHome', () => {
     } finally {
       wrapper.unmount();
       viewport.remove();
+    }
+  });
+
+  it('tracks manual scrolling and lets a shortcut return to the board', async () => {
+    PreferencesManager.INSTANCE.set('classic_mobile', true);
+    const wrapper = mountPlayerHome();
+    try {
+      await wrapper.vm.$nextTick();
+      for (const panel of wrapper.findAll('[data-layout-panel]')) {
+        const top = panel.attributes('data-layout-panel') === 'board' ? -500 :
+          panel.attributes('data-layout-panel') === 'players' ? 8 : 500;
+        vi.spyOn(panel.element, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, top, 300, 480));
+      }
+      window.dispatchEvent(new Event('scroll'));
+      await wrapper.vm.$nextTick();
+      expect(wrapper.attributes('data-active-panel')).eq('players');
+      wrapper.getComponent({name: 'ExperimentalPlayerNavigation'}).vm.$emit('navigate', 'board');
+      await wrapper.vm.$nextTick();
+      expect(wrapper.attributes('data-active-panel')).eq('board');
+      expect(vi.mocked(Element.prototype.scrollIntoView).mock.calls.at(-1)).deep.eq([{block: 'start'}]);
+      expect(PreferencesManager.INSTANCE.values().experimental_layout).is.false;
+    } finally {
+      wrapper.unmount();
     }
   });
 
@@ -139,7 +162,7 @@ describe('PlayerHome', () => {
   });
 
   it('keeps the players keyboard shortcut reachable in the optional layout', async () => {
-    PreferencesManager.INSTANCE.set('experimental_layout', true);
+    PreferencesManager.INSTANCE.set('classic_mobile', true);
     const wrapper = mountPlayerHome();
     document.body.append(wrapper.element);
     try {
@@ -158,7 +181,7 @@ describe('PlayerHome', () => {
     viewport.name = 'viewport';
     viewport.content = 'width=1260, user-scalable=1';
     document.head.append(viewport);
-    PreferencesManager.INSTANCE.set('experimental_layout', true);
+    PreferencesManager.INSTANCE.set('classic_mobile', true);
     const wrapper = mountPlayerHome();
     try {
       wrapper.getComponent({name: 'ExperimentalPlayerNavigation'}).vm.$emit('navigate', 'cards');

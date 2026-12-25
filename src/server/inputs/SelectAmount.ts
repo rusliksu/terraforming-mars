@@ -11,7 +11,7 @@ export class SelectAmount extends BasePlayerInput<number> {
 
   constructor(
     title: string | Message,
-    buttonLabel: string = 'Save',
+    buttonLabel: string | Message = 'Save',
     public min: number,
     public max: number,
     public maxByDefault?: boolean,

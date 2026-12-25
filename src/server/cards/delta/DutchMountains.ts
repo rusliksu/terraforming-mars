@@ -1,72 +1,90 @@
-import {Card} from '../Card';
-import {CardType} from '../../../common/cards/CardType';
-import {CardName} from '../../../common/cards/CardName';
-import {CardRenderer} from '../render/CardRenderer';
-import {IProjectCard} from '../IProjectCard';
-import {IActionCard} from '../ICard';
-import {IPlayer} from '../../IPlayer';
-import {PlayerInput} from '../../PlayerInput';
-import {OrOptions} from '../../inputs/OrOptions';
-import {SelectOption} from '../../inputs/SelectOption';
-import {DELTA_TRACK_TAGS, DeltaProjectExpansion} from '../../delta/DeltaProjectExpansion';
-import {digit} from '../Options';
+import {CardResource} from '@/common/CardResource';
+import {CardName} from '@/common/cards/CardName';
+import {CardType} from '@/common/cards/CardType';
+import {Tag} from '@/common/cards/Tag';
+import {Resource} from '@/common/Resource';
+import {Card} from '@/server/cards/Card';
+import {IActionCard} from '@/server/cards/ICard';
+import {digit} from '@/server/cards/Options';
+import {CardRenderer} from '@/server/cards/render/CardRenderer';
+import {DELTA_TRACK_TAGS, DeltaProjectExpansion} from '@/server/delta/DeltaProjectExpansion';
+import {IPlayer} from '@/server/IPlayer';
+import {OrOptions} from '@/server/inputs/OrOptions';
+import {SelectOption} from '@/server/inputs/SelectOption';
 
-// Positions eligible to be re-triggered: any tagged step at or before your current
-// position, excluding the Jovian step (8) and the two VP-only steps (10, 11).
-function eligiblePositions(player: IPlayer): ReadonlyArray<number> {
-  const current = player.deltaProjectData?.position ?? 0;
-  const positions: Array<number> = [];
-  for (let pos = 1; pos <= Math.min(current, 9); pos++) {
-    if (pos === 8) {
-      continue;
-    }
-    positions.push(pos);
-  }
-  return positions;
-}
+const rewardDescriptions: Partial<Record<Tag, string>> = {
+  [Tag.BUILDING]: 'Gain 2 steel or 2 plants',
+  [Tag.POWER]: 'Increase energy or heat production 1 step',
+  [Tag.EARTH]: 'Increase M€ production 2 steps',
+  [Tag.SPACE]: 'Increase titanium production 1 step',
+  [Tag.SCIENCE]: 'Keep 2 of the top 4 cards',
+  [Tag.PLANT]: 'Gain 1 plant per plant tag',
+  [Tag.MICROBE]: 'Reuse a card action used this generation',
+  [Tag.ANIMAL]: 'Add 2 animals to a card',
+};
 
-export class DutchMountains extends Card implements IProjectCard, IActionCard {
+export class DutchMountains extends Card implements IActionCard {
   constructor() {
     super({
-      type: CardType.ACTIVE,
       name: CardName.DUTCH_MOUNTAINS,
+      type: CardType.ACTIVE,
       cost: 13,
+      tags: [Tag.EARTH],
 
+      requirements: {deltaProjectLevel: 4},
       metadata: {
         cardNumber: 'DP07',
+        description: 'Requires you to have advanced at least 4 steps on the Delta Project track.',
         renderData: CardRenderer.builder((b) => {
-          b.action('Pay 3 energy. Gain the Delta Project bonus of your current step, or any step you have passed, excluding the Jovian step and the VP steps.', (ab) => {
-            ab.energy(3, {digit}).startAction.plate('Delta track');
+          b.action('Spend 3 energy to gain the bonus from your current step or a step you have passed on the Delta Project track, excluding the Jovian and VP steps.', (ab) => {
+            ab.energy(3, {digit}).startAction.deltaProject().asterix();
           });
         }),
-        description: 'Requires that you have moved 4 steps on the Delta Project track.',
       },
     });
   }
 
-  public override bespokeCanPlay(player: IPlayer): boolean {
-    return (player.deltaProjectData?.position ?? 0) >= 4;
-  }
-
   public canAct(player: IPlayer): boolean {
-    return player.availableEnergy() >= 3 && eligiblePositions(player).length > 0;
+    return player.energy >= 3;
   }
 
-  public action(player: IPlayer): PlayerInput | undefined {
-    const positions = eligiblePositions(player);
-    const orOptions = new OrOptions(...positions.map((pos) => {
-      const tag = DELTA_TRACK_TAGS[pos];
-      const label = tag === undefined ? `step ${pos}` : `the ${tag} bonus (step ${pos})`;
-      return new SelectOption(`Re-trigger ${label}`, 'Select').andThen(() => {
-        return player.spendEnergy(3, () => {
-          DeltaProjectExpansion.grantRewardForPosition(player, pos, 'primary');
-          return undefined;
-        });
-      });
-    }));
-    if (orOptions.options.length === 1) {
-      return orOptions.options[0].cb();
+  public action(player: IPlayer) {
+    player.stock.deduct(Resource.ENERGY, 3);
+    // Deferred so this card is already marked as used when `chooseReward` checks whether microbe has an effect.
+    player.defer(() => this.chooseReward(player));
+    return undefined;
+  }
+
+  private rewardHasEffect(player: IPlayer, tag: Tag): boolean {
+    switch (tag) {
+    case Tag.PLANT:
+      return player.tags.count(Tag.PLANT) > 0;
+    case Tag.MICROBE:
+      return DeltaProjectExpansion.getUsableUsedActionCards(player).length > 0;
+    case Tag.ANIMAL:
+      return player.getResourceCards(CardResource.ANIMAL).length > 0;
+    default:
+      return true;
     }
-    return orOptions;
+  }
+
+  private chooseReward(player: IPlayer) {
+    const position = player.deltaProjectData?.position ?? 0;
+    const options = new OrOptions().setTitle(this.name);
+    for (const [step, tag] of DELTA_TRACK_TAGS.slice(0, position + 1).entries()) {
+      if (tag === undefined || tag === Tag.JOVIAN) {
+        continue;
+      }
+      const description = rewardDescriptions[tag];
+      if (description === undefined) {
+        continue;
+      }
+      const option = new SelectOption(description, 'Gain bonus', this.rewardHasEffect(player, tag) ? undefined : ['noEffect']);
+      options.options.push(option.andThen(() => {
+        DeltaProjectExpansion.resolveReward(player, step);
+        return undefined;
+      }));
+    }
+    return options;
   }
 }

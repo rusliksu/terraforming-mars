@@ -3,6 +3,7 @@ import {SpaceBonus} from '../../common/boards/SpaceBonus';
 import {CanAffordOptions, IPlayer} from '../IPlayer';
 import {PlayerId, SpaceId} from '../../common/Types';
 import {SpaceType} from '../../common/boards/SpaceType';
+import {SpaceBonus} from '../../common/boards/SpaceBonus';
 import {BASE_OCEAN_TILES, CITY_TILES, GREENERY_TILES, HAZARD_TILES, OCEAN_TILES, TileType} from '../../common/TileType';
 import {SerializedBoard, SerializedSpace} from './SerializedBoard';
 import {CardName} from '../../common/cards/CardName';
@@ -239,6 +240,13 @@ export abstract class Board {
     return AresHandler.canPayProduction(player, additionalCosts.production);
   }
 
+  /** True when `player`'s reserve covers the delegates on `space`, collected `multiplier` times. */
+  public hasDelegatesFor(player: IPlayer, space: Space, multiplier: number = 1): boolean {
+    const delegates = space.bonus.filter((bonus) => bonus === SpaceBonus.DELEGATE).length * multiplier;
+    const turmoil = player.game.turmoil;
+    return turmoil === undefined || delegates <= turmoil.delegateReserve.get(player);
+  }
+
   public getAvailableSpacesOnLand(player: IPlayer, canAffordOptions?: CanAffordOptions, subjectToHazardAdjacency: boolean = true): ReadonlyArray<Space> {
     // Does this also apply to cove spaces?
     const landSpaces = this.getSpaces(SpaceType.LAND).filter((space) => {
@@ -262,6 +270,10 @@ export abstract class Board {
       }
 
       if (space.id === player.game.nomadSpace) {
+        return false;
+      }
+
+      if (!this.hasDelegatesFor(player, space, canAffordOptions?.bonusMultiplier)) {
         return false;
       }
 

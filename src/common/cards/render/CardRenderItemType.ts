@@ -78,11 +78,15 @@ export const CardRenderItemType = {
   GEOSCAN_ICON: 'geoscan-icon',
   UNDERGROUND_SHELTERS: 'underground-shelters',
 
+
   // Conglomerates
   COORDINATION: 'coordination',
 
   // Assembler
   ASSEMBLE: 'assemble',
+
+  // Delta Project
+  DELTA_PROJECT: 'delta-project',
 } as const;
 
 export type CardRenderItemType = typeof CardRenderItemType[keyof typeof CardRenderItemType];

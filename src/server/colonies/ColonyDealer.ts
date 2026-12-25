@@ -104,5 +104,6 @@ export class ColonyDealer {
     this.discardedColonies = this.validColoniesForGameOptions().filter((c) => {
       return !activeColonies.some((ac) => ac.name === c.name);
     });
+    this.discardedColonies.sort(comparing(toName));
   }
 }

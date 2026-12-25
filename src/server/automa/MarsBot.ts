@@ -301,6 +301,11 @@ export class MarsBot implements IMarsBot {
     return false;
   }
 
+  /** Returns 0: the bot has no corp yet. */
+  public corpVictoryPoints(): number {
+    return 0;
+  }
+
   /** Does nothing: the bot has no corp yet. */
   public notifyTagResolved(_tag: Tag): void {}
 
@@ -395,6 +400,14 @@ export class MarsBot implements IMarsBot {
       this.megacredits = mcBefore + kept;
       this.game.log('MarsBot (${0}): returns ${1}:r:mc:', (b) => b.bonusCardName(BonusCardName.GOVERNMENT_INTERVENTION).number(returned));
     }
+  }
+
+  public breakTie<T>(options: ReadonlyArray<T>): T {
+    if (!this.game.projectDeck.canDraw(1)) {
+      return options[this.game.rng.nextInt(options.length)];
+    }
+    const cost = this.game.discardForCost(1);
+    return options[(cost - 1 + options.length) % options.length];
   }
 
   public maybePlaceRandomColony(): boolean {

@@ -1,13 +1,12 @@
 import {expect} from 'chai';
 import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
-import {forceGenerationEnd, formatMessage} from '../../TestingUtils';
+import {fakeCard, forceGenerationEnd, formatMessage, runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {Neil} from '../../../src/server/cards/ceos/Neil';
 import {MoonData} from '../../../src/server/moon/MoonData';
 import {MoonExpansion} from '../../../src/server/moon/MoonExpansion';
-import {LTFPrivileges} from '../../../src/server/cards/moon/LTFPrivileges';
-import {ThoriumRush} from '../../../src/server/cards/moon/ThoriumRush';
+import {Tag} from '../../../src/common/cards/Tag';
 
 describe('Neil', () => {
   let card: Neil;
@@ -30,10 +29,12 @@ describe('Neil', () => {
     player.playedCards.push(card);
     game.gameLog.length = 0;
 
-    player.playCard(new LTFPrivileges());
+    player.playCard(fakeCard({tags: [Tag.MOON]}));
+    runAllActions(game);
     expect(player.megaCredits).eq(1);
 
-    player2.playCard(new ThoriumRush());
+    player2.playCard(fakeCard({tags: [Tag.MOON]}));
+    runAllActions(game);
     expect(player.megaCredits).eq(2);
     expect(game.gameLog.map(formatMessage)).contains('blue gained 1:r:mc: because of Neil');
   });

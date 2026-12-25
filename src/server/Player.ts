@@ -1533,7 +1533,7 @@ export class Player implements IPlayer {
   }
 
   private fundAward(award: IAward): PlayerInput {
-    return new SelectOption(award.name, 'Fund - ' + '(' + award.name + ')').andThen(() => {
+    return new SelectOption(award.name, message('Fund - (${0})', (b) => b.award(award))).andThen(() => {
       this.game.defer(new SelectPaymentDeferred(this, this.awardFundingCost(), {title: 'Select how to pay for award'})).andThen((payment) => {
         this.game.fundAward(this, award, payment);
         if (this.game.gameOptions.expansions.conglomerates) {
@@ -2178,7 +2178,7 @@ export class Player implements IPlayer {
     if (claimableMilestones.length > 0) {
       const milestoneOption = new OrOptions().setTitle('Claim a milestone');
       milestoneOption.options = claimableMilestones.map(
-        (milestone) => new SelectOption(milestone.name, 'Claim - ' + '('+ milestone.name + ')').andThen(() => {
+        (milestone) => new SelectOption(milestone.name, message('Claim - (${0})', (b) => b.milestone(milestone))).andThen(() => {
           this.claimMilestone(milestone);
           return undefined;
         }));

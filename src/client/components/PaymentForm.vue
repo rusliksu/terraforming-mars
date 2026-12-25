@@ -48,7 +48,7 @@
 </template>
 
 <script lang="ts">
-import {defineComponent, markRaw, watch} from 'vue';
+import {defineComponent, PropType, markRaw, watch} from 'vue';
 import {Payment} from '@/common/inputs/Payment';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import {getPreferences} from '@/client/utils/PreferencesManager';
@@ -141,7 +141,7 @@ export default defineComponent({
       default: false,
     },
     buttonLabel: {
-      type: String,
+      type: [String, Object] as PropType<string | Message>,
       required: true,
     },
     itemName: {type: String, default: undefined},

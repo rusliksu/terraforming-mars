@@ -63,7 +63,6 @@ export enum TileType {
 
     // Automa
     NEURAL_INSTANCE, // 44
-
     // Sillyfication
     GARBAGE_DUMP, // 45
 
@@ -98,6 +97,9 @@ export enum TileType {
 
     // Venus Phase 2
     MENAGERIE, // 65
+
+    // Community
+    PERSEVERANCE_LANDING, // 66
   }
 
 export const tileTypeToString: Record<TileType, string> = {
@@ -168,6 +170,7 @@ export const tileTypeToString: Record<TileType, string> = {
   [TileType.INDUSTRY_TITANIUM]: CardName.TITANIUM_INDUSTRY_STANDARD_PROJECT,
   [TileType.INDUSTRY_WILD]: CardName.WILD_INDUSTRY_STANDARD_PROJECT,
   [TileType.MENAGERIE]: CardName.MENAGERIE,
+  [TileType.PERSEVERANCE_LANDING]: CardName.PERSEVERANCE_LANDING,
 } as const;
 
 export const HAZARD_TILES = new Set([TileType.DUST_STORM_MILD, TileType.DUST_STORM_SEVERE, TileType.EROSION_MILD, TileType.EROSION_SEVERE]);

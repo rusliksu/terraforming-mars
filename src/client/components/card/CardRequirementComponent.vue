@@ -153,6 +153,8 @@ export default defineComponent({
         return ['card-underground-resources'];
       case RequirementType.CORRUPTION:
         return ['card-resource', 'card-resource-corruption'];
+      case RequirementType.DELTA_PROJECT_LEVEL:
+        return ['delta-project', 'tile-size--req-square'];
       case RequirementType.PRODUCTION:
       case RequirementType.REMOVED_PLANTS:
       case RequirementType.GREENERY_LAST_ACTION:
@@ -192,6 +194,7 @@ export default defineComponent({
       case RequirementType.UNDERGROUND_TOKENS:
       case RequirementType.GREENERY_LAST_ACTION:
       case RequirementType.GENERATION:
+      case RequirementType.DELTA_PROJECT_LEVEL:
         return false;
       }
       return this.count > 0 && this.count < 4;

@@ -1033,6 +1033,14 @@ export class Game implements IGame, Logger {
     }
   }
 
+  private restoreResearchOffers(): void {
+    for (const player of this.players) {
+      if (!this.hasResearched(player)) {
+        player.runResearchPhase(true);
+      }
+    }
+  }
+
   public gotoResearchPhase(): void {
     this.phase = Phase.RESEARCH;
     this.researchedPlayers.clear();
@@ -1416,12 +1424,13 @@ export class Game implements IGame, Logger {
   public playerIsFinishedWithResearchPhase(player: IPlayer): void {
     this.deferredActions.runAllFor(player, () => {
       this.researchedPlayers.add(player.id);
-      if (this.additionalResearch !== undefined) {
-        player.draftedCards = [];
-        player.nextResearchKeepMax = undefined;
+      // Initial corporation setup also completes through this callback, one corporation at a time.
+      const purchasing = this.generation > 1 || this.additionalResearch !== undefined;
+      if (purchasing) {
+        player.clearResearchOffer();
       }
       this.advanceAfterResearchIfReady();
-      if (this.additionalResearch !== undefined) {
+      if (purchasing && this.researchedPlayers.size > 0) {
         this.save();
       }
     });
@@ -2580,11 +2589,7 @@ export class Game implements IGame, Logger {
       } else if (game.phase === Phase.DRAFTING) {
         newStandardDraft(game).restoreDraft();
       } else {
-        for (const player of players) {
-          if (!game.hasResearched(player)) {
-            player.runResearchPhase(true);
-          }
-        }
+        game.restoreResearchOffers();
       }
     } else if (game.generation === 1 && players.some((p) => p.playedCards.filter(isICorporationCard).length === 0)) {
       if (game.phase === Phase.INITIALDRAFTING) {
@@ -2605,7 +2610,11 @@ export class Game implements IGame, Logger {
     } else if (game.phase === Phase.DRAFTING) {
       newStandardDraft(game).restoreDraft();
     } else if (game.phase === Phase.RESEARCH) {
-      game.gotoResearchPhase();
+      if (d.players.some((player) => player.researchOffer !== undefined)) {
+        game.restoreResearchOffers();
+      } else {
+        game.gotoResearchPhase();
+      }
     } else if (game.phase === Phase.PRODUCTION) {
       if (game.gameIsOver() && game.isDoneWithFinalProduction()) {
         game.takeNextFinalGreeneryAction();

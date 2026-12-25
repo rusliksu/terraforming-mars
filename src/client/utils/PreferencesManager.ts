@@ -23,6 +23,7 @@ export type Preferences = {
   animated_title: boolean,
   experimental_ui: boolean,
   experimental_layout: boolean,
+  classic_mobile: boolean,
   remember_create_game_settings: boolean,
   lang: string,
 }
@@ -54,6 +55,7 @@ const defaults: Preferences = {
 
   experimental_ui: false,
   experimental_layout: false,
+  classic_mobile: false,
   debug_view: false,
 
   remember_create_game_settings: false,

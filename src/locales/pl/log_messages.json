@@ -219,9 +219,6 @@
   "Final greenery phase is skipped since you did not complete the win condition.": "Ostatnia faza zieleni zostaje pominięta, ponieważ nie spełniłeś warunku zwycięstwa.",
   "Type": "Typ",
   "Resource": "Zasób",
-  "${0} acted as World Government and increased Venus scale": "${0} wykorzystuje akcję Działań Rządu Światowego i podnosi Współczynnik Terraformacji Wenus",
-  "${0} acted as World Government and placed an ocean": "${0} wykorzystuje akcję Działań Rządu Światowego i umieszcza na planszy obszar oceanu",
-  "${0} acted as World Government and increased oxygen level": "${0} wykorzystuje akcję Działań Rządu Światowego i podnosi poziom tlenu",
   "Hydroelectric resource": "Hydroenergia",
   "Director": "Dyrektor",
   "${0} revealed no cards": "${0} nie odkrywa żadnych kart",
@@ -229,11 +226,6 @@
   "venus": "Wenus",
   "Mining (Titanium)": "Kopalnia (tytan)",
   "Mining (Steel)": "Kopalnia (stal)",
-  "${0} acted as World Government and increased temperature": "${0} wykorzystuje akcję Działań Rządu Światowego i podnosi temperaturę",
-  "${0} spent 6:r:heat: to raise temperature 1 step": "${0} wydaje 6:r:heat:, i podnosi temperaturę o 1 poziom.",
-  "${0} decreased temperature 1 step": "${0} obniża temperaturę o 1 poziom",
-  "${0} decreased oxygen level 1 step": "${0} obniża poziom tlenu o 1 poziom",
-  "${0} decreased Venus scale level 1 step": "${0} obniża Współczynnik Terraformacji Wenus o 1 poziom",
   "There are not enough cards left to draft. Skipping the draft.": "Zostało za mało kart na selekcję kart. Selekcja zostaje pominięta.",
   "There are not enough cards left for a complete draft. Dealing ${0} fewer card(s) to each player.": "Zostało za mało kart na pełną selekcję kart. Każdy gracz dostaje o tyle kart mniej: ${0}.",
   "First player this generation is ${0}": "Pierwszy gracz w tym pokoleniu: ${0}",
@@ -298,10 +290,7 @@
   "${0} removed ${1}:cr:microbe: from ${2} to gain ${3}:r:mc:": "${0} usuwa ${1}:cr:microbe: z karty ${2}, aby otrzymać ${3}:r:mc:",
   "${0} converted ${1}:r:energy: to :r:heat:": "${0} zamienia ${1}:r:energy: w :r:heat:",
   "There was nobody to remove plants or animals from.": "Nie ma gracza, któremu można usunąć jednostki roślinności lub zwierząt.",
-  "${0} increased Venus scale ${1} step(s)": "${0} podnosi Współczynnik Terraformacji Wenus o ${1} poziom/y/ów",
   "${0} gained ${1}${2} because of ${3}": "${0} otrzymuje ${1}${2} dzięki: ${3}",
   "${0} lost ${1}${2}": "${0} traci ${1}${2}",
-  "${0} lost ${1}${2} because of ${3}": "${0} traci ${1}${2} przez: ${3}",
-  "${0} has the most ${1} tags and earns 1VP": "${0} posiada najwięcej symboli ${1} i otrzymuje 1 PZ",
-  "${0} has the most ${1} tags and earns 2VP": "${0} posiada najwięcej symboli ${1} i otrzymuje 2 PZ"
+  "${0} lost ${1}${2} because of ${3}": "${0} traci ${1}${2} przez: ${3}"
 }

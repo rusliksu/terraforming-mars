@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {vi} from 'vitest';
-import {useFakeLocalStorage} from './components/FakeLocalStorage';
+import {FakeLocalStorage, useFakeLocalStorage} from './components/FakeLocalStorage';
 import {PreferencesManager} from '../../src/client/utils/PreferencesManager';
 
 describe('PreferencesManager', () => {
@@ -39,6 +39,40 @@ describe('PreferencesManager', () => {
       expect(localStorage.getItem('classic_mobile')).is.null;
     });
   }
+
+  it('ignores a previous permanent Wrybit choice and its mobile opt-out', () => {
+    vi.stubGlobal('screen', {width: 390, height: 844});
+    vi.stubGlobal('matchMedia', () => ({matches: true}));
+    localStorage.setItem('experimental_layout', '1');
+    localStorage.setItem('classic_mobile', '0');
+    PreferencesManager.resetForTest();
+    const values = PreferencesManager.INSTANCE.values();
+    expect(values.experimental_layout).is.false;
+    expect(values.classic_mobile).is.true;
+  });
+
+  it('restores Wrybit on reload but starts a fresh desktop session in classic', () => {
+    instance.set('experimental_layout', true);
+    instance.set('classic_mobile', true);
+    instance.set('lang', 'ru');
+    PreferencesManager.resetForTest();
+    expect(PreferencesManager.INSTANCE.values().experimental_layout).is.true;
+    vi.stubGlobal('sessionStorage', new FakeLocalStorage());
+    PreferencesManager.resetForTest();
+    const values = PreferencesManager.INSTANCE.values();
+    expect(values.experimental_layout).is.false;
+    expect(values.classic_mobile).is.false;
+    expect(values.lang).eq('ru');
+  });
+
+  it('allows a temporary layout switch when session storage is disabled', () => {
+    vi.stubGlobal('sessionStorage', undefined);
+    PreferencesManager.resetForTest();
+    const manager = PreferencesManager.INSTANCE;
+    manager.set('experimental_layout', true);
+    expect(manager.values().experimental_layout).is.true;
+    expect(localStorage.getItem('experimental_layout')).is.null;
+  });
 
   it('keeps an explicit classic choice on a phone', () => {
     vi.stubGlobal('screen', {width: 390, height: 844});

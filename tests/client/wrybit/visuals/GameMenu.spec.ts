@@ -27,7 +27,7 @@ describe('Wrybit menu with our preferences', () => {
       input!.dispatchEvent(new Event('change', {bubbles: true}));
       await flushPromises();
       expect(PreferencesManager.INSTANCE.values().experimental_layout).is.false;
-      expect(storage.getItem('experimental_layout')).eq('0');
+      expect(sessionStorage.getItem('experimental_layout')).eq('0');
       window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
       await flushPromises();
       expect(document.body.querySelector('[role="dialog"]')).eq(null);

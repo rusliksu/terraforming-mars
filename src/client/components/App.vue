@@ -310,7 +310,6 @@ export default defineComponent({
       PreferencesManager.INSTANCE.set('classic_mobile', true);
     },
     useWrybitInterface(): void {
-      PreferencesManager.INSTANCE.set('classic_mobile', false);
       PreferencesManager.INSTANCE.set('experimental_layout', true);
     },
     showAlert(title: string, message: string, cb: () => void = () => {}): void {

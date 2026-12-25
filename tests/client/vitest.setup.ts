@@ -15,6 +15,12 @@ enableAutoUnmount(afterEach);
 // owner left registered by one spec would change the layout the next one sees.
 beforeEach(() => resetViewportForTest());
 
+// Each test starts a new tab session, even when the worker reuses its window.
+beforeEach(() => {
+  sessionStorage.removeItem('experimental_layout');
+  sessionStorage.removeItem('classic_mobile');
+});
+
 // vitest 5 / jsdom 30 expose `localStorage` as a getter-only property on the
 // window. The fork's specs swap it per test, so restore the writable global
 // the older environment provided.

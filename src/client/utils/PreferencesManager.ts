@@ -70,6 +70,23 @@ function isPhone(): boolean {
   return shortSide > 0 && shortSide < 600;
 }
 
+// Older versions persisted both switches, including a mobile opt-out when enabling Wrybit.
+// Ignore those local values so a new tab starts with the layout for its device.
+function isLayoutPreference(key: Preference): boolean {
+  return key === 'experimental_layout' || key === 'classic_mobile';
+}
+
+function readPreference(key: Preference): string | null {
+  if (!isLayoutPreference(key)) {
+    return safeLocalStorage.getItem(key);
+  }
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export class PreferencesManager {
   public static INSTANCE = new PreferencesManager();
   private readonly _values: Preferences;
@@ -82,7 +99,7 @@ export class PreferencesManager {
     // Reactive so components update when preferences change, without a page refresh.
     this._values = reactive({...defaults, classic_mobile: isPhone()});
     for (const key of Object.keys(defaults) as Array<Preference>) {
-      const value = safeLocalStorage.getItem(key);
+      const value = readPreference(key);
       if (value) {
         this._set(key, value);
       }
@@ -109,10 +126,15 @@ export class PreferencesManager {
       return;
     }
     this._set(name, val);
-    if (name === 'lang') {
-      safeLocalStorage.setItem(name, this._values.lang);
+    const value = name === 'lang' ? this._values.lang : (this._values[name] ? '1' : '0');
+    if (isLayoutPreference(name)) {
+      try {
+        sessionStorage.setItem(name, value);
+      } catch {
+        // With storage disabled the selection lasts until the page closes.
+      }
     } else {
-      safeLocalStorage.setItem(name, val ? '1' : '0');
+      safeLocalStorage.setItem(name, value);
     }
   }
 }

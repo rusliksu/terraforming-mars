@@ -70,6 +70,81 @@ import {SpaceType} from '../src/common/boards/SpaceType';
 import {DEFAULT_EXPANSIONS} from '@/common/cards/GameModule';
 
 describe('Game', () => {
+  for (const count of [1, 2]) {
+    it(`restores the first action after automatic corporation setup for ${count} beginner(s)`, () => {
+      const players = [TestPlayer.BLUE, TestPlayer.RED].slice(0, count).map((factory) => factory.newPlayer({beginner: true}));
+      const saves: Array<SerializedGame> = [];
+      Game.newInstance('game-beginner', players, players[0], 'spectatorid', {turnBasedGame: true}, 0, async (game) => {
+        saves.push(JSON.parse(JSON.stringify(game.serialize())));
+      });
+
+      const restored = Game.deserialize(saves[saves.length - 1], {simulation: true});
+      expect(restored.phase).eq(Phase.ACTION);
+      expect(restored.activePlayer.getWaitingFor()).instanceOf(OrOptions);
+      expect(restored.activePlayer.cardsInHand).has.length(10);
+    });
+  }
+
+  for (const draftVariant of [false, true]) {
+    it(`restores a paid purchase and the other player's offer after restart (draft=${draftVariant})`, () => {
+      const first = TestPlayer.BLUE.newPlayer({beginner: true});
+      const second = TestPlayer.RED.newPlayer({beginner: true});
+      const saves: Array<SerializedGame> = [];
+      const game = Game.newInstance('game-purchase', [first, second], first, 'spectatorid',
+        {turnBasedGame: true, draftVariant, undoStepOption: true}, 0, async (saved) => {
+          saves.push(JSON.parse(JSON.stringify(saved.serialize())));
+        });
+      first.clearWaitingFor();
+      game.generation = 2;
+      if (draftVariant) {
+        first.draftedCards = game.projectDeck.drawN(game, 4);
+        second.draftedCards = game.projectDeck.drawN(game, 4);
+      }
+      second.nextResearchKeepMax = 2;
+      game.gotoResearchPhase();
+      const purchase = cast(first.getWaitingFor(), SelectCard);
+      const offer = cast(second.getWaitingFor(), SelectCard);
+      const balance = first.megaCredits;
+      first.process({type: 'card', cards: [purchase.cards[0].name]});
+
+      const restored = Game.deserialize(saves[saves.length - 1], {simulation: true});
+      const [buyer, waiting] = restored.players;
+      expect(restored.hasResearched(buyer)).is.true;
+      expect(buyer.getWaitingFor()).is.undefined;
+      expect(buyer.cardsInHand.map(toName)).deep.eq(first.cardsInHand.map(toName));
+      expect(buyer.megaCredits).eq(balance - first.cardCost);
+      const pending = cast(waiting.getWaitingFor(), SelectCard);
+      expect(pending.cards.map(toName)).deep.eq(offer.cards.map(toName));
+      expect(pending.config.max).eq(2);
+      expect(restored.projectDeck.size()).eq(game.projectDeck.size());
+      waiting.process({type: 'card', cards: []});
+      expect(restored.phase).eq(Phase.ACTION);
+      expect(buyer.megaCredits).eq(balance - first.cardCost);
+    });
+  }
+
+  it('restores both offers when the buyer undoes a purchase before a second restart', () => {
+    const [game, first, second] = testGame(2, {turnBasedGame: true, undoStepOption: true});
+    game.generation = 2;
+    first.megaCredits = 20;
+    second.megaCredits = 20;
+    game.gotoResearchPhase();
+    const cards = cast(first.getWaitingFor(), SelectCard).cards.map(toName);
+    const otherCards = cast(second.getWaitingFor(), SelectCard).cards.map(toName);
+    first.process({type: 'card', cards: [cards[0]]});
+    const saves: Array<SerializedGame> = [];
+    const restored = Game.deserialize(game.serialize(), {saveGame: async (saved) => {
+      saves.push(JSON.parse(JSON.stringify(saved.serialize())));
+    }});
+    restored.players[0].undoResearchPurchase();
+
+    const [buyer, waiting] = Game.deserialize(saves[saves.length - 1], {simulation: true}).players;
+    expect(buyer.megaCredits).eq(20);
+    expect(buyer.cardsInHand).is.empty;
+    expect(cast(buyer.getWaitingFor(), SelectCard).cards.map(toName)).deep.eq(cards);
+    expect(cast(waiting.getWaitingFor(), SelectCard).cards.map(toName)).deep.eq(otherCards);
+  });
+
   it('delegates a normal save once and stores the returned Promise', () => {
     const player = TestPlayer.BLUE.newPlayer();
     const saveGamePromise = Promise.resolve();

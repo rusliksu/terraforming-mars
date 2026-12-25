@@ -394,6 +394,7 @@ export interface IPlayer {
   finishProductionPhase(): void;
 
   runResearchPhase(restoring?: boolean): void;
+  clearResearchOffer(): void;
   canUndoResearchPurchase(): boolean;
   undoResearchPurchase(): void;
   getCardCost(card: IProjectCard): number;

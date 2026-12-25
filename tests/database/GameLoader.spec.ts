@@ -110,6 +110,17 @@ describe('GameLoader', () => {
     expect(instance).to.eq(GameLoader.getInstance());
   });
 
+  it('allows saving the reinstated game after a cancelled reload', async () => {
+    await instance.add(game);
+    const replacement = Game.deserialize(game.serialize());
+    await instance.add(replacement);
+    expect(() => instance.saveGame(game)).to.throw('Game state changed');
+
+    await instance.add(game);
+    await instance.saveGame(game);
+    expect(() => instance.saveGame(replacement)).to.throw('Game state changed');
+  });
+
   it('retires the game instance it replaces', async () => {
     let retired = 0;
     game.players[0].retireTelegramTurnNotices = () => {

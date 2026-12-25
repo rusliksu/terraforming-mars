@@ -77,6 +77,28 @@ describe('Leavitt', () => {
     expect(player2.cardsInHand).deep.eq([selectCard2.cards[0]]);
   });
 
+  it('does not charge again when the same purchase is retried after a save error', () => {
+    leavitt.addColony(player2);
+    player2.megaCredits = 10;
+    leavitt.trade(player);
+    game.save = () => {
+      throw new Error('Game state changed; reload before saving.');
+    };
+    game.drainQueue(() => game.save());
+    const trade = cast(player.getWaitingFor(), SelectCard);
+    player.process({type: 'card', cards: [trade.cards[0].name]});
+    const offer = cast(player2.getWaitingFor(), SelectCard);
+    const card = offer.cards[0];
+    const buy = () => player2.process({type: 'card', cards: [card.name]});
+
+    expect(buy).to.throw('Game state changed; reload before saving.');
+    expect(player2.megaCredits).eq(7);
+    expect(buy).to.throw('Not waiting for anything');
+    expect(player2.megaCredits).eq(7);
+    expect(player2.cardsInHand).deep.eq([card]);
+    expect(player2.getWaitingFor()).is.undefined;
+  });
+
   it('resolves payment before the same owner gets a second offer', () => {
     leavitt.addColony(player);
     leavitt.addColony(player);

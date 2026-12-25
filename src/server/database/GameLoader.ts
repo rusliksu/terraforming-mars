@@ -196,6 +196,8 @@ export class GameLoader implements IGameLoader {
       // A replaced instance must not keep mailing notices for the state it lost.
       previous.retireTelegramTurnNotices();
     }
+    // Cancelling a reload can restore the original instance as the current game.
+    this.replacedGames.delete(game);
     d.games.set(game.id, game);
     this.cache.touch(game.id);
     if (game.spectatorId !== undefined) {

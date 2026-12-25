@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {vi} from 'vitest';
 import {useFakeLocalStorage} from './components/FakeLocalStorage';
 import {PreferencesManager} from '../../src/client/utils/PreferencesManager';
 
@@ -11,6 +12,7 @@ describe('PreferencesManager', () => {
     instance = PreferencesManager.INSTANCE;
   });
   afterEach(() => {
+    vi.unstubAllGlobals();
     PreferencesManager.resetForTest();
   });
 
@@ -21,6 +23,29 @@ describe('PreferencesManager', () => {
     expect(values.enable_sounds).eq(true);
     expect(values.animated_title).eq(true);
     expect(values.experimental_layout).eq(false);
+  });
+
+  for (const [width, height, touch, expected] of [
+    [390, 844, true, true],
+    [844, 390, true, true],
+    [768, 1024, true, false],
+    [390, 844, false, false],
+  ] as const) {
+    it(`chooses the initial classic layout for ${width}x${height}, touch=${touch}`, () => {
+      vi.stubGlobal('screen', {width, height});
+      vi.stubGlobal('matchMedia', (query: string) => ({matches: touch && query === '(pointer: coarse)'}));
+      PreferencesManager.resetForTest();
+      expect(PreferencesManager.INSTANCE.values().classic_mobile).eq(expected);
+      expect(localStorage.getItem('classic_mobile')).is.null;
+    });
+  }
+
+  it('keeps an explicit classic choice on a phone', () => {
+    vi.stubGlobal('screen', {width: 390, height: 844});
+    vi.stubGlobal('matchMedia', () => ({matches: true}));
+    instance.set('classic_mobile', false);
+    PreferencesManager.resetForTest();
+    expect(PreferencesManager.INSTANCE.values().classic_mobile).is.false;
   });
 
   it('setter updates storage and references', () => {

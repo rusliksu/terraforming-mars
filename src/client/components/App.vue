@@ -93,6 +93,7 @@ const CardLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "card
 const MapLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "map-library" */ '@/client/components/maplibrary/MapLibrary.vue'));
 import {$t, setTranslationContext} from '@/client/directives/i18n';
 import {paths} from '@/common/app/paths';
+import {GameRequest} from '@/client/utils/GameRequest';
 import {LoginRequiredResponse} from '@/common/app/LoginRequiredResponse';
 import {statusCode} from '@/common/http/statusCode';
 import {PlayerViewModel, ViewModel} from '@/common/models/PlayerModel';
@@ -353,7 +354,8 @@ export default defineComponent({
 
       const url = 'api/' + path + window.location.search.replace('&noredirect', '');
 
-      return fetch(url)
+      const request = new GameRequest(path === paths.PLAYER ? 'player' : 'spectator');
+      return request.send(url)
         .then(async (resp) => {
           if (path === paths.PLAYER) {
             switch (resp.status) {
@@ -378,7 +380,7 @@ export default defineComponent({
           if (!resp.ok) {
             throw new AppFetchError(`Error getting game data: ${resp.statusText}`, resp.status);
           }
-          return resp.json();
+          return request.json(resp);
         })
         .then((model: ViewModel | undefined) => {
           if (revision !== app.refreshRevision || (path === paths.PLAYER && app.isServerSideRequestInProgress)) {

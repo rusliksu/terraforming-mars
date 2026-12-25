@@ -71,6 +71,7 @@ import {SoundManager} from '@/client/utils/SoundManager';
 import {WaitingForModel} from '@/common/models/WaitingForModel';
 import {Phase} from '@/common/Phase';
 import {paths} from '@/common/app/paths';
+import {GameRequest} from '@/client/utils/GameRequest';
 import {statusCode} from '@/common/http/statusCode';
 import {isPlayerId} from '@/common/Types';
 import {InputResponse} from '@/common/inputs/InputResponse';
@@ -280,13 +281,14 @@ export default defineComponent({
 
       root.isServerSideRequestInProgress = true;
       root.refreshRevision++;
-      fetch(url, options)
+      const request = new GameRequest(options.method === 'POST' ? 'input' : 'reset');
+      request.send(url, options)
         .then(async (response) => {
           if (!this.active) {
             return;
           }
           if (response.ok) {
-            const model = await response.json();
+            const model = await request.json(response);
             if (this.active) {
               this.updatePlayerView(model);
             }
@@ -405,11 +407,16 @@ export default defineComponent({
         }
         const xhr = new XMLHttpRequest();
         xhr.open('GET', paths.API_WAITING_FOR + window.location.search + '&gameAge=' + this.playerView.game.gameAge + '&undoCount=' + this.playerView.game.undoCount);
+        new GameRequest('poll').observePoll(xhr);
         xhr.onerror = function() {
           pollFailed('Error fetching state', CANNOT_CONTACT_SERVER);
         };
         xhr.onload = async () => {
           if (!current()) {
+            return;
+          }
+          if (xhr.status === statusCode.ok && xhr.response === null) {
+            pollFailed('Error fetching state', CANNOT_CONTACT_SERVER);
             return;
           }
           if (xhr.status === statusCode.ok) {
@@ -463,9 +470,10 @@ export default defineComponent({
       // Schedule the next poll only after this one finishes, so responses can't arrive out of order.
       const timer = window.setTimeout(async () => {
         try {
-          const response = await fetch(paths.API_PLAYER + window.location.search);
+          const request = new GameRequest('player');
+          const response = await request.send(paths.API_PLAYER + window.location.search);
           if (response.ok) {
-            const latest: PlayerViewModel = await response.json();
+            const latest: PlayerViewModel = await request.json(response);
             if (!this.active || this.timers.otherPlayers !== timer) {
               return;
             }

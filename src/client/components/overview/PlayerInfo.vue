@@ -43,13 +43,15 @@
         <AppButton class="played-cards-button player-table-button" size="tiny" @click="togglePlayerDetails" :title="tableButtonLabel()" />
         <AppButton v-if="canViewSpectatorHand()" class="played-cards-button spectator-hand-button" size="tiny" @click="toggleSpectatorHand" :title="spectatorHandButtonLabel()" />
       </div>
-      <div class="tag-display player-board-blue-action-counter" :class="tooltipCss" :data-tooltip="$t('The number of available actions on active cards')">
+      <TagBuffs class="tag-display player-board-blue-action-counter" :buffs="actionDetails"
+        :label="player.availableBlueCardActions ? 'Available card actions' : 'Unused actions (availability may vary)'"
+        :class="actionDetails.length ? undefined : tooltipCss" :data-tooltip="$t('The number of available actions on active cards')">
         <div class="tag-count tag-action-card">
           <div class="blue-stripe"></div>
           <div class="red-arrow"></div>
         </div>
         <span class="tag-count-display">{{ availableBlueActionCount }}</span>
-      </div>
+      </TagBuffs>
     </div>
     <PlayerTags :player="player" :playerView="playerView" :hideZeroTags="hideZeroTags" :isTopBar="isTopBar" />
     <PlayerAlliedParty :player="player" :morePartiesExpansion="playerView.game.gameOptions.expansions?.moreParties ?? false" />
@@ -60,6 +62,8 @@
 import {defineComponent} from 'vue';
 import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import PlayerResources from '@/client/components/overview/PlayerResources.vue';
+import TagBuffs from '@/client/components/overview/TagBuffs.vue';
+import {actionText} from '@/client/components/overview/tagBuffs';
 import PlayerTags from '@/client/components/overview/PlayerTags.vue';
 import PlayerAlliedParty from '@/client/components/overview/PlayerAlliedParty.vue';
 import PlayerStatus from '@/client/components/overview/PlayerStatus.vue';
@@ -122,6 +126,7 @@ export default defineComponent({
     AppButton,
     PlayerResources,
     PlayerTags,
+    TagBuffs,
     PlayerAlliedParty,
     PlayerEloBadge,
     PlayerStatus,
@@ -151,6 +156,15 @@ export default defineComponent({
     },
     numberOfPlayedCards(): number {
       return this.player.tableau.length;
+    },
+    actionDetails() {
+      const names = this.player.availableBlueCardActions ?? this.player.tableau
+        .map((card) => card.name)
+        .filter((name) => {
+          const card = getCard(name);
+          return card?.hasAction && card.type !== CardType.CEO && !this.player.actionsThisGeneration?.includes(name);
+        });
+      return names.map((source) => ({source, text: actionText(source)}));
     },
     availableBlueActionCount(): number {
       return this.player.availableBlueCardActionCount;

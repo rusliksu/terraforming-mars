@@ -2,6 +2,7 @@ import {shallowMount} from '@vue/test-utils';
 import {globalConfig} from '../getLocalVue';
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
+import TagBuffs from '@/client/components/overview/TagBuffs.vue';
 import PlayerInfo from '@/client/components/overview/PlayerInfo.vue';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {RecursivePartial} from '@/common/utils/utils';
@@ -12,8 +13,9 @@ describe('PlayerInfo', () => {
   it('Played card count test', () => {
     const thisPlayer: RecursivePartial<PublicPlayerModel> = {
       color: 'blue',
+      availableBlueCardActions: [CardName.BIRDS],
       tableau: [
-        {name: CardName.HELION},
+        {name: CardName.BIRDS},
         {name: CardName.ACQUIRED_COMPANY},
         {name: CardName.BACTOVIRAL_RESEARCH},
       ],
@@ -53,6 +55,9 @@ describe('PlayerInfo', () => {
     });
     const test = playerInfo.find('div[class*="played-cards-count"]');
     expect(test.text()).to.eq('3');
+    expect(playerInfo.getComponent(TagBuffs).props('buffs')).deep.eq([
+      {source: CardName.BIRDS, text: 'Action: Add an animal to this card.'},
+    ]);
   });
 
   it('does not show spectator hand control to a spectator', () => {

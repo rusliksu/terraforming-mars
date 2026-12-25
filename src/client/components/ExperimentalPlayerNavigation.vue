@@ -15,9 +15,9 @@ import {defineComponent, PropType} from 'vue';
 export type PlayerLayoutPanel = 'actions' | 'cards' | 'board' | 'players' | 'log';
 
 const panels: ReadonlyArray<{id: PlayerLayoutPanel; title: string; icon: string}> = [
-  {id: 'board', title: 'Board', icon: '⬡'},
-  {id: 'cards', title: 'Hand', icon: '▤'},
   {id: 'actions', title: 'Actions', icon: '➤'},
+  {id: 'cards', title: 'Cards', icon: '▤'},
+  {id: 'board', title: 'Board', icon: '⬡'},
   {id: 'players', title: 'Players', icon: '♟'},
   {id: 'log', title: 'Game log', icon: '≡'},
 ];
@@ -25,15 +25,12 @@ const panels: ReadonlyArray<{id: PlayerLayoutPanel; title: string; icon: string}
 export default defineComponent({
   name: 'ExperimentalPlayerNavigation',
   props: {
-    showLog: {type: Boolean, default: true},
     activePanel: {type: String as PropType<PlayerLayoutPanel>, required: true},
     cardCount: {type: Number, required: true},
   },
   emits: ['navigate'],
   computed: {
-    panels() {
-      return panels.filter((panel) => this.showLog || panel.id !== 'log');
-    },
+    panels: () => panels,
   },
 });
 </script>

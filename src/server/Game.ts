@@ -646,7 +646,10 @@ export class Game implements IGame, Logger {
 
     game.log('Generation ${0}', (b) => b.forNewGeneration().number(game.generation));
 
-    game.gotoInitialPhase();
+    // Automatic beginner corporations can already have started the first action.
+    if (game.phase === Phase.RESEARCH) {
+      game.gotoInitialPhase();
+    }
 
     return game;
   }

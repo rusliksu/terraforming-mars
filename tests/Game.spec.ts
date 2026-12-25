@@ -70,6 +70,21 @@ import {SpaceType} from '../src/common/boards/SpaceType';
 import {DEFAULT_EXPANSIONS} from '@/common/cards/GameModule';
 
 describe('Game', () => {
+  for (const count of [1, 2]) {
+    it(`restores the first action after automatic corporation setup for ${count} beginner(s)`, () => {
+      const players = [TestPlayer.BLUE, TestPlayer.RED].slice(0, count).map((factory) => factory.newPlayer({beginner: true}));
+      const saves: Array<SerializedGame> = [];
+      Game.newInstance('game-beginner', players, players[0], 'spectatorid', {turnBasedGame: true}, 0, async (game) => {
+        saves.push(JSON.parse(JSON.stringify(game.serialize())));
+      });
+
+      const restored = Game.deserialize(saves[saves.length - 1], {simulation: true});
+      expect(restored.phase).eq(Phase.ACTION);
+      expect(restored.activePlayer.getWaitingFor()).instanceOf(OrOptions);
+      expect(restored.activePlayer.cardsInHand).has.length(10);
+    });
+  }
+
   it('delegates a normal save once and stores the returned Promise', () => {
     const player = TestPlayer.BLUE.newPlayer();
     const saveGamePromise = Promise.resolve();

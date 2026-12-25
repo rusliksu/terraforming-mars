@@ -1,30 +1,28 @@
 <template>
-  <span v-if="buffs.length > 0" class="tag-buffs">
-    <button type="button" class="tag-buffs-toggle" :aria-expanded="open" :aria-label="$t(label)"
-      :title="$t(label)" @mouseenter="show" @mouseleave="open = false" @focus="show" @blur="open = false"
-      @click.stop="show" @keydown.esc="open = false" data-test="tag-buffs-toggle">
-      <span class="tag-buffs-count">{{ buffs.length }}</span>
-    </button>
+  <div :class="{'tag-buffs-toggle': buffs.length}" :tabindex="buffs.length ? 0 : undefined"
+    :aria-describedby="open ? tooltipId : undefined"
+    @mouseenter="show" @mouseleave="open = false" @focus="show" @blur="open = false"
+    @click="show" @keydown.esc="open = false">
+    <slot></slot>
     <Teleport to="body">
-      <div v-if="open" class="tag-buffs-popup" role="tooltip" :style="position" data-test="tag-buffs-popup">
+      <div v-if="open && buffs.length" ref="popup" :id="tooltipId" class="tag-buffs-popup" role="tooltip" :style="position" data-test="tag-buffs-popup">
         <div class="tag-buffs-title">{{ $t(label) }}</div>
         <ul class="tag-buffs-list">
           <li v-for="(buff, index) in buffs" :key="index" class="tag-buffs-row" data-test="tag-buffs-row">
             <span class="tag-buffs-source">{{ $t(buff.source) }}</span>
-            <span class="tag-buffs-text">{{ buff.text }}</span>
+            <span v-if="buff.text" class="tag-buffs-text">{{ $t(buff.text) }}</span>
           </li>
         </ul>
       </div>
     </Teleport>
-  </span>
+  </div>
 </template>
 
 <script setup lang="ts">
 import {nextTick, ref, useId, watch} from 'vue';
-import type {TagBuff} from '@/client/components/overview/tagBuffs';
 
 const props = defineProps<{
-  buffs: ReadonlyArray<TagBuff>;
+  buffs: ReadonlyArray<{source: string; text: string}>;
   label: string;
 }>();
 
@@ -34,7 +32,7 @@ const position = ref({left: '0px', top: '0px'});
 const tooltipId = useId();
 
 async function show(event: Event): Promise<void> {
-  if (!(event.currentTarget instanceof HTMLElement)) {
+  if (!props.buffs.length || !(event.currentTarget instanceof HTMLElement)) {
     return;
   }
   const anchor = event.currentTarget.getBoundingClientRect();
@@ -61,41 +59,26 @@ watch(open, (visible, _, onCleanup) => {
     });
   }
 });
-
-defineExpose({tooltipId});
 </script>
 
 <style scoped lang="less">
-.tag-buffs {
-  position: absolute;
-  right: -5px;
-  bottom: 20px;
-  z-index: 11;
-  line-height: 1;
-}
-
 .tag-buffs-toggle {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 3px;
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 8px;
-  background: #3b4a6b;
-  color: #fff;
   cursor: help;
-  font: bold 10px / 14px Prototype, sans-serif;
 
-  &:hover,
+  :deep(.tooltip::after) {
+    display: none;
+  }
+
   &:focus-visible {
-    background: #526795;
-    outline: none;
+    outline: 2px solid currentColor;
   }
 }
 
 .tag-buffs-popup {
   position: fixed;
   z-index: 10000;
-  max-width: min(360px, calc(100vw - 16px));
+  max-width: min(360px, calc(100vw - 20px));
+  box-sizing: border-box;
   padding: 8px 10px;
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 6px;

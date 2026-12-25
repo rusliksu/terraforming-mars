@@ -13,18 +13,21 @@ describe('TagBuffs', () => {
     text: 'When you play a science tag, including this, add 1 animal to this card.',
   }];
 
-  it('shows the count and expands its sources on hover', async () => {
+  it('uses the whole icon as the trigger without an extra count', async () => {
     const wrapper = mount(TagBuffs, {
       ...globalConfig,
       attachTo: document.body,
+      slots: {default: '<span>Science</span>'},
       props: {buffs, label: 'Tag effects'},
     });
     try {
-      const toggle = wrapper.get('[data-test="tag-buffs-toggle"]');
-      expect(toggle.text()).eq('1');
+      const toggle = wrapper.get('.tag-buffs-toggle');
+      expect(toggle.text()).eq('Science');
       await toggle.trigger('mouseenter');
       await nextTick();
       const popup = document.querySelector('[data-test="tag-buffs-popup"]');
+      expect(popup?.id).eq(toggle.attributes('aria-describedby'));
+      expect((popup as HTMLElement).style.left).eq('10px');
       expect(popup?.textContent).contains('Venusian Animals');
       expect(popup?.textContent).contains('When you play a science tag');
       await toggle.trigger('mouseleave');
@@ -37,6 +40,6 @@ describe('TagBuffs', () => {
 
   it('renders nothing without buffs', () => {
     const wrapper = mount(TagBuffs, {...globalConfig, props: {buffs: [], label: 'Tag effects'}});
-    expect(wrapper.find('[data-test="tag-buffs-toggle"]').exists()).eq(false);
+    expect(wrapper.find('.tag-buffs-toggle').exists()).eq(false);
   });
 });

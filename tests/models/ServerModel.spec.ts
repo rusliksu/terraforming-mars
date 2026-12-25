@@ -31,6 +31,17 @@ import {Timer} from '../../src/common/Timer';
 import {FakeClock} from '../common/FakeClock';
 
 describe('ServerModel', () => {
+  it('lists playable actions only for the owner and removes used actions', () => {
+    const [, player] = testGame(2);
+    const birds = new Birds();
+    player.playedCards.push(birds);
+    expect(Server.getPlayer(player, 'self').availableBlueCardActions).deep.eq([birds.name]);
+    expect(Server.getPlayer(player, 'opponent').availableBlueCardActions).is.undefined;
+    expect(Server.getPlayer(player, 'spectator').availableBlueCardActions).is.undefined;
+    player.actionsThisGeneration.add(birds.name);
+    expect(Server.getPlayer(player, 'self').availableBlueCardActions).deep.eq([]);
+  });
+
   it('exposes the game id in player and spectator view models', () => {
     const [game, player] = testGame(2);
     const playerModel = Server.getPlayerModel(player);

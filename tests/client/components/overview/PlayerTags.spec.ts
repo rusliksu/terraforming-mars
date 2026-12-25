@@ -116,6 +116,7 @@ describe('PlayerTags', () => {
     };
     wrapper = shallowMount(PlayerTags, {
       ...globalConfig,
+      global: {...globalConfig.global, stubs: {TagBuffs: false}},
       parentComponent: {
         methods: {
           getVisibilityState: () => {},
@@ -343,8 +344,8 @@ describe('PlayerTags', () => {
       props: {player, playerView, hideZeroTags: false, conciseTagsViewDefaultValue: false},
     });
     const science = wrapper.findAll('.player-tags-secondary .tag-and-discount').find((tag) => tag.find('.tag-science').exists());
-    expect(science?.find('.tag-buffs-toggle').exists()).eq(true);
-    await science!.get('.tag-buffs-toggle').trigger('mouseenter');
+    expect(science?.classes()).includes('tag-buffs-toggle');
+    await science!.trigger('mouseenter');
     await nextTick();
     const popup = document.querySelector('[data-test="tag-buffs-popup"]');
     expect(popup?.textContent).contains('Venusian Animals');

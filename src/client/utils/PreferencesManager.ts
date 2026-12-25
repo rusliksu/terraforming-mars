@@ -61,15 +61,6 @@ const defaults: Preferences = {
   remember_create_game_settings: false,
 };
 
-function isPhone(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia?.('(pointer: coarse)').matches) {
-    return false;
-  }
-  // The classic viewport reports 1260px even on phones. Screen size also works in landscape.
-  const shortSide = Math.min(window.screen.width, window.screen.height);
-  return shortSide > 0 && shortSide < 600;
-}
-
 export class PreferencesManager {
   public static INSTANCE = new PreferencesManager();
   private readonly _values: Preferences;
@@ -80,7 +71,7 @@ export class PreferencesManager {
 
   private constructor() {
     // Reactive so components update when preferences change, without a page refresh.
-    this._values = reactive({...defaults, classic_mobile: isPhone()});
+    this._values = reactive({...defaults});
     for (const key of Object.keys(defaults) as Array<Preference>) {
       const value = safeLocalStorage.getItem(key);
       if (value) {

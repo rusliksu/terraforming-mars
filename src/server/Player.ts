@@ -2354,12 +2354,14 @@ export class Player implements IPlayer {
     this.waitingFor = undefined;
     this.waitingForCb = undefined;
     this.requestId = undefined;
+    let accepted = false;
     try {
       if (!waitingFor.optional) {
         this.timer.stop();
       }
       this.clearPendingTurnNoticeTimers();
       this.defer(waitingFor.process(input, this));
+      accepted = true;
       waitingForCb();
       const notifier = this.game.engine?.notifier;
       if (this.waitingFor === undefined || (draftPick && notifier === undefined)) {
@@ -2371,6 +2373,10 @@ export class Player implements IPlayer {
         this._turnNoticeSentThisRound = false;
       }
     } catch (err) {
+      // The continuation may have taken payment or opened another prompt before a save failed.
+      if (accepted) {
+        throw err;
+      }
       for (const message of game.gameLog.slice(logStart)) {
         if (message.actionId === game.logActionContext?.id) {
           delete message.actionId;

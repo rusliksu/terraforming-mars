@@ -113,7 +113,6 @@
     }
 
     .player-layout-toolbar {
-      padding-top: 40px;
       flex-wrap: wrap;
       margin-bottom: 8px;
 
@@ -169,17 +168,22 @@
       zoom: var(--player-layout-board-scale);
     }
 
-    .players-overview {
-      display: block;
-
-      .players-overview-settings {
-        position: static;
-        flex-wrap: wrap;
-      }
+    [data-layout-panel] {
+      display: none;
     }
 
-    [data-layout-panel] {
-      scroll-margin-top: 8px;
+    &[data-active-panel="actions"] [data-layout-panel="actions"],
+    &[data-active-panel="cards"] [data-layout-panel="cards"],
+    &[data-active-panel="board"] [data-layout-panel="board"],
+    &[data-active-panel="players"] [data-layout-panel="players"],
+    &[data-active-panel="log"] [data-layout-panel="log"] {
+      display: block;
+    }
+
+    // The map and its confirmation stay reachable during a placement prompt.
+    &.player-home--placing[data-active-panel="actions"] [data-layout-panel="board"],
+    &.player-home--placing[data-active-panel="board"] [data-layout-panel="actions"] {
+      display: block;
     }
 
     .player-layout-nav {

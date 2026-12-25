@@ -13,8 +13,6 @@
     </section>
     <WrybitBoundary :enabled="wrybitMode" :screen="screen" @classic="useClassicInterface" @active="wrybitReady = $event" @views="wrybitViews = $event" />
     <aside v-if="!wrybitMode && screen !== 'cards'" class="classic-mode-switch">
-      <button v-if="screen === 'player-home' && !classicMobile" type="button" class="btn"
-        data-test="classic-mobile" @click="useClassicMobile" v-i18n>Classic Mobile</button>
       <button type="button" class="btn" data-test="wrybit-layout" @click="useWrybitInterface" v-i18n>Wrybit layout</button>
     </aside>
     <div class="main-container" :class="{'wrybit-booting': wrybitMode && !wrybitReady}">
@@ -257,9 +255,6 @@ export default defineComponent({
     LoginHome,
   },
   computed: {
-    classicMobile(): boolean {
-      return getPreferences().classic_mobile;
-    },
     wrybitMode(): boolean {
       return getPreferences().experimental_layout;
     },
@@ -306,11 +301,7 @@ export default defineComponent({
     useClassicInterface(): void {
       PreferencesManager.INSTANCE.set('experimental_layout', false);
     },
-    useClassicMobile(): void {
-      PreferencesManager.INSTANCE.set('classic_mobile', true);
-    },
     useWrybitInterface(): void {
-      PreferencesManager.INSTANCE.set('classic_mobile', false);
       PreferencesManager.INSTANCE.set('experimental_layout', true);
     },
     showAlert(title: string, message: string, cb: () => void = () => {}): void {

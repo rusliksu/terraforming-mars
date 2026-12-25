@@ -23,7 +23,6 @@ export type Preferences = {
   animated_title: boolean,
   experimental_ui: boolean,
   experimental_layout: boolean,
-  classic_mobile: boolean,
   remember_create_game_settings: boolean,
   lang: string,
 }
@@ -55,29 +54,14 @@ const defaults: Preferences = {
 
   experimental_ui: false,
   experimental_layout: false,
-  classic_mobile: false,
   debug_view: false,
 
   remember_create_game_settings: false,
 };
 
-function isPhone(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia?.('(pointer: coarse)').matches) {
-    return false;
-  }
-  // The classic viewport reports 1260px even on phones. Screen size also works in landscape.
-  const shortSide = Math.min(window.screen.width, window.screen.height);
-  return shortSide > 0 && shortSide < 600;
-}
-
-// Older versions persisted both switches, including a mobile opt-out when enabling Wrybit.
-// Ignore those local values so a new tab starts with the layout for its device.
-function isLayoutPreference(key: Preference): boolean {
-  return key === 'experimental_layout' || key === 'classic_mobile';
-}
-
+// Older versions stored the Wrybit opt-in permanently. Only restore it within this tab.
 function readPreference(key: Preference): string | null {
-  if (!isLayoutPreference(key)) {
+  if (key !== 'experimental_layout') {
     return safeLocalStorage.getItem(key);
   }
   try {
@@ -97,7 +81,7 @@ export class PreferencesManager {
 
   private constructor() {
     // Reactive so components update when preferences change, without a page refresh.
-    this._values = reactive({...defaults, classic_mobile: isPhone()});
+    this._values = reactive({...defaults});
     for (const key of Object.keys(defaults) as Array<Preference>) {
       const value = readPreference(key);
       if (value) {
@@ -127,7 +111,7 @@ export class PreferencesManager {
     }
     this._set(name, val);
     const value = name === 'lang' ? this._values.lang : (this._values[name] ? '1' : '0');
-    if (isLayoutPreference(name)) {
+    if (name === 'experimental_layout') {
       try {
         sessionStorage.setItem(name, value);
       } catch {

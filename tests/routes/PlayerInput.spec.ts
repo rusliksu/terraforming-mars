@@ -609,6 +609,8 @@ describe('PlayerInput', () => {
     const player = TestPlayer.BLUE.newPlayer();
     scaffolding.url = `/player/input?id=${player.id}`;
     scaffolding.req.method = 'POST';
+    const traceId = 'a'.repeat(32);
+    scaffolding.req.headers['x-tm-request-id'] = traceId;
     scaffolding.req.headers['user-agent'] = 'Browser A';
     scaffolding.ctx.clientIp = {address: '203.0.113.10', source: 'cf-connecting-ip'};
     scaffolding.ctx.accessAudit = {record: (event) => auditEvents.push(event)};
@@ -626,6 +628,7 @@ describe('PlayerInput', () => {
     expect(auditEvents).deep.eq([
       {
         event: 'player_input_attempt',
+        metadata: {traceId},
         method: 'POST',
         path: 'player/input',
         gameId: game.id,
@@ -643,7 +646,7 @@ describe('PlayerInput', () => {
         participantKind: 'player',
         clientIp: scaffolding.ctx.clientIp,
         userAgent: 'Browser A',
-        metadata: {inputType: 'option', isUndo: false},
+        metadata: {inputType: 'option', isUndo: false, traceId},
       },
     ]);
     expect(JSON.stringify(auditEvents)).not.contains('secret-card-name');

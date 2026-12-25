@@ -18,7 +18,6 @@ beforeEach(() => resetViewportForTest());
 // Each test starts a new tab session, even when the worker reuses its window.
 beforeEach(() => {
   sessionStorage.removeItem('experimental_layout');
-  sessionStorage.removeItem('classic_mobile');
 });
 
 // vitest 5 / jsdom 30 expose `localStorage` as a getter-only property on the

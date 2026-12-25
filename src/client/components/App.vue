@@ -13,8 +13,6 @@
     </section>
     <WrybitBoundary :enabled="wrybitMode" :screen="screen" @classic="useClassicInterface" @active="wrybitReady = $event" @views="wrybitViews = $event" />
     <aside v-if="!wrybitMode && screen !== 'cards'" class="classic-mode-switch">
-      <button v-if="screen === 'player-home' && !classicMobile" type="button" class="btn"
-        data-test="classic-mobile" @click="useClassicMobile" v-i18n>Classic Mobile</button>
       <button type="button" class="btn" data-test="wrybit-layout" @click="useWrybitInterface" v-i18n>Wrybit layout</button>
     </aside>
     <div class="main-container" :class="{'wrybit-booting': wrybitMode && !wrybitReady}">
@@ -93,6 +91,7 @@ const CardLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "card
 const MapLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "map-library" */ '@/client/components/maplibrary/MapLibrary.vue'));
 import {$t, setTranslationContext} from '@/client/directives/i18n';
 import {paths} from '@/common/app/paths';
+import {GameRequest} from '@/client/utils/GameRequest';
 import {LoginRequiredResponse} from '@/common/app/LoginRequiredResponse';
 import {statusCode} from '@/common/http/statusCode';
 import {PlayerViewModel, ViewModel} from '@/common/models/PlayerModel';
@@ -257,9 +256,6 @@ export default defineComponent({
     LoginHome,
   },
   computed: {
-    classicMobile(): boolean {
-      return getPreferences().classic_mobile;
-    },
     wrybitMode(): boolean {
       return getPreferences().experimental_layout;
     },
@@ -306,9 +302,6 @@ export default defineComponent({
     useClassicInterface(): void {
       PreferencesManager.INSTANCE.set('experimental_layout', false);
     },
-    useClassicMobile(): void {
-      PreferencesManager.INSTANCE.set('classic_mobile', true);
-    },
     useWrybitInterface(): void {
       PreferencesManager.INSTANCE.set('experimental_layout', true);
     },
@@ -352,7 +345,8 @@ export default defineComponent({
 
       const url = 'api/' + path + window.location.search.replace('&noredirect', '');
 
-      return fetch(url)
+      const request = new GameRequest(path === paths.PLAYER ? 'player' : 'spectator');
+      return request.send(url)
         .then(async (resp) => {
           if (path === paths.PLAYER) {
             switch (resp.status) {
@@ -377,7 +371,7 @@ export default defineComponent({
           if (!resp.ok) {
             throw new AppFetchError(`Error getting game data: ${resp.statusText}`, resp.status);
           }
-          return resp.json();
+          return request.json(resp);
         })
         .then((model: ViewModel | undefined) => {
           if (revision !== app.refreshRevision || (path === paths.PLAYER && app.isServerSideRequestInProgress)) {

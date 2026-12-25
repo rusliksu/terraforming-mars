@@ -2,7 +2,7 @@
   <div id="player-home" :class="{'with-turmoil': game.turmoil, 'player-home--experimental': experimentalLayout, 'player-home--placing': hasSpaceInput(playerView.waitingFor)}"
     :data-active-panel="layoutPanel" :style="{'--player-layout-board-scale': layoutBoardScale}">
     <div v-if="experimentalLayout" class="player-layout-toolbar">
-      <div><strong>{{ thisPlayer.name }}</strong> · {{ thisPlayer.megacredits }} M€ <small v-i18n>Classic Mobile</small></div>
+      <div><strong>{{ thisPlayer.name }}</strong> · {{ thisPlayer.megacredits }} M€ <small v-i18n>Experimental layout</small></div>
       <button type="button" class="btn" data-test="classic-layout" @click="useClassicLayout" v-i18n>Classic layout</button>
     </div>
     <TopBar :playerView="playerView" />
@@ -157,7 +157,7 @@
     </div>
     <PurgeWarning :expectedPurgeTimeMs="game.expectedPurgeTimeMs" />
     <ExperimentalPlayerNavigation v-if="experimentalLayout && thisPlayer.tableau.length > 0"
-      :showLog="!isInitialDraftingPhase" :activePanel="layoutPanel" :cardCount="cardsInHandCount" @navigate="navigateLayout" />
+      :activePanel="layoutPanel" :cardCount="cardsInHandCount" @navigate="navigateLayout" />
     <HotkeyHelpDialog :open="keyboardShortcutOpened" :expansions="hotkeyExpansions" @close="keyboardShortcutOpened = false" />
   </div>
 </template>
@@ -274,7 +274,7 @@ export default defineComponent({
   },
   computed: {
     experimentalLayout(): boolean {
-      return getPreferences().classic_mobile;
+      return getPreferences().experimental_layout;
     },
     layoutBoardScale(): number {
       return Math.min(1, Math.max(0.3, (this.layoutWidth - 48) / 670));
@@ -332,46 +332,20 @@ export default defineComponent({
   mounted() {
     setDocumentTitle(this.game.name);
     window.addEventListener('resize', this.updateLayoutWidth);
-    window.addEventListener('scroll', this.trackLayoutPanel, {passive: true});
-    this.trackLayoutPanel();
+    if (this.experimentalLayout && hasSpaceInput(this.playerView.waitingFor)) {
+      this.navigateLayout('board');
+    }
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.updateLayoutWidth);
-    window.removeEventListener('scroll', this.trackLayoutPanel);
     this.updateLayoutViewport(false);
   },
   methods: {
     hasSpaceInput,
-    trackLayoutPanel() {
-      if (!this.experimentalLayout || this.layoutWidth >= 1400) {
-        return;
-      }
-      const panels = (this.$el as HTMLElement).querySelectorAll<HTMLElement>('[data-layout-panel]');
-      let active: HTMLElement | undefined;
-      for (const section of Array.from(panels)) {
-        const bounds = section.getBoundingClientRect();
-        if (bounds.height === 0) {
-          continue;
-        }
-        active ??= section;
-        if (bounds.top > 24) {
-          break;
-        }
-        active = section;
-      }
-      if (active) {
-        this.layoutPanel = active.dataset.layoutPanel as PlayerLayoutPanel;
-      }
-    },
     navigateLayout(panel: PlayerLayoutPanel) {
       this.layoutPanel = panel;
       if (this.layoutWidth < 1400) {
-        this.$nextTick(() => {
-          const root = this.$el as HTMLElement;
-          const hand = panel === 'cards' ? root.querySelector('#shortkey-hand') : undefined;
-          const target = hand ?? root.querySelector(`[data-layout-panel="${panel}"]`);
-          target?.scrollIntoView({block: 'start'});
-        });
+        this.$nextTick(() => this.$el.querySelector(`[data-layout-panel="${panel}"]`)?.scrollIntoView({block: 'start'}));
       }
     },
     navigatePage(event: KeyboardEvent) {
@@ -398,9 +372,6 @@ export default defineComponent({
     },
     updateLayoutWidth() {
       this.layoutWidth = window.innerWidth;
-      if (this.experimentalLayout) {
-        this.$nextTick(this.trackLayoutPanel);
-      }
     },
     updateLayoutViewport(enabled: boolean) {
       if (enabled) {
@@ -414,7 +385,7 @@ export default defineComponent({
       this.updateLayoutWidth();
     },
     useClassicLayout() {
-      PreferencesManager.INSTANCE.set('classic_mobile', false);
+      PreferencesManager.INSTANCE.set('experimental_layout', false);
     },
     isPlayerActing(playerView: PlayerViewModel) : boolean {
       return playerView.players.length > 1 && playerView.waitingFor !== undefined;

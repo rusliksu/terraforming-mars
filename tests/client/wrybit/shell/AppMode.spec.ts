@@ -67,7 +67,6 @@ describe('Wrybit App mode', () => {
       expect(PreferencesManager.INSTANCE.values().experimental_layout).is.true;
       expect(sessionStorage.getItem('experimental_layout')).eq('1');
       expect(storage.getItem('experimental_layout')).is.null;
-      expect(sessionStorage.getItem('classic_mobile')).is.null;
       expect(wrapper.get('[data-test="boundary"]').attributes('data-enabled')).eq('true');
     } finally {
       wrapper.unmount();

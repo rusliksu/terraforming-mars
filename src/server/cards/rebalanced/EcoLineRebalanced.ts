@@ -41,7 +41,7 @@ export class EcoLineRebalanced extends CorporationCard implements ICorporationCa
     const count = card.tags.filter((tag) => tag === Tag.PLANT || tag === Tag.ANIMAL || tag === Tag.MICROBE).length;
     for (let i = 0; i < count; i++) {
       if (player.plants < 0) {
-        player.stock.add(Resource.PLANTS, 1);
+        player.stock.add(Resource.PLANTS, 1, {log: true, from: {card: this}});
       } else {
         player.game.defer(new SimpleDeferredAction(player, () => new OrOptions(
           new SelectOption('Gain 2 M€', 'Gain M€').andThen(() => {

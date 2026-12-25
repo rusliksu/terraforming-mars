@@ -40,7 +40,7 @@ export class Spire extends CorporationCard implements ICorporationCard {
     return new SelectCard('Select 3 cards to discard', 'Discard', player.cardsInHand, {min: 3, max: 3})
       .andThen((cards) => {
         for (const card of cards) {
-          player.discardCardFromHand(card);
+          player.discardCardFromHand(card, {log: true});
         }
         return undefined;
       });

@@ -51,6 +51,7 @@ const ORDER: Array<InterfaceTagsType> = [
   SpecialTags.INFLUENCE,
   SpecialTags.CITY_COUNT,
   SpecialTags.COLONY_COUNT,
+  SpecialTags.FLEET_COUNT,
   SpecialTags.UNDERGROUND_TOKEN_COUNT,
   SpecialTags.CORRUPTION,
   SpecialTags.NEGATIVE_VP,
@@ -63,6 +64,7 @@ const isInGame = (tag: InterfaceTagsType, game: GameModel): boolean => {
   }
   switch (tag) {
   case SpecialTags.COLONY_COUNT:
+  case SpecialTags.FLEET_COUNT:
     return gameOptions.expansions.colonies !== false;
   case SpecialTags.INFLUENCE:
     return game.turmoil !== undefined;
@@ -85,6 +87,8 @@ const getTagCount = (tagName: InterfaceTagsType, player: PublicPlayerModel): num
   switch (tagName) {
   case SpecialTags.COLONY_COUNT:
     return player.coloniesCount || 0;
+  case SpecialTags.FLEET_COUNT:
+    return player.fleetSize || 0;
   case SpecialTags.INFLUENCE:
     return player.influence || 0;
   case SpecialTags.CITY_COUNT:

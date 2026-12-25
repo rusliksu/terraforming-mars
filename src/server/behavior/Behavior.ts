@@ -12,6 +12,7 @@ import {Units} from '../../common/Units';
 import {NoAttributes} from './NoAttributes';
 import {AssembleSpec} from '../assembler/AssembleSpec';
 import {Message} from '@/common/logs/Message';
+import {PartyName} from '@/common/turmoil/PartyName';
 
 type ValueOf<Obj> = Obj[keyof Obj];
 type OneOnly<Obj, Key extends keyof Obj> = { [key in Exclude<keyof Obj, Key>]: null } & Pick<Obj, Key>;
@@ -172,6 +173,8 @@ export type Behavior = {
     sendDelegates?: {
       count: Countable,
       manyParties?: boolean,
+      /** The party that receives every delegate. When undefined, the player chooses. */
+      party?: PartyName,
     },
   },
 

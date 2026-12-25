@@ -44,9 +44,9 @@ export class Swaperoo extends Card implements IProjectCard {
         const max = Math.min(player.steel, target.titanium);
         return new SelectAmount('How much steel to swap for titanium?', 'Swap', 1, max, true)
           .andThen((amount) => {
-            player.stock.deduct(Resource.STEEL, amount);
+            player.stock.deduct(Resource.STEEL, amount, {log: true});
             target.stock.add(Resource.STEEL, amount, {log: true});
-            target.stock.deduct(Resource.TITANIUM, amount);
+            target.stock.deduct(Resource.TITANIUM, amount, {log: true});
             player.stock.add(Resource.TITANIUM, amount, {log: true});
             return undefined;
           });

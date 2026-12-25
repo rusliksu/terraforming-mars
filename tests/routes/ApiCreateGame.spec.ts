@@ -326,6 +326,7 @@ describe('ApiCreateGame', () => {
     const model = JSON.parse(res.content) as SimpleGameModel;
     const game = await scaffolding.ctx.gameLoader.getGame(model.id);
     expect(game!.gameOptions.requiresDiscordLogin).is.true;
+    expect(game!.gameOptions.experiment?.auth).is.true;
     expect(game!.players[0].user).eq('discord:' + discordId);
   });
 
@@ -1296,6 +1297,20 @@ describe('ApiCreateGame', () => {
     const game = await scaffolding.ctx.gameLoader.getGame(model.id);
     expect(game!.players[0].name).eq('Blue');
     expect(game!.players[0].handicap).eq(0);
+  });
+
+  it('login required, ignores explicit player Discord IDs and leaves seats unclaimed', async () => {
+    scaffolding.ctx.requireLoginEnabled = true;
+    scaffolding.ctx.user = {id: 'discord:111', provider: 'discord', name: 'alice'};
+    const config = newGameConfigForTest();
+    config.players[0].discordId = '123456789012345678';
+    await postConfig({...config, experiment: {auth: true}});
+    expect(res.statusCode).eq(statusCode.ok);
+    const model = JSON.parse(res.content) as SimpleGameModel;
+    const game = await scaffolding.ctx.gameLoader.getGame(model.id);
+    expect(game!.gameOptions.experiment?.auth).is.true;
+    expect(game!.gameOptions.requiresDiscordLogin).is.false;
+    expect(game!.players[0].user).is.undefined;
   });
 });
 

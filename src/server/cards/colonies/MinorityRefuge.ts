@@ -42,7 +42,7 @@ export class MinorityRefuge extends Card implements IProjectCard {
     player.game.defer(new BuildColony(player, {
       title: 'Select colony for Minority Refuge',
       colonies: player.colonies.getPlayableColonies(false, 0, 2),
-    })).andThen(() => player.production.add(Resource.MEGACREDITS, -2));
+    })).andThen(() => player.production.add(Resource.MEGACREDITS, -2, {log: true}));
     return undefined;
   }
 }

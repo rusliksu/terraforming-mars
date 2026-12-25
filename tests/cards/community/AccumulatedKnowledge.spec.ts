@@ -7,7 +7,7 @@ import {IProjectCard} from '@/server/cards/IProjectCard';
 import {cast} from '@/common/utils/utils';
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
 
 describe('AccumulatedKnowledge', () => {
   let card: AccumulatedKnowledge;
@@ -31,6 +31,8 @@ describe('AccumulatedKnowledge', () => {
     selectCard.cb([discarded]);
 
     expect(player.cardsInHand).has.lengthOf(4);
+    const messages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${discarded.name}`))).is.true;
     expect(player.cardsInHand).does.not.include(discarded);
   });
 

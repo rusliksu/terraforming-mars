@@ -7,7 +7,7 @@ import {IGame} from '@/server/IGame';
 import {SelectCard} from '@/server/inputs/SelectCard';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
 import {cast} from '@/common/utils/utils';
 
 describe('Spire', () => {
@@ -40,6 +40,8 @@ describe('Spire', () => {
 
     expect(player.cardsInHand).deep.eq([kept]);
     expect(game.projectDeck.discardPile).deep.eq(discarded);
+    const privateMessages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(discarded.every((card) => privateMessages.some((message) => message.includes(`discarded ${card.name}`)))).is.true;
   });
 
   for (const run of [

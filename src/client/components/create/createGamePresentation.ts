@@ -7,6 +7,7 @@ export function projectCreateModel(owner: CreateGameModel): CreateModelView {
   return {
     allOfficialExpansions: owner.allOfficialExpansions,
     altVenusBoard: owner.altVenusBoard,
+    experiment: owner.experiment,
     aresExtremeVariant: owner.aresExtremeVariant,
     bannedCards: owner.bannedCards,
     bannedColonies: owner.bannedColonies,
@@ -28,7 +29,6 @@ export function projectCreateModel(owner: CreateGameModel): CreateModelView {
     escapeVelocityPenalty: owner.escapeVelocityPenalty,
     escapeVelocityPeriod: owner.escapeVelocityPeriod,
     escapeVelocityThreshold: owner.escapeVelocityThreshold,
-    experiment: owner.experiment,
     expansions: owner.expansions,
     fastModeOption: owner.fastModeOption,
     firstIndex: owner.firstIndex,

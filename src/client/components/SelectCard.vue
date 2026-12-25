@@ -9,10 +9,10 @@
         <div class="select-card-intro-text">
           <div class="select-card-intro-name">{{ $t(introSourceCard) }}</div>
           <div v-if="introDescription !== undefined" class="select-card-intro-hint">{{ $t(introDescription) }}</div>
-          <div v-if="!isGenericIntroTitle" class="select-card-intro-question">{{ $t(introTitle) }}</div>
+          <div v-if="!isGenericIntroTitle" class="select-card-intro-question"><MessageText :message="introTitle" :playerView="playerView" /></div>
         </div>
       </div>
-      <div v-else class="nofloat wf-component-title">{{ $t(introTitle) }}</div>
+      <div v-else class="nofloat wf-component-title"><MessageText :message="introTitle" :playerView="playerView" /></div>
     </template>
     <label v-for="card in orderedCards" :key="card.name" :data-card-name="card.name" :class="[getCardBoxClass(card), pickClass(card)]" @click="keepCurrentPick(card)">
       <input v-if="!card.isDisabled" type="checkbox" v-model="selection" :value="card" :disabled="selectionFull && !proposed(card)">
@@ -46,6 +46,7 @@ import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
 import {defineComponent} from 'vue';
 import AppButton from '@/client/components/common/AppButton.vue';
 import WarningsComponent from '@/client/components/WarningsComponent.vue';
+import MessageText from '@/client/components/common/MessageText.vue';
 import {Color} from '@/common/Color';
 import {Message} from '@/common/logs/Message';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
@@ -117,6 +118,7 @@ export default defineComponent({
     Card,
     WarningsComponent,
     AppButton,
+    MessageText,
   },
   watch: {
     draftStep: {

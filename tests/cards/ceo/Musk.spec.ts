@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {Musk} from '../../../src/server/cards/ceos/Musk';
 import {Tag} from '../../../src/common/cards/Tag';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
-import {fakeCard, runAllActions} from '../../TestingUtils';
+import {fakeCard, formatMessage, runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 
@@ -49,6 +49,8 @@ describe('Musk', () => {
     runAllActions(player.game);
     expect(player.titanium).to.eq(7);
     expect(player.cardsInHand).has.length(1);
+    const messages = player.game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${earthCard.name}`))).is.true;
   });
 
   it('Takes action with three Earth cards, discards all', () => {

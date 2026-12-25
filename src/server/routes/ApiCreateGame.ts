@@ -221,22 +221,28 @@ export class ApiCreateGame extends Handler {
       gameReq.expansions.betterMars &&= gameReq.expansions.pathfinders;
       normalizeLegacyBoardSelection(gameReq);
       validateCustomLists(gameReq);
+      const requiresDiscordLogin = gameReq.requiresDiscordLogin === true;
+      if (requiresDiscordLogin) {
+        // Compatibility: the old custom-server flag is an alias for the canonical experiment option.
+        gameReq.experiment = {...gameReq.experiment, auth: true};
+      }
       if (gameReq.players.some((p) => typeof p.name === 'string' && p.name.length > MAX_PLAYER_NAME_LENGTH)) {
         throw RouteError.badRequest(`Player names can have at most ${MAX_PLAYER_NAME_LENGTH} characters`);
       }
       let requireLogin = gameReq.experiment?.auth === true;
       if (requireLogin) {
-        if (!ctx.requireLoginEnabled) {
+        if (requiresDiscordLogin) {
+          // Legacy games keep their old authorization contract: a logged-in creator or server access.
+          if (ctx.user === undefined && !this.hasServerIdAccess(ctx)) {
+            responses.unauthorized(req, res);
+            return;
+          }
+        } else if (!ctx.requireLoginEnabled) {
           gameReq.experiment = {...gameReq.experiment, auth: undefined};
           requireLogin = false;
         } else if (ctx.user === undefined) {
           throw RouteError.forbidden('Log in to create a game that requires login.');
         }
-      }
-      const requiresDiscordLogin = gameReq.requiresDiscordLogin === true;
-      if (requiresDiscordLogin && ctx.user === undefined && !this.hasServerIdAccess(ctx)) {
-        responses.unauthorized(req, res);
-        return;
       }
       this.validateDiscordIds(gameReq.players, requiresDiscordLogin);
       const turnBasedGame = gameReq.turnBasedGame === true;
@@ -274,18 +280,23 @@ export class ApiCreateGame extends Handler {
       if (aiBlockers.length > 0 && requestedPlayers.some((p) => isAiLevel(p.aiLevel))) {
         throw RouteError.badRequest(`AI players do not support: ${aiBlockers.join(', ')}.`);
       }
+      const claimFlowRequireLogin = requireLogin && !requiresDiscordLogin;
       const players = requestedPlayers.map((p) => {
         const aiLevel = isAiLevel(p.aiLevel) ? p.aiLevel : undefined;
+        const name = aiLevel !== undefined ? aiPlayerName(p.name, aiLevel) :
+          claimFlowRequireLogin ? p.color.charAt(0).toUpperCase() + p.color.slice(1) : p.name;
         const player = new Player(
-          aiLevel === undefined ? (requireLogin ? p.color.charAt(0).toUpperCase() + p.color.slice(1) : p.name) : aiPlayerName(p.name, aiLevel),
+          name,
           p.color,
           p.beginner,
-          requireLogin ? 0 : Number(p.handicap), // For some reason handicap is coming up a string.
+          claimFlowRequireLogin ? 0 : Number(p.handicap), // For some reason handicap is coming up a string.
           safeCast(generateRandomId('p'), isPlayerId),
           normalizePreludeHandicap(p.preludeHandicap),
         );
         player.aiLevel = aiLevel;
-        if (!requireLogin && aiLevel === undefined && p.isBot !== true && p.discordId !== undefined && p.discordId !== '') {
+        // Canonical Require Login leaves seats unclaimed; legacy requiresDiscordLogin and regular
+        // games keep binding an explicit Discord ID.
+        if (!claimFlowRequireLogin && aiLevel === undefined && p.isBot !== true && p.discordId !== undefined && p.discordId !== '') {
           player.user = authUserId('discord', p.discordId);
         }
         return player;

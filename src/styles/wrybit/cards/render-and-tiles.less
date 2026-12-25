@@ -37,12 +37,22 @@
     flex-flow: column;
     margin-top: 8px;
     align-items: center;
+    width: 100%;
+    max-width: 100%;
     .card-row {
       // background: gold;
       margin: 4px 0px;
       display: flex;
       flex-flow: row;
       align-items: center;
+      max-width: 100%;
+      min-width: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+      > div {
+        max-width: 100%;
+        min-width: 0;
+      }
     }
     .card-row:empty {
       margin: 0;
@@ -54,6 +64,8 @@
     font-size: 11px;
     line-height: 12px;
     font-weight: normal;
+    max-width: 100%;
+    overflow-wrap: break-word;
   }
   .card-description-aligned {
     width: 60%;

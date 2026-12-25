@@ -57,7 +57,7 @@ export class GameSetup {
     if (gameOptions.boardName === BoardName.CUSTOM) {
       // The custom board's row count anchors its adjacency geometry; recover it from the
       // persisted definition rather than inferring it from a possibly-carved outline.
-      return new CustomBoard(deserialized, gameOptions.customBoard?.rows);
+      return new CustomBoard(deserialized, gameOptions.customBoard?.rows, gameOptions.customBoard?.placementBonusCosts);
     }
     const Factory: BoardFactory = boards[gameOptions.boardName];
     return new Factory(deserialized);

@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {MicroGeodesics} from '../../../src/server/cards/underworld/MicroGeodesics';
 import {testGame} from '../../TestGame';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
 import {assertIsExcavationAction} from '../../underworld/underworldAssertions';
 import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
@@ -62,5 +62,6 @@ describe('MicroGeodesics', () => {
     expect(card.resourceCount).eq(0);
     expect(player.underworldData.tokens).is.empty;
     expect(player.plants).eq(3);
+    expect(player.game.gameLog.map(formatMessage)).includes(`${player.color} gained 3:r:plants:`);
   });
 });

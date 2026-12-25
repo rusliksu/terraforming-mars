@@ -149,7 +149,7 @@ export abstract class BaseStock {
     }
 
     this.player.game.log(message, (b) => {
-      b.player(this.player).number(production || stealing === true ? Math.abs(amount) : amount);
+      b.player(this.player).number(Math.abs(amount));
       if (production) {
         b.production(resource);
       } else {

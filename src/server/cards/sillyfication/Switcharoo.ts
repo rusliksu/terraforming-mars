@@ -44,9 +44,9 @@ export class Switcharoo extends Card implements IProjectCard {
         const max = Math.min(player.steel, target.plants);
         return new SelectAmount('How much steel to swap for plants?', 'Swap', 1, max, true)
           .andThen((amount) => {
-            player.stock.deduct(Resource.STEEL, amount);
+            player.stock.deduct(Resource.STEEL, amount, {log: true});
             target.stock.add(Resource.STEEL, amount, {log: true});
-            target.stock.deduct(Resource.PLANTS, amount);
+            target.stock.deduct(Resource.PLANTS, amount, {log: true});
             player.stock.add(Resource.PLANTS, amount, {log: true});
             return undefined;
           });

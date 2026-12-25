@@ -100,7 +100,7 @@ describe('Spome', () => {
     const [game, player] = testGame(2, {turmoilExtension: true, morePartiesExpansion: true, moonExpansion: true});
     setRulingParty(game, PartyName.SPOME, 'spop04');
     player.megaCredits = 3;
-    expect(TurmoilHandler.partyAction(player)).is.undefined;
+    expect(TurmoilHandler.partyActions(player)).is.empty;
 
     player.megaCredits = 8;
     player.politicalAgendasActionUsedCount = 2;
@@ -108,13 +108,13 @@ describe('Spome', () => {
     const skipped = new PowerPlant();
     game.projectDeck.drawPile.push(city, skipped);
 
-    cast(TurmoilHandler.partyAction(player), SelectOption).cb(undefined);
+    cast(TurmoilHandler.partyActions(player)[0], SelectOption).cb(undefined);
     runAllActions(game);
 
     expect(player.megaCredits).to.eq(4);
     expect(player.cardsInHand).deep.eq([city]);
     expect(game.projectDeck.discardPile).includes(skipped);
     expect(player.politicalAgendasActionUsedCount).to.eq(3);
-    expect(TurmoilHandler.partyAction(player)).is.undefined;
+    expect(TurmoilHandler.partyActions(player)).is.empty;
   });
 });

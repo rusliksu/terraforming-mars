@@ -115,7 +115,7 @@ export class SistemasSeebeck extends CorporationCard implements ICorporationCard
       options.push(new SelectOption(`Convert ${from} to ${to}`, 'Convert').andThen(() => {
         return new SelectAmount(`Select amount of ${from} to convert to ${to}`, 'Convert', 1, available)
           .andThen((amount) => {
-            player.stock.deduct(from, amount);
+            player.stock.deduct(from, amount, {log: true});
             player.stock.add(to, amount, {log: true});
             player.skipNextActionIncrement = true;
             return undefined;

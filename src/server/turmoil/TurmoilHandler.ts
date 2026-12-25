@@ -31,12 +31,26 @@ import {BUREAUCRATS_POLICY_2, BUREAUCRATS_POLICY_4} from './parties/Bureaucrats'
 export class TurmoilHandler {
   private constructor() {}
 
-  public static partyAction(player: IPlayer): PlayerInput | undefined {
+  /**
+   * Returns the policy actions `player` may take: the ruling party's, and the dominant party's through Mars Coalition.
+   */
+  public static partyActions(player: IPlayer): Array<PlayerInput> {
     const turmoil = player.game.turmoil;
     if (turmoil === undefined) {
-      return undefined;
+      return [];
     }
-    const policy: IPolicy = turmoil.rulingPolicy();
+    const policies = [turmoil.rulingPolicy(), turmoil.marsCoalitionPolicy(player)];
+    const actions: Array<PlayerInput> = [];
+    for (const policy of policies) {
+      const action = policy === undefined ? undefined : this.partyAction(player, policy);
+      if (action !== undefined) {
+        actions.push(action);
+      }
+    }
+    return actions;
+  }
+
+  private static partyAction(player: IPlayer, policy: IPolicy): PlayerInput | undefined {
     // The vanilla Kelvinists kp03 is rendered in the Convert Heat slot by Player.getActions();
     // skip here to avoid double-rendering. Compared by object identity, not just id string --
     // a More Parties game's Kelvinists rework reuses the 'kp03' id for an unrelated policy that

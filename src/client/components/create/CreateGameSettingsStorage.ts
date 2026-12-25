@@ -1,3 +1,4 @@
+import {normalizeBoardName} from '@/common/boards/BoardName';
 import {JSONObject} from '@/common/Types';
 import {sanitizeSettingsForStorage} from './TemplateManager';
 
@@ -41,12 +42,19 @@ export class CreateGameSettingsStorage {
       if (data === null) {
         return undefined;
       }
-      const settings = JSON.parse(data) as JSONObject;
-      const sanitized = sanitizeSettingsForStorage(settings);
-      if (JSON.stringify(settings) !== JSON.stringify(sanitized)) {
-        storage.setItem(SETTINGS_KEY, JSON.stringify(sanitized));
+      const raw = JSON.parse(data) as JSONObject;
+      const settings = sanitizeSettingsForStorage(raw);
+      // `JSONProcessor` warns about old board names, but a player can't edit these settings.
+      if (Array.isArray(settings.boards)) {
+        settings.boards = settings.boards.map((name) => typeof name === 'string' ? normalizeBoardName(name) : name);
       }
-      return sanitized;
+      if (typeof settings.board === 'string') {
+        settings.board = normalizeBoardName(settings.board);
+      }
+      if (JSON.stringify(raw) !== JSON.stringify(settings)) {
+        storage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      }
+      return settings;
     } catch (err) {
       console.warn('Unable to load create game settings:', err);
       return undefined;

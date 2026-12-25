@@ -1025,7 +1025,7 @@ export class Game implements IGame, Logger {
       }
     }
     if (this.players.length === 1 && this.gameOptions.expansions.colonies) {
-      this.players[0].production.add(Resource.MEGACREDITS, -2);
+      this.players[0].production.add(Resource.MEGACREDITS, -2, {log: true});
       this.defer(new RemoveColonyFromGame(this.players[0]));
     }
   }
@@ -1551,9 +1551,22 @@ export class Game implements IGame, Logger {
     }
     const {Database} = require('./database/Database') as DatabaseModule;
     Database.getInstance().saveGameResults(this.id, this.players.length, this.generation, this.gameOptions, scores);
-    // The game is ending, so remove turn notices that no longer match any live turn.
+    // The game is ending, so remove turn notices that no longer match any live turn,
+    // and tell turn-based players in Telegram that the game is over.
+    const telegram = this.gameOptions.turnBasedGame === true && this.players.some((player) => player.telegramID) ?
+      require('./TelegramBot') as typeof import('./TelegramBot') : undefined;
     for (const player of this.players) {
       player.clearTelegramTurnNotices();
+      if (telegram !== undefined && player.telegramID) {
+        void telegram.sendGameEndNotice({
+          name: player.name,
+          id: player.id,
+          telegramID: player.telegramID,
+          lastNoticeMessageId: player.lastNoticeMessageId,
+          lastTurnNoticeKey: player.lastTurnNoticeKey,
+          game: player.game,
+        });
+      }
     }
     this.phase = Phase.END;
     const {GameLoader} = require('./database/GameLoader') as GameLoaderModule;
@@ -2086,11 +2099,35 @@ export class Game implements IGame, Logger {
       // Hellas special requirements ocean tile
       if (this.canAddOcean()) {
         const oceanCost = this.gameOptions.customBoard?.placementBonusCosts?.ocean ?? constants.HELLAS_BONUS_OCEAN_COST;
-        this.defer(new SelectPaymentDeferred(player, oceanCost, {title: 'Select how to pay for placement bonus ocean'}))
-          .andThen(() => {
-            this.defer(new PlaceOceanTile(player, {title: 'Select space for ocean from placement bonus'}));
-            return undefined;
-          });
+        const title = 'Select how to pay for placement bonus ocean';
+        if (player.canAfford(oceanCost)) {
+          this.defer(new SelectPaymentDeferred(player, oceanCost, {title}))
+            .andThen(() => {
+              this.defer(new PlaceOceanTile(player, {title: 'Select space for ocean from placement bonus'}));
+              return undefined;
+            });
+        } else {
+          // The Hellas south-pole fee is a placement effect, so the bonus ocean's
+          // adjacency income may fund it. Choose an ocean space that covers the fee,
+          // place it first, then charge the fee.
+          const redsTax = PartyHooks.reds01PolicyInEffect(player) ? constants.REDS_RULING_POLICY_COST : 0;
+          const initialOceanBonus = space === undefined ? 0 : this.board.getAdjacentSpaces(space).filter(Board.isOceanSpace).length * player.oceanBonus;
+          const affordableSpaces = this.board.getAvailableSpacesForOcean(player).filter((oceanSpace) =>
+            player.megaCredits + initialOceanBonus + this.board.megacreditsFromOceanPlacement(player, oceanSpace) >= oceanCost + redsTax);
+          if (affordableSpaces.length > 0) {
+            this.defer(new PlaceOceanTile(player, {spaces: affordableSpaces, title: 'Select space for ocean from placement bonus'}))
+              .andThen(() => {
+                this.defer(new SelectPaymentDeferred(player, oceanCost, {title}));
+                return undefined;
+              });
+          } else {
+            this.defer(new SelectPaymentDeferred(player, oceanCost, {title}))
+              .andThen(() => {
+                this.defer(new PlaceOceanTile(player, {title: 'Select space for ocean from placement bonus'}));
+                return undefined;
+              });
+          }
+        }
       }
       break;
     case SpaceBonus.MICROBE:

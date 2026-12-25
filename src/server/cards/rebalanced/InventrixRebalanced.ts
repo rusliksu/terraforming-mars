@@ -30,6 +30,7 @@ export class InventrixRebalanced extends CorporationCard implements ICorporation
             ce.effect('Your temperature, oxygen, ocean, and Venus requirements are +3 or -3 steps, your choice in each case.', (eb) => {
               eb.plate('Global requirements').startEffect.text('+/- 3');
             });
+            ce.br;
             ce.effect('Cards with a requirement cost 1 M€ less.', (eb) => {
               eb.cards(1, {secondaryTag: AltSecondaryTag.REQ}).startEffect.megacredits(-1);
             });

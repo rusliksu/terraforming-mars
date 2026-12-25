@@ -2,7 +2,7 @@ import {expect} from 'chai';
 import {FocusedOrganization} from '../../../src/server/cards/prelude2/FocusedOrganization';
 import {testGame} from '../../TestGame';
 import {Units} from '../../../src/common/Units';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
 import {SelectResource} from '../../../src/server/inputs/SelectResource';
 import {AndOptions} from '../../../src/server/inputs/AndOptions';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
@@ -72,6 +72,8 @@ describe('FocusedOrganization', () => {
 
     expect(player.cardsInHand).does.not.contain(firstCard);
     expect(game.projectDeck.discardPile).contains(firstCard);
+    const privateMessages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(privateMessages.some((message) => message.includes(`discarded ${firstCard.name}`))).is.true;
     expect(player.cardsInHand).contains(secondCard);
     expect(player.cardsInHand).has.length(2);
 

@@ -25,6 +25,11 @@ export default defineComponent({
       required: false,
       default: '',
     },
+    playerUser: {
+      type: String,
+      required: false,
+      default: '',
+    },
     tooltipCss: {
       type: String,
       required: true,
@@ -44,7 +49,7 @@ export default defineComponent({
   },
   computed: {
     eloEntry(): EloEntry | null {
-      return lookupEloEntry(sharedEloState.players, this.playerName);
+      return lookupEloEntry(sharedEloState.players, this.playerName, this.playerUser);
     },
     effectiveEloEntry(): EloEntry | null {
       if (this.eloEntry) {

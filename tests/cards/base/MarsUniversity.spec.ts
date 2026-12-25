@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {runAllActions} from '../../TestingUtils';
+import {formatMessage, runAllActions} from '../../TestingUtils';
 import {MarsUniversity} from '../../../src/server/cards/base/MarsUniversity';
 import {Pets} from '../../../src/server/cards/base/Pets';
 import {Research} from '../../../src/server/cards/base/Research';
@@ -46,6 +46,8 @@ describe('MarsUniversity', () => {
 
     orOptions.options[0].cb([card]);
     expect(player.cardsInHand).has.lengthOf(1);
+    const messages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${card.name}`))).is.true;
     expect(player.cardsInHand[0]).not.to.eq(card);
     expect(game.projectDeck.discardPile).has.lengthOf(1);
     expect(game.projectDeck.discardPile[0]).to.eq(card);

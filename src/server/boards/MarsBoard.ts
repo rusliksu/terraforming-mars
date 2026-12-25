@@ -287,6 +287,22 @@ export class MarsBoard extends Board {
     return megacredits;
   }
 
+  /** Best ocean-adjacency income available from a bonus ocean placement. */
+  public maxOceanPlacementMegacredits(player: IPlayer): number {
+    return this.getAvailableSpacesForOcean(player).reduce(
+      (max, oceanSpace) => Math.max(max, this.megacreditsFromOceanPlacement(player, oceanSpace)),
+      0);
+  }
+
+  protected override placementMegacredits(player: IPlayer, space: Space): number {
+    let megacredits = this.megacreditsFromOceanPlacement(player, space);
+    megacredits += space.bonus.filter((bonus) => bonus === SpaceBonus.MEGACREDITS).length;
+    if (space.bonus.includes(SpaceBonus.OCEAN) && player.game.canAddOcean()) {
+      megacredits += this.maxOceanPlacementMegacredits(player);
+    }
+    return megacredits;
+  }
+
   /**
    * Returns true when the player can afford the M€ (and Reds TR tax) that each of the
    * space's placement bonuses will charge.
@@ -301,22 +317,20 @@ export class MarsBoard extends Board {
   public static canAffordPlacementBonuses(player: IPlayer, space: Space): boolean {
     const game = player.game;
     const customCosts = game.gameOptions.customBoard?.placementBonusCosts;
+    let cost = 0;
+    const tr: {oceans?: number, temperature?: number} = {};
     if (space.bonus.includes(SpaceBonus.OCEAN) && game.canAddOcean()) {
-      if (!player.canAfford({cost: customCosts?.ocean ?? constants.HELLAS_BONUS_OCEAN_COST, tr: {oceans: 1}})) {
-        return false;
-      }
+      cost += customCosts?.ocean ?? constants.HELLAS_BONUS_OCEAN_COST;
+      tr.oceans = (tr.oceans ?? 0) + 1;
     }
     if (space.bonus.includes(SpaceBonus.TEMPERATURE) && game.getTemperature() < game.max.temperature) {
-      if (!player.canAfford({cost: customCosts?.temperature ?? constants.VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST, tr: {temperature: 1}})) {
-        return false;
-      }
+      cost += customCosts?.temperature ?? constants.VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST;
+      tr.temperature = (tr.temperature ?? 0) + 1;
     }
     if (space.bonus.includes(SpaceBonus.COLONY)) {
-      if (!player.canAfford({cost: customCosts?.colony ?? constants.TERRA_CIMMERIA_COLONY_COST})) {
-        return false;
-      }
+      cost += customCosts?.colony ?? constants.TERRA_CIMMERIA_COLONY_COST;
     }
-    return true;
+    return cost === 0 || player.canAfford({cost, tr});
   }
 
   private computeEdges(): ReadonlyArray<Space> {

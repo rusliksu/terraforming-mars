@@ -29,11 +29,10 @@ export class SecretSantaSociety extends CorporationCard implements ICorporationC
           b.br.br.br;
           b.megacredits(36);
           b.corpBox('action', (ce) => {
-            ce.vSpace(Size.LARGE);
             ce.action(undefined, (eb) => {
               eb.empty().startAction.resource(CardResource.SCIENCE).nbsp.or(Size.LARGE);
             });
-            ce.vSpace(Size.SMALL);
+            ce.br;
             ce.action('Add 1 science resource to this card, OR remove 1 science resource from this card to discard 1 card, then draw 3 cards. All OPPONENTS draw 1 card.', (eb) => {
               eb.resource(CardResource.SCIENCE).startAction.minus().cards(1).cards(3, {digit}).nbsp.cards(1, {all}).asterix();
             });

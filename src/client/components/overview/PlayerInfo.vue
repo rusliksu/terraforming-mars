@@ -16,7 +16,7 @@
               :title="$t('This player is controlled by a bot')"
               :aria-label="$t('This player is controlled by a bot')"
               role="status">BOT</span>
-            <PlayerEloBadge v-if="!readOnly" :playerName="player.name" :tooltipCss="tooltipCss" :compact="true" :eloDelta="eloDelta" />
+            <PlayerEloBadge v-if="!readOnly" :playerName="player.name" :playerUser="player.discordId" :tooltipCss="tooltipCss" :compact="true" :eloDelta="eloDelta" />
           </div>
           <span v-if="player.color === 'credicor'" class="player-persona-title">Магистр Кредикора</span>
           <span @click="togglePlayerDetails" v-for="(corporationName, index) in corporationNames" :key="index" v-i18n>

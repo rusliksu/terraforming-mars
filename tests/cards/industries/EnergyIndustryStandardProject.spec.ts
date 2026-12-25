@@ -3,7 +3,7 @@ import {EnergyIndustryStandardProject} from '../../../src/server/cards/industrie
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
 import {IGame} from '../../../src/server/IGame';
-import {runAllActions, fakeCard} from '../../TestingUtils';
+import {formatMessage, runAllActions, fakeCard} from '../../TestingUtils';
 import {Payment} from '../../../src/common/inputs/Payment';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {Tag} from '../../../src/common/cards/Tag';
@@ -37,5 +37,6 @@ describe('EnergyIndustryStandardProject', () => {
     expect(space.tile?.tileType).eq(TileType.INDUSTRY_ENERGY);
     expect(player.production.energy).eq(1);
     expect(player.industryTilesPlaced).eq(1);
+    expect(game.gameLog.map(formatMessage)).includes(`${player.color} gained 1:p:energy:`);
   });
 });

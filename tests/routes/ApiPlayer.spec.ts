@@ -309,6 +309,36 @@ describe('ApiPlayer', () => {
     expect(player.name).eq(name);
   });
 
+  it('legacy requiresDiscordLogin still protects a claimed seat when Require Login is off for the server', async () => {
+    const player = TestPlayer.BLUE.newPlayer();
+    player.user = alice.id;
+    const game = Game.newInstance('glegacy', [player], player.id, 'spectatorid', {requiresDiscordLogin: true});
+    await scaffolding.ctx.gameLoader.add(game);
+    scaffolding.ctx.requireLoginEnabled = false;
+    scaffolding.url = '/api/player?id=' + player.id;
+
+    await scaffolding.get(ApiPlayer.INSTANCE, res);
+
+    expect(res.statusCode).eq(statusCode.unauthorized);
+    expect(res.content).eq('Unauthorized');
+  });
+
+  it('legacy requiresDiscordLogin refuses a foreign session when Require Login is off for the server', async () => {
+    const player = TestPlayer.BLUE.newPlayer();
+    player.user = alice.id;
+    const game = Game.newInstance('glegacy2', [player], player.id, 'spectatorid', {requiresDiscordLogin: true});
+    await scaffolding.ctx.gameLoader.add(game);
+    scaffolding.ctx.requireLoginEnabled = false;
+    scaffolding.ctx.user = bob;
+    scaffolding.url = '/api/player?id=' + player.id;
+
+    await scaffolding.get(ApiPlayer.INSTANCE, res);
+
+    expect(res.statusCode).eq(statusCode.forbidden);
+    const response: LoginRequiredResponse = JSON.parse(res.content);
+    expect(response.spectatorId).eq('spectatorid');
+  });
+
   it('login required, a Google user claims an unclaimed seat', async () => {
     const [game, player] = loginRequiredGame();
     await scaffolding.ctx.gameLoader.add(game);

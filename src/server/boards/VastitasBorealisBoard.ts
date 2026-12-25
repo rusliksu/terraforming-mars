@@ -63,4 +63,13 @@ export class VastitasBorealisBoard extends MarsBoard {
     }
     return costs;
   }
+
+  protected override spaceCostsFor(player: IPlayer, space: Space): SpaceCosts {
+    const costs = super.spaceCostsFor(player, space);
+    if (space.bonus.includes(SpaceBonus.TEMPERATURE) && player.game.getTemperature() >= player.game.max.temperature) {
+      costs.megacredits = 0;
+      delete costs.tr.temperature;
+    }
+    return costs;
+  }
 }

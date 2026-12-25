@@ -28,6 +28,7 @@ export class MorningStarIncRebalanced extends CorporationCard implements ICorpor
             ce.effect('Your Venus requirements are +/- 3 steps, your choice in each case.', (eb) => {
               eb.plate('Venus requirements').startEffect.text('+/- 3');
             });
+            ce.br;
             ce.effect('When you play a Venus tag, you pay 2 M€ less for it.', (eb) => {
               eb.tag(Tag.VENUS).startEffect.megacredits(-2);
             });

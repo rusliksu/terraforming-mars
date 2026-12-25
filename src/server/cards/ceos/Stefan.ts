@@ -38,7 +38,7 @@ export class Stefan extends CeoCard {
         player.megaCredits += cards.length * 3;
 
         cards.forEach((card) => {
-          player.discardCardFromHand(card);
+          player.discardCardFromHand(card, {log: true});
         });
 
         player.game.log('${0} sold ${1} patents', (b) => b.player(player).number(cards.length));

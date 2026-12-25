@@ -33,6 +33,9 @@ describe('ImmigrantCity', () => {
 
     expect(player.production.energy).to.eq(0);
     expect(player.production.megacredits).to.eq(-2);
+    const messages = game.gameLog.map(formatMessage);
+    expect(messages).includes(`${player.color} lost 1:p:energy:`);
+    expect(messages).includes(`${player.color} lost 2:p:mc:`);
     player.playedCards.push(card);
 
     game.addCity(player, game.board.getAvailableSpacesOnLand(player)[0]);

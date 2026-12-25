@@ -577,6 +577,36 @@ export async function deleteTurnNotice(player: TelegramNotifiable): Promise<void
   await deleteTurnNoticeMessage(player, messageId);
 }
 
+export function buildGameEndNoticeText(player: TelegramNotifiable): string {
+  const lines = [`${player.name}, игра закончилась! 🏁`];
+  if (player.game !== undefined) {
+    lines.push(`Игра ${gameLabel(player.game)}`);
+  }
+  lines.push(`${SERVER_URL}/player?id=${player.id}`);
+  return lines.join('\n');
+}
+
+function logGameEndNoticeSent(player: TelegramNotifiable, messageId: number | undefined): void {
+  console.log(
+    `Telegram end notice sent game=${gameIdForLog(player)} player=${player.id} ` +
+    `message=${messageId ?? 'unknown'}`,
+  );
+}
+
+function warnGameEndNoticeFailed(player: TelegramNotifiable, response: TelegramResponse): void {
+  console.warn(
+    `Telegram end notice failed game=${gameIdForLog(player)} player=${player.id} ` +
+    `code=${response.error_code ?? 'unknown'} description=${response.description ?? 'unknown'}`,
+  );
+}
+
+function warnGameEndNoticeSkippedMissingToken(player: TelegramNotifiable): void {
+  console.warn(
+    `Telegram end notice skipped game=${gameIdForLog(player)} player=${player.id} ` +
+    'reason=missing TM_BOT_TOKEN',
+  );
+}
+
 export async function sendGameStartNotice(player: TelegramNotifiable): Promise<boolean> {
   if (!player.telegramID) {
     return false;
@@ -603,6 +633,34 @@ export async function sendGameStartNotice(player: TelegramNotifiable): Promise<b
     warnGameStartNoticeFailed(player, resp);
   } catch (err) {
     console.warn('sendGameStartNotice error:', err);
+  }
+  return false;
+}
+
+export async function sendGameEndNotice(player: TelegramNotifiable): Promise<boolean> {
+  if (!player.telegramID) {
+    return false;
+  }
+  if (telegramDisabled()) {
+    return false;
+  }
+  if (!getBotToken()) {
+    warnGameEndNoticeSkippedMissingToken(player);
+    return false;
+  }
+  try {
+    const resp = await callTelegramApi('sendMessage', {
+      chat_id: player.telegramID,
+      text: buildGameEndNoticeText(player),
+    });
+    const messageId = typeof resp.result === 'object' ? resp.result.message_id : undefined;
+    if (resp.ok) {
+      logGameEndNoticeSent(player, messageId);
+      return true;
+    }
+    warnGameEndNoticeFailed(player, resp);
+  } catch (err) {
+    console.warn('sendGameEndNotice error:', err);
   }
   return false;
 }

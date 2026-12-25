@@ -902,6 +902,16 @@
       top: 14px;
       left: 4px;
     }
+    .card-mars-coalition-logo {
+      color: black;
+      font-family: Prototype, sans-serif;
+      text-align: center;
+      font-size: 27px;
+      letter-spacing: 2px;
+      position: relative;
+      top: 16px;
+      left: -8px;
+    }
     .card-tycho-magnetics-logo {
       position: absolute;
       text-transform: none;
@@ -1710,6 +1720,27 @@
       overflow-x: hidden;
     }
 
+    .card-rows {
+      width: 100%;
+      max-width: 100%;
+    }
+
+    .card-row {
+      max-width: 100%;
+      min-width: 0;
+      flex-wrap: wrap;
+      justify-content: center;
+      > div {
+        max-width: 100%;
+        min-width: 0;
+      }
+    }
+
+    .card-item-container {
+      max-width: 100%;
+      min-width: 0;
+    }
+
     &::-webkit-scrollbar-track {
       background-color: transparent;
       border-radius: 0 0 32px 0;
@@ -1775,8 +1806,14 @@
     display: flex;
     flex-flow: column;
     align-items: center;
+    max-width: 100%;
+    min-width: 0;
     .card-item-container {
       margin: 0;
+    }
+    .card-description {
+      max-width: 100%;
+      overflow-wrap: break-word;
     }
     .card-effect-box-row {
       display: flex;

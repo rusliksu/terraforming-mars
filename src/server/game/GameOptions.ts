@@ -74,7 +74,7 @@ export type GameOptions = {
   /** Deprecated boolean view of showVP; kept for the custom create-game UI and older saves. */
   showOtherPlayersVP?: boolean;
   privateHands: boolean;
-  /** When true, guest seats cannot submit input; every human seat must be bound to a Discord account. */
+  /** @deprecated Use `experiment.auth`. Legacy compatibility flag for older saves and clients. */
   requiresDiscordLogin?: boolean;
   noEloGame: boolean;
   turnBasedGame: boolean;

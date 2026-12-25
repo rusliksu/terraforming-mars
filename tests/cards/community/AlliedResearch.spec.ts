@@ -4,6 +4,7 @@ import {IGame} from '@/server/IGame';
 import {Birds} from '@/server/cards/base/Birds';
 import {Algae} from '@/server/cards/base/Algae';
 import {testGame} from '../../TestGame';
+import {formatMessage} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 
 describe('AlliedResearch', () => {
@@ -32,5 +33,8 @@ describe('AlliedResearch', () => {
     expect(player.cardsInHand).does.not.include(birds);
     expect(player.cardsInHand).does.not.include(algae);
     expect(game.projectDeck.discardPile).includes.members([birds, algae]);
+    const messages = game.gameLog.filter((entry) => entry.playerId === player.id).map(formatMessage);
+    expect(messages.some((message) => message.includes(`discarded ${birds.name}`))).is.true;
+    expect(messages.some((message) => message.includes(`discarded ${algae.name}`))).is.true;
   });
 });

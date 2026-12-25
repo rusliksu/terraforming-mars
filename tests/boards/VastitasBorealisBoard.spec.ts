@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {VastitasBorealisBoard} from '../../src/server/boards/VastitasBorealisBoard';
-import {addGreenery, runAllActions} from '../TestingUtils';
+import {addGreenery, runAllActions, setTemperature} from '../TestingUtils';
 import {BoardName} from '../../src/common/boards/BoardName';
 import {testGame} from '../TestGame';
 import {SpaceBonus} from '../../src/common/boards/SpaceBonus';
@@ -121,5 +121,21 @@ describe('VastitasBorealisBoard', () => {
 
     expect(player.megaCredits).eq(0);
     expect(game.getTemperature()).eq(-28);
+  });
+
+  it('Does not charge the temperature bonus when temperature is already maxed', () => {
+    const [game, player] = testGame(2, {boardName: BoardName.VASTITAS_BOREALIS});
+    const board = cast(game.board, VastitasBorealisBoard);
+    const space = board.spaces.find((space) => space.bonus.includes(SpaceBonus.TEMPERATURE))!;
+    setTemperature(game, game.max.temperature);
+    player.megaCredits = 0;
+
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(space.id);
+
+    game.addTile(player, space, {tileType: TileType.CITY});
+    runAllActions(game);
+
+    expect(player.megaCredits).eq(0);
+    expect(game.getTemperature()).eq(game.max.temperature);
   });
 });

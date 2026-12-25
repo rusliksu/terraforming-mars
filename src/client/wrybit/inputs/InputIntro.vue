@@ -1,7 +1,7 @@
 <template>
-  <TabIntroBlock v-if="input.type === 'space' && input.tileType !== undefined" :tileType="input.tileType" :title="caption" :facts="facts" :finale="finale" />
-  <CardIntroBlock v-else-if="sourceCard !== undefined" :card="sourceCard" :title="caption" />
-  <label v-else-if="!draftRepick" :class="belowHeader ? 'or-tab-panel-caption' : 'or-tab-panel-title'"><div>{{ $t(caption) }}</div></label>
+  <TabIntroBlock v-if="input.type === 'space' && input.tileType !== undefined" :tileType="input.tileType" :title="caption" :facts="facts" :finale="finale" :playerView="playerView" />
+  <CardIntroBlock v-else-if="sourceCard !== undefined" :card="sourceCard" :title="caption" :playerView="playerView" />
+  <label v-else-if="!draftRepick" :class="belowHeader ? 'or-tab-panel-caption' : 'or-tab-panel-title'"><div><MessageText :message="caption" :playerView="playerView" /></div></label>
 </template>
 
 <script setup lang="ts">
@@ -16,6 +16,7 @@ import {inputSourceCard} from './inputSourceCard';
 import {fullTabTitle} from './orOptionsShortLabels';
 import CardIntroBlock from './CardIntroBlock.vue';
 import TabIntroBlock from './TabIntroBlock.vue';
+import MessageText from '@/client/components/common/MessageText.vue';
 
 const props = defineProps<{input: PlayerInputModel, playerView: PlayerViewModel, title?: string | Message, draftRepick?: boolean, belowHeader?: boolean}>();
 const caption = computed(() => fullTabTitle(props.title ?? props.input.title));

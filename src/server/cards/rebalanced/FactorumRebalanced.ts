@@ -43,7 +43,7 @@ export class FactorumRebalanced extends CorporationCard implements ICorporationC
 
   public action(player: IPlayer) {
     if (player.energy > 0) {
-      player.stock.deduct(Resource.ENERGY, 1);
+      player.stock.deduct(Resource.ENERGY, 1, {log: true});
       player.drawCard(1, {tag: Tag.BUILDING});
     } else {
       player.production.add(Resource.ENERGY, 1, {log: true});

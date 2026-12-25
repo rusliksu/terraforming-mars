@@ -79,8 +79,8 @@ export class StormCraftIncorporated extends ActiveCorporationCard {
       }
       player.removeResourceFrom(this, floaterAmount);
       const fromHeat = Math.min(player.heat, heatAmount);
-      player.stock.deduct(Resource.HEAT, fromHeat);
-      player.stock.deduct(Resource.ENERGY, heatAmount - fromHeat);
+      player.stock.deduct(Resource.HEAT, fromHeat, {log: true});
+      player.stock.deduct(Resource.ENERGY, heatAmount - fromHeat, {log: true});
       return cb();
     }).setTitle(message('Select how to spend ${0} heat', (b) => b.number(targetAmount)));
   }

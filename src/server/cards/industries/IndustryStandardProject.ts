@@ -92,7 +92,7 @@ export function placeIndustryTile(player: IPlayer, resource: Resource, tileType:
     on: () => player.game.board.getAvailableSpacesOnLand(player),
     title: 'Select space for industry tile',
   })).andThen((space) => {
-    player.production.add(resource, 1);
+    player.production.add(resource, 1, {log: true});
     player.industryTilesPlaced++;
     player.game.defer(new DistributeIndustryResources(player, resource, distributionCount, space));
   });

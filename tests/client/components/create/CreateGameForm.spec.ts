@@ -1919,6 +1919,7 @@ describe('CreateGameForm', () => {
     });
     expect(wrapper.find('.create-game-player-name').exists()).is.true;
     expect(wrapper.find('.player-handicap').exists()).is.true;
+    expect(wrapper.find('#requiresDiscordLogin-checkbox').exists()).is.false;
 
     wrapper.vm.requireLoginEnabled = true;
     wrapper.vm.experiment.auth = true;
@@ -1926,6 +1927,25 @@ describe('CreateGameForm', () => {
 
     expect(wrapper.find('.create-game-player-name').exists()).is.false;
     expect(wrapper.find('.player-handicap').exists()).is.false;
+    expect(wrapper.find('#requireLogin-checkbox').exists()).is.true;
+  });
+
+  it('sends canonical experiment.auth instead of the legacy login flag', async () => {
+    const wrapper = shallowMount(CreateGameForm, {
+      ...globalConfig,
+    });
+    const vm = wrapper.vm as any;
+    vm.playersCount = 2;
+    vm.requireLoginEnabled = true;
+    vm.loggedInUser = {name: 'alice'};
+    vm.experiment.auth = true;
+    vm.players[0].discordId = 'not-a-snowflake';
+    await wrapper.vm.$nextTick();
+
+    expect(vm.getDiscordIdError(vm.players[0])).eq('');
+    const payload = JSON.parse(await vm.serializeSettings());
+    expect(payload.experiment).deep.eq({auth: true});
+    expect(payload.requiresDiscordLogin).is.false;
   });
 });
 

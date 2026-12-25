@@ -213,6 +213,7 @@ export interface IPlayer {
   actionsTakenThisGame: number;
   actionsTakenAtGenerationStart: number;
   victoryPointsByGeneration: Array<number>;
+  // TODO(kberg): This is added individually when it should probably be part of sendDelegateToArea.
   totalDelegatesPlaced: number;
   earlyGameStats: EarlyGameStats;
 

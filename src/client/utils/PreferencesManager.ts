@@ -59,6 +59,18 @@ const defaults: Preferences = {
   remember_create_game_settings: false,
 };
 
+// Older versions stored the Wrybit opt-in permanently. Only restore it within this tab.
+function readPreference(key: Preference): string | null {
+  if (key !== 'experimental_layout') {
+    return safeLocalStorage.getItem(key);
+  }
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export class PreferencesManager {
   public static INSTANCE = new PreferencesManager();
   private readonly _values: Preferences;
@@ -71,7 +83,7 @@ export class PreferencesManager {
     // Reactive so components update when preferences change, without a page refresh.
     this._values = reactive({...defaults});
     for (const key of Object.keys(defaults) as Array<Preference>) {
-      const value = safeLocalStorage.getItem(key);
+      const value = readPreference(key);
       if (value) {
         this._set(key, value);
       }
@@ -98,10 +110,15 @@ export class PreferencesManager {
       return;
     }
     this._set(name, val);
-    if (name === 'lang') {
-      safeLocalStorage.setItem(name, this._values.lang);
+    const value = name === 'lang' ? this._values.lang : (this._values[name] ? '1' : '0');
+    if (name === 'experimental_layout') {
+      try {
+        sessionStorage.setItem(name, value);
+      } catch {
+        // With storage disabled the selection lasts until the page closes.
+      }
     } else {
-      safeLocalStorage.setItem(name, val ? '1' : '0');
+      safeLocalStorage.setItem(name, value);
     }
   }
 }

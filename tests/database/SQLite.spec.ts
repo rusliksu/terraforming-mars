@@ -62,6 +62,24 @@ describeDatabaseSuite({
     size_bytes: -1,
   },
   otherTests: (dbFactory) => {
+    it('projects only the latest participant and bot fields during startup', async () => {
+      const db = dbFactory();
+      const insert = db.database.prepare('INSERT INTO games (game_id, save_id, game) VALUES (?, ?, ?)');
+      const original = {players: [{id: 'p-old'}], phase: 'action', spectatorId: 's-old'};
+      insert.run('g-import', 4, JSON.stringify(original));
+      const first = await db.getStartupGame('g-import');
+      expect(first.players.map((player) => player.id)).deep.eq(['p-old']);
+      expect(first.botPlayerIds).is.undefined;
+      expect(first.surrenderedPlayerIds).is.undefined;
+
+      const latest = {
+        players: [{id: 'p-new'}, {id: 'p-other'}], spectatorId: 's-new', phase: 'action',
+        botPlayerIds: ['p-new'], surrenderedPlayerIds: ['p-other'],
+      };
+      insert.run('g-import', 7, JSON.stringify({...latest, gameLog: [{message: 'not needed at startup'}]}));
+      expect(await db.getStartupGame('g-import')).deep.eq(latest);
+    });
+
     it('restoreGameAt loads the latest remaining save when the target save id is missing', async () => {
       const db = dbFactory();
       const loader = GameLoader.newTestInstance({sleepMillis: 0, evictMillis: 100, idleMillis: 0, recentAccessMillis: 0, sweep: 'manual'}, new FakeClock());

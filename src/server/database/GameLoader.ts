@@ -7,6 +7,7 @@ import {PlayerId, GameId, SpectatorId, isGameId, ParticipantId} from '../../comm
 import {IGameLoader} from './IGameLoader';
 import {GameIdLedger} from './IDatabase';
 import {Cache} from './Cache';
+import {needsBotRecovery} from './ParticipantBackfill';
 import {MultiMap} from 'mnemonist';
 import {timeAsync} from '../utils/timer';
 import {durationToMilliseconds} from '../utils/durations';
@@ -322,12 +323,16 @@ export class GameLoader implements IGameLoader {
     const games: Array<IGame> = [];
     let failed = 0;
     const ids = await this.getIds();
+    const skipRecovery = this.cache.takeRecoveryExclusions();
     const database = Database.getInstance();
 
     for (const {gameId} of ids) {
+      if (skipRecovery.has(gameId)) {
+        continue;
+      }
       try {
         const serialized = await database.getGame(gameId);
-        if (serialized.phase === Phase.END || (!serialized.botPlayerIds?.length && !serialized.surrenderedPlayerIds?.length)) {
+        if (!needsBotRecovery(serialized)) {
           continue;
         }
         const game = await this.restoreReplayJournal(Game.deserialize(serialized, {saveGame: this.saveGame.bind(this)}));

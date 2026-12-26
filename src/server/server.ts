@@ -177,14 +177,18 @@ async function start() {
     console.log(`Starting server on port ${port}`);
   }
 
-  server.listen({port: port, host: host}, restoreBots);
+  server.listen({port, host}, () => {
+    const startupMs = Math.round(performance.now());
+    metrics.startServer.set(startupMs);
+    console.log('Server is ready.', {startupMs});
+    restoreBots();
+  });
   installShutdownHandlers(server);
 
   if (!process.env.SERVER_ID) {
     console.log(`The secret serverId for this server is ${ansi.style.bold}${serverId}${ansi.style.reset}.`);
     console.log(`Administrative routes can be found at admin?serverId=${serverId}`);
   }
-  console.log('Server is ready.');
 }
 
 start().catch((err) => {

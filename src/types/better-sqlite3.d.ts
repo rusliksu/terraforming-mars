@@ -8,6 +8,7 @@ declare module 'better-sqlite3' {
     run(...params: Array<unknown>): RunResult;
     get(...params: Array<unknown>): unknown;
     all(...params: Array<unknown>): Array<unknown>;
+    iterate(...params: Array<unknown>): IterableIterator<unknown>;
   }
 
   export interface Database {

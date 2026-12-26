@@ -30,6 +30,9 @@ describe('WaitingFor', () => {
   class FakeWaitingForXHR {
     public static requests: Array<FakeWaitingForXHR> = [];
 
+    public timeout = 0;
+    public ontimeout: (() => void) | undefined;
+    public method = '';
     public onerror: (() => void) | undefined;
     public onload: (() => void) | undefined;
     public response: unknown;
@@ -37,7 +40,8 @@ describe('WaitingFor', () => {
     public status = 0;
     public url = '';
 
-    public open(_method: string, url: string) {
+    public open(method: string, url: string) {
+      this.method = method;
       this.url = url;
     }
 
@@ -859,6 +863,26 @@ describe('WaitingFor', () => {
       props: {playerView: spectator as unknown as PlayerViewModel},
     });
   }
+
+  it('retries a timed-out turn check once and handles the next update', async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal('XMLHttpRequest', FakeWaitingForXHR);
+    FakeWaitingForXHR.requests = [];
+    const requests = FakeWaitingForXHR.requests;
+    const updateSpectator = vi.fn(async () => true);
+    mountSpectator({updateSpectator});
+
+    await vi.advanceTimersByTimeAsync(raw_settings.waitingForTimeout);
+    expect(requests[0].timeout).eq(5000);
+    requests[0].ontimeout?.();
+    expect(requests).has.length(1);
+
+    await vi.advanceTimersByTimeAsync(raw_settings.waitingForTimeout);
+    expect(requests.map((request) => request.method)).deep.eq(['GET', 'GET']);
+    expect(requests[1].url).eq(requests[0].url);
+    requests[1].triggerLoad(200, {result: 'REFRESH', waitingFor: []});
+    expect(updateSpectator.mock.calls).has.length(1);
+  });
 
   it('keeps polling after a failed refresh', async () => {
     vi.useFakeTimers();

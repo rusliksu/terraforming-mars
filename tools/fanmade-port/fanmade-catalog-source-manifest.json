@@ -3157,7 +3157,7 @@
     "src/server/tools/maintain-game-history.ts": "f1277fbd1348ab683f42209960928e72ea3918e0c25d359f6ab23d28732c3ee1",
     "src/server/tools/read_turmoil.ts": "65772e40780e6c443cf551f786a52e306bbb00635e7b1cc640e3ef0506ce4252",
     "src/server/tools/tm-sim-host.ts": "a8da20c912aab2dd8fcf94251932272b11aac169f936a25d671752584d28e268",
-    "src/server/tools/validate_saved_games.ts": "35871dfbf5882c0475299078f097aeb71cfed9f1e341a141bc0b28af0babf3b1",
+    "src/server/tools/validate_saved_games.ts": "27a65a8d2826cc835d5870f618990494f78f8b6d665e01c0f3b59838248ae139",
     "src/server/turmoil/Bonus.ts": "f0595d8bea23c507682ada4013badd9c508c35d564e0f44f3cfb7d16c7f94477",
     "src/server/turmoil/ChooseRulingPartyDeferred.ts": "887984c1007792ed839dbe0600799b6575b095fd7a29d8a4d258fdbf290312bc",
     "src/server/turmoil/Policy.ts": "ac5a0d28ae80cf1bda18647b42702016c95bd319bf4cf42f97d3c2d1b3937597",

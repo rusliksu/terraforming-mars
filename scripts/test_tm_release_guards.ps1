@@ -310,7 +310,7 @@ $defaultPromoteDryRun = Invoke-TextProcess -FilePath $pwshPath -ArgumentList @(
 ) -InputText $null
 Assert-True ($defaultPromoteDryRun.ExitCode -eq 0) "Default promotion dry-run failed. stderr=$($defaultPromoteDryRun.StdErr)"
 Assert-True ($defaultPromoteDryRun.StdOut.Contains('validate_existing_saves')) "Promotion dry-run has no read-only save validation."
-Assert-True ($defaultPromoteDryRun.StdOut.Contains('validate_saved_games.js')) "Promotion dry-run has no production-save rehearsal validator."
+Assert-True ($defaultPromoteDryRun.StdOut.Contains('validate_saved_games.js "$game_db_path" "$2" "$work_root/validated"')) "Promotion dry-run has no production-save rehearsal validator."
 Assert-True (-not $defaultPromoteDryRun.StdOut.Contains('systemctl --user restart "$next_service"')) "Promotion still starts a second server against production state."
 
 Assert-True ($defaultPromoteDryRun.StdOut.Contains('realtime_game_stale_days="10"')) "Default realtime stale policy is not ten days."
@@ -346,7 +346,7 @@ $deployPermissionIndex = $deployRemote.IndexOf('normalize_release_permissions "$
 $deployCurrentSwitchIndex = $deployRemote.IndexOf('ln -sfn "$new_release_dir" "$current_link"')
 $promoteDataLinkIndex = $promoteRemote.IndexOf('ln -sfn "$shared_root/elo/data.json" "$new_release_dir/elo/data.json"')
 $promotePermissionIndex = $promoteRemote.IndexOf('normalize_release_permissions "$new_release_dir"', $promoteDataLinkIndex)
-$promoteValidationIndex = $promoteRemote.IndexOf('if ! validate_existing_saves "$new_release_dir"; then')
+$promoteValidationIndex = $promoteRemote.IndexOf('if ! validate_existing_saves "$new_release_dir" --record; then')
 Assert-True ($deployPermissionIndex -gt $deployDataLinkIndex -and $deployPermissionIndex -lt $deployCurrentSwitchIndex) "Deploy does not normalize release permissions after assembly and before switching current."
 Assert-True ($promotePermissionIndex -gt $promoteDataLinkIndex -and $promotePermissionIndex -lt $promoteValidationIndex) "Promotion does not normalize release permissions before read-only save validation."
 
@@ -994,7 +994,7 @@ publish_elo_helpers "$1" "cccccccccccccccccccccccccccccccccccccccccccccccccccccc
 # before read-only validation and the release switch.
 $secondGateIndex = $promoteRemote.IndexOf('if assert_no_realtime_games_sqlite "before-public-switch"; then')
 $stopPrimaryIndex = $promoteRemote.IndexOf('if ! systemctl --user stop "$service"; then')
-$finalValidationIndex = $promoteRemote.IndexOf('if ! validate_existing_saves "$new_release_dir"; then', $secondGateIndex)
+$finalValidationIndex = $promoteRemote.IndexOf('if ! validate_existing_saves "$new_release_dir" --compare; then', $secondGateIndex)
 $switchLinkIndex = $promoteRemote.IndexOf('if ! ln -sfn "$new_release_dir" "$prod_current"; then')
 $startPrimaryIndex = $promoteRemote.IndexOf('if ! systemctl --user start "$service"; then', $switchLinkIndex)
 $noOpHelperRepairIndex = $promoteRemote.IndexOf('if ! publish_elo_helpers "$staging_current" "$expected_artifact_sha" "$expected_git_sha"; then')

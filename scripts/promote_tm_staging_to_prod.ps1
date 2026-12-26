@@ -631,7 +631,7 @@ validate_existing_saves() {
   (
     cd "$candidate"
     timeout --signal=TERM --kill-after=5 "${validation_timeout_seconds}s" \
-      node build/src/server/tools/validate_saved_games.js "$game_db_path"
+      node build/src/server/tools/validate_saved_games.js "$game_db_path" "$2" "$work_root/validated"
   )
 }
 
@@ -940,6 +940,7 @@ if [ ! -d "$deps_dir/node_modules" ]; then
   rm -rf "$deps_tmp"
 fi
 
+mkdir -m 700 "$work_root"
 mkdir -p "$release_dir"
 rsync -a --delete "$staging_current/build/" "$release_dir/build/"
 rsync -a --delete "$staging_current/assets/" "$release_dir/assets/"
@@ -989,7 +990,7 @@ if ! normalize_release_permissions "$new_release_dir"; then
   rollback_before_cutover "Release permission normalization failed."
 fi
 
-if ! validate_existing_saves "$new_release_dir"; then
+if ! validate_existing_saves "$new_release_dir" --record; then
   rollback_before_cutover "Candidate could not validate existing production saves read-only."
 fi
 
@@ -1006,7 +1007,7 @@ else
   rollback_before_cutover "Final live-game gate blocked promotion with exit $gate_exit."
 fi
 
-if ! validate_existing_saves "$new_release_dir"; then
+if ! validate_existing_saves "$new_release_dir" --compare; then
   rollback_before_cutover "Candidate could not validate the final production saves read-only."
 fi
 

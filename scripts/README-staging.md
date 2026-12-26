@@ -605,8 +605,14 @@ pwsh -File C:\Users\Ruslan\tm\terraforming-mars-release-main\scripts\verify_tm_s
   replace, restore, or migrate the shared database. An existing database is
   required; initialization and recovery are separate operator actions.
 - Promotion validates the existing saves read-only with a bounded timeout.
-  It then stops primary, repeats the live-game gate and read-only validation,
-  switches the release, and starts primary. Failed startup restores only the
+  After all rows pass, the candidate writes SHA-256 fingerprints of each game
+  ID and its serialized save into a private, per-promotion work directory.
+  After stopping primary, promotion repeats the live-game gate and reads all
+  latest saves again. Only exact matches reuse the first pass. New and changed
+  saves must pass both codec round trips before the switch, even when the save
+  number is unchanged. Each pass reports validated and reused counts and elapsed
+  milliseconds. The standalone rehearsal always performs a full check.
+  Promotion then switches the release and starts primary. Failed startup restores only the
   previous code; current player data is preserved. No DB-sized free space is
   required by deployment.
 - `rehearse_tm_prod.ps1` is retained as the read-only validation entrypoint.

@@ -89,6 +89,7 @@ let failedPolls = 0;
 
 // Failed polls in a row before the player is told. Enough to ride out a server restart.
 const ALERT_AFTER_FAILED_POLLS = 30;
+const POLL_TIMEOUT_MS = 5000;
 
 // How often to refresh other players' status during simultaneous phases.
 const OTHER_PLAYERS_INTERVAL = 3000;
@@ -407,10 +408,12 @@ export default defineComponent({
         }
         const xhr = new XMLHttpRequest();
         xhr.open('GET', paths.API_WAITING_FOR + window.location.search + '&gameAge=' + this.playerView.game.gameAge + '&undoCount=' + this.playerView.game.undoCount);
+        xhr.timeout = POLL_TIMEOUT_MS;
         new GameRequest('poll').observePoll(xhr);
         xhr.onerror = function() {
           pollFailed('Error fetching state', CANNOT_CONTACT_SERVER);
         };
+        xhr.ontimeout = xhr.onerror;
         xhr.onload = async () => {
           if (!current()) {
             return;

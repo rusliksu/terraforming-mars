@@ -417,6 +417,12 @@ automatically. Promotion requires the existing
 `/home/openclaw/tm-runtime/prod/shared/db/game.db`; it never bootstraps or
 migrates a production database.
 
+After the switch, promotion keeps writes blocked until the primary responds,
+the served release matches both pins, and ELO responds. A failed readiness
+probe retries after 100 ms. Each request has a one-second timeout, with
+40 seconds overall for the primary and 20 seconds for ELO. A failed startup
+still triggers code rollback.
+
 ### Interrupted promotion observer
 
 The promotion payload runs on the VPS in a detached Linux session. Closing

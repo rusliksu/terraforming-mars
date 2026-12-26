@@ -512,6 +512,41 @@ is_matching_clean_release "`$1" "`$2" "`$3" "$artifactSha"
     Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 
+# Exercise the promotion probes without starting a service or waiting through a real outage.
+$readinessHarness = @'
+set -euo pipefail
+__READINESS_FUNCTIONS__
+timeout() {
+  [[ "$2" == "$expected_budget" ]] || return 10
+  command timeout "$@"
+}
+curl() {
+  [[ "$*" == "-fsS --max-time 1 $expected_request" ]] || exit 11
+  [[ "${retried:-no}" == yes ]]
+}
+sleep() {
+  [[ "$1" == 0.1 && "${retried:-no}" == no ]] || exit 12
+  retried=yes
+}
+export -f curl sleep
+expected_budget=40s
+export expected_request="-I http://fixture/"
+wait_for_http http://fixture/
+expected_budget=20s
+export expected_request="http://fixture/api/elo-submit"
+wait_for_elo http://fixture/api/elo-submit
+
+# A permanently unavailable endpoint must return a failure to the rollback caller.
+curl() { return 22; }
+unset -f sleep timeout
+if wait_for_health 0.3s http://fixture/; then exit 13; else test "$?" -eq 124; fi
+'@
+$readinessFunctions = foreach ($name in 'wait_for_health', 'wait_for_http', 'wait_for_elo') {
+    Get-BashFunction -ScriptText $promoteRemote -Name $name
+}
+$readiness = Invoke-Bash -ScriptText $readinessHarness.Replace('__READINESS_FUNCTIONS__', ($readinessFunctions -join "`n"))
+Assert-True ($readiness.ExitCode -eq 0) "Promotion readiness failed. exit=$($readiness.ExitCode) stderr=$($readiness.StdErr)"
+
 # Promotion must fail closed when the public proxy is already on the alternate backend.
 $proxyHelper = Get-BashFunction -ScriptText $promoteRemote -Name "require_primary_proxy_backend"
 $proxyHarness = @"

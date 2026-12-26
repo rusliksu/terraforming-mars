@@ -99,7 +99,6 @@ legacy_elo_timer="tm-sync-elo.timer"
 legacy_elo_sync_service="tm-sync-elo.service"
 prod_port="8081"
 health_url="http://127.0.0.1:$prod_port"
-health_poll_delay_seconds=2
 elo_health_url="http://127.0.0.1:8082/api/elo-submit"
 release_url="${health_url%/}/release.json"
 release_url_fallback="${health_url%/}/assets/release.json"
@@ -213,30 +212,23 @@ normalize_release_permissions() {
   done
 }
 
+# Keep the startup budget independent of probe frequency and bound stalled requests.
+wait_for_health() {
+  local budget="$1"
+  shift
+  timeout --kill-after=1 "$budget" bash -ec '
+    until curl -fsS --max-time 1 "$@" >/dev/null 2>&1; do
+      sleep 0.1
+    done
+  ' bash "$@"
+}
+
 wait_for_http() {
-  local url="$1"
-  local attempts="$2"
-  local delay="$3"
-  for attempt in $(seq 1 "$attempts"); do
-    if curl -fsS -I "$url" >/dev/null 2>&1; then
-      return 0
-    fi
-    sleep "$delay"
-  done
-  return 1
+  wait_for_health 40s -I "$1"
 }
 
 wait_for_elo() {
-  local url="$1"
-  local attempts="$2"
-  local delay="$3"
-  for attempt in $(seq 1 "$attempts"); do
-    if curl -fsS "$url" >/dev/null 2>&1; then
-      return 0
-    fi
-    sleep "$delay"
-  done
-  return 1
+  wait_for_health 20s "$1"
 }
 
 assert_release_cas() {
@@ -691,13 +683,13 @@ restore_previous_release() {
   rm -f "$promotion_write_gate"
   if ! systemctl --user start "$service"; then
     restore_failed=1
-  elif ! wait_for_http "$health_url" 20 2; then
+  elif ! wait_for_http "$health_url"; then
     restore_failed=1
   fi
 
   if ! systemctl --user restart "$elo_service"; then
     restore_failed=1
-  elif ! wait_for_elo "$elo_health_url" 10 2; then
+  elif ! wait_for_elo "$elo_health_url"; then
     restore_failed=1
   fi
 
@@ -711,7 +703,7 @@ rollback_before_cutover() {
     rm -f "$promotion_write_gate"
     if ! systemctl --user start "$service"; then
       resume_failed=1
-    elif ! wait_for_http "$health_url" 20 2; then
+    elif ! wait_for_http "$health_url"; then
       resume_failed=1
     fi
     primary_stopped=0
@@ -900,7 +892,7 @@ if [ -n "$expected_artifact_sha" ] && [ -n "$expected_git_sha" ] && \
     echo "Promote no-op could not enforce the periodic ELO polling invariant." >&2
     exit 50
   fi
-  if ! wait_for_elo "$elo_health_url" 10 2; then
+  if ! wait_for_elo "$elo_health_url"; then
     echo "Promote no-op could not confirm ELO health before reopening writes." >&2
     exit 55
   fi
@@ -1026,7 +1018,7 @@ fi
 if ! systemctl --user start "$service"; then
   rollback_after_cutover "Primary prod service failed to start after the release switch."
 fi
-if ! wait_for_http "$health_url" 20 2; then
+if ! wait_for_http "$health_url"; then
   rollback_after_cutover "Primary prod service health check failed after the release switch."
 fi
 primary_stopped=0
@@ -1050,7 +1042,7 @@ fi
 if ! systemctl --user restart "$elo_service"; then
   rollback_after_cutover "ELO restart failed after the release switch."
 fi
-if ! wait_for_elo "$elo_health_url" 10 2; then
+if ! wait_for_elo "$elo_health_url"; then
   rollback_after_cutover "ELO health check failed after the release switch."
 fi
 cutover_in_progress=0

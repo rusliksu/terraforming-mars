@@ -12,7 +12,76 @@ describe('GameRequest', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it('aborts a stalled player GET after five seconds and reports it on the next attempt', async () => {
+    vi.useFakeTimers();
+    const get = vi.fn<typeof fetch>()
+      .mockImplementationOnce((_url, init) => new Promise((_resolve, reject) => {
+        init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
+      }))
+      .mockResolvedValueOnce(ack());
+    const playerUrl = 'api/player?id=p-test&serverId=test';
+    const request = new GameRequest('player');
+    const result = request.send(playerUrl, {method: 'GET', headers: {Accept: 'application/json'}}, get);
+
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(get.mock.calls[0][1]?.signal?.aborted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(get.mock.calls[0][1]?.signal?.aborted).toBe(true);
+    await vi.advanceTimersByTimeAsync(999);
+    expect(get).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(get).toHaveBeenCalledTimes(2);
+    const [url, options] = get.mock.calls[1];
+    expect(url).toBe(playerUrl);
+    expect(options?.method).toBe('GET');
+    expect(options?.signal?.aborted).toBe(false);
+    const headers = new Headers(options?.headers);
+    expect(headers.get('Accept')).toBe('application/json');
+    expect(parseFailures(headers.get(FAILURE_HEADER))).toMatchObject([{operation: 'player', reason: 'timeout'}]);
+    expect(await request.json(await result)).toEqual({});
+  });
+
+  it('also times out when the player response stalls after the headers', async () => {
+    vi.useFakeTimers();
+    const get = vi.fn<typeof fetch>()
+      .mockImplementationOnce(async (_url, init) => new Response(new ReadableStream({
+        start(controller) {
+          init?.signal?.addEventListener('abort', () => controller.error(new DOMException('Aborted', 'AbortError')));
+        },
+      })))
+      .mockResolvedValueOnce(ack());
+    const result = new GameRequest('player').send('api/player', undefined, get);
+    await vi.advanceTimersByTimeAsync(6000);
+    expect(get).toHaveBeenCalledTimes(2);
+    expect((await result).ok).toBe(true);
+  });
+
+  it('skips the scheduled retry when the caller cancels a player refresh', async () => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const get = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('network offline'));
+    const result = new GameRequest('player').send('api/player', {signal: controller.signal}, get);
+    const rejection = expect(result).rejects.toMatchObject({name: 'AbortError'});
+    await vi.advanceTimersByTimeAsync(500);
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(500);
+    await rejection;
+    expect(get).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives up after one retry of a disconnected player GET', async () => {
+    vi.useFakeTimers();
+    const failure = new TypeError('network offline');
+    const get = vi.fn<typeof fetch>().mockRejectedValue(failure);
+    const result = new GameRequest('player').send('api/player', undefined, get);
+    const rejection = expect(result).rejects.toBe(failure);
+    await vi.advanceTimersByTimeAsync(12000);
+    await rejection;
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   it('sends a failed move once and reports only diagnostics until acknowledged', async () => {

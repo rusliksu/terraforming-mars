@@ -1,8 +1,12 @@
 import {GameId, ParticipantId} from '../../common/Types';
-import {SerializedGame} from '../SerializedGame';
-import {IDatabase} from './IDatabase';
+import {Phase} from '../../common/Phase';
+import {IDatabase, StartupGame} from './IDatabase';
 
-type ParticipantDatabase = Pick<IDatabase, 'getParticipants' | 'getGame' | 'storeParticipants'>;
+type ParticipantDatabase = Pick<IDatabase, 'getParticipants' | 'getGame' | 'getStartupGame' | 'storeParticipants'>;
+
+export function needsBotRecovery(game: StartupGame): boolean {
+  return game.phase !== Phase.END && Boolean(game.botPlayerIds?.length || game.surrenderedPlayerIds?.length);
+}
 
 export type ParticipantBackfillResult = {
   /** Number of games for which participant rows were added. */
@@ -28,6 +32,7 @@ export type ParticipantBackfillResult = {
 export async function backfillMissingGameParticipants(
   db: ParticipantDatabase,
   validGameIds: ReadonlySet<GameId>,
+  onRead?: (gameId: GameId, game: StartupGame) => void,
 ): Promise<ParticipantBackfillResult> {
   const knownParticipants = new Map<GameId, Set<ParticipantId>>();
   for (const entry of await db.getParticipants()) {
@@ -38,16 +43,17 @@ export async function backfillMissingGameParticipants(
   async function backfillGame(gameId: GameId): Promise<void> {
     const existing = knownParticipants.get(gameId) ?? new Set<ParticipantId>();
 
-    let game: SerializedGame;
+    let expected: Array<ParticipantId>;
     try {
-      game = await db.getGame(gameId);
+      const game = await (db.getStartupGame?.(gameId) ?? db.getGame(gameId));
+      expected = participantIdsFor(game);
+      onRead?.(gameId, game);
     } catch (error) {
       result.failed++;
       console.warn('Could not read game state while backfilling participants', error);
       return;
     }
 
-    const expected = participantIdsFor(game);
     if (expected.length === 0) {
       if (existing.size === 0) {
         result.failed++;
@@ -96,7 +102,7 @@ export async function backfillMissingGameParticipants(
   return result;
 }
 
-function participantIdsFor(game: SerializedGame): Array<ParticipantId> {
+function participantIdsFor(game: StartupGame): Array<ParticipantId> {
   const participantIds = new Set<ParticipantId>();
   for (const player of game.players) {
     if (player.id) {

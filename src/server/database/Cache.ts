@@ -7,10 +7,11 @@ import {CacheConfig} from './CacheConfig';
 import {Clock} from '../../common/Timer';
 import {unregisterAssembledCards} from '../assembler/AssembledCardRegistry';
 import {partition} from '@/common/utils/utils';
-import {backfillMissingGameParticipants} from './ParticipantBackfill';
+import {backfillMissingGameParticipants, needsBotRecovery} from './ParticipantBackfill';
 
 export class Cache extends EventEmitter {
   private loaded = false;
+  private skipInitialRecovery = new Set<GameId>();
   private readonly games = new Map<GameId, IGame | undefined>();
   private readonly participantIds = new Map<ParticipantId, GameId>();
   private readonly db = Database.getInstance();
@@ -36,7 +37,11 @@ export class Cache extends EventEmitter {
     try {
       console.log('Preloading IDs.');
       const validGameIds = new Set(await this.db.getGameIds());
-      const backfill = await backfillMissingGameParticipants(this.db, validGameIds);
+      const backfill = await backfillMissingGameParticipants(this.db, validGameIds, (id, game) => {
+        if (!needsBotRecovery(game)) {
+          this.skipInitialRecovery.add(id);
+        }
+      });
       if (backfill.games > 0) {
         console.log(`Backfilled game participants: games=${backfill.games} participants=${backfill.participants}`);
       }
@@ -68,6 +73,13 @@ export class Cache extends EventEmitter {
     if (this.config.sweep === 'auto') {
       scheduleSweep(this, this.config.sleepMillis);
     }
+  }
+
+  // Only the first recovery pass, before accepting requests, shares the preload snapshot.
+  public takeRecoveryExclusions(): ReadonlySet<GameId> {
+    const ids = this.skipInitialRecovery;
+    this.skipInitialRecovery = new Set();
+    return ids;
   }
 
   public async getGames(): Promise<{games:Map<GameId, IGame | undefined>, participantIds:Map<ParticipantId, GameId>}> {

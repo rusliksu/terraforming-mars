@@ -1,15 +1,19 @@
 import {isIP} from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  defaultStackParser,
+import type {
   Event,
   ErrorEvent,
   Exception,
-  makeNodeTransport,
   NodeClient,
   StackFrame,
 } from '@sentry/node';
+
+// The SDK loads hundreds of modules. Keep the error boundary installed at boot,
+// but load the SDK synchronously on the first report so that event is captured.
+function sentry() {
+  return require('@sentry/node') as typeof import('@sentry/node');
+}
 
 export type ErrorDiagnosticBoundary =
   'process' |
@@ -289,7 +293,7 @@ function exceptionFor(error: unknown): Exception {
   let frames: StackFrame[] = [];
   try {
     if (typeof error.stack === 'string') {
-      frames = defaultStackParser(error.stack).map(sanitizeFrame);
+      frames = sentry().defaultStackParser(error.stack).map(sanitizeFrame);
     }
   } catch (_error) {
     frames = [];
@@ -324,7 +328,7 @@ function productionException(error: unknown): Exception {
 
   const frames: StackFrame[] = [];
   const sourceRoot = path.resolve(__dirname, '../..');
-  for (const frame of defaultStackParser(error.stack)) {
+  for (const frame of sentry().defaultStackParser(error.stack)) {
     // Error messages can contain stack-like lines. Only accept modules loaded by this server.
     if (!frame.filename || !path.isAbsolute(frame.filename) || !Object.hasOwn(require.cache, frame.filename)) {
       continue;
@@ -472,13 +476,14 @@ export function readRuntimeReleaseGitSha(environment: string | undefined, manife
 
 export function createSentryReporter(
   config: ReporterRuntimeConfig,
-  transport: ReporterTransport = makeNodeTransport,
+  transport?: ReporterTransport,
 ): SentryReporter {
   if (!isEnabled(config)) {
     return disabledReporter;
   }
 
   try {
+    const {NodeClient, makeNodeTransport, defaultStackParser} = sentry();
     const release = config.releaseGitSha.toLowerCase();
     const environment = config.environment;
     const client = new NodeClient({
@@ -487,7 +492,7 @@ export function createSentryReporter(
       release,
       enabled: true,
       integrations: [],
-      transport,
+      transport: transport ?? makeNodeTransport,
       stackParser: defaultStackParser,
       skipOpenTelemetrySetup: true,
       registerEsmLoaderHooks: false,
@@ -534,12 +539,14 @@ export function createSentryReporter(
 }
 
 const environment = process.env.SENTRY_ENVIRONMENT;
-const defaultReporter = createSentryReporter({
+let defaultReporter: SentryReporter | undefined;
+const config = {
   dsn: process.env.SENTRY_DSN,
   environment,
   releaseGitSha: readRuntimeReleaseGitSha(environment),
-});
+};
 
 export function capture(error: unknown, context: ErrorDiagnosticContext): void {
+  defaultReporter ??= createSentryReporter(config);
   defaultReporter.capture(error, context);
 }

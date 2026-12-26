@@ -11,11 +11,11 @@ function saveFingerprint(row: SerializedGameRow): string {
   return createHash('sha256').update(JSON.stringify(row.gameId)).update(row.serialized).digest('hex');
 }
 
-function readLatestSaves(filename: string): Array<SerializedGameRow> {
+function readPendingSaves(filename: string, known?: ReadonlySet<string>) {
   const database = new BetterSqlite3(filename, {readonly: true, fileMustExist: true});
   try {
     database.pragma('query_only = ON');
-    return database.prepare(`
+    const rows = database.prepare(`
       SELECT latest.game_id AS gameId, latest.game AS serialized
       FROM games AS latest
       INNER JOIN (
@@ -25,8 +25,19 @@ function readLatestSaves(filename: string): Array<SerializedGameRow> {
       ) AS latest_save
         ON latest.game_id = latest_save.game_id
        AND latest.save_id = latest_save.max_save_id
-      ORDER BY latest.game_id
-    `).all() as Array<SerializedGameRow>;
+    `).iterate() as Iterable<SerializedGameRow>;
+    // Fingerprints include the game ID. No ordering is needed, and SQLite can
+    // stream the latest rows without sorting the entire corpus of JSON blobs.
+    const pending: Array<SerializedGameRow> = [];
+    let reused = 0;
+    for (const row of rows) {
+      if (known?.has(saveFingerprint(row))) {
+        reused++;
+      } else {
+        pending.push(row);
+      }
+    }
+    return {pending, reused};
   } finally {
     database.close();
   }
@@ -38,9 +49,8 @@ export function validateSavedGames(argv: ReadonlyArray<string>) {
     (argv.length !== 3 || !fingerprints || (mode !== '--record' && mode !== '--compare')))) {
     throw new Error('Usage: validate_saved_games.js <sqlite-path> [--record|--compare <fingerprints>]');
   }
-  const rows = readLatestSaves(path.resolve(filename));
   const known = mode === '--compare' ? new Set(fs.readFileSync(fingerprints, 'utf8').split('\n')) : undefined;
-  const pending = known ? rows.filter((row) => !known.has(saveFingerprint(row))) : rows;
+  const {pending, reused} = readPendingSaves(path.resolve(filename), known);
   // The card manifests and game engine are expensive to load during the outage.
   if (pending.length > 0) {
     if (require.main === module) {
@@ -52,9 +62,9 @@ export function validateSavedGames(argv: ReadonlyArray<string>) {
   }
   if (mode === '--record') {
     // Publish only after every row passed. The file contains no game IDs or save data.
-    fs.writeFileSync(fingerprints, rows.map(saveFingerprint).join('\n'), {flag: 'wx', mode: 0o600});
+    fs.writeFileSync(fingerprints, pending.map(saveFingerprint).join('\n'), {flag: 'wx', mode: 0o600});
   }
-  return {validated: pending.length, reused: rows.length - pending.length};
+  return {validated: pending.length, reused};
 }
 
 if (require.main === module) {

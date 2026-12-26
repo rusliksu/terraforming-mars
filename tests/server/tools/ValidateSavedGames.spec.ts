@@ -61,6 +61,18 @@ describe('promotion save checks', () => {
     expect(compare).to.throw('Could not validate latest save for ' + game.id);
   });
 
+  it('checks a changed row even when other rows are reused', () => {
+    const [game] = testGame(2);
+    const insert = database.prepare('INSERT INTO games VALUES (?, ?, ?)');
+    const save = game.serialize();
+    for (const id of ['g-b', 'g-a', 'g-c']) {
+      insert.run(id, 1, JSON.stringify({...save, id}));
+    }
+    expect(validateSavedGames([filename, '--record', fingerprints])).deep.eq({validated: 3, reused: 0});
+    insert.run('g-b', 2, JSON.stringify({...save, id: 'g-b', generation: 2}));
+    expect(validateSavedGames([filename, '--compare', fingerprints])).deep.eq({validated: 1, reused: 2});
+  });
+
   it('never publishes a failed check and fails closed without the first pass', () => {
     database.prepare('INSERT INTO games VALUES (?, ?, ?)').run('g-broken', 0, 'broken');
     expect(() => validateSavedGames([filename, '--record', fingerprints])).to.throw('g-broken');

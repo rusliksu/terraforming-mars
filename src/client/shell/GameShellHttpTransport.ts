@@ -1,14 +1,15 @@
 import {ACTION_ENDPOINT_PATH} from '@/common/actionProtocol/ActionProtocol';
 import type {ActionRequestV1, ActionResponseV1, BootstrapResponseV1} from '@/common/actionProtocol/ActionProtocol';
 import {paths} from '@/common/app/paths';
+import {GameRequest} from '@/client/utils/GameRequest';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 import type {PlayerId} from '@/common/Types';
 
 import type {GameShellTransport, GameShellTransportResponse} from './GameShellSubmitTypes';
 
-async function readJson(response: Response): Promise<ActionResponseV1 | undefined> {
+async function readJson(request: GameRequest, response: Response): Promise<ActionResponseV1 | undefined> {
   try {
-    return await response.json() as ActionResponseV1;
+    return await request.json(response) as ActionResponseV1;
   } catch {
     return undefined;
   }
@@ -29,7 +30,8 @@ export class HttpGameShellTransport implements GameShellTransport {
   }
 
   public async post(request: ActionRequestV1): Promise<GameShellTransportResponse> {
-    const response = await this.fetchImpl(ACTION_ENDPOINT_PATH, {
+    const http = new GameRequest('input-v2');
+    const response = await http.send(ACTION_ENDPOINT_PATH, {
       method: 'POST',
       credentials: 'same-origin',
       headers: {
@@ -37,23 +39,24 @@ export class HttpGameShellTransport implements GameShellTransport {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify(request),
-    });
+    }, this.fetchImpl);
     return {
       statusCode: response.status,
-      body: await readJson(response),
+      body: await readJson(http, response),
     };
   }
 
   public async fetchBootstrap(playerId: PlayerId): Promise<BootstrapResponseV1 | undefined> {
-    const response = await this.fetchImpl(this.bootstrapUrl(playerId), {
+    const http = new GameRequest('bootstrap');
+    const response = await http.send(this.bootstrapUrl(playerId), {
       method: 'GET',
       credentials: 'same-origin',
       headers: {'Accept': 'application/json'},
-    });
+    }, this.fetchImpl);
     if (!response.ok) {
       return undefined;
     }
-    return await readJson(response) as unknown as BootstrapResponseV1 | undefined;
+    return await readJson(http, response) as unknown as BootstrapResponseV1 | undefined;
   }
 
   private bootstrapUrl(playerId: PlayerId): string {
@@ -67,15 +70,16 @@ export class HttpGameShellTransport implements GameShellTransport {
   }
 
   public async fetchPlayerView(playerId?: PlayerId): Promise<PlayerViewModel> {
-    const response = await this.fetchImpl(this.playerViewUrl(playerId), {
+    const http = new GameRequest('player');
+    const response = await http.send(this.playerViewUrl(playerId), {
       method: 'GET',
       credentials: 'same-origin',
       headers: {'Accept': 'application/json'},
-    });
+    }, this.fetchImpl);
     if (!response.ok) {
       throw new Error('player resync failed with HTTP ' + response.status);
     }
-    return await response.json() as PlayerViewModel;
+    return await http.json(response) as PlayerViewModel;
   }
 
   private playerViewUrl(playerId?: PlayerId): string {

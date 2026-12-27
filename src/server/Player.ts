@@ -200,6 +200,7 @@ export class Player implements IPlayer {
   public ceoCardsInHand: Set<ICeoCard> = new Set();
   public playedCards: PlayedCards = new PlayedCards();
   public draftedCards: Array<IProjectCard> = [];
+  private researchOffer?: {cards: Array<IProjectCard>, keepMax: number, exchanged: boolean};
   public researchPurchaseUndo: ResearchPurchaseUndoState | undefined;
   public draftHand: Array<IProjectCard> = [];
   public cardCost: number = constants.CARD_COST;
@@ -850,13 +851,16 @@ export class Player implements IPlayer {
       this.draftedCards = newStandardDraft(this.game).draw(this);
     }
 
-    const selectable = this.researchSelectableCards(this.draftedCards);
+    const offer = restoring ? this.researchOffer : undefined;
+    const selectable = offer?.keepMax ?? this.researchSelectableCards(this.draftedCards);
     if (additionalResearch === undefined) {
       this.nextResearchKeepMax = undefined;
     }
 
-    // Extra research retains its offers until purchase completes, including across reloads.
-    const cards = additionalResearch === undefined ? copyAndClear(this.draftedCards) : this.draftedCards;
+    const cards = offer?.cards ?? (additionalResearch === undefined ? copyAndClear(this.draftedCards) : this.draftedCards);
+    if (additionalResearch === undefined) {
+      this.researchOffer = offer ?? {cards, keepMax: selectable, exchanged: false};
+    }
 
     const supportsResearchPurchaseUndo = this.game.gameOptions.undoStepOption === true && !(this.game.underworldDraftEnabled &&
       this.underworldData.corruption > 0 && cards.length >= 2 && this.game.projectDeck.size() >= 2);
@@ -886,6 +890,7 @@ export class Player implements IPlayer {
     };
 
     if (this.game.underworldDraftEnabled &&
+      offer?.exchanged !== true &&
       additionalResearch?.exchangedPlayers.includes(this.id) !== true &&
       this.underworldData.corruption > 0 &&
       cards.length >= 2 &&
@@ -903,6 +908,10 @@ export class Player implements IPlayer {
         // Drawing from the top to maintain seeds.
         cards.push(...this.game.projectDeck.drawN(this.game, 2, 'top'));
         this.setWaitingFor(chooseCardsToBuy());
+        if (this.researchOffer !== undefined) {
+          this.researchOffer.exchanged = true;
+          this.game.save();
+        }
 
         return undefined;
       }));
@@ -910,6 +919,12 @@ export class Player implements IPlayer {
     } else {
       this.setWaitingFor(chooseCardsToBuy());
     }
+  }
+
+  public clearResearchOffer(): void {
+    this.researchOffer = undefined;
+    this.draftedCards = [];
+    this.nextResearchKeepMax = undefined;
   }
 
   public canUndoResearchPurchase(): boolean {
@@ -952,7 +967,11 @@ export class Player implements IPlayer {
 
     const cards = [...selectedCards, ...discardedCards];
     const selectable = Math.min(this.researchSelectableCards(cards), state.keepMax ?? cards.length);
+    if (game.additionalResearch === undefined) {
+      this.researchOffer = {cards, keepMax: selectable, exchanged: false};
+    }
     this.setWaitingFor(this.createResearchPurchaseInput(cards, selectable));
+    game.save();
   }
 
   private researchSelectableCards(cards: ReadonlyArray<IProjectCard>): number {
@@ -2354,12 +2373,14 @@ export class Player implements IPlayer {
     this.waitingFor = undefined;
     this.waitingForCb = undefined;
     this.requestId = undefined;
+    let accepted = false;
     try {
       if (!waitingFor.optional) {
         this.timer.stop();
       }
       this.clearPendingTurnNoticeTimers();
       this.defer(waitingFor.process(input, this));
+      accepted = true;
       waitingForCb();
       const notifier = this.game.engine?.notifier;
       if (this.waitingFor === undefined || (draftPick && notifier === undefined)) {
@@ -2371,6 +2392,10 @@ export class Player implements IPlayer {
         this._turnNoticeSentThisRound = false;
       }
     } catch (err) {
+      // The continuation may have taken payment or opened another prompt before a save failed.
+      if (accepted) {
+        throw err;
+      }
       for (const message of game.gameLog.slice(logStart)) {
         if (message.actionId === game.logActionContext?.id) {
           delete message.actionId;
@@ -2639,11 +2664,12 @@ export class Player implements IPlayer {
   }
 
   public serialize(): SerializedPlayer {
+    const draftedCards = this.researchOffer?.cards ?? this.draftedCards;
     const result: SerializedPlayer = {
       projectCardStates: {
         cardsInHand: serializeDynamicCards(this.cardsInHand),
         dealtProjectCards: serializeDynamicCards(this.dealtProjectCards),
-        draftedCards: serializeDynamicCards(this.draftedCards),
+        draftedCards: serializeDynamicCards(draftedCards),
         draftHand: serializeDynamicCards(this.draftHand),
         removedFromPlayCards: serializeDynamicCards(this.removedFromPlayCards),
       },
@@ -2700,7 +2726,7 @@ export class Player implements IPlayer {
       preludeCardsInHand: this.preludeCardsInHand.map(toName),
       ceoCardsInHand: Array.from(this.ceoCardsInHand).map(toName),
       playedCards: this.playedCards.serialize(),
-      draftedCards: this.draftedCards.map(toName),
+      draftedCards: draftedCards.map(toName),
       researchPurchaseUndo: this.researchPurchaseUndo,
       cardCost: this.cardCost,
       needsToDraft: this.needsToDraft,
@@ -2762,6 +2788,9 @@ export class Player implements IPlayer {
     }
     if (this.lastGreeneryActionNumber !== undefined) {
       result.lastGreeneryActionNumber = this.lastGreeneryActionNumber;
+    }
+    if (this.researchOffer !== undefined) {
+      result.researchOffer = {keepMax: this.researchOffer.keepMax, exchanged: this.researchOffer.exchanged};
     }
     if (this.nextResearchKeepMax !== undefined) {
       result.nextResearchKeepMax = this.nextResearchKeepMax;
@@ -2857,6 +2886,9 @@ export class Player implements IPlayer {
     player.ceoCardsInHand = new Set(ceosFromJSON(d.ceoCardsInHand));
     player.playedCards.deserialize(d.playedCards);
     player.draftedCards = restoreDynamicCards(d.draftedCards, d.projectCardStates?.draftedCards);
+    if (d.researchOffer !== undefined) {
+      player.researchOffer = {...d.researchOffer, cards: copyAndClear(player.draftedCards)};
+    }
     player.researchPurchaseUndo = d.researchPurchaseUndo;
     player.autopass = d.autoPass ?? false;
     player.preservationProgram = d.preservationProgram ?? false;

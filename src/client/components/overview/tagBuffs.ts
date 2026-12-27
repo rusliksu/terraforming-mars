@@ -69,6 +69,13 @@ function collectEffectContent(value: unknown, tags: Set<Tag>, texts: Array<strin
   }
 }
 
+/** Reads the action printed on a played card, including plain-text action rows. */
+export function actionText(name: CardName): string {
+  const texts: Array<string> = [];
+  collectEffectContent(getCard(name)?.metadata.renderData, new Set(), texts);
+  return texts.find((text) => text.startsWith('Action:')) ?? '';
+}
+
 function collectTagEffects(node: unknown, effects: Array<TagEffect>): void {
   if (Array.isArray(node)) {
     for (const item of node) {
@@ -84,7 +91,7 @@ function collectTagEffects(node: unknown, effects: Array<TagEffect>): void {
     const tags = new Set<Tag>();
     const texts: Array<string> = [];
     collectEffectContent(record.rows, tags, texts);
-    const text = texts.join(' ').replace(/\s+/g, ' ').replace(/^Effect:\s*/i, '').trim();
+    const text = texts.join(' ').replace(/\s+/g, ' ').trim();
     if (tags.size > 0 && isTagPlayEffect(text)) {
       for (const tag of tags) {
         effects.push({tag, text});

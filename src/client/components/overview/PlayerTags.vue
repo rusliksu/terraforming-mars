@@ -24,15 +24,14 @@
         </template>
         <div v-else-if="tagDetail.name === 'separator'" class="tag-separator"></div>
         <template v-else-if="tagDetail.name === 'all'"></template>
-        <div v-else class="tag-and-discount">
+        <TagBuffs v-else class="tag-and-discount" :buffs="buffsFor(tagDetail.name)" :label="buffsLabel(tagDetail.name)">
           <span v-if="tagDetail.rebate" class="tag-rebate" :data-test="'rebate-' + tagDetail.name"
             :title="$t('Rebates after play')">+{{ tagDetail.rebate }}</span>
           <PlayerTagDiscount v-if="tagDetail.discount > 0" :color="player.color" :amount="tagDetail.discount" :data-test="'discount-' + tagDetail.name" />
           <PointsPerTag :points="tagDetail" />
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
           <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'" />
-          <TagBuffs v-if="buffsFor(tagDetail.name).length > 0" :buffs="buffsFor(tagDetail.name)" :label="buffsLabel(tagDetail.name)" />
-        </div>
+        </TagBuffs>
       </div>
     </div>
   </div>
@@ -149,7 +148,7 @@ export default defineComponent({
       return this.tagBuffs[tag] ?? [];
     },
     buffsLabel(tag: InterfaceTagsType): string {
-      return tag === SpecialTags.FLEET_COUNT ? 'Trade Fleets' : 'Tag effects';
+      return tag === SpecialTags.FLEET_COUNT ? 'Trade Fleets' : tag;
     },
   },
 });

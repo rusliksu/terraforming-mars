@@ -118,6 +118,53 @@ describe('Wrybit current input refresh', () => {
     }
   });
 
+  it('checks a pending action on return without remounting an unchanged classic form', async () => {
+    PreferencesManager.INSTANCE.set('experimental_layout', false);
+    const view = (requestId: string, generation: number) => fakePlayerViewModel({
+      requestId,
+      waitingFor: {type: 'option', title: 'Confirm', buttonLabel: 'Confirm'},
+      game: fakeGameModel({gameId: 'g-fixture', generation}),
+    });
+    const wrapper = mount(App, {
+      global: {...globalConfig.global, components: {PlayerInputFactory}, stubs: {StartScreen: true, PlayerHome: Home, WrybitBoundary: true}},
+    });
+    const focus = () => window.dispatchEvent(new Event('focus'));
+    let latest = view('first', 6);
+    const fetch = vi.fn(async () => new Response(JSON.stringify(latest), {status: 200}));
+    global.fetch = fetch;
+    try {
+      wrapper.vm.applyPlayerView(view('first', 6));
+      wrapper.vm.screen = 'player-home';
+      window.history.replaceState({}, '', '/player?id=p-blue-id');
+      await nextTick();
+      const original = wrapper.getComponent(WaitingFor).element;
+      document.dispatchEvent(new Event('visibilitychange'));
+      focus();
+      await flushPromises();
+      expect(fetch.mock.calls).has.length(1);
+      expect(wrapper.getComponent(WaitingFor).element).eq(original);
+
+      latest = view('second', 6);
+      focus();
+      await flushPromises();
+      expect(wrapper.vm.playerView?.requestId).eq('second');
+      expect(wrapper.getComponent(WaitingFor).element).not.eq(original);
+
+      latest = view('third', 7);
+      wrapper.vm.isServerSideRequestInProgress = true;
+      focus();
+      expect(fetch.mock.calls).has.length(2);
+      wrapper.vm.isServerSideRequestInProgress = false;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await flushPromises();
+      expect(wrapper.vm.playerView?.game.generation).eq(7);
+    } finally {
+      wrapper.unmount();
+    }
+    focus();
+    expect(fetch.mock.calls).has.length(3);
+  });
+
   it('continues polling from the refreshed model while retaining an optional input', async () => {
     vi.useFakeTimers();
     class PollRequest {

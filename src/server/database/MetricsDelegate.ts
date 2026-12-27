@@ -1,5 +1,5 @@
 import prometheus from '@prometheus-io/client';
-import {IDatabase, GameIdLedger} from './IDatabase';
+import {IDatabase, GameIdLedger, StartupGame} from './IDatabase';
 import {IGame, Score} from '../IGame';
 import {GameOptions} from '../game/GameOptions';
 import {GameId, ParticipantId} from '../../common/Types';
@@ -89,6 +89,10 @@ export class MetricsDelegate implements IDatabase {
 
   getGame(gameId: string): Promise<SerializedGame> {
     return withDatabaseMetrics('getGame', () => this.delegate.getGame(gameId));
+  }
+
+  getStartupGame(gameId: GameId): Promise<StartupGame> {
+    return withDatabaseMetrics('getStartupGame', () => this.delegate.getStartupGame?.(gameId) ?? this.delegate.getGame(gameId));
   }
 
   getGameId(id: ParticipantId): Promise<GameId> {

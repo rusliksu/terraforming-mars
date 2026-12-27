@@ -163,14 +163,16 @@ describe('SentryReporter', () => {
     });
   });
 
-  it('routes the public capture function through its configured default reporter', () => {
+  it('initializes the default client once, on the first public capture', () => {
     const modulePath = require.resolve('../../../src/server/server/SentryReporter');
     const cachedModule = require.cache[modulePath];
     const originalDsn = process.env.SENTRY_DSN;
     const originalEnvironment = process.env.SENTRY_ENVIRONMENT;
+    const originalInit = Object.getOwnPropertyDescriptor(NodeClient.prototype, 'init');
     const originalCaptureEvent = Object.getOwnPropertyDescriptor(NodeClient.prototype, 'captureEvent');
     const releasePath = path.resolve('assets/release.json');
     const previousRelease = fs.existsSync(releasePath) ? fs.readFileSync(releasePath) : undefined;
+    let initializations = 0;
     let capturedEvents = 0;
 
     try {
@@ -181,6 +183,9 @@ describe('SentryReporter', () => {
         gitSha: ENABLED_CONFIG.releaseGitSha,
         sourceTreeClean: true,
       }));
+      NodeClient.prototype.init = () => {
+        initializations++;
+      };
       NodeClient.prototype.captureEvent = ((_event) => {
         capturedEvents++;
         return 'synthetic-event-id';
@@ -188,10 +193,18 @@ describe('SentryReporter', () => {
       delete require.cache[modulePath];
       const isolatedReporter = require(modulePath) as typeof import('../../../src/server/server/SentryReporter');
 
+      expect(initializations).eq(0);
       isolatedReporter.capture(new Error('public capture'), {boundary: 'process'});
+      isolatedReporter.capture(new Error('another event'), {boundary: 'request'});
 
-      expect(capturedEvents).eq(1);
+      expect(initializations).eq(1);
+      expect(capturedEvents).eq(2);
     } finally {
+      if (originalInit === undefined) {
+        Reflect.deleteProperty(NodeClient.prototype, 'init');
+      } else {
+        Object.defineProperty(NodeClient.prototype, 'init', originalInit);
+      }
       if (originalCaptureEvent === undefined) {
         Reflect.deleteProperty(NodeClient.prototype, 'captureEvent');
       } else {

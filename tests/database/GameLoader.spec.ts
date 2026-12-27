@@ -43,11 +43,13 @@ function newBotManager(options: {startError?: Error}) {
 class TestDatabase extends InMemoryDatabase {
   public failure: 'getGameIds' | 'getParticipants' | undefined = undefined;
   public getGameSleep = 0;
+  public gameReads = 0;
   public extraParticipants: Array<GameIdLedger> = [];
   public readonly omittedParticipantGames = new Set<GameId>();
   public readonly storedParticipants: Array<GameIdLedger> = [];
 
   override async getGame(gameId: GameId): Promise<SerializedGame> {
+    this.gameReads++;
     const game = await super.getGame(gameId);
     await sleep(this.getGameSleep);
     return game;
@@ -110,6 +112,17 @@ describe('GameLoader', () => {
     expect(instance).to.eq(GameLoader.getInstance());
   });
 
+  it('allows saving the reinstated game after a cancelled reload', async () => {
+    await instance.add(game);
+    const replacement = Game.deserialize(game.serialize());
+    await instance.add(replacement);
+    expect(() => instance.saveGame(game)).to.throw('Game state changed');
+
+    await instance.add(game);
+    await instance.saveGame(game);
+    expect(() => instance.saveGame(replacement)).to.throw('Game state changed');
+  });
+
   it('retires the game instance it replaces', async () => {
     let retired = 0;
     game.players[0].retireTelegramTurnNotices = () => {
@@ -168,6 +181,37 @@ describe('GameLoader', () => {
   it('rejects saves of a deleted game', async () => {
     await instance.deleteGame('gameid');
     expect(() => instance.saveGame(game)).to.throw('This game no longer exists');
+  });
+
+  it('shares preload reads only with the initial bot recovery pass', async () => {
+    await instance.getIds();
+    game.phase = Phase.ACTION;
+    await database.saveGame(game);
+    database.gameReads = 0;
+    instance.resetForTesting();
+
+    const restore = await instance.prepareBotRecovery();
+    expect(restore()).deep.include({scanned: 1, started: 0, failed: 0});
+    expect(database.gameReads).eq(1);
+
+    game.botPlayerIds.add(game.players[0].id);
+    await database.saveGame(game);
+    const retry = await instance.prepareBotRecovery();
+    expect(retry()).deep.include({scanned: 1, started: 1, failed: 0});
+  });
+
+  it('still inspects a bot game when the preload read failed', async () => {
+    await instance.getIds();
+    game.phase = Phase.ACTION;
+    game.botPlayerIds.add(game.players[0].id);
+    await database.saveGame(game);
+    Object.assign(database, {getStartupGame: async () => {
+      throw new Error('failed startup read');
+    }});
+    instance.resetForTesting();
+
+    const restore = await instance.prepareBotRecovery();
+    expect(restore()).deep.include({started: 1, failed: 0});
   });
 
   it('reconciles a persisted surrendered seat after restart', async () => {

@@ -60,6 +60,8 @@ export type PublicPlayerModel = {
   actionsTakenThisGame: number;
   alliedParty?: AlliedPartyModel;
   availableBlueCardActionCount: number;
+  /** Only the owner sees which actions pass checks involving private cards. */
+  availableBlueCardActions?: ReadonlyArray<CardName>;
   cardCost: number;
   cardDiscount: number;
   conditionalDiscounts?: ReadonlyArray<ConditionalDiscountModel>;

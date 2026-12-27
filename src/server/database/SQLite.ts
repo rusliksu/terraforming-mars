@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import BetterSqlite3 = require('better-sqlite3');
 
-import {GameIdLedger, IDatabase} from './IDatabase';
+import {GameIdLedger, IDatabase, StartupGame} from './IDatabase';
 import {IGame, Score} from '../IGame';
 import {GameOptions} from '../game/GameOptions';
 import {GameId, ParticipantId} from '../../common/Types';
@@ -159,6 +159,18 @@ export class SQLite implements IDatabase {
       throw new Error(`bad game id ${gameId}`);
     }
     return JSON.parse(row.game);
+  }
+
+  public async getStartupGame(gameId: GameId): Promise<StartupGame> {
+    // One JSON extraction avoids transferring and parsing the entire game log in JS.
+    const row = await this.asyncGet<{fields: string}>(`SELECT json_extract(game,
+      '$.players', '$.spectatorId', '$.phase', '$.botPlayerIds', '$.surrenderedPlayerIds') AS fields
+      FROM games WHERE game_id = ? ORDER BY save_id DESC LIMIT 1`, [gameId]);
+    if (row === undefined) {
+      throw new Error(`bad game id ${gameId}`);
+    }
+    const [players, spectatorId, phase, botPlayerIds, surrenderedPlayerIds] = JSON.parse(row.fields);
+    return {players, spectatorId, phase, botPlayerIds: botPlayerIds ?? undefined, surrenderedPlayerIds: surrenderedPlayerIds ?? undefined};
   }
 
   public async getGameId(participantId: ParticipantId): Promise<GameId> {

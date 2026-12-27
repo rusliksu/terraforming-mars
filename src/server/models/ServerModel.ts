@@ -327,12 +327,14 @@ export class Server {
     const resolvedViewer: Viewer = typeof viewer === 'boolean' ? (viewer ? 'self' : 'opponent') : viewer;
     const game = player.game;
     const useHandicap = game.players.some((p) => p.handicap !== 0);
+    const availableActions = player.getPlayableActionCards();
     const model: PublicPlayerModel = {
       actionsTakenThisRound: player.actionsTakenThisRound,
       actionsTakenThisGame: player.actionsTakenThisGame,
       actionsThisGeneration: Array.from(player.actionsThisGeneration),
       alliedParty: player.alliedParty,
-      availableBlueCardActionCount: player.getPlayableActionCards().length,
+      availableBlueCardActionCount: availableActions.length,
+      availableBlueCardActions: resolvedViewer === 'self' ? availableActions.map((card) => card.name) : undefined,
       cardCost: player.cardCost,
       cardDiscount: player.colonies.cardDiscount,
       conditionalDiscounts: publicConditionalDiscounts(player),

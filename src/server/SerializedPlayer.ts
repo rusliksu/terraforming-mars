@@ -47,6 +47,8 @@ export interface SerializedPlayer extends DeprecatedFields{
   deltaProject?: DeltaProjectPlayerModel;
   epsilonDample?: DeltaProjectPlayerModel;
   draftedCards: Array<CardName>;
+  /** During a pending purchase, draftedCards holds the offer already drawn from the deck. */
+  researchOffer?: {keepMax: number, exchanged: boolean};
   draftHand: Array<CardName>,
   energy: number;
   energyProduction: number;

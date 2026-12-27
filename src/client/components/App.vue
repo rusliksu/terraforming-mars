@@ -91,6 +91,7 @@ const CardLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "card
 const MapLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "map-library" */ '@/client/components/maplibrary/MapLibrary.vue'));
 import {$t, setTranslationContext} from '@/client/directives/i18n';
 import {paths} from '@/common/app/paths';
+import {GameRequest} from '@/client/utils/GameRequest';
 import {LoginRequiredResponse} from '@/common/app/LoginRequiredResponse';
 import {statusCode} from '@/common/http/statusCode';
 import {PlayerViewModel, ViewModel} from '@/common/models/PlayerModel';
@@ -155,6 +156,7 @@ export type MainAppData = {
     playerkey: number;
     inputRevision: number;
     refreshRevision: number;
+    checkingTurn: boolean;
     isServerSideRequestInProgress: boolean;
     componentsVisibility: {[x: string]: boolean};
     game: SimpleGameModel | undefined;
@@ -212,6 +214,7 @@ export default defineComponent({
       playerkey: restoredGameShell.playerkey,
       inputRevision: 0,
       refreshRevision: 0,
+      checkingTurn: false,
       isServerSideRequestInProgress: false,
       componentsVisibility: {
         'milestones': true,
@@ -332,19 +335,34 @@ export default defineComponent({
     getVisibilityState(targetVar: string): boolean {
       return (this as unknown as MainAppData).componentsVisibility[targetVar] ? true : false;
     },
+    // A required action stops normal polling. Another tab or device may have answered it.
+    async checkPendingTurn() {
+      const current = this.playerView;
+      if (document.hidden || this.screen !== 'player-home' || getLastPathSegment() !== paths.PLAYER ||
+          !current?.waitingFor || current.waitingFor.optional || this.isServerSideRequestInProgress || this.checkingTurn) {
+        return;
+      }
+      this.checkingTurn = true;
+      try {
+        await this.update(paths.PLAYER, current);
+      } finally {
+        this.checkingTurn = false;
+      }
+    },
     /**
      * Fetches and shows the latest player or spectator view.
      *
      * Resolves to false when the fetch fails.
      */
-    update(path: typeof paths.PLAYER | typeof paths.SPECTATOR): Promise<boolean> {
+    update(path: typeof paths.PLAYER | typeof paths.SPECTATOR, pending?: PlayerViewModel): Promise<boolean> {
       const currentPathname = getLastPathSegment();
       const app = this as unknown as MainAppData;
       const revision = ++app.refreshRevision;
 
       const url = 'api/' + path + window.location.search.replace('&noredirect', '');
 
-      return fetch(url)
+      const request = new GameRequest(path === paths.PLAYER ? 'player' : 'spectator');
+      return request.send(url, pending ? {signal: AbortSignal.timeout(10000)} : undefined)
         .then(async (resp) => {
           if (path === paths.PLAYER) {
             switch (resp.status) {
@@ -369,7 +387,7 @@ export default defineComponent({
           if (!resp.ok) {
             throw new AppFetchError(`Error getting game data: ${resp.statusText}`, resp.status);
           }
-          return resp.json();
+          return request.json(resp);
         })
         .then((model: ViewModel | undefined) => {
           if (revision !== app.refreshRevision || (path === paths.PLAYER && app.isServerSideRequestInProgress)) {
@@ -381,6 +399,12 @@ export default defineComponent({
           }
           if (path === paths.PLAYER) {
             const playerView = model as PlayerViewModel;
+            // Applying even an identical view recreates the classic card and payment form.
+            if (pending && playerView.waitingFor && pending.runId === playerView.runId &&
+                pending.game.generation === playerView.game.generation && pending.game.phase === playerView.game.phase &&
+                (pending.requestId ?? pending.waitingForId) === (playerView.requestId ?? playerView.waitingForId)) {
+              return true;
+            }
             if (isGameShellEnabled()) {
               app.playerView = playerView;
               setTranslationContext(playerView);
@@ -433,6 +457,10 @@ export default defineComponent({
             redirectToLogin();
             return false;
           }
+          if (pending) {
+            // A failed background check must leave the current selection intact.
+            return false;
+          }
           alert(getLoadErrorMessage(path, status));
           console.error(err);
           return false;
@@ -455,11 +483,15 @@ export default defineComponent({
     app.shellUnsubscribe = subscribeGameShellAppState(app, setTranslationContext);
   },
   beforeUnmount() {
+    document.removeEventListener('visibilitychange', this.checkPendingTurn);
+    window.removeEventListener('focus', this.checkPendingTurn);
     const app = this as unknown as MainAppData;
     app.shellUnsubscribe?.();
     app.shellUnsubscribe = undefined;
   },
   mounted() {
+    document.addEventListener('visibilitychange', this.checkPendingTurn);
+    window.addEventListener('focus', this.checkPendingTurn);
     setDocumentTitle();
     if (!windowHasHTMLDialogElement()) {
       dialogPolyfill.registerDialog(document.getElementById('alert-dialog') as HTMLDialogElement);

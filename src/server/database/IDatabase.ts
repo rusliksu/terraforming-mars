@@ -9,6 +9,8 @@ import {ReplayJournalSnapshot} from './ReplayJournal';
 
 export type GameIdLedger = {gameId: GameId, participantIds: Array<ParticipantId>}
 
+export type StartupGame = Pick<SerializedGame, 'players' | 'spectatorId' | 'phase' | 'botPlayerIds' | 'surrenderedPlayerIds'>;
+
 /**
  * A game store. Load, save, you know the drill.
  *
@@ -33,6 +35,9 @@ export interface IDatabase {
      * @param gameId the game id to load
      */
     getGame(gameId: string): Promise<SerializedGame>;
+
+    /** Latest fields needed to repair participant links and find bot seats before listen. */
+    getStartupGame?(gameId: GameId): Promise<StartupGame>;
 
     /**
      * Finds the game id associated with the given player.

@@ -373,6 +373,7 @@ describe('Turmoil', () => {
 
     setRulingPartyByName(game, PartyName.MARS, 'mp02');
     TurmoilHandler.applyOnCardPlayedEffect(player, new StripMine());
+    runAllActions(game);
     expectLog('${0} gained ${1}:r:mc: from Turmoil ${2} policy', PartyName.MARS);
 
     setRulingPartyByName(game, PartyName.KELVINISTS, 'kp02');

@@ -18,6 +18,7 @@ import {isIProjectCard} from '../cards/IProjectCard';
 import {INVALID_REQUEST_ID, INVALID_RUN_ID, STALE_PROMPT, UNDO_REVEALED_HIDDEN_INFORMATION, RESPONDING_TOO_QUICKLY} from '../../common/app/AppErrorId';
 import {hasRevealedHiddenInformation} from '../game/hasRevealedHiddenInformation';
 import {getUserAgent} from './auditRequest';
+import {inputTraceId} from '../server/networkDiagnostics';
 import type {AccessAuditEvent, AccessAuditRecordInput} from '../server/AccessAudit';
 import {prepareActionReplayEntry, recordAcceptedActionReplayEntry} from '../game/ActionReplay';
 import {Database} from '../database/Database';
@@ -424,7 +425,10 @@ function recordPlayerInputAudit(
     clientIp: ctx.clientIp,
     userAgent: getUserAgent(req),
   };
-  if (metadata !== undefined) {
+  const traceId = inputTraceId(req);
+  if (traceId !== undefined) {
+    record.metadata = {...metadata, traceId};
+  } else if (metadata !== undefined) {
     record.metadata = metadata;
   }
   ctx.accessAudit.record(record);

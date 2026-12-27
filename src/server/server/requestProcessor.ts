@@ -1,5 +1,6 @@
 import prometheus from '@prometheus-io/client';
 import {Clock} from '../../common/Timer';
+import {inputTraceId, receiveNetworkFailures} from './networkDiagnostics';
 import {paths} from '../../common/app/paths';
 import {Request} from '../Request';
 import {Response} from '../Response';
@@ -298,7 +299,16 @@ export async function processRequest(
         urlParams: new UrlParams(url.searchParams),
       };
 
+      receiveNetworkFailures(pathname, req, res);
+      const trace = req.method === 'POST' && (pathname === paths.PLAYER_INPUT || pathname === paths.PLAYER_INPUT_V2) ?
+        inputTraceId(req) : undefined;
+      if (trace) {
+        console.info('game_input_received', trace);
+      }
       await handler.processRequest(req, res, ctx);
+      if (trace) {
+        console.info('game_input_response', trace, res.statusCode);
+      }
     } else {
       responses.notFound(req, res);
     }

@@ -26,7 +26,7 @@
           <div class="nowrap start-screen-version"><span v-i18n>version</span>: {{ raw_settings.head }}</div>
         </div>
         <div class="source-code">
-          <a href="https://github.com/rusliksu/terraforming-mars" target="_blank" class="source-code-text">
+          <a :href="raw_settings.repositoryUrl" target="_blank" class="source-code-text">
             <img src="assets/misc/github.png" class="source-code-img">
             source code
           </a>

@@ -1,8 +1,6 @@
 import {DifficultyLevel, TrackAction, CubeType} from '../automa/AutomaTypes';
 import {Tag} from '../cards/Tag';
 import {CardName} from '../cards/CardName';
-import {VictoryPointsBreakdown} from '../game/VictoryPointsBreakdown';
-import {GlobalParameter} from '../GlobalParameter';
 
 export type MarsBotTrackModel = {
   tags: ReadonlyArray<Tag>;
@@ -10,20 +8,16 @@ export type MarsBotTrackModel = {
   layout?: ReadonlyArray<TrackAction | undefined>;
 };
 
+/** What MarsBot has beyond the `PublicPlayerModel` that holds it. */
 export type MarsBotModel = {
   difficulty: DifficultyLevel;
   tracks: ReadonlyArray<MarsBotTrackModel>;
-  terraformRating: number;
-  megacredits: number;
   actionDeckSize: number;
   bonusDeckSize: number;
-  vpBreakdown: VictoryPointsBreakdown;
   instantWin: boolean;
   corpName?: CardName;
   corpDescription?: string;
   trackCubes?: ReadonlyArray<{trackIndex: number, position: number, cubeType: CubeType}>;
   mcPerVP?: number;
   mcVP?: number;
-  globalParameterSteps: Record<GlobalParameter, number>;
-  vpByGeneration: ReadonlyArray<number>;
 };

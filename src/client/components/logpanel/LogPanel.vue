@@ -394,7 +394,9 @@ export default defineComponent({
       return this.viewModel.game.gameAge;
     },
     lastSoloGeneration(): number | undefined {
-      return this.players.length === 1 ? this.viewModel.game.lastSoloGeneration : undefined;
+      const {game, players} = this.viewModel;
+      const hasLastGeneration = players.length === 1 || players.some((player) => player.marsBot !== undefined);
+      return hasLastGeneration ? game.lastSoloGeneration : undefined;
     },
     players(): Array<PublicPlayerModel> {
       return this.viewModel.players;

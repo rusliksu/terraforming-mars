@@ -6,6 +6,7 @@ import PlayersOverview from '@/client/components/overview/PlayersOverview.vue';
 import {fakeGameModel, fakePublicPlayerModel, fakeViewModel} from '../testHelpers';
 import {Phase} from '@/common/Phase';
 import PlayerTimer from '@/client/components/overview/PlayerTimer.vue';
+import MarsBotRow from '@/client/components/automa/MarsBotRow.vue';
 
 describe('PlayersOverview', () => {
   it('shows a recorded view without fetching current ratings or ticking live timers', async () => {
@@ -116,4 +117,45 @@ describe('PlayersOverview', () => {
 
     expect(wrapper.findAllComponents(PlayerInfo).map((info) => info.props('player').color)).deep.eq(['red', 'blue']);
   });
+
+  for (const run of [
+    {marsBot: undefined, expected: false},
+    {marsBot: {}, expected: true},
+  ] as const) {
+    it('shows MarsBot ' + JSON.stringify(run), () => {
+      const blue = fakePublicPlayerModel({color: 'blue'});
+      const marsBotPlayer = fakePublicPlayerModel({color: 'bronze', marsBot: run.marsBot});
+      const wrapper = shallowMount(PlayersOverview, {
+        ...globalConfig,
+        props: {playerView: fakeViewModel({players: [blue, marsBotPlayer], thisPlayer: blue})},
+      });
+
+      expect(wrapper.findComponent(MarsBotRow).exists()).eq(run.expected);
+      expect(wrapper.classes().includes('players-overview--marsbot')).eq(run.expected);
+      expect(wrapper.findAllComponents(PlayerInfo).some((info) => info.props('player').color === 'bronze')).eq(!run.expected);
+    });
+  }
+
+  for (const run of [
+    {showVP: 'all', phase: Phase.ACTION, spectator: false, expected: true},
+    {showVP: 'all', phase: Phase.ACTION, spectator: true, expected: true},
+    {showVP: 'yours', phase: Phase.ACTION, spectator: false, expected: true},
+    {showVP: 'yours', phase: Phase.ACTION, spectator: true, expected: true},
+    {showVP: 'none', phase: Phase.ACTION, spectator: false, expected: false},
+    {showVP: 'none', phase: Phase.ACTION, spectator: true, expected: false},
+    {showVP: 'none', phase: Phase.END, spectator: false, expected: true},
+    {showVP: 'none', phase: Phase.END, spectator: true, expected: true},
+  ] as const) {
+    it('shows MarsBot\'s VP ' + JSON.stringify(run), () => {
+      const blue = fakePublicPlayerModel({color: 'blue'});
+      const marsBotPlayer = fakePublicPlayerModel({color: 'bronze', marsBot: {}});
+      const game = fakeGameModel({phase: run.phase, gameOptions: {showVP: run.showVP}});
+      const wrapper = shallowMount(PlayersOverview, {
+        ...globalConfig,
+        props: {playerView: fakeViewModel({game, players: [blue, marsBotPlayer], thisPlayer: run.spectator ? undefined : blue})},
+      });
+
+      expect(wrapper.findComponent(MarsBotRow).props('showVp')).eq(run.expected);
+    });
+  }
 });

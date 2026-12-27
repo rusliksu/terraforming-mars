@@ -1,41 +1,43 @@
 import {BonusCardName} from '@/common/automa/BonusCardName';
-import {FAILED_ACTION_MC, TrackDefinition} from '@/common/automa/AutomaTypes';
+import {FAILED_ACTION_MC, TrackDefinition, getAutomaMaxGeneration} from '@/common/automa/AutomaTypes';
 import {GlobalParameter} from '@/common/GlobalParameter';
 import {SpaceId} from '@/common/Types';
 import {TileType} from '@/common/TileType';
 import {Tag} from '@/common/cards/Tag';
 import {ColonyName} from '@/common/colonies/ColonyName';
+import {VictoryPointsBreakdown} from '@/common/game/VictoryPointsBreakdown';
 import {definedOrThrow, inplaceRemove} from '@/common/utils/utils';
-import {Random} from '@/common/utils/Random';
 import {IGame} from '@/server/IGame';
 import {IPlayer} from '@/server/IPlayer';
 import {LogHelper} from '@/server/LogHelper';
 import {IAward} from '@/server/awards/IAward';
 import {Space} from '@/server/boards/Space';
 import {IProjectCard} from '@/server/cards/IProjectCard';
+import {calculateVictoryPoints} from '@/server/game/calculateVictoryPoints';
 import {IMarsBot} from '@/server/automa/IMarsBot';
+import {MarsBotActionDeck} from '@/server/automa/MarsBotActionDeck';
 import {MarsBotBoard} from '@/server/automa/MarsBotBoard';
 import {MarsBotBonusDeck} from '@/server/automa/MarsBotBonusDeck';
 import {MarsBotMilestoneAwardEval} from '@/server/automa/MarsBotMilestoneAwardEval';
 import {MarsBotTilePlacer} from '@/server/automa/MarsBotTilePlacer';
 import {MarsBotTurnResolver} from '@/server/automa/MarsBotTurnResolver';
-import {createBonusCard} from '@/server/automa/bonusCards/MarsBotBonusCards';
+import {MarsBotBonusCards} from '@/server/automa/bonusCards/MarsBotBonusCards';
 import {MarsBotColonyPlacer} from '@/server/automa/colonies/MarsBotColonyPlacer';
 import {MarsBotShippingBoard} from '@/server/automa/colonies/MarsBotShippingBoard';
 import {MarsBotTrader} from '@/server/automa/colonies/MarsBotTrader';
 
 /**
- * The MarsBot opponent: its board, its M€ and floaters, and its bonus deck.
+ * The MarsBot opponent: its board, its M€ and floaters, and its bonus and action decks.
  *
  * It is not a `Player`. It drives the `Player` that owns its tiles and holds its TR from outside.
- * Nothing creates it yet: the turn loop, the game's hooks into it, save and restore, and the
- * client model come later. Members whose logic is still in review throw.
+ * Nothing creates it yet: the game's hooks into it, save and restore, and the client model come later.
  */
 export class MarsBot implements IMarsBot {
   public readonly player: IPlayer;
   public readonly humanPlayer: IPlayer;
   public readonly marsBotBoard: MarsBotBoard;
   public readonly bonusDeck: MarsBotBonusDeck;
+  public readonly actionDeck: MarsBotActionDeck;
   /** Where the bot's colonies and trades store their resources, and its floaters without Venus Next (rulebook C, p.5). */
   public readonly shippingBoard: MarsBotShippingBoard = new MarsBotShippingBoard(this);
   private readonly milestoneAwardEval: MarsBotMilestoneAwardEval = new MarsBotMilestoneAwardEval(this);
@@ -51,7 +53,6 @@ export class MarsBot implements IMarsBot {
   public floaters: number = 0;
   public playedProjectCards: Array<IProjectCard> = [];
   public temperatureRaises: number = 0;
-  public destroyedBonusCards: number = 0;
   /** The space holding the bot's Neural Instance tile. Undefined until it places one. */
   public neuralInstanceSpace: Space | undefined = undefined;
   /** Spaces holding one of the bot's player markers and no tile yet. */
@@ -61,17 +62,77 @@ export class MarsBot implements IMarsBot {
   constructor(
     public readonly game: IGame,
     boardData: ReadonlyArray<TrackDefinition>,
-    random: Random,
   ) {
     this.player = definedOrThrow(game.marsBotPlayer);
     this.humanPlayer = game.players[0];
     this.marsBotBoard = new MarsBotBoard(boardData);
-    this.bonusDeck = MarsBotBonusDeck.create(random, {
+    this.bonusDeck = MarsBotBonusDeck.create(game.rng, {
       venus: game.gameOptions.expansions.venus,
       colonies: game.gameOptions.expansions.colonies,
       boardName: game.gameOptions.boardName,
       modularMA: game.gameOptions.modularMA,
     });
+    this.actionDeck = new MarsBotActionDeck(this);
+  }
+
+  /** Plays the bot's next action deck card, or passes when the deck is empty, and ends its turn. */
+  public takeTurn(): void {
+    if (this.actionDeck.cards.length === 0) {
+      this.game.playerHasPassed(this.player);
+      this.game.log('${0} passed', (b) => b.player(this.player));
+    } else {
+      this.actionDeck.playTopCard();
+    }
+    this.game.playerIsFinishedTakingActions();
+  }
+
+  /**
+   * Places the bot's final greeneries, one for each track whose next space is a greenery.
+   *
+   * The track moves onto that space. With no legal space for the tile it stays, and the bot takes a
+   * Failed Action (rulebook A p.8, BGG 3404826).
+   */
+  public placeFinalGreeneries(): void {
+    for (const track of this.marsBotBoard.tracks) {
+      if (track.peek() !== 'greenery') {
+        continue;
+      }
+      const name = track.definition.tags[0];
+      const space = this.tilePlacer.findGreenerySpace();
+      if (space === undefined) {
+        this.game.log('${0}: no space for a final greenery (${1} track)', (b) => b.player(this.player).string(name));
+        this.turnResolver.failedAction();
+        continue;
+      }
+      // A final greenery raises neither the oxygen nor the TR.
+      this.game.addGreenery(this.player, space, false);
+      this.gainMc(this.tilePlacer.getTotalPlacementMC(space));
+      track.advance();
+      this.game.log('${0} places final greenery (${1} track)', (b) => b.player(this.player).string(name));
+    }
+  }
+
+  public getVictoryPoints(): VictoryPointsBreakdown {
+    return calculateVictoryPoints(this.player, this);
+  }
+
+  /** True once the game reaches its generation limit, 20 or 18 with Prelude, which wins it for the bot. */
+  public isInstantWin(): boolean {
+    return this.game.generation >= getAutomaMaxGeneration(this.game.gameOptions.expansions.prelude);
+  }
+
+  public get destroyedBonusCards(): number {
+    return this.actionDeck.destroyedBonusCards;
+  }
+
+  /** Returns undefined: the bot has no corp yet. */
+  public get actionDeckBonusCard(): BonusCardName | undefined {
+    return undefined;
+  }
+
+  /** Returns false: the bot has no corp yet. */
+  public get replacesPartyPolitics(): boolean {
+    return false;
   }
 
   public gainMc(amount: number): void {
@@ -127,7 +188,7 @@ export class MarsBot implements IMarsBot {
 
   public maybeAdvanceTrack(trackIndex: number): void {
     if (!this.marsBotBoard.tracks[trackIndex].canAdvance()) {
-      this.game.log('MarsBot: track ${0} at max, no effect', (b) => b.number(trackIndex + 1));
+      this.game.log('${0}: track ${1} at max, no effect', (b) => b.player(this.player).number(trackIndex + 1));
       return;
     }
     this.advanceTrack(trackIndex);
@@ -215,57 +276,51 @@ export class MarsBot implements IMarsBot {
     if (card === undefined) {
       return;
     }
-    const destroyed = card.resolve(this);
-    // Only a destroyed card counts for the Land Specialist milestone, not one shuffled back into the deck.
-    if (destroyed && !this.bonusDeck.drawPile.includes(card)) {
-      this.destroyedBonusCards++;
-    }
-    if (!destroyed) {
-      this.bonusDeck.discard(card);
-    }
+    this.actionDeck.playCard(card);
   }
 
   public resolveBonusCard(bonusCardName: BonusCardName): void {
-    const card = createBonusCard(bonusCardName);
-    this.game.log('MarsBot resolves bonus card: ${0}', (b) => b.bonusCardName(card.name));
+    const card = MarsBotBonusCards.create(bonusCardName);
+    this.game.log('${0} resolves bonus card: ${1}', (b) => b.player(this.player).bonusCardName(card.name));
     card.resolve(this);
   }
 
   public addBonusCardToBonusDeck(bonusCardName: BonusCardName): void {
-    this.bonusDeck.addAndShuffle(createBonusCard(bonusCardName));
+    this.actionDeck.addBonusCardToBonusDeck(bonusCardName);
   }
 
   public addBonusCardToBottomOfBonusDeck(bonusCardName: BonusCardName): void {
-    // The deck draws from the end of the draw pile.
-    this.bonusDeck.drawPile.unshift(createBonusCard(bonusCardName));
+    this.actionDeck.addBonusCardToBottomOfBonusDeck(bonusCardName);
   }
 
-  public addProjectCardsToBonusDeck(): void {
-    throw new Error('TODO(ignac8): the action deck, in #8765');
+  public addProjectCardsToBonusDeck(tag: Tag, count: number): void {
+    this.actionDeck.addProjectCardsToBonusDeck(tag, count);
   }
 
   public maybeMoveBonusCardToActionDeck(): void {
-    throw new Error('TODO(ignac8): the action deck, in #8765');
+    this.actionDeck.maybeMoveBonusCardToActionDeck();
   }
 
   public returnSetupBonusCardToBonusDeck(): void {
-    throw new Error('TODO(ignac8): the action deck, in #8765');
+    this.actionDeck.returnSetupBonusCardToBonusDeck();
   }
 
-  public drawProjectCardsToActionDeck(): void {
-    throw new Error('TODO(ignac8): the action deck, in #8765');
+  public drawProjectCardsToActionDeck(count: number): void {
+    this.actionDeck.drawProjectCards(count);
   }
 
-  public addBonusCardToActionDeck(): void {
-    throw new Error('TODO(ignac8): the action deck, in #8765');
+  public addBonusCardToActionDeck(bonusCardName: BonusCardName): void {
+    if (this.actionDeck.addBonusCard(bonusCardName)) {
+      this.game.log('${0}: ${1} added to action deck', (b) => b.player(this.player).bonusCardName(bonusCardName));
+    }
   }
 
-  public removeBonusCard(): void {
-    throw new Error('TODO(ignac8): the action deck, in #8765');
+  public removeBonusCard(bonusCardName: BonusCardName): void {
+    this.actionDeck.removeBonusCard(bonusCardName);
   }
 
   public maybeDiscardProjectCardWithFewestTags(): void {
-    throw new Error('TODO(ignac8): the action deck, in #8765');
+    this.actionDeck.maybeDiscardProjectCardWithFewestTags();
   }
 
   public maybeClaimMilestone(): boolean {
@@ -293,7 +348,7 @@ export class MarsBot implements IMarsBot {
     this.game.increaseTemperature(this.player, taken as 1 | 2);
     const raised = (this.game.getTemperature() - before) / 2;
     this.temperatureRaises += raised;
-    this.game.log('MarsBot raises temperature ${0} step(s)', (b) => b.number(raised));
+    this.game.log('${0} raises temperature ${1} step(s)', (b) => b.player(this.player).number(raised));
   }
 
   /** Returns false: the bot has no corp yet. */
@@ -385,7 +440,7 @@ export class MarsBot implements IMarsBot {
     const trGained = this.player.terraformRating - trBefore;
     if (trGained > 0) {
       this.player.decreaseTerraformRating(trGained);
-      this.game.log('MarsBot (${0}): returns ${1} TR', (b) => b.bonusCardName(BonusCardName.GOVERNMENT_INTERVENTION).number(trGained));
+      this.game.log('MarsBot (${0}): returns ${1}:i:tr:', (b) => b.bonusCardName(BonusCardName.GOVERNMENT_INTERVENTION).number(trGained));
     }
   }
 

@@ -154,11 +154,17 @@ export class Server {
     };
   }
 
+  /** The players in generation order, then MarsBot's player if there is one. */
+  private static getViewModelPlayers(game: IGame): ReadonlyArray<IPlayer> {
+    const players = game.playersInGenerationOrder;
+    return game.marsBotPlayer === undefined ? players : [...players, game.marsBotPlayer];
+  }
+
   public static getPlayerModel(player: IPlayer): PlayerViewModel {
     const game = player.game;
     const waitingFor = player.getWaitingFor();
 
-    const players: Array<PublicPlayerModel> = game.playersInGenerationOrder.map((p) =>
+    const players: Array<PublicPlayerModel> = this.getViewModelPlayers(game).map((p) =>
       this.getPlayer(p, p.color === player.color ? 'self' : 'opponent', {}, player));
 
     const thisPlayerIndex = players.findIndex((p) => p.color === player.color);
@@ -201,7 +207,7 @@ export class Server {
       id: game.spectatorId,
       gameId: game.id,
       game: this.getGameModel(game),
-      players: game.playersInGenerationOrder.map((p) => this.getPlayer(p, 'spectator')),
+      players: this.getViewModelPlayers(game).map((p) => this.getPlayer(p, 'spectator')),
       thisPlayer: undefined,
       runId: runId,
     };

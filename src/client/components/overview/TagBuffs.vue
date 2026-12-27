@@ -8,11 +8,21 @@
       <div v-if="open && buffs.length" ref="popup" :id="tooltipId" class="tag-buffs-popup" role="tooltip"
         :style="position" data-test="tag-buffs-popup" @mouseleave="leave" @click.stop>
         <span class="tag-buffs-description">{{ $t(label) }}</span>
-        <ul class="tag-buffs-list" :class="{'tag-buffs-list--many': sources.length > 3}">
-          <li v-for="{name, card, image} in sources" :key="name" class="tag-buffs-row" data-test="tag-buffs-row">
-            <Card v-if="card" :card="{name: card}" :autoTall="true" aria-hidden="true" />
-            <img v-else-if="image" :src="image" alt="">
-            <span v-else>{{ $t(name) }}</span>
+        <ul class="tag-buffs-list card-synergy" aria-hidden="true">
+          <li v-for="{buff, image, key} in sources" :key="key" class="tag-buffs-row" data-test="tag-buffs-row">
+            <div class="tag-buffs-condition">
+              <img v-if="image" :src="image" alt="">
+              <span v-if="buff.minimum">≥</span>
+              <CardRowData v-if="buff.icons.condition.length" :rowData="buff.icons.condition" />
+              <i v-else-if="!image && !buff.kind" class="tag-cards"></i>
+            </div>
+            <span v-if="buff.kind === 'action'" class="card-red-arrow"></span>
+            <span v-else-if="buff.kind === 'fleet'" class="tag-buffs-separator">+</span>
+            <span v-else class="tag-buffs-separator">{{ buff.kind === 'substitution' ? '→' : '∶' }}</span>
+            <CardRowData v-if="buff.icons.result.length" :rowData="buff.icons.result" />
+            <span v-else-if="buff.kind === 'protection'" class="shield-icon"></span>
+            <span v-else-if="buff.points" class="card-impact-vp">{{ buff.points }} {{ $t('VP') }}</span>
+            <span v-else>{{ $t(buff.source) }}</span>
           </li>
         </ul>
         <span v-for="(buff, index) in buffs" :key="index" class="tag-buffs-description">
@@ -25,14 +35,13 @@
 
 <script setup lang="ts">
 import {computed, nextTick, ref, useId, watch} from 'vue';
-import {getCard} from '@/client/cards/ClientCardManifest';
-import Card from '@/client/components/card/Card.vue';
-import {CardName} from '@/common/cards/CardName';
+import CardRowData from '@/client/components/card/CardRowData.vue';
+import {Synergy} from '@/client/components/overview/tagBuffs';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {PartyName} from '@/common/turmoil/PartyName';
 
 const props = defineProps<{
-  buffs: ReadonlyArray<{source: string; text?: string}>;
+  buffs: ReadonlyArray<Synergy>;
   label: string;
 }>();
 
@@ -47,9 +56,17 @@ function sourceImage(name: string) {
   return undefined;
 }
 
-const sources = computed(() => [...new Set(props.buffs.map((buff) => buff.source))].map((name) => ({
-  name, card: getCard(name as CardName)?.name, image: sourceImage(name),
-})));
+const sources = computed(() => {
+  const seen = new Set<string>();
+  return props.buffs.flatMap((buff) => {
+    const key = [buff.source, buff.kind, buff.text].join('|');
+    if (seen.has(key)) {
+      return [];
+    }
+    seen.add(key);
+    return [{buff, key, image: sourceImage(buff.source)}];
+  });
+});
 const open = ref(false);
 const toggle = ref<HTMLElement>();
 const popup = ref<HTMLElement>();
@@ -75,7 +92,8 @@ async function show(event: Event): Promise<void> {
   const above = anchor.top - gap;
   const {width} = popup.value.getBoundingClientRect();
   const height = popup.value.scrollHeight + 2;
-  const up = height > below && above > below;
+  // Give lower rows room above the trigger, away from the sticky mobile navigation.
+  const up = above > below;
   const left = Math.min(anchor.left + (anchor.width - width) / 2, window.innerWidth - width - gap);
   const top = up ? anchor.top - height : anchor.bottom;
   position.value = {
@@ -133,13 +151,13 @@ watch(open, (visible, _, onCleanup) => {
 .tag-buffs-popup {
   position: fixed;
   z-index: 10000;
-  max-width: min(840px, calc(100vw - 20px));
+  max-width: calc(100vw - 20px);
   width: max-content;
   box-sizing: border-box;
   overflow: auto;
   overscroll-behavior: contain;
   border: 1px solid #596272;
-  border-radius: 12px;
+  border-radius: 9px;
   background: #171c25;
   box-shadow: 0 6px 22px #000b;
   color: #eef0f5;
@@ -147,6 +165,8 @@ watch(open, (visible, _, onCleanup) => {
 
 .tag-buffs-description {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -154,40 +174,43 @@ watch(open, (visible, _, onCleanup) => {
 }
 
 .tag-buffs-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 18px 16px 10px 10px;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  padding: 3px 10px;
   margin: 0;
   list-style: none;
+  font: bold 16px / 1.1 Ubuntu, sans-serif;
+  text-shadow: none;
 }
 
 .tag-buffs-row {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  place-items: center start;
+  column-gap: 6px;
+  padding: 7px 0;
   margin: 0;
-  pointer-events: none;
-  zoom: 0.8;
 
-  :deep(.card-container) {
-    margin: 0;
-    color: #141414;
-    text-shadow: none;
+  + .tag-buffs-row {border-top: 1px solid #394353;}
+
+  :deep(.card-row), .tag-buffs-condition {
+    display: flex;
+    align-items: center;
   }
 
-  img {
-    width: 96px;
-    display: block;
-  }
-}
+  :deep(.card-item-container) {margin: 0;}
+  :deep(.card-resource-tag) {filter: none;}
+  :deep(.card-minus), :deep(.card-plus) {filter: invert(1);}
+  :deep(.card-no-tags) {color: #171c25;}
 
-.tag-buffs-list--many .tag-buffs-row {
-  zoom: 0.64;
+  .tag-buffs-condition {justify-self: end;}
+  .tag-buffs-separator {color: #b7c3d6; font-size: 22px; justify-self: center;}
+  .shield-icon {position: static;}
+  .tag-cards, img {width: 30px; height: 30px; background-size: contain; object-fit: contain;}
 }
 
 @media (max-width: 500px) {
-  .tag-buffs-list:has(> li + li) .tag-buffs-row {
-    zoom: 0.55;
-  }
+  .tag-buffs-list {zoom: 0.85;}
 }
 </style>

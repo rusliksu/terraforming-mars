@@ -1,6 +1,6 @@
 <template>
   <div class="project-cost" data-test="project-cost-preview">
-    <TagBuffs v-if="preview.changes.length" class="project-cost-step" :buffs="preview.changes" label="Base cost">
+    <TagBuffs v-if="preview.changes.length" class="project-cost-step" :buffs="discounts" label="Base cost">
       <span class="project-cost-label">{{ $t('Base cost') }}</span>
       <span class="project-cost-amount"><s>{{ preview.base }}</s>
         <span class="project-cost-delta" :class="{'project-cost-extra': change > 0}" data-test="price-change">
@@ -38,6 +38,7 @@ import {CardModel} from '@/common/models/CardModel';
 import {ALL_RESOURCES, Resource} from '@/common/Resource';
 import {sum} from '@/common/utils/utils';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
+import {paymentSynergy} from '@/client/components/overview/tagBuffs';
 
 const props = defineProps<{
   preview: NonNullable<CardModel['playCost']>;
@@ -46,14 +47,21 @@ const props = defineProps<{
 }>();
 
 const change = computed(() => props.cost - props.preview.base);
+const discounts = computed(() => props.preview.changes.map(({source, amount}) => paymentSynergy(source, amount)));
 const returns = computed(() => ALL_RESOURCES.flatMap((resource) => {
-  const sources = props.preview.rebates.flatMap(({source, resources}) => resources
-    .filter((entry) => entry.resource === resource)
-    .map(({amount}) => ({source, amount})));
-  if (!sources.length) {
+  const amounts = new Map<string, number>();
+  for (const {source, resources} of props.preview.rebates) {
+    for (const gain of resources) {
+      if (gain.resource === resource) {
+        amounts.set(source, (amounts.get(source) ?? 0) + gain.amount);
+      }
+    }
+  }
+  if (!amounts.size) {
     return [];
   }
-  const amount = sum(sources.map((source) => source.amount));
+  const amount = sum([...amounts.values()]);
+  const sources = Array.from(amounts, ([source, value]) => paymentSynergy(source, value, resource));
   const label = resource === Resource.MEGACREDITS ? 'MegaCredits (M€)' : resource.charAt(0).toUpperCase() + resource.slice(1);
   return [{resource, label, amount, sources}];
 }));

@@ -21,7 +21,9 @@ describe('Wrybit player bar', () => {
     });
     try {
       await wrapper.get('.player-board-blue-action-counter').trigger('mouseenter');
-      expect(document.querySelectorAll('.tag-buffs-popup .card-container')).has.length(1);
+      expect(document.querySelector('.tag-buffs-popup .card-red-arrow')).not.eq(null);
+      expect(document.querySelectorAll('.tag-buffs-popup .card-resource-animal')).has.length(1);
+      expect(document.querySelector('.tag-buffs-popup .card-production-box')).eq(null);
       expect(document.querySelector('.tag-buffs-popup')?.textContent).contains('Birds');
     } finally {
       wrapper.unmount();

@@ -27,8 +27,30 @@ describe('CardImpactPanel', () => {
       expect(wrapper.get('[data-test="net-cost"]').text()).eq('+6');
       expect(wrapper.text()).contains('Net gain');
       await wrapper.get('[data-test="return-heat"]').trigger('mouseenter');
-      expect(document.querySelectorAll('.tag-buffs-popup .card-container')).has.length(1);
+      expect(document.querySelectorAll('.tag-buffs-popup .card-resource-heat')).has.length(3);
+      expect(document.querySelector('.tag-buffs-popup .card-resource-money, .tag-buffs-popup .card-container')).eq(null);
       expect(document.querySelector('.tag-buffs-popup')?.textContent).contains('Optimal Aerobraking');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('groups payouts from the same source and shows the minimum base cost as a condition', async () => {
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {
+      name: CardName.ECOLOGY_RESEARCH, calculatedCost: 21, playCost: {base: 21, changes: [], rebates: [
+        {source: CardName.CREDICOR, resources: [{resource: 'megacredits', amount: 4}]},
+        {source: CardName.SPLICE, resources: [{resource: 'megacredits', amount: 2}]},
+        {source: CardName.SPLICE, resources: [{resource: 'megacredits', amount: 2}]},
+      ]},
+    }}});
+    try {
+      const gain = wrapper.get('[data-test="return-megacredits"]');
+      expect(gain.text()).eq('+8');
+      await gain.trigger('focus');
+      const rows = document.querySelectorAll('.tag-buffs-row');
+      expect(rows).has.length(2);
+      expect(rows[0].querySelector('.tag-buffs-condition')?.textContent).eq('≥20');
+      expect(rows[1].querySelector('.card-resource-money')?.textContent).eq('4');
     } finally {
       wrapper.unmount();
     }

@@ -66,6 +66,16 @@ export class Ecotec extends CorporationCard implements ICorporationCard {
     }
   }
 
+  public getRebatesOnCardPlayed(player: IPlayer, card: ICard) {
+    // When the new project can hold microbes it will itself be a target by resolution time.
+    if (card.resourceType === CardResource.MICROBE || card.resourceType === CardResource.WARE ||
+      player.getResourceCards(CardResource.MICROBE).length > 0) {
+      return [];
+    }
+    const amount = player.tags.cardTagCount(card, [Tag.ANIMAL, Tag.PLANT, Tag.MICROBE]);
+    return amount ? [{resource: Resource.PLANTS, amount}] : [];
+  }
+
   public onCardPlayed(player: IPlayer, card: ICard) {
     this.process(player, player.tags.cardTagCount(card, [Tag.ANIMAL, Tag.PLANT, Tag.MICROBE]));
     return undefined;

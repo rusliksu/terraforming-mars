@@ -29,13 +29,15 @@
           <span class="played-cards-count">{{ numberOfPlayedCards }}</span>
         </button>
       </div>
-      <div class="tag-display player-board-blue-action-counter" :class="tooltipCss" :data-tooltip="$t('The number of available actions on active cards')">
+      <TagBuffs class="tag-display player-board-blue-action-counter" :buffs="actionDetails"
+        :label="player.availableBlueCardActions ? 'Available card actions' : 'Unused actions (availability may vary)'"
+        :class="actionDetails.length ? undefined : tooltipCss" :data-tooltip="$t('The number of available actions on active cards')">
         <div class="tag-count tag-action-card">
           <div class="blue-stripe"></div>
           <div class="red-arrow"></div>
         </div>
         <span class="tag-count-display">{{ availableBlueActionCount }}</span>
-      </div>
+      </TagBuffs>
     </div>
     <PlayerTags :player="player" :playerView="playerView" :hideZeroTags="hideZeroTags" :isTopBar="isTopBar" />
     <PlayerAlliedParty :player="player" :morePartiesExpansion="playerView.game.gameOptions.expansions.moreParties" />

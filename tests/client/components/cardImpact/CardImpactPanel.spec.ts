@@ -4,11 +4,44 @@ import {globalConfig} from '../getLocalVue';
 import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
 import {CardImpactLine} from '@/common/models/CardImpact';
 import {Tag} from '@/common/cards/Tag';
+import {CardName} from '@/common/cards/CardName';
 
 describe('CardImpactPanel', () => {
   it('renders nothing without impact', () => {
-    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {impact: undefined}});
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {name: CardName.ANTS}}});
     expect(wrapper.find('.card-impact').exists()).is.false;
+  });
+
+  it('shows surplus credits after a free play and keeps non-credit gains out of the total', async () => {
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {
+      name: CardName.TECHNOLOGY_DEMONSTRATION, calculatedCost: 0,
+      playCost: {base: 5, changes: [{source: CardName.EARTH_CATAPULT, amount: -2}, {source: CardName.QUANTUM_EXTRACTOR, amount: -2},
+        {source: CardName.SPACE_STATION, amount: -2}], rebates: [
+        {source: CardName.MEDIA_GROUP, resources: [{resource: 'megacredits', amount: 3}]},
+        {source: CardName.OPTIMAL_AEROBRAKING, resources: [{resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3}]},
+      ]},
+    }}});
+    try {
+      expect(wrapper.get('[data-test="price-change"]').text()).eq('−5');
+      expect(wrapper.get('[data-test="pay-now"]').text()).eq('0');
+      expect(wrapper.get('[data-test="net-cost"]').text()).eq('+6');
+      expect(wrapper.text()).contains('Net gain');
+      await wrapper.get('[data-test="return-heat"]').trigger('mouseenter');
+      expect(document.querySelectorAll('.tag-buffs-popup .card-container')).has.length(1);
+      expect(document.querySelector('.tag-buffs-popup')?.textContent).contains('Optimal Aerobraking');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('shows an increased price and accounts separately for the Reds payment', () => {
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {
+      name: CardName.OPEN_CITY, calculatedCost: 26, additionalProjectCosts: {redsCost: 3},
+      playCost: {base: 23, changes: [{source: CardName.BLOCKHOUSE, amount: 3}], rebates: []},
+    }}});
+    expect(wrapper.get('[data-test="price-change"]').text()).eq('+3');
+    expect(wrapper.get('[data-test="pay-now"]').text()).eq('26');
+    expect(wrapper.get('[data-test="net-cost"]').text()).eq('29');
   });
 
   it('shows basis and result, production on its own area', () => {
@@ -16,7 +49,7 @@ describe('CardImpactPanel', () => {
       basis: {type: 'count', count: {kind: 'tag', tag: Tag.PLANT, own: 2, wild: 1, self: 0, others: false}},
       gains: [{resource: 'plants', amount: 3, production: true}],
     }];
-    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {impact}});
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {name: CardName.ANTS, impact}}});
     expect(wrapper.findAll('.card-impact-line')).has.length(1);
     expect(wrapper.find('.card-impact-basis').text()).contains('2').and.contains('+ 1');
     expect(wrapper.find('.tag-wild').exists()).is.true;
@@ -32,7 +65,7 @@ describe('CardImpactPanel', () => {
         {player: {color: 'blue', name: 'Blue'}, amount: 0, protected: true},
       ],
     }];
-    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {impact}});
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {name: CardName.DEIMOS_DOWN, impact}}});
     const chips = wrapper.findAll('.card-impact-target');
     expect(chips).has.length(2);
     expect(chips[0].classes()).contains('player-bg-color-green');

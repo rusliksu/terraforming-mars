@@ -28,11 +28,29 @@ describe('TagBuffs', () => {
       const popup = document.querySelector('[data-test="tag-buffs-popup"]');
       expect(popup?.id).eq(toggle.attributes('aria-describedby'));
       expect((popup as HTMLElement).style.left).eq('10px');
+      expect(popup?.querySelectorAll('.card-container')).has.length(1);
+      expect(popup?.querySelector('.card-effect-box')).not.eq(null);
       expect(popup?.textContent).contains('Venusian Animals');
       expect(popup?.textContent).contains('When you play a science tag');
       await toggle.trigger('mouseleave');
       await nextTick();
       expect(document.querySelector('[data-test="tag-buffs-popup"]')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('shows a card only once for multiple matching effects and closes on Escape', async () => {
+    const wrapper = mount(TagBuffs, {
+      ...globalConfig,
+      attachTo: document.body,
+      props: {buffs: [...buffs, ...buffs], label: 'Science'},
+    });
+    try {
+      await wrapper.trigger('focus');
+      expect(document.querySelectorAll('.tag-buffs-popup .card-container')).has.length(1);
+      await wrapper.trigger('keydown', {key: 'Escape'});
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
     } finally {
       wrapper.unmount();
     }

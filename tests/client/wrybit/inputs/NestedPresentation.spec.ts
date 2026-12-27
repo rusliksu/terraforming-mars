@@ -27,18 +27,54 @@ function projectInput(): SelectProjectCardToPlayModel {
   };
 }
 
+function mountProject(input: SelectProjectCardToPlayModel, wrybit: boolean) {
+  const view = fakePlayerViewModel({waitingFor: input, thisPlayer: fakePublicPlayerModel({megacredits: 50})});
+  return mount(SelectProjectCardToPlay, {
+    global: {...globalConfig.global, provide: {
+      [INPUT_PRESENTATIONS as symbol]: computed(() => wrybit ? {projectCard: markRaw(SourceProject), paymentForm: markRaw(SourcePayment)} : undefined),
+    }},
+    props: {playerView: view, playerinput: input, onsave: vi.fn(), showsave: true},
+  });
+}
+
 describe('nested permanent input controllers', () => {
   for (const wrybit of [false, true]) {
+    it('keeps the payable amount separate from returns in ' + (wrybit ? 'Wrybit' : 'Classic'), async () => {
+      const input = projectInput();
+      input.cards[0].name = CardName.DEIMOS_DOWN;
+      input.cards[0].calculatedCost = 26;
+      input.cards[0].playCost = {base: 31, changes: [
+        {source: CardName.EARTH_CATAPULT, amount: -2},
+        {source: CardName.SPACE_STATION, amount: -2},
+        {source: CardName.RESEARCH_OUTPOST, amount: -1},
+      ], rebates: [
+        {source: CardName.CREDICOR, resources: [{resource: 'megacredits', amount: 4}]},
+        {source: CardName.OPTIMAL_AEROBRAKING, resources: [{resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3}]},
+      ]};
+      const wrapper = mountProject(input, wrybit);
+      try {
+        await flushPromises();
+        expect(wrapper.get('[data-test="price-change"]').text()).eq('−5');
+        expect(wrapper.get('[data-test="pay-now"]').text()).eq('26');
+        expect(wrapper.getComponent(PaymentForm).props('cost')).eq(26);
+        expect(wrapper.get('[data-test="return-megacredits"]').text()).eq('+7');
+        expect(wrapper.get('[data-test="return-heat"]').text()).eq('+3');
+        expect(wrapper.get('[data-test="net-cost"]').text()).eq('19');
+        await wrapper.get('.project-cost .tag-buffs-toggle').trigger('mouseenter');
+        expect(document.querySelectorAll('.tag-buffs-popup .card-container')).has.length(3);
+        await wrapper.get('input[value="Birds"]').setValue(true);
+        expect(wrapper.find('[data-test="project-cost-preview"]').exists()).is.false;
+        expect(document.querySelector('.tag-buffs-popup')).eq(null);
+        expect(wrapper.getComponent(PaymentForm).props('cost')).eq(10);
+      } finally {
+        wrapper.unmount();
+      }
+    });
+
     it('updates the impact before payment in ' + (wrybit ? 'Wrybit' : 'Classic'), async () => {
       const input = projectInput();
       input.cards[0].impact = [{basis: {type: 'count', count: {kind: 'total', count: 2}}, gains: [{resource: 'vp', amount: 2}]}];
-      const view = fakePlayerViewModel({waitingFor: input, thisPlayer: fakePublicPlayerModel({megacredits: 50})});
-      const wrapper = mount(SelectProjectCardToPlay, {
-        global: {...globalConfig.global, provide: {
-          [INPUT_PRESENTATIONS as symbol]: computed(() => wrybit ? {projectCard: markRaw(SourceProject), paymentForm: markRaw(SourcePayment)} : undefined),
-        }},
-        props: {playerView: view, playerinput: input, onsave: vi.fn(), showsave: true},
-      });
+      const wrapper = mountProject(input, wrybit);
       try {
         await flushPromises();
         expect(wrapper.get('.card-impact-result').text()).contains('+2');

@@ -76,6 +76,16 @@ export function actionText(name: CardName): string {
   return texts.find((text) => text.startsWith('Action:')) ?? '';
 }
 
+export function availableActionBuffs(player: PublicPlayerModel) {
+  const names = player.availableBlueCardActions ?? player.tableau
+    .map((card) => card.name)
+    .filter((name) => {
+      const card = getCard(name);
+      return card?.hasAction && card.type !== CardType.CEO && !player.actionsThisGeneration?.includes(name);
+    });
+  return names.map((source) => ({source, text: actionText(source)}));
+}
+
 function collectTagEffects(node: unknown, effects: Array<TagEffect>): void {
   if (Array.isArray(node)) {
     for (const item of node) {
@@ -211,14 +221,14 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
   }
 
   for (const rebate of cardRebates(player, view)) {
-    if (rebate.tag === undefined) {
-      continue;
+    const tags = rebate.tag === undefined ? rebate.conditionTags ?? [] : [rebate.tag];
+    for (const tag of tags) {
+      addUnlessTrigger(tag, {
+        kind: 'rebate',
+        source: rebate.source,
+        text: rebateText(rebate.resources, rebate.condition),
+      });
     }
-    addUnlessTrigger(rebate.tag, {
-      kind: 'rebate',
-      source: rebate.source,
-      text: rebateText(rebate.resources, rebate.condition),
-    });
   }
 
   return map as TagBuffMap;

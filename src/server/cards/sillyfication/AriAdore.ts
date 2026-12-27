@@ -66,6 +66,19 @@ export class AriAdore extends Card implements IProjectCard {
     this.processTags(player, [tag]);
   }
 
+  public getRebatesOnCardPlayed(_player: IPlayer, card: ICard) {
+    const seen = new Set(this.allTags);
+    let amount = 0;
+    for (const tag of this.tagsForCard(card)) {
+      // A clone will become a player-selected tag before triggers resolve.
+      if (tag !== Tag.CLONE && !seen.has(tag)) {
+        seen.add(tag);
+        amount += seen.size;
+      }
+    }
+    return amount ? [{resource: Resource.MEGACREDITS, amount}] : [];
+  }
+
   public onCardPlayed(player: IPlayer, card: ICard) {
     this.processTags(player, this.tagsForCard(card));
   }

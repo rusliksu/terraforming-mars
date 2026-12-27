@@ -91,14 +91,19 @@ export class CutoutNetworks extends CorporationCard implements ICorporationCard,
     return undefined;
   }
 
+  public getRebatesOnCardPlayed(_player: IPlayer, card: ICard) {
+    return !this.flipped && card.name === CardName.DEAD_DROP ? [{resource: Resource.MEGACREDITS, amount: 5}] : [];
+  }
+
   public onCardPlayedByAnyPlayer(cardOwner: IPlayer, card: ICard, activePlayer: IPlayer): void {
     if (card.name !== CardName.DEAD_DROP) {
       return;
     }
     const player = cardOwner;
-    if (!this.flipped) {
+    const [rebate] = this.getRebatesOnCardPlayed(player, card);
+    if (rebate) {
       player.defer(() => {
-        player.stock.add(Resource.MEGACREDITS, 5, {log: true, from: {card: this}});
+        player.stock.add(rebate.resource, rebate.amount, {log: true, from: {card: this}});
         this.flipped = true;
         player.game.log('${0} flipped ${1} to its back side', (b) => b.player(player).card(this));
         return undefined;

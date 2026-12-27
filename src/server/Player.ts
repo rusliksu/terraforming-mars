@@ -8,6 +8,8 @@ import {notifyAiPlayerWaiting} from './ai/aiHook';
 import {MILESTONE_COST, PRODUCTION_MINIMUMS, REDS_RULING_POLICY_COST} from '../common/constants';
 import {ceosFromJSON, corporationCardsFromJSON, newCorporationCard, newProjectCard, preludesFromJSON} from './createCard';
 import {CardName} from '../common/cards/CardName';
+import {ProjectPriceChange} from '../common/cards/CardRebates';
+import {ColonyName} from '../common/colonies/ColonyName';
 import {CardType} from '../common/cards/CardType';
 import {Color, normalizePlayerNameForColor} from '../common/Color';
 import {ICorporationCard} from './cards/corporation/ICorporationCard';
@@ -1023,33 +1025,44 @@ export class Player implements IPlayer {
     }
   }
 
-  public getCardCost(card: IProjectCard): number {
+  public getCardCost(card: IProjectCard, changes?: Array<ProjectPriceChange>): number {
     let cost = card.cost;
-    cost -= this.colonies.cardDiscount;
+    // The private play preview can collect sources in the same pass used for payment.
+    function adjust(source: ProjectPriceChange['source'], amount: number) {
+      cost += amount;
+      if (changes && amount !== 0) {
+        changes.push({source, amount});
+      }
+    }
+    adjust(ColonyName.IAPETUS, -this.colonies.cardDiscount);
 
     for (const playedCard of this.tableau) {
-      cost -= playedCard.getCardDiscount?.(this, card) ?? 0;
+      if (playedCard.getCardDiscount) {
+        adjust(playedCard.name, -playedCard.getCardDiscount(this, card));
+      }
     }
 
     // Playwrights hook
     this.removedFromPlayCards.forEach((removedFromPlayCard) => {
       if (removedFromPlayCard.getCardDiscount !== undefined) {
-        cost -= removedFromPlayCard.getCardDiscount(this, card);
+        adjust(removedFromPlayCard.name, -removedFromPlayCard.getCardDiscount(this, card));
       }
     });
 
     // A card discounting its own purchase cost (unlike getCardDiscount, which only ever
     // applies to other cards, since this card isn't in the tableau yet).
-    cost -= card.getOwnCostReduction?.(this) ?? 0;
+    adjust(card.name, -(card.getOwnCostReduction?.(this) ?? 0));
 
-    cost -= TurmoilHandler.getCardDiscount(this, card);
+    adjust(PartyName.UNITY, -TurmoilHandler.getCardDiscount(this, card));
 
     // Tax effects from a played card (e.g. Blockhouse), unlike getCardDiscount which
     // only ever benefits the acting player's own plays. Applies to every player's tableau,
     // including this player's own.
     for (const owner of this.game.players) {
       for (const playedCard of owner.tableau) {
-        cost += playedCard.getCardCostIncrease?.(owner, this, card) ?? 0;
+        if (playedCard.getCardCostIncrease) {
+          adjust(playedCard.name, playedCard.getCardCostIncrease(owner, this, card));
+        }
       }
     }
 

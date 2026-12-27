@@ -3,9 +3,10 @@ import {ColonyModel} from '../../common/models/ColonyModel';
 import {Color} from '../../common/Color';
 import {IGame} from '../IGame';
 import {ICard} from '../cards/ICard';
-import {isIProjectCard} from '../cards/IProjectCard';
+import {IProjectCard, isIProjectCard} from '../cards/IProjectCard';
 import {isICloneTagCard} from '../cards/pathfinders/ICloneTagCard';
 import {IPlayer} from '../IPlayer';
+import {ProjectPriceChange} from '../../common/cards/CardRebates';
 import {PlayCardMetadata} from '../inputs/SelectCardToPlay';
 import {IColony} from '../colonies/IColony';
 import {CardName} from '../../common/cards/CardName';
@@ -48,6 +49,7 @@ export function cardsToModel(
   options: {
     showResources?: boolean,
     showCalculatedCost?: boolean,
+    previewProject?: (card: IProjectCard, model: CardModel, changes: ReadonlyArray<ProjectPriceChange>) => void,
     extras?: Map<CardName, PlayCardMetadata>,
     enabled?: ReadonlyArray<boolean>, // If provided, then the cards with false in `enabled` are not selectable and grayed out
   } = {},
@@ -67,19 +69,10 @@ export function cardsToModel(
     }
     const inSpireResources = card.renderStoredResources?.();
 
-    let calculatedCost = card.cost;
-    if (options.showCalculatedCost) {
-      if (isIStandardProjectCard(card)) {
-        calculatedCost = options.extras?.get(card.name)?.overriddenCost ?? card.getAdjustedCost(player);
-      } else if (isIProjectCard(card) && card.cost !== undefined) {
-        calculatedCost = player.getCardCost(card);
-      }
-    }
-
     const model: CardModel = {
       resources: options.showResources ? card.resourceCount : undefined,
       name: card.name,
-      calculatedCost,
+      calculatedCost: card.cost,
       bonusResource: isIProjectCard(card) ? card.bonusResource : undefined,
       discount: discount,
       cloneTag: isICloneTagCard(card) ? card.cloneTag : undefined,
@@ -91,12 +84,23 @@ export function cardsToModel(
     if (isIStandardProjectCard(card)) {
       model.standardProjectCanPayWith = card.canPayWith(player);
     }
-    if (card.isDisabled) {
-      model.isDisabled = true;
-    } else if (options.enabled?.[index] === false) {
+    if (card.isDisabled || options.enabled?.[index] === false) {
       model.isDisabled = true;
     }
-    const playCardMetadata = options?.extras?.get(card.name);
+    const playCardMetadata = options.extras?.get(card.name);
+    if (options.showCalculatedCost) {
+      if (isIStandardProjectCard(card)) {
+        model.calculatedCost = playCardMetadata?.overriddenCost ?? card.getAdjustedCost(player);
+      } else if (isIProjectCard(card) && card.cost !== undefined) {
+        if (options.previewProject && !model.isDisabled) {
+          const changes: Array<ProjectPriceChange> = [];
+          model.calculatedCost = player.getCardCost(card, changes);
+          options.previewProject(card, model, changes);
+        } else {
+          model.calculatedCost = player.getCardCost(card);
+        }
+      }
+    }
 
     if ((isIProjectCard(card) || isIStandardProjectCard(card)) && card.additionalProjectCosts) {
       model.additionalProjectCosts = card.additionalProjectCosts;

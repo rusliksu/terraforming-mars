@@ -30,7 +30,7 @@
     </template>
     <WarningsComponent v-if="card !== undefined" :warnings="card.warnings" />
 
-    <CardImpactPanel v-if="showPaymentSection && card?.impact" :impact="card.impact" />
+    <CardImpactPanel v-if="showPaymentSection && card" :card="card" />
     <PresentationHost :hosts="paymentHost" />
   </div>
   <InputPortal :target="paymentHost.target.value">

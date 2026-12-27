@@ -653,6 +653,21 @@
       .payments_field .payments-input.form-input {width: 66px;}
       .payments_target {min-width: 46px; padding: 0 4px;}
       .payments_group_title {white-space: normal;}
+
+      // Let the longer remainder heading span both numeric columns on small phones.
+      @media (max-width: 385px) {
+        width: 100%;
+
+        .payments_group_title--cost {grid-column: 1;}
+        .payments_group_title--rest {grid-column: 2 / -1; justify-self: end;}
+        .payments_field .payments-input.form-input {width: 59px; padding: 0 4px 0 26px;}
+        .payments-type-icon {left: 4px;}
+        .payments-unit-subtotal, .payments_rest {font-size: 15px; column-gap: 2px;}
+        .payments-unit-subtotal {min-width: 0; grid-template-columns: auto 1fr 18px;}
+        .payments_equals {padding: 0;}
+        .payments_rest {grid-template-columns: auto 18px;}
+        .payments-type-smallicon {height: 18px; width: 18px;}
+      }
     }
   }
 

@@ -8,6 +8,9 @@ import PlayerInputFactory from '@/client/components/PlayerInputFactory.vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {PlayerInputModel, SelectCardModel} from '@/common/models/PlayerInputModel';
 import {asComplete} from './utils/models';
+import {fakePlayerViewModel, fakePublicPlayerModel} from './testHelpers';
+import {CardName} from '@/common/cards/CardName';
+import {Payment} from '@/common/inputs/Payment';
 
 describe('OrOptions', () => {
   afterEach(() => {
@@ -341,7 +344,41 @@ describe('OrOptions', () => {
     expect(savedData).to.deep.eq({type: 'or', index: 1, response: {type: 'option'}});
   });
 
-  it('showChildSaveButton is true only for multi-select cards', () => {
+  it('keeps one Classic confirm button by the payment and switches it back for Pass', async () => {
+    const replies: Array<InputResponse> = [];
+    const component = mount(OrOptions, {
+      global: {...globalConfig.global, components: {PlayerInputFactory}},
+      props: {
+        playerView: fakePlayerViewModel({thisPlayer: fakePublicPlayerModel({megacredits: 20})}),
+        playerinput: {
+          type: 'or', title: 'Take your action', buttonLabel: 'Take action',
+          options: [
+            asComplete<PlayerInputModel>({
+              type: 'projectCard', title: 'Play a card', buttonLabel: 'Play card',
+              cards: [{name: CardName.BIRDS, calculatedCost: 10}], paymentOptions: {},
+            }),
+            {type: 'option', title: 'Pass', buttonLabel: 'Pass'},
+          ],
+        },
+        onsave: (response: InputResponse) => replies.push(response),
+        showsave: true,
+      },
+    });
+    await component.vm.$nextTick();
+    const confirm = '[data-hotkey="confirm"]';
+    expect(component.findAll(confirm)).has.length(1);
+    await component.get('.project-payment ' + confirm).trigger('click');
+    expect(replies).deep.eq([{type: 'or', index: 0, response: {
+      type: 'projectCard', card: CardName.BIRDS, payment: Payment.of({megacredits: 10}),
+    }}]);
+    await component.findAll('.form-radio input')[1].setValue(true);
+    expect(component.find('.project-payment').exists()).is.false;
+    expect(component.findAll(confirm)).has.length(1);
+    await component.get(confirm).trigger('click');
+    expect(replies[1]).deep.eq({type: 'or', index: 1, response: {type: 'option'}});
+  });
+
+  it('leaves the save button to a multi-select but keeps single-card choices in the parent', () => {
     const vm = mount(OrOptions, {
       ...globalConfig,
       global: {...globalConfig.global, components: {'PlayerInputFactory': PlayerInputFactory}},

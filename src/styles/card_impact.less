@@ -20,13 +20,19 @@
 
 // Reserve space for the magnified card and its selection glow without moving the payment form on hover.
 @media (hover: hover) and (pointer: fine) {
-  .preferences-magnify-cards .payments-cont > .card-impact-frame {
+  .preferences-magnify-cards .payments-cont > .project-checkout {
     margin-top: 36px;
   }
 }
 
 .or-tab-footer:has(> .card-impact-frame) {
   flex-wrap: wrap;
+  column-gap: 10px;
+
+  // Keep the action number and play button together with longer translated labels.
+  .payments_balance {column-gap: 8px;}
+  .payments-unit-subtotal {margin-left: 0;}
+  .payments_total .payments-total-value {max-width: 96px; flex-wrap: wrap;}
 
   > .card-impact-frame {
     order: -1;

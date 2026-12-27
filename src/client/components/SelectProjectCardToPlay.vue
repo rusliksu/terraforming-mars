@@ -30,14 +30,17 @@
     </template>
     <WarningsComponent v-if="card !== undefined" :warnings="card.warnings" />
 
-    <CardImpactPanel v-if="showPaymentSection && card" :card="card" />
-    <PresentationHost :hosts="paymentHost" />
+    <div :class="{'project-checkout': isProjectCard}">
+      <CardImpactPanel v-if="showPaymentSection && card" :card="card" />
+      <PresentationHost :hosts="paymentHost" />
+    </div>
   </div>
   <InputPortal :target="paymentHost.target.value">
     <PaymentForm
       v-if="showPaymentSection"
       ref="paymentForm"
       :key="cardName"
+      :project="isProjectCard"
       :cost="cost"
       :order="order"
       :ledger="ledger"
@@ -151,6 +154,9 @@ export default defineComponent({
     },
     showPaymentSection(): boolean {
       return this.card !== undefined && this.card.isDisabled !== true;
+    },
+    isProjectCard(): boolean {
+      return this.showPaymentSection && this.card?.standardProjectCanPayWith === undefined;
     },
     canUseTitaniumRegularly(): boolean {
       return this.tags.includes(Tag.SPACE) ||

@@ -312,9 +312,11 @@ export default defineComponent({
         });
       };
     },
-    // When the child component is a multi-select card, let it render its own save button.
-    // This allows the child to control the button label (e.g. "Sell 3 patents").
+    // Classic keeps the play button with the payment. Wrybit owns its footer.
     showChildSaveButton(option: PlayerInputModel): boolean {
+      if (option.type === 'projectCard') {
+        return this.orPresentation === undefined && option.cards.some((card) => card.standardProjectCanPayWith === undefined);
+      }
       return option.type === 'card' && !(option.max === 1 && option.min === 1);
     },
     saveData(attempt?: SaveAttempt, respond?: (response: OrOptionsResponse) => void): MaybePromise<SaveOutcome> {

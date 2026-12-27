@@ -6,6 +6,136 @@
   max-width: 600px;
 }
 
+.project-checkout {
+  width: 100%;
+  max-width: 760px;
+  margin: 8px 0;
+  box-sizing: border-box;
+  container-type: inline-size;
+  background: #161b25;
+  border: 1px solid #414a5d;
+  border-radius: 10px;
+  color: #eef2fa;
+  font: 15px / 1.35 Arial, sans-serif;
+  text-shadow: none;
+
+  .card-impact-frame {
+    margin: 0;
+    border-radius: 9px 9px 0 0;
+    border-bottom: 1px solid #3c4659;
+  }
+
+  .project-payment {
+    max-width: none;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    padding: 10px 12px 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .payments-table {
+    flex: 1 1 460px;
+    border-collapse: collapse;
+  }
+
+  th {
+    padding: 0 10px 4px;
+    color: #cbd1dd;
+    text-align: center;
+    font-size: 12px;
+    font-weight: normal;
+    white-space: nowrap;
+  }
+
+  th:first-child {text-align: left; padding-left: 0;}
+  td {padding: 3px 0; vertical-align: middle;}
+  th + th, .project-payment-total, .project-payment-rest {border-left: 1px solid #394356;}
+
+  td[inert] .payments-type {opacity: 0.55;}
+
+  .payments-type {
+    align-items: center;
+    gap: 4px;
+    .btn {margin: 0; border-radius: 6px;}
+    .payments-input.form-input {
+      margin: 0;
+      max-width: 54px;
+      height: 34px;
+      font-size: 19px;
+      border-radius: 5px;
+      background: #f0f3f8;
+      color: #1d2430;
+    }
+  }
+
+  .resource-icon {
+    width: 20px;
+    height: 20px;
+    background-repeat: no-repeat;
+    background-size: contain;
+    vertical-align: middle;
+  }
+
+  .payments-type-icon {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-right: 4px;
+  }
+
+  .payments-unit-subtotal, .project-payment-rest, .project-payment-total {
+    text-align: center;
+    white-space: nowrap;
+    font-size: 17px;
+    font-weight: bold;
+    padding: 3px 12px;
+  }
+
+  .project-payment-equals {color: #98a7be; margin-right: 4px;}
+  .project-payment-label {display: none;}
+  .project-payment-amount {font-size: 19px;}
+  .project-payment-total small {display: block; font-size: 12px;}
+  .payments_total_exact {color: #9ce9bd;}
+  .payments-total-over {color: #ffce7e;}
+  .payments-total-under, .is-negative {color: #ffab99;}
+  .is-empty {opacity: 0.6;}
+  .payments-save {margin-left: auto;}
+  .payments-save .btn {margin: 0; min-height: 42px; white-space: normal;}
+  .tm-warning {order: 1; width: 100%;}
+}
+
+@container (max-width: 520px) {
+  .project-checkout .project-payment {
+    padding: 8px;
+    .payments-type {gap: 2px;}
+    .payments-input {width: 40px; padding: 0; font-size: 16px;}
+    .payments-type-icon {margin: 0; width: 22px; height: 22px;}
+    .payments-unit-subtotal, .project-payment-rest, .project-payment-total, th {padding: 3px 5px;}
+    .project-payment-equals {display: none;}
+    .payments-save, .payments-save .btn {width: 100%;}
+  }
+}
+
+// Narrow panels keep the controls together and show the total after the last resource.
+@container (max-width: 430px) {
+  .project-checkout .payments-table:has(.project-payment-total) {
+    display: block;
+    thead {display: none;}
+    tbody {display: grid; grid-template-columns: auto 1fr; gap: 4px;}
+    tr {display: contents;}
+    td:first-child, .project-payment-total {grid-column: 1 / -1;}
+    .payments-type {justify-content: space-between;}
+    .payments-type .btn-max {font-size: 14px; padding: 0 6px;}
+    .payments-unit-subtotal, .project-payment-rest {margin: 0; padding: 0; font-size: 15px;}
+    .project-payment-equals {display: inline;}
+    .project-payment-rest {text-align: right; border: 0;}
+    .project-payment-total {order: 1; border: 0; border-top: 1px solid #394356; margin-top: 4px;}
+    .project-payment-label {display: inline; font-size: 12px; font-weight: normal; color: #cbd1dd; margin-right: 6px;}
+  }
+}
+
 .payments-cont .nes-container.with-title > .payments-title {
   display: table;
   padding: 0 .5rem;

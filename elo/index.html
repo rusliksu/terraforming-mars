@@ -24,7 +24,9 @@ h2 { font-size: 1.3em; margin-top: 40px; }
 .my-games button { font: inherit; color: #c2cadd; cursor: pointer; background: transparent; padding: 8px; min-height: 42px; border: 0; border-radius: 6px; }
 .my-games button:hover { color: white; text-decoration: underline; }
 .my-games button:disabled { opacity: 0.55; cursor: default; }
-.my-games form { margin-top: 20px; padding: 18px; background: #16213e; border-radius: 10px; }
+.my-games summary { margin-top: 8px; padding: 12px 0; width: fit-content; color: #bfd1f2; cursor: pointer; }
+.my-games summary:hover { color: white; }
+.my-games form { padding: 18px; background: #16213e; border-radius: 10px; }
 .my-games label { font-weight: 600; }
 .my-games-entry { display: flex; gap: 8px; margin-top: 8px; }
 .my-games input { flex: 1; min-width: 0; padding: 10px; background: #10172c; color: white; border: 1px solid #536281; border-radius: 6px; font: inherit; }
@@ -359,16 +361,19 @@ a:hover { text-decoration: underline; }
   </div>
   <div class="my-games-message" id="myGamesNotice" role="status"></div>
   <ul class="my-games-list" id="myGamesList"></ul>
-  <form id="myGamesForm" autocomplete="off">
-    <label for="myGamesLink">Your player link</label>
-    <div class="my-games-entry">
-      <input id="myGamesLink" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
-             placeholder="https://…/player?id=p…" aria-describedby="myGamesPrivacy myGamesError" required>
-      <button type="submit">Add game</button>
-    </div>
-    <p class="my-games-note" id="myGamesPrivacy"></p>
-    <div class="my-games-message" id="myGamesError" role="alert"></div>
-  </form>
+  <p class="my-games-note" id="myGamesPrivacy"></p>
+  <details>
+    <summary id="myGamesManual">Add a game manually</summary>
+    <form id="myGamesForm" autocomplete="off">
+      <label for="myGamesLink">Your player link</label>
+      <div class="my-games-entry">
+        <input id="myGamesLink" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+               placeholder="https://…/player?id=p…" aria-describedby="myGamesPrivacy myGamesError" required>
+        <button type="submit">Add game</button>
+      </div>
+    </form>
+  </details>
+  <div class="my-games-message" id="myGamesError" role="alert"></div>
 </section>
 <div class="table-scroll rating-only">
 <table class="rating-only">
@@ -2255,12 +2260,11 @@ function setupMyGames() {
   }
   tab.lang = panel.lang = ru ? "ru" : "en";
   tab.textContent = ru ? "Мои партии" : "My games";
+  document.getElementById("myGamesManual").textContent = ru ? "Добавить вручную" : "Add a game manually";
   form.querySelector("label").textContent = ru ? "Ваша ссылка игрока" : "Your player link";
   add.textContent = ru ? "Добавить" : "Add game";
   refresh.textContent = ru ? "Обновить" : "Refresh";
-  document.getElementById("myGamesPrivacy").textContent = ru ?
-    "Ссылки сохраняются только в этом браузере. На общем устройстве их смогут открыть другие." :
-    "Links are saved only in this browser. Anyone using this browser can open them.";
+  const privacy = document.getElementById("myGamesPrivacy");
   const storageError = ru ? "Не удалось сохранить список. Проверьте настройки браузера." :
     "Could not save your games. Check your browser storage settings.";
   let ids = [];
@@ -2309,6 +2313,12 @@ function setupMyGames() {
 
   function render() {
     const turns = games.filter(game => game.status === "your-turn").length;
+    const hint = ids.length === limit ?
+      (ru ? "В списке 30 партий. Уберите одну, чтобы добавлять новые." : "You have 30 games. Remove one to add another.") :
+      (ru ? "При входе по ссылке игрока партия добавляется автоматически." : "Games are added automatically when you open a player link.");
+    privacy.textContent = hint + (ru ?
+      " Ссылки хранятся только в этом браузере. На общем устройстве их смогут открыть другие." :
+      " Links are saved only in this browser. Anyone using this browser can open them.");
     summary.textContent = ids.length === 0 ? (ru ? "Пока нет партий" : "No games yet") :
       (ru ? "Партии (" : "Games (") + ids.length + ")" + (turns ? (ru ? " · Ваш ход (" : " · Your turn (") + turns + ")" : "");
     refresh.hidden = ids.length === 0;

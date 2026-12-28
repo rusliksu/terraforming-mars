@@ -55,6 +55,9 @@ describe('My games on the Elo page', () => {
     };
     const rows = () => Array.from(window.document.querySelectorAll<HTMLLIElement>('#myGamesList li'));
     const add = async (value: string) => {
+      if (!find<HTMLDetailsElement>('#myGames details').open) {
+        find('#myGamesManual').click();
+      }
       find<HTMLInputElement>('#myGamesLink').value = value;
       find('#myGamesForm button').click();
       await flush();
@@ -72,10 +75,13 @@ describe('My games on the Elo page', () => {
     assert.equal(window.location.hash, '#my-games');
     assert.equal(find('#myGamesTab').textContent, 'Мои партии');
     assert.equal(find('#myGames').hidden, false);
+    assert.match(find('#myGamesPrivacy').textContent ?? '', /автоматически/);
+    assert.equal(find<HTMLDetailsElement>('#myGames details').open, false);
     assert.equal(find('.rating-only').style.display, 'none');
     assert.match(rows()[0].textContent ?? '', /Ждём Bailey/);
 
     await add(origin + '/player?id=p2&source=test#other');
+    assert.equal(find<HTMLDetailsElement>('#myGames details').open, true);
     assert.equal(find<HTMLInputElement>('#myGamesLink').value, '');
     assert.equal(window.localStorage.getItem(key), '["p1","p2"]');
     assert.equal(requests[1].method, 'POST');
@@ -165,6 +171,7 @@ describe('My games on the Elo page', () => {
   it('handles a second tab removing a link and does not restore it during refresh', async () => {
     const {window, requests, rows, find} = await openPage(['p1', 'p2'], '#my-games', 'en');
     assert.equal(find('#myGamesTab').textContent, 'My games');
+    assert.match(find('#myGamesPrivacy').textContent ?? '', /automatically/);
     assert.match(rows()[0].textContent ?? '', /Your turn/);
     window.localStorage.setItem(key, '["p1"]');
     window.dispatchEvent(new window.StorageEvent('storage', {key}));
@@ -192,6 +199,7 @@ describe('My games on the Elo page', () => {
   it('limits the saved list to 30 links without dropping the oldest game', async () => {
     const saved = Array.from({length: 30}, (_, i) => 'p' + i);
     const {window, requests, find, rows, add} = await openPage(saved, '#my-games');
+    assert.match(find('#myGamesPrivacy').textContent ?? '', /30/);
     await add('/player?id=p900');
     assert.match(find('#myGamesError').textContent ?? '', /30/);
     assert.equal(requests.length, 1);

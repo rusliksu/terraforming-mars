@@ -1,4 +1,46 @@
+.action-step-chips {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-shadow: none;
+}
+
+.action-step-chip {
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  color: #a4a9b6;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+
+  &--now {
+    border-color: @bg_action;
+    background: fade(@bg_action, 22%);
+    color: #ece9e2;
+  }
+
+  &--next {
+    opacity: 0.6;
+  }
+
+  &--done {
+    color: #8be28f;
+    border-color: fade(#8be28f, 35%);
+  }
+}
+
 .wf-options {
+  .wf-action:has(> .action-step-chips) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    > .btn {margin: 0;}
+  }
+
   // Keep the irreversible bot takeover action visually separate from ordinary actions.
   > .wf-option[data-input-annotation='surrender-action'] {
     margin-top: 18px;

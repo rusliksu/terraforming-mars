@@ -68,6 +68,7 @@ describe('source grouped choices over our native input controllers', () => {
     try {
       await flushPromises();
       expect(wrapper.find('button[data-option-index="1"]').exists()).is.false;
+      expect(wrapper.findAll('.action-step-chips')).has.length(1);
       expect(wrapper.get('.actions-tab-sections').text()).contains('CEO');
       expect(wrapper.get('[data-inactive-section="Actions already used"]').text()).contains('Apollo');
       expect(wrapper.get('[data-inactive-section="Actions already used"]').text()).contains('Birds');

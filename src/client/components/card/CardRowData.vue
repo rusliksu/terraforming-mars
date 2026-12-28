@@ -1,5 +1,5 @@
 <template>
-  <div class="card-row">
+  <div class="card-row" :class="{'card-row--multiple-items': rowData.length > 1}">
     <CardRowComponent v-for="(componentData, i) in rowData" :componentData="componentData" :key="i" />
   </div>
 </template>

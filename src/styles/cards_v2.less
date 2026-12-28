@@ -59,8 +59,9 @@
     align-items: center;
   }
   .card-requirements-max {
+    min-width: max-content;
     background-image: url(./assets/requisites/max_big.png);
-    background-size: 174px 34px;
+    background-size: calc(100% + 20px) 34px;
     background-position: -12px -4px;
     filter: grayscale(0.2);
   }
@@ -1654,10 +1655,7 @@
   }
   .card-content-corporation {
     top: -30px;
-    height: 256px !important;
-  }
-  &.card-secret-santa-society .card-corporation-box .card-effect-box-row {
-    transform: scale(0.9);
+    --card-content-height: 256px;
   }
   &.card-splice .card-corporation-logo .card-splice-logo {
     left: 72px;
@@ -1690,14 +1688,14 @@
       }
     }
   }
-  &.card-pharmacy-union {
+  &.card-pharmacy-union .card-content-wrapper {
     .card-pharmacy-union-logo {
       width: 145px;
       font-size: 20px;
       line-height: 22px;
     }
     .card-content-corporation {
-      height: auto !important;
+      height: auto;
     }
     .card-corporation-box {
       min-height: 0;
@@ -1727,7 +1725,7 @@
     flex-flow: column;
     align-items: center;
     width: 220px;
-    height: 226px;
+    height: var(--card-content-height, 226px);
     padding: 10px;
     font-size: 16px;
     line-height: 20px;
@@ -1735,9 +1733,9 @@
     text-align: center;
     padding-bottom: 0px;
 
-    // Adding scrolling for cards with huge description
+    // Keep long descriptions scrollable even when a translation changes horizontal overflow.
     &:not(.global-event-card-content) {
-      overflow-x: hidden;
+      overflow: hidden auto;
     }
 
     .card-rows {
@@ -1761,6 +1759,15 @@
       min-width: 0;
     }
 
+    // Let text wrap first. CardContent fits the entire row if the icons still need more room.
+    > .card-rows > .card-row.card-row--multiple-items {
+      min-width: min-content;
+      flex-wrap: nowrap;
+      > div {
+        min-width: auto;
+      }
+    }
+
     &::-webkit-scrollbar-track {
       background-color: transparent;
       border-radius: 0 0 32px 0;
@@ -1781,10 +1788,15 @@
     }
   }
 
+  // The resource counter includes two 4px borders. Corporations already leave space below their content.
+  &:has(> .card-resources-counter) .card-content:not(.card-content-corporation) .bottom-padding-short {
+    padding-bottom: 38px;
+  }
+
   &.card-hover-tall:hover .card-content:not(.global-event-card-content),
   &.card-auto-tall .card-content:not(.global-event-card-content) {
     height: auto;
-    min-height: 218px;
+    min-height: calc(var(--card-content-height, 226px) - 8px);
     overflow: visible;
     padding-bottom: 8px;
   }
@@ -1794,12 +1806,13 @@
     display: flex;
     flex-flow: column;
     justify-content: center;
-    min-height: 144px;
+    min-height: 122px;
     border-radius: 10px;
     background: linear-gradient(to bottom right, #cccccc, #aaaaaa, #dddddd, #cccccc, #aaaaaa, #cacaca, #aaaaaa, #cccccc);
     box-shadow: 0 0 0px 1px rgba(0, 0, 0.5);
     width: 216px;
-    padding: 0 4px;
+    // Reserve room for the absolute label even when the box is full.
+    padding: 18px 4px 4px;
     margin: 4px 0;
     /* hide points on hover by popping the overlay on top of them*/
     &:hover {
@@ -2828,8 +2841,9 @@
   }
 
   /* tiles */
-  // Spacing only. Pair with a tile class (e.g. city-tile) for the image and a tile-size--* class for dimensions.
+  // Anchor badges to their tile. Its image and size come from the tile class and tile-size--*.
   .card-tile {
+    position: relative;
     margin-left: 4px;
     margin-right: 4px;
     background-repeat: no-repeat;

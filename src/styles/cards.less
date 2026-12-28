@@ -1412,14 +1412,8 @@ input[type="radio"]:checked+.filter-div::after {
 }
 
 .card-standard-project {
-  height: 155px;
+  min-height: 155px;
   width: 235px;
-
-  &.card-standard-project--description {
-    height: auto;
-    min-height: 155px;
-    padding-bottom: 16px;
-  }
 
   .card-content-wrapper {
     .card-cost-and-tags {
@@ -1437,6 +1431,7 @@ input[type="radio"]:checked+.filter-div::after {
 
     .card-content {
       height: unset !important;
+      min-height: unset !important;
       width: unset !important;
       top: -10px;
     }

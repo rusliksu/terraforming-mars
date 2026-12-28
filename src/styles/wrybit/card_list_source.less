@@ -641,7 +641,7 @@
 
   // Spacing comes from the gap instead of the card's margin (30px on the right), otherwise two won't fit side by side when narrow.
   // Space remains on top for the cost coin and tags that stick out above the card.
-  .card-container {
+  .card-container:not(.global-event-container) {
     margin: 15px 0 0;
   }
 }

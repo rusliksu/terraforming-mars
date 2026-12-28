@@ -1763,6 +1763,18 @@
     .card-item-container {
       max-width: 100%;
       min-width: 0;
+      // Thresholds on global events sit below the symbol and count as part of the row.
+      &:has(> .card-over) {
+        display: grid;
+        grid-template-columns: auto auto;
+        justify-items: center;
+        .card-over {
+          grid-column: 1 / -1;
+          line-height: 16px;
+          font-size: 13px;
+          white-space: nowrap;
+        }
+      }
     }
 
     // Let text wrap first. CardContent fits the entire row if the icons still need more room.
@@ -1794,6 +1806,9 @@
     }
   }
 
+  &.card-ghg-producing-bacteria .card-title > .card-title {
+    margin-top: -4px;
+  }
   // Keep the last line above the counters even with the longer Russian descriptions.
   &.card-vermin .card-content-wrapper .card-content {
     padding-top: 7px;
@@ -3505,10 +3520,6 @@ each(@parties, {
   }
 })
 /* stylelint-enable @stylistic/indentation */
-
-.card-over {
-  margin: 0px 0 -59px -59px;
-}
 
 .card-resources-counter {
   .card-resource {

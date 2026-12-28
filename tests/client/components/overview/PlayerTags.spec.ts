@@ -317,7 +317,7 @@ describe('PlayerTags', () => {
     expect(fleet).eq(colony + 1);
     const fleetTag = tags[fleet]!;
     expect(fleetTag.find('.tag-count-display').text()).eq('2');
-    await fleetTag.get('.tag-buffs-toggle').trigger('mouseenter');
+    await fleetTag.get('.tag-buffs-toggle').trigger('pointerenter', {pointerType: 'mouse'});
     await nextTick();
     const popup = document.querySelector('[data-test="tag-buffs-popup"]');
     expect(popup?.textContent).contains('Trade Fleets');
@@ -345,7 +345,7 @@ describe('PlayerTags', () => {
     });
     const science = wrapper.findAll('.player-tags-secondary .tag-and-discount').find((tag) => tag.find('.tag-science').exists());
     expect(science?.classes()).includes('tag-buffs-toggle');
-    await science!.trigger('mouseenter');
+    await science!.trigger('pointerenter', {pointerType: 'mouse'});
     await nextTick();
     const popup = document.querySelector('[data-test="tag-buffs-popup"]');
     expect(popup?.textContent).contains('Venusian Animals');

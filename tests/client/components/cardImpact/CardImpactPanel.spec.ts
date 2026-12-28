@@ -26,7 +26,7 @@ describe('CardImpactPanel', () => {
       expect(wrapper.get('[data-test="pay-now"]').text()).eq('0');
       expect(wrapper.get('[data-test="net-cost"]').text()).eq('+6');
       expect(wrapper.text()).contains('Net gain');
-      await wrapper.get('[data-test="return-heat"]').trigger('mouseenter');
+      await wrapper.get('[data-test="return-heat"]').trigger('pointerenter', {pointerType: 'mouse'});
       expect(document.querySelectorAll('.tag-buffs-popup .card-resource-heat')).has.length(3);
       expect(document.querySelector('.tag-buffs-popup .card-resource-money, .tag-buffs-popup .card-container')).eq(null);
       expect(document.querySelector('.tag-buffs-popup')?.textContent).contains('Optimal Aerobraking');

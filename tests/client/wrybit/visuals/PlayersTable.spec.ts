@@ -55,10 +55,10 @@ describe('Wrybit player table with our public data', () => {
       expect(wrapper.get('[data-test="discount-all"]').text()).eq('*');
       expect(wrapper.get('[data-test="rebate-event"]').text()).eq('+3');
       const eventTag = wrapper.get('[data-test="tag-event"]');
-      await eventTag.trigger('mouseenter');
+      await eventTag.trigger('pointerenter', {pointerType: 'mouse'});
       expect(document.querySelector('.tag-buffs-popup .card-resource-money')?.textContent).eq('3');
       expect(document.querySelector('.tag-buffs-popup .card-container')).eq(null);
-      await eventTag.trigger('mouseleave');
+      await eventTag.trigger('pointerleave', {pointerType: 'mouse'});
       await wrapper.get('.hand-discount').trigger('mouseenter');
       expect(document.querySelector('.hand-discount-tooltip')?.textContent).contains('Media Group');
       await wrapper.get('.hand-discount').trigger('mouseleave');

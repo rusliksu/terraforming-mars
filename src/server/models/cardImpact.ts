@@ -246,7 +246,7 @@ function emptyTarget(target: IPlayer): CardImpactTarget {
 
 /** Mirrors RemoveAnyPlants: only opponents with plants, protections that block or reduce the loss. */
 function removePlantsImpact(player: IPlayer, count: number): Array<CardImpactLine> {
-  if (player.game.isSoloMode()) {
+  if (player.game.gameMode === 'solo') {
     return [];
   }
   const targets = player.opponents.map((target): CardImpactTarget => {
@@ -264,7 +264,7 @@ function removePlantsImpact(player: IPlayer, count: number): Array<CardImpactLin
 
 /** Steal or remove up to `max` of a standard resource from one opponent, like Hired Raiders and Sabotage do. */
 function standardResourceAttack(player: IPlayer, resource: 'steel' | 'titanium' | 'megacredits', max: number): Array<CardImpactLine> {
-  if (player.game.isSoloMode()) {
+  if (player.game.gameMode === 'solo') {
     return [];
   }
   const stockOf = (target: IPlayer) => resource === 'steel' ? target.steel : resource === 'titanium' ? target.titanium : target.megaCredits;
@@ -335,7 +335,7 @@ const BESPOKE_IMPACTS: Partial<Record<CardName, BespokeImpact>> = {
   ],
   // Virus: up to 2 animals from a card, or up to 5 plants (RemoveResourcesFromCard / RemoveAnyPlants)
   [CardName.VIRUS]: (player) => {
-    if (player.game.isSoloMode()) {
+    if (player.game.gameMode === 'solo') {
       return [];
     }
     // Animals come off one card: per opponent the most that can be taken from one of their cards

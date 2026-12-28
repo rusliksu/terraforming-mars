@@ -43,14 +43,14 @@ export class Vitor extends CorporationCard implements ICorporationCard {
   }
 
   public canTakeInitialAction(player: IPlayer): boolean {
-    return !player.game.isSoloMode() && !player.game.allAwardsFunded();
+    return player.game.gameMode !== 'solo' && !player.game.allAwardsFunded();
   }
 
   public override initialAction(player: IPlayer) {
     const game = player.game;
 
     // Awards are disabled for 1 player games
-    if (game.isSoloMode()) {
+    if (game.gameMode === 'solo') {
       return;
     }
 

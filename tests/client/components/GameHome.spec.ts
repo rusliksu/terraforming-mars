@@ -15,6 +15,7 @@ describe('GameHome', () => {
     players: [{color: 'blue', id: 'p-blue', isBotControlled: false, isSurrendered: false, name: 'Blue'}],
     spectatorId: undefined,
     gameOptions: fakeGameOptionsModel(),
+    mode: 'solo',
     lastSoloGeneration: 14,
     expectedPurgeTimeMs: 0,
   });
@@ -26,7 +27,7 @@ describe('GameHome', () => {
   it('mounts without errors', () => {
     const wrapper = shallowMount(GameHome, {
       ...globalConfig,
-      props: {game: baseGame},
+      props: {game: {...baseGame, spectatorId: 'spectator-id-123'}},
     });
     expect(wrapper.exists()).to.be.true;
   });

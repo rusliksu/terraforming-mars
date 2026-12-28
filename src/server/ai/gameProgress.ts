@@ -52,7 +52,7 @@ export function isTemperatureMaxed(game: IGame): boolean {
 
 /** Estimated production phases still to come (0 in the last generation). */
 export function remainingProductionPhases(game: IGame, player?: IPlayer): number {
-  if (game.isSoloMode()) {
+  if (game.gameMode === 'solo') {
     return Math.max(0, game.lastSoloGeneration() - game.generation);
   }
   const progress = terraformingProgress(game);
@@ -114,7 +114,7 @@ function minimumRemaining(game: IGame, progress: number): number {
  * 3 steps) it was the last generation in about 3 of 4 cases.
  */
 export function lastGenerationLikelihood(game: IGame): number {
-  if (game.isSoloMode()) {
+  if (game.gameMode === 'solo') {
     return game.generation >= game.lastSoloGeneration() ? 1 : 0;
   }
   const stepsLeft = Math.round((1 - terraformingProgress(game)) * (TEMPERATURE_STEPS + MAX_OXYGEN_LEVEL + MAX_OCEAN_TILES));

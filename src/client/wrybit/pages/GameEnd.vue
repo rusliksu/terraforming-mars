@@ -6,12 +6,25 @@
       <div class="game-end-hero-lead">
         <PageToolbar />
         <MarsHomeLink />
-        <!-- Solo: result as a sentence in the same place as the winner in a multiplayer game, so both views are built the same -->
-        <div v-if="isSoloGame" class="game-end-winer-announcement">
+        <div v-if="game.mode === 'solo'" class="game-end-winer-announcement">
           <span v-if="game.isSoloModeWin" v-i18n>You win!</span>
           <span v-else v-i18n>Sorry, you lose.</span>
         </div>
-        <div v-else class="game-end-winer-announcement">
+        <div v-else-if="game.mode === 'automa' && marsBotPlayer !== undefined" class="game-end-winer-announcement">
+          <template v-if="marsBotPlayer.marsBot?.instantWin">
+            <span v-i18n>MarsBot wins!</span> (<span v-i18n>Generation</span> {{ game.generation }} <span v-i18n>reached</span>)
+          </template>
+          <template v-else-if="winners[0]?.color === participant.players[0].color">
+            <span v-i18n>You beat MarsBot!</span> ({{ participant.players[0].victoryPointsBreakdown.total }} vs {{ marsBotPlayer.victoryPointsBreakdown.total }})
+          </template>
+          <template v-else>
+            <span v-i18n>MarsBot wins!</span> ({{ marsBotPlayer.victoryPointsBreakdown.total }} vs {{ participant.players[0].victoryPointsBreakdown.total }})
+            <div v-if="marsBotPlayer.victoryPointsBreakdown.total === participant.players[0].victoryPointsBreakdown.total">
+              <span v-i18n>Tie goes to MarsBot!</span>
+            </div>
+          </template>
+        </div>
+        <div v-else-if="game.mode === 'multiplayer'" class="game-end-winer-announcement">
           <span v-for="p in winners" :key="p.color"><span :class="'log-player ' + getEndGamePlayerRowColorClass(p.color)">{{ p.name }}</span></span> <span v-i18n>won!</span>
         </div>
       </div>
@@ -37,7 +50,7 @@
       <div class="game-end-columns__main">
 
         <!-- Solo: end picture fills the top of the card and fades into the ground colour of the picture, text below it -->
-        <div v-if="isSoloGame" :class="['game-end-box', 'game-end-solo', game.isSoloModeWin ? 'game-end-solo--win' : 'game-end-solo--lose']">
+        <div v-if="game.mode === 'solo'" :class="['game-end-box', 'game-end-solo', game.isSoloModeWin ? 'game-end-solo--win' : 'game-end-solo--lose']">
           <div class="game-end-solo__media">
             <img class="game-end-solo__image" :src="game.isSoloModeWin ? 'assets/solo_win.jpg' : 'assets/solo_lose.jpg'" alt="">
           </div>
@@ -102,7 +115,8 @@
             <tbody>
               <tr v-for="p in playersInPlace" :key="p.color" :class="[getEndGamePlayerRowColorClass(p.color), {'game-end-winner-row': isWinner(p)}]">
                 <td class="game-end-player-cell">
-                  <a :href="'player?id='+p.id+'&noredirect'">{{ p.name }}</a>
+                  <a v-if="p.marsBot === undefined" :href="'player?id='+p.id+'&noredirect'">{{ p.name }}</a>
+                  <span v-else>{{ p.name }}</span>
                   <div class="column-corporation">
                     <div v-for="(corporationName, index) in getCorporationName(p)" :key="index" v-i18n>{{ corporationName }}</div>
                   </div>
@@ -142,7 +156,10 @@
           <div class="game-end-flexrow game-end-details">
             <div v-for="p in playersInPlace" :key="p.color" class="game-end-column">
               <div class="game-end-winer-scorebreak-player-title">
-                <div :class="'game-end-player ' + getEndGamePlayerRowColorClass(p.color)"><a :href="'player?id='+p.id+'&noredirect'">{{ p.name }}</a></div>
+                <div :class="'game-end-player ' + getEndGamePlayerRowColorClass(p.color)">
+                  <a v-if="p.marsBot === undefined" :href="'player?id='+p.id+'&noredirect'">{{ p.name }}</a>
+                  <span v-else>{{ p.name }}</span>
+                </div>
               </div>
               <div v-for="v in p.victoryPointsBreakdown.detailsCards" :key="v.cardName">
                 <div :class="detailRowClass(v.victoryPoint)">
@@ -282,41 +299,25 @@ export default defineComponent({
     game(): GameModel {
       return this.participant.game;
     },
+    marsBotPlayer(): PublicPlayerModel | undefined {
+      return this.participant.players.find((player) => player.marsBot !== undefined);
+    },
+    scoredPlayers(): Array<PublicPlayerModel> {
+      return this.participant.players.filter((player) => !player.marsBot?.instantWin);
+    },
     playersInPlace(): Array<PublicPlayerModel> {
-      const sorted = this.participant.players.toSorted(function(a:PublicPlayerModel, b:PublicPlayerModel) {
-        if (a.victoryPointsBreakdown.total < b.victoryPointsBreakdown.total) {
-          return -1;
-        }
-        if (a.victoryPointsBreakdown.total > b.victoryPointsBreakdown.total) {
-          return 1;
-        }
-        if (a.megacredits < b.megacredits) {
-          return -1;
-        }
-        if (a.megacredits > b.megacredits) {
-          return 1;
-        }
-        return 0;
-      });
-      return sorted.reverse();
+      return this.scoredPlayers.toSorted(this.comparePlayerScores).reverse();
     },
-    winners() {
-      const sortedPlayers = this.playersInPlace;
-      const firstWinner = sortedPlayers[0];
-      const winners: PublicPlayerModel[] = [firstWinner];
-      for (let i = 1; i < sortedPlayers.length; i++) {
-        if (sortedPlayers[i].victoryPointsBreakdown.total === firstWinner.victoryPointsBreakdown.total &&
-                    sortedPlayers[i].megacredits === firstWinner.megacredits) {
-          winners.push(sortedPlayers[i]);
-        }
+    winners(): Array<PublicPlayerModel> {
+      if ((this.game.mode === 'solo' && !this.game.isSoloModeWin) ||
+          (this.game.mode === 'automa' && (this.marsBotPlayer === undefined || this.marsBotPlayer.marsBot?.instantWin))) {
+        return [];
       }
-      return winners;
-    },
-    isSoloGame(): boolean {
-      return this.participant.players.length === 1;
+      const firstWinner = this.playersInPlace[0];
+      return firstWinner === undefined ? [] : this.playersInPlace.filter((player) => this.comparePlayerScores(player, firstWinner) === 0);
     },
     vpDataset(): ReadonlyArray<DataSet> {
-      return this.participant.players.map((player) => {
+      return this.scoredPlayers.map((player) => {
         return {
           label: player.name,
           data: player.victoryPointsByGeneration,
@@ -425,6 +426,14 @@ export default defineComponent({
     }
   },
   methods: {
+    comparePlayerScores(a: PublicPlayerModel, b: PublicPlayerModel): number {
+      const points = a.victoryPointsBreakdown.total - b.victoryPointsBreakdown.total;
+      if (this.game.mode === 'automa') {
+        // Automa uses VP only, with ties going to MarsBot regardless of M€.
+        return points || Number(a.marsBot !== undefined) - Number(b.marsBot !== undefined);
+      }
+      return points || a.megacredits - b.megacredits;
+    },
     isWinner(player: PublicPlayerModel): boolean {
       return this.winners.some((winner) => winner.color === player.color);
     },

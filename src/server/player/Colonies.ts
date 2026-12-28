@@ -124,7 +124,7 @@ export class Colonies {
     return {
       version: 1,
       remainingActionsThisTurn: Math.max(0, player.availableActionsThisRound - player.actionsTakenThisRound),
-      allOpponentsPassed: game.isSoloMode() || passedPlayers.length === game.players.length - 1 && !passedPlayers.includes(player.color),
+      allOpponentsPassed: game.gameMode === 'solo' || passedPlayers.length === game.players.length - 1 && !passedPlayers.includes(player.color),
       tradeAvailable: game.gameOptions.expansions.colonies && this.canTrade(),
       tradeOffset: this.tradeOffset,
       tradeBonusMC: this.getFixedTradeBonusMC(),

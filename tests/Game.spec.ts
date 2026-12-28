@@ -1339,6 +1339,7 @@ describe('Game', () => {
       'engine',
       'createdTime',
       'discardedColonies',
+      'gameMode',
       'inDoubleDown',
       'inputsThisRound',
       'inTurmoil',

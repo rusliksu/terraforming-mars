@@ -289,8 +289,9 @@ describe('PlayerInfo', () => {
   }
 
   for (const run of [
-    {opponent: {color: 'red'}, expected: true},
-    {opponent: {color: 'bronze', marsBot: {}}, expected: false},
+    {mode: 'solo', expected: false},
+    {mode: 'automa', expected: false},
+    {mode: 'multiplayer', expected: true},
   ] as const) {
     it('first player badge ' + JSON.stringify(run), () => {
       const thisPlayer = fakePublicPlayerModel({color: 'blue'});
@@ -306,7 +307,7 @@ describe('PlayerInfo', () => {
         },
         props: {
           player: thisPlayer,
-          playerView: fakePlayerViewModel({thisPlayer, players: [thisPlayer, run.opponent]}),
+          playerView: fakePlayerViewModel({thisPlayer, players: [thisPlayer], game: fakeGameModel({mode: run.mode})}),
           playerIndex: 0,
           actionLabel: 'none',
           firstForGen: true,

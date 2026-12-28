@@ -46,7 +46,7 @@ describe('GameSetupDetail', () => {
     const wrapper = shallowMount(GameSetupDetail, {
       ...globalConfig,
       props: {
-        playerNumber: 2,
+        gameMode: 'multiplayer',
         gameOptions: fakeGameOptionsModel(),
         lastSoloGeneration: 14,
       },
@@ -58,7 +58,7 @@ describe('GameSetupDetail', () => {
     const wrapper = shallowMount(GameSetupDetail, {
       ...globalConfig,
       props: {
-        playerNumber: 2,
+        gameMode: 'multiplayer',
         gameOptions: fakeGameOptionsModel({
           initialDraftVariant: true,
           initialDraftOneWay: true,
@@ -79,7 +79,7 @@ describe('GameSetupDetail', () => {
     const wrapper = shallowMount(GameSetupDetail, {
       ...globalConfig,
       props: {
-        playerNumber: 2,
+        gameMode: 'multiplayer',
         gameOptions: fakeGameOptionsModel({expansions: allEnabled}),
         lastSoloGeneration: 14,
       },
@@ -98,7 +98,7 @@ describe('GameSetupDetail', () => {
     const wrapper = shallowMount(GameSetupDetail, {
       ...globalConfig,
       props: {
-        playerNumber: 2,
+        gameMode: 'multiplayer',
         gameOptions: fakeGameOptionsModel({expansions: allDisabled}),
         lastSoloGeneration: 14,
       },

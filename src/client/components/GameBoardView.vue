@@ -47,7 +47,7 @@
     <HighOrbitMarket :market="game.highOrbitMarket" />
   </template>
 
-  <div v-if="players.length > 1" class="player-home-block--milestones-and-awards">
+  <div v-if="game.mode !== 'solo'" class="player-home-block--milestones-and-awards">
     <a class="hotkey-target"></a>
     <Milestones :milestones="game.milestones" :conglomeratesExpansion="game.gameOptions.expansions.conglomerates" />
     <Awards :awards="game.awards" :conglomeratesExpansion="game.gameOptions.expansions.conglomerates" />

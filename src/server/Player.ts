@@ -849,7 +849,7 @@ export class Player implements IPlayer {
 
   public runResearchPhase(restoring: boolean = false): void {
     const additionalResearch = this.game.additionalResearch;
-    if (!restoring && (!this.game.gameOptions.draftVariant || this.game.isSoloMode())) {
+    if (!restoring && (!this.game.gameOptions.draftVariant || this.game.gameMode === 'solo')) {
       this.draftedCards = newStandardDraft(this.game).draw(this);
     }
 
@@ -2371,7 +2371,7 @@ export class Player implements IPlayer {
 
   private allOtherPlayersHavePassed(): boolean {
     const game = this.game;
-    if (game.isSoloMode()) {
+    if (game.gameMode === 'solo') {
       return true;
     }
     const players = game.players;

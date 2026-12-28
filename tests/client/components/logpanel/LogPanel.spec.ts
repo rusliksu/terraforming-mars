@@ -2,7 +2,7 @@ import {shallowMount} from '@vue/test-utils';
 import {expect} from 'chai';
 import {globalConfig} from '../getLocalVue';
 import LogPanel from '@/client/components/logpanel/LogPanel.vue';
-import {fakePublicPlayerModel, fakeViewModel} from '../testHelpers';
+import {fakeGameModel, fakePublicPlayerModel, fakeViewModel} from '../testHelpers';
 import {Phase} from '@/common/Phase';
 import {LogMessage} from '@/common/logs/LogMessage';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
@@ -168,12 +168,12 @@ describe('LogPanel', () => {
 
   it('keeps player-scoped logs on a finished player page', async () => {
     const viewModel = fakeViewModel({
-      id: 'p-blue-id' as any,
-      game: {
+      id: 'p-blue-id',
+      game: fakeGameModel({
         generation: 1,
         phase: Phase.END,
-        spectatorId: 's-spectatorid' as any,
-      },
+        spectatorId: 's-spectatorid',
+      }),
     });
     shallowMount(LogPanel, {
       ...globalConfig,
@@ -210,7 +210,7 @@ describe('LogPanel', () => {
     const wrapper = shallowMount(LogPanel, {
       ...globalConfig,
       props: {
-        viewModel: fakeViewModel({players: [blue, red]}),
+        viewModel: fakeViewModel({game: fakeGameModel({mode: 'multiplayer'}), players: [blue, red]}),
       },
     });
     const generation = new LogMessage(LogMessageType.NEW_GENERATION, 'Generation ${0}', []);
@@ -232,7 +232,7 @@ describe('LogPanel', () => {
     const wrapper = shallowMount(LogPanel, {
       ...globalConfig,
       props: {
-        viewModel: fakeViewModel({players: [blue, red]}),
+        viewModel: fakeViewModel({game: fakeGameModel({mode: 'multiplayer'}), players: [blue, red]}),
       },
     });
 
@@ -244,7 +244,8 @@ describe('LogPanel', () => {
 
   it('searches fetched messages together with the player filter and clears the query locally', async () => {
     const players = [fakePublicPlayerModel({color: 'blue', name: 'Blue'}), fakePublicPlayerModel({color: 'red', name: 'Red'})];
-    const wrapper = shallowMount(LogPanel, {...globalConfig, props: {viewModel: fakeViewModel({id: 'p-search', players})}});
+    const viewModel = fakeViewModel({id: 'p-search', game: fakeGameModel({mode: 'multiplayer'}), players});
+    const wrapper = shallowMount(LogPanel, {...globalConfig, props: {viewModel}});
     await flushLogs(wrapper);
     const played = new LogMessage(LogMessageType.DEFAULT, '${0} played ${1}', [
       {type: LogMessageDataType.PLAYER, value: 'blue'},
@@ -290,7 +291,10 @@ describe('LogPanel', () => {
     const wrapper = shallowMount(LogPanel, {
       ...globalConfig,
       props: {
-        viewModel: fakeViewModel({players: [blue, fakePublicPlayerModel({color: 'red', name: 'Red'})]}),
+        viewModel: fakeViewModel({
+          game: fakeGameModel({mode: 'multiplayer'}),
+          players: [blue, fakePublicPlayerModel({color: 'red', name: 'Red'})],
+        }),
       },
     });
     const generation = new LogMessage(LogMessageType.NEW_GENERATION, 'Generation ${0}', []);
@@ -408,8 +412,11 @@ describe('LogPanel', () => {
 
     const blue = fakePublicPlayerModel({color: 'blue', id: 'p-remount-id' as any, name: 'Blue'});
     const red = fakePublicPlayerModel({color: 'red', id: 'p-red-id' as any, name: 'Red'});
-    const baseViewModel = fakeViewModel({id: 'p-remount-id' as any, players: [blue, red]});
-    const viewModel = {...baseViewModel, game: {...baseViewModel.game, generation: 3}};
+    const viewModel = fakeViewModel({
+      id: 'p-remount-id',
+      game: fakeGameModel({mode: 'multiplayer', generation: 3}),
+      players: [blue, red],
+    });
     const first = shallowMount(LogPanel, {
       ...globalConfig,
       props: {viewModel},
@@ -450,7 +457,7 @@ describe('LogPanel', () => {
     const wrapper = shallowMount(LogPanel, {
       ...globalConfig,
       props: {
-        viewModel: fakeViewModel({id: 'p-latest-id' as any, players: [blue, red]}),
+        viewModel: fakeViewModel({id: 'p-latest-id', game: fakeGameModel({mode: 'multiplayer'}), players: [blue, red]}),
       },
     });
     await Promise.resolve();
@@ -572,14 +579,14 @@ describe('LogPanel', () => {
   });
 
   for (const run of [
-    {opponent: undefined, expected: 14},
-    {opponent: {color: 'red'}, expected: undefined},
-    {opponent: {color: 'bronze', marsBot: {}}, expected: 14},
+    {mode: 'solo', expected: 14},
+    {mode: 'automa', expected: 14},
+    {mode: 'multiplayer', expected: undefined},
   ] as const) {
     it('shows the last generation ' + JSON.stringify(run), () => {
       const viewModel = fakeViewModel({
         id: 'p-last-generation',
-        players: [{color: 'blue'}, ...(run.opponent === undefined ? [] : [run.opponent])],
+        game: fakeGameModel({mode: run.mode}),
       });
       const wrapper = shallowMount(LogPanel, {
         ...globalConfig,

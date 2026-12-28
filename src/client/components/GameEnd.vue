@@ -2,7 +2,7 @@
   <div id="game-end" class="game_end_cont">
     <h1><HomeLink>{{ constants.APP_NAME }} - Game finished!</HomeLink></h1>
     <div class="game_end">
-      <div v-if="isSoloGame">
+      <div v-if="game.mode === 'solo'">
         <div v-if="game.isSoloModeWin">
           <div class="game-end-success">
             <h2 v-i18n>You win!</h2>
@@ -35,7 +35,7 @@
           </div>
         </div>
       </div>
-      <div v-else-if="marsBotPlayer !== undefined">
+      <div v-else-if="game.mode === 'automa' && marsBotPlayer !== undefined">
         <div v-if="marsBotPlayer.marsBot?.instantWin" class="game-end-fail">
           <h2><span v-i18n>MarsBot wins!</span> (<span v-i18n>Generation</span> {{ game.generation }} <span v-i18n>reached</span>)</h2>
         </div>
@@ -85,7 +85,7 @@
       <div v-if="spectatorUrl" class="game-end-spectator" style="text-align:center;margin:8px 0;font-size:12px;color:#888">
         <span>Spectator: </span><a :href="spectatorUrl" style="color:#ff7f50">{{ spectatorUrl }}</a>
       </div>
-      <div v-if="(!isSoloGame || game.isSoloModeWin) && marsBotPlayer === undefined" class="game-end-winner-announcement">
+      <div v-if="game.mode === 'multiplayer' || (game.mode === 'solo' && game.isSoloModeWin)" class="game-end-winner-announcement">
         <span v-for="p in winners" :key="p.color" class="game-end-name-and-elo">
           <span :class="'log-player ' + getEndGamePlayerRowColorClass(p.color)">{{ p.name }}</span>
           <PlayerEloBadge :playerName="p.name" :playerUser="p.discordId" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
@@ -387,9 +387,6 @@ export default defineComponent({
       const firstWinner = this.playersInPlace[0];
       return firstWinner === undefined ? [] : this.playersInPlace.filter((player) => this.comparePlayerPlaces(player, firstWinner) === 0);
     },
-    isSoloGame(): boolean {
-      return this.participant.players.length === 1;
-    },
     vpDataset(): ReadonlyArray<DataSet> {
       return this.scoredPlayers.map((player) => {
         return {
@@ -508,7 +505,7 @@ export default defineComponent({
       );
     },
     getPlayerPlaceLabel(player: PublicPlayerModel): string {
-      if (this.marsBotPlayer === undefined && this.lastActivePlayerFinish && player.isSurrendered) {
+      if (this.game.mode !== 'automa' && this.lastActivePlayerFinish && player.isSurrendered) {
         return this.players.length === 2 ? '2' : `2–${this.players.length}`;
       }
       const sortedPlayers = this.playersInPlace;
@@ -525,7 +522,7 @@ export default defineComponent({
       return String(place);
     },
     async fetchEloResults() {
-      if (this.marsBotPlayer !== undefined) {
+      if (this.game.mode === 'automa') {
         return;
       }
       await ensureEloLoaded(true);

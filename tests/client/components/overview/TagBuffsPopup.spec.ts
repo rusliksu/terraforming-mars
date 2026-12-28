@@ -26,6 +26,7 @@ describe('TagBuffs', () => {
     try {
       const toggle = wrapper.get('.tag-buffs-toggle');
       expect(toggle.text()).eq('Science');
+      expect(toggle.find('.synergy-hint').exists()).eq(true);
       await toggle.trigger('pointerenter', {pointerType: 'mouse'});
       await nextTick();
       const popup = document.querySelector('[data-test="tag-buffs-popup"]');
@@ -34,6 +35,7 @@ describe('TagBuffs', () => {
       expect(popup?.querySelector('.card-container, .card-description')).eq(null);
       expect(popup?.querySelector('.tag-science')).not.eq(null);
       expect(popup?.querySelector('.card-resource-animal')).not.eq(null);
+      expect(popup?.querySelector('.tag-buffs-row .tag-buffs-source')?.textContent).eq('Venusian Animals');
       expect(popup?.textContent).contains('Venusian Animals');
       expect(popup?.textContent).contains('When you play a science tag');
       await toggle.trigger('pointerleave', {pointerType: 'mouse'});
@@ -77,6 +79,25 @@ describe('TagBuffs', () => {
     }
   });
 
+  it('keeps a WebKit tap on the hint from opening the player row', async () => {
+    const wrapper = mount(TagBuffs, {
+      ...globalConfig,
+      props: {buffs: forTag(Tag.SCIENCE, [CardName.VENUSIAN_ANIMALS]), label: Tag.SCIENCE},
+    });
+    try {
+      const parent = document.createElement('div');
+      parent.appendChild(wrapper.element);
+      let rowClicks = 0;
+      parent.addEventListener('click', () => rowClicks++);
+      await wrapper.trigger('pointerdown', {pointerType: 'touch'});
+      await wrapper.trigger('click', {pointerType: 'mouse'});
+      expect(document.querySelector('.tag-buffs-source')?.textContent).eq('Venusian Animals');
+      expect(rowClicks).eq(0);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('dismisses a tapped preview when the mouse moves outside', async () => {
     const wrapper = mount(TagBuffs, {...globalConfig, attachTo: document.body, props: {buffs, label: 'Science'}});
     try {
@@ -105,7 +126,8 @@ describe('TagBuffs', () => {
       expect(list?.querySelectorAll('.card-resource-titanium')).has.length(1);
       expect(list?.querySelectorAll('.card-resource-heat')).has.length(3);
       expect(list?.querySelector('.card-red-arrow, .card-title, .card-description, .card-container')).eq(null);
-      expect(list?.textContent).not.contains('Palladin');
+      expect(Array.from(list!.querySelectorAll('.tag-buffs-source'), (source) => source.textContent))
+        .to.have.members(['Palladin Shipping', 'Optimal Aerobraking']);
     } finally {
       wrapper.unmount();
     }
@@ -146,5 +168,6 @@ describe('TagBuffs', () => {
   it('renders nothing without buffs', () => {
     const wrapper = mount(TagBuffs, {...globalConfig, props: {buffs: [], label: 'Tag effects'}});
     expect(wrapper.find('.tag-buffs-toggle').exists()).eq(false);
+    expect(wrapper.find('.synergy-hint').exists()).eq(false);
   });
 });

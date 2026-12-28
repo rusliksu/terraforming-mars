@@ -8,8 +8,8 @@
       <TagCount tag="tr" :count="player.terraformRating" :size="'big'" :type="'main'" />
       <TagCount v-if="player.handicap !== undefined" :tag="'handicap'" :count="player.handicap" :size="'big'" :type="'main'" :showWhenZero="true" />
       <div class="tag-and-discount">
-        <HandDiscount v-if="all.discount || conditionalDiscounts.length || tagDiscounts.length || tagDetails.rebates.length"
-          :amount="all.discount" :conditional="conditionalDiscounts" :tags="tagDiscounts" :rebates="tagDetails.rebates" data-test="discount-all">
+        <HandDiscount v-if="tagDetails.discounts.length || conditionalDiscounts.length || tagDetails.rebates.length"
+          :amount="all.discount" :conditional="conditionalDiscounts" :sources="tagDetails.discounts" :rebates="tagDetails.rebates" data-test="discount-all">
           <TagCount tag="cards" :count="cardsInHandCount" :size="'big'" :type="'main'" />
         </HandDiscount>
         <TagCount v-else tag="cards" :count="cardsInHandCount" :size="'big'" :type="'main'" />
@@ -24,7 +24,8 @@
         </template>
         <div v-else-if="tagDetail.name === 'separator'" class="tag-separator"></div>
         <template v-else-if="tagDetail.name === 'all'"></template>
-        <TagBuffs v-else class="tag-and-discount" :buffs="buffsFor(tagDetail.name)" :label="buffsLabel(tagDetail.name)">
+        <TagBuffs v-else class="tag-and-discount" :buffs="buffsFor(tagDetail.name)" :label="buffsLabel(tagDetail.name)"
+          :hasBadge="tagDetail.discount > 0 || !!tagDetail.rebate">
           <span v-if="tagDetail.rebate" class="tag-rebate" :data-test="'rebate-' + tagDetail.name"
             :title="$t('Rebates after play')">+{{ tagDetail.rebate }}</span>
           <PlayerTagDiscount v-if="tagDetail.discount > 0" :color="player.color" :amount="tagDetail.discount" :data-test="'discount-' + tagDetail.name" />
@@ -104,9 +105,6 @@ export default defineComponent({
     },
     conditionalDiscounts() {
       return getConditionalDiscounts(this.player);
-    },
-    tagDiscounts(): Array<TagDetail> {
-      return this.tags.filter((tag) => tag.discount > 0);
     },
     cardsInHandCount(): number {
       return this.player.cardsInHandNbr ?? 0;

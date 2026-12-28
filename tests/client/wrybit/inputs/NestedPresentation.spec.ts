@@ -54,6 +54,13 @@ describe('nested permanent input controllers', () => {
       const wrapper = mountProject(input, wrybit);
       try {
         await flushPromises();
+        expect(wrapper.find('.payments_cards .synergy-hint, .project-cost .synergy-hint').exists()).is.false;
+        const sources = wrapper.findAll('.project-cost-source');
+        expect(sources.map((source) => source.text().replace(/\s+/g, ' '))).deep.eq([
+          'Earth Catapult −2', 'Space Station −2', 'Research Outpost −1', 'CrediCor +4', 'Optimal Aerobraking +3 +3',
+        ]);
+        expect(sources[4].findAll('.resource-icon')).has.length(2);
+        expect(sources[4].find('.resource-icon--heat').exists()).is.true;
         expect(wrapper.get('[data-test="price-change"]').text()).eq('−5');
         expect(wrapper.get('[data-test="pay-now"]').text()).eq('26');
         expect(wrapper.getComponent(PaymentForm).props('cost')).eq(26);
@@ -64,6 +71,7 @@ describe('nested permanent input controllers', () => {
         expect(document.querySelectorAll('.tag-buffs-popup .card-resource-money')).has.length(3);
         await wrapper.get('input[value="Birds"]').setValue(true);
         expect(wrapper.find('[data-test="project-cost-preview"]').exists()).is.false;
+        expect(wrapper.find('.project-cost-source').exists()).is.false;
         expect(document.querySelector('.tag-buffs-popup')).eq(null);
         expect(wrapper.getComponent(PaymentForm).props('cost')).eq(10);
       } finally {

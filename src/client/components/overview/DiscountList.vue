@@ -1,14 +1,12 @@
 <template>
   <div class="card-discount-list">
-    <div v-if="amount || tags?.length || discounts.length" class="discount-list-title" v-i18n>Card discounts</div>
-    <table v-if="amount || tags?.length || discounts.length">
-      <tr v-if="amount">
+    <div v-if="sources?.length || discounts.length" class="discount-list-title" v-i18n>Card discounts</div>
+    <table v-if="sources?.length || discounts.length">
+      <tr v-for="({source, amount, tag}, idx) in sources" :key="'source-' + idx">
         <td><div class="megacredits">-{{ amount }}</div></td>
-        <td colspan="2" v-i18n>All cards</td>
-      </tr>
-      <tr v-for="tag in tags" :key="tag.name">
-        <td><div class="megacredits">-{{ tag.discount }}</div></td>
-        <td colspan="2"><span class="discount-list-tag"><span :class="['discount-icon', 'tag-' + tag.name]"></span>{{ $t(tagName(tag.name)) }}</span></td>
+        <td v-if="tag"><span class="discount-list-tag"><span :class="['discount-icon', 'tag-' + tag]"></span>{{ $t(tagName(tag)) }}</span></td>
+        <td v-else v-i18n>All cards</td>
+        <td class="discount-list-source">{{ $t(source) }}</td>
       </tr>
       <tr v-for="(discount, idx) in discounts" :key="idx">
         <td class="discount-list-amount"><div class="megacredits">-{{ discount.amount }}</div></td>
@@ -50,15 +48,13 @@
 </template>
 
 <script setup lang="ts">
-import {DiscountSource, Rebate} from '@/client/components/overview/discounts';
-import type {TagDetail} from '@/client/components/overview/playerTagDetails';
+import {DiscountSource, PublicDiscount, Rebate} from '@/client/components/overview/discounts';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {Resource} from '@/common/Resource';
 
 defineProps<{
-  amount?: number;
+  sources?: ReadonlyArray<PublicDiscount>;
   rebates?: ReadonlyArray<Rebate>;
-  tags?: ReadonlyArray<TagDetail>;
   discounts: ReadonlyArray<DiscountSource>;
 }>();
 
@@ -116,7 +112,7 @@ function resourceName(resource: Resource): string {
   text-align: center;
 }
 .discount-list-source {
-  color: #ccc;
+  color: #b7dafb;
   font-size: 13px;
   text-align: right;
 }
@@ -128,9 +124,9 @@ function resourceName(resource: Resource): string {
 }
 .rebate-condition-tags {
   display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
 }
 .rebate-resource {
   display: inline-flex;

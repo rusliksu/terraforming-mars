@@ -116,7 +116,7 @@ describe('PlayerTags', () => {
     };
     wrapper = shallowMount(PlayerTags, {
       ...globalConfig,
-      global: {...globalConfig.global, stubs: {TagBuffs: false}},
+      global: {...globalConfig.global, stubs: {TagBuffs: false, SynergyTooltip: false}},
       parentComponent: {
         methods: {
           getVisibilityState: () => {},
@@ -151,6 +151,33 @@ describe('PlayerTags', () => {
     expect(amount(elem('all'))).to.eq('4');
   });
 
+  it('shows the source of each discount when hovering the hand count', async () => {
+    const player = {...wrapper.props('player'), cardDiscount: 1, cardsInHandNbr: 9, tableau: [
+      {name: CardName.RESEARCH_OUTPOST, discount: [{amount: 1}]},
+      {name: CardName.SPACE_STATION, discount: [{tag: Tag.SPACE, amount: 2}]},
+    ]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
+    try {
+      const hand = overview.get('.hand-discount');
+      expect(hand.get('.megacredits').text()).eq('-2');
+      expect(hand.find('.synergy-hint').exists()).is.false;
+      expect(overview.get('[data-test="discount-space"]').element.parentElement?.querySelector('.synergy-hint')).eq(null);
+      expect(hand.get('.tag-count-display').text()).eq('9');
+      await hand.trigger('pointerenter', {pointerType: 'mouse'});
+      const sources = [...document.querySelectorAll('.hand-discount-tooltip .discount-list-source')];
+      expect(sources.map((element) => element.textContent)).to.have.members(['Iapetus', 'Research Outpost', 'Space Station']);
+      expect(sources.find((element) => element.textContent === 'Research Outpost')?.closest('tr')?.textContent).contains('-1');
+      expect(sources.find((element) => element.textContent === 'Space Station')?.closest('tr')?.textContent).contains('Space');
+      await overview.setProps({player: {...player, cardDiscount: 0, tableau: [player.tableau[1]]}});
+      expect(hand.find('.megacredits').exists()).is.false;
+      expect(hand.find('.synergy-hint').exists()).is.true;
+      await overview.setProps({player: {...player, cardDiscount: 0, tableau: []}});
+      expect(overview.find('.hand-discount').exists()).is.false;
+    } finally {
+      overview.unmount();
+    }
+  });
+
   it('shows public discounts on the hand counter and refreshes the amounts', async () => {
     const player = {...wrapper.props('player'), cardsInHandNbr: 8, conditionalDiscounts: [
       {source: CardName.CUTTING_EDGE_TECHNOLOGY, condition: 'requirements' as const, amount: 7},
@@ -159,7 +186,7 @@ describe('PlayerTags', () => {
     const hand = overview.get('.hand-discount');
     expect(hand.get('.megacredits').text()).eq('-4*');
     expect(hand.get('.tag-count-display').text()).eq('8');
-    await hand.trigger('mouseenter');
+    await hand.trigger('pointerenter', {pointerType: 'mouse'});
     const tooltip = document.querySelector('.hand-discount-tooltip')!;
     expect(tooltip.textContent).contains('All cards');
     expect(tooltip.textContent).contains('Microbe');
@@ -167,7 +194,7 @@ describe('PlayerTags', () => {
     expect(tooltip.textContent).contains('-7');
     await overview.setProps({player: {...player, conditionalDiscounts: []}});
     expect(tooltip.textContent).not.contains('cards with requirements');
-    await hand.trigger('mouseleave');
+    await hand.trigger('pointerleave', {pointerType: 'mouse'});
     expect(document.querySelector('.hand-discount-tooltip')).eq(null);
     await hand.trigger('focus');
     expect(document.querySelector('.hand-discount-tooltip')).not.eq(null);
@@ -183,7 +210,7 @@ describe('PlayerTags', () => {
     try {
       expect(overview.get('[data-test="rebate-event"]').text()).eq('+5');
       expect(overview.find('[data-test="rebate-space"]').exists()).is.false;
-      await overview.get('.hand-discount').trigger('mouseenter');
+      await overview.get('.hand-discount').trigger('pointerenter', {pointerType: 'mouse'});
       const tooltip = document.querySelector('.hand-discount-tooltip')!;
       expect(tooltip.textContent).contains('Rebates after play');
       expect(tooltip.textContent).not.contains('Rebates after play (M€)');
@@ -213,7 +240,7 @@ describe('PlayerTags', () => {
     const player = {...wrapper.props('player'), cardDiscount: 0, tableau: [{name: CardName.SPIRE_TECH, resources: 1}]};
     const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
     try {
-      await overview.get('.hand-discount').trigger('mouseenter');
+      await overview.get('.hand-discount').trigger('pointerenter', {pointerType: 'mouse'});
       const tooltip = document.querySelector('.hand-discount-tooltip')!;
       const row = Array.from(tooltip.querySelectorAll('.rebate-row'))
         .find((candidate) => candidate.textContent?.includes(CardName.SPIRE_TECH))!;

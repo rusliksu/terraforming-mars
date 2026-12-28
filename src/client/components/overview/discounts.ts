@@ -3,11 +3,45 @@ import {Tag} from '@/common/cards/Tag';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {CardName} from '@/common/cards/CardName';
+import {CardModel} from '@/common/models/CardModel';
+import {CardType} from '@/common/cards/CardType';
+import {getCard} from '@/client/cards/ClientCardManifest';
+import {CardDiscount} from '@/common/cards/Types';
+import {ColonyName} from '@/common/colonies/ColonyName';
 import {ConditionalDiscountModel} from '@/common/models/ConditionalDiscountModel';
 import {Resource} from '@/common/Resource';
 import {ProjectRebate, rebateRules, RebateTrigger} from '@/common/cards/CardRebates';
 
 export type DiscountSource = {source: CardName; amount: number; appliesTo: string};
+export type PublicDiscount = CardDiscount & {source: CardName | ColonyName | PartyName};
+
+/** A used CEO can still grant a passive effect, unlike a face-down corporation. */
+export function hasActiveEffects(card: CardModel): boolean {
+  return !card.isDisabled || getCard(card.name)?.type === CardType.CEO;
+}
+
+/** Lists the public contributions before they are summed for the hand and tag counters. */
+export function cardDiscounts(player: PublicPlayerModel, view: ViewModel): Array<PublicDiscount> {
+  const discounts: Array<PublicDiscount> = [];
+  if (player.cardDiscount > 0) {
+    discounts.push({source: ColonyName.IAPETUS, amount: player.cardDiscount});
+  }
+  for (const card of player.tableau) {
+    if (!hasActiveEffects(card)) {
+      continue;
+    }
+    for (const discount of card.discount ?? []) {
+      if (discount.amount > 0) {
+        discounts.push({...discount, source: card.name});
+      }
+    }
+  }
+  const turmoil = view.game.turmoil;
+  if (turmoil?.ruling === PartyName.UNITY && turmoil.politicalAgendas?.unity?.policyId === 'up04') {
+    discounts.push({source: PartyName.UNITY, tag: Tag.SPACE, amount: 2});
+  }
+  return discounts;
+}
 
 const CONDITION_LABELS: Record<ConditionalDiscountModel['condition'], string> = {
   requirements: 'cards with requirements',
@@ -42,6 +76,9 @@ const conditions: Record<Exclude<RebateTrigger, object | 'noTags'>, string> = {
 export function cardRebates(player: PublicPlayerModel, view: ViewModel): Array<Rebate> {
   const rebates: Array<Rebate> = [];
   for (const card of player.tableau) {
+    if (!hasActiveEffects(card)) {
+      continue;
+    }
     const source = card.name;
     for (const {trigger, resources} of rebateRules(source, card.resources)) {
       if (trigger === 'noTags') {

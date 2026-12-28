@@ -7,6 +7,24 @@ import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
 
 describe('CardImpactPanel', () => {
+  it('shows a flat discount by name and amount without a card icon or a condition', async () => {
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {
+      name: CardName.ANTS, calculatedCost: 8,
+      playCost: {base: 9, changes: [{source: CardName.RESEARCH_OUTPOST, amount: -1}], rebates: []},
+    }}});
+    try {
+      expect(wrapper.get('.project-cost-source').text()).eq('Research Outpost −1');
+      expect(wrapper.find('.project-cost-source i').exists()).is.false;
+      await wrapper.get('.project-cost .tag-buffs-toggle').trigger('pointerenter', {pointerType: 'mouse'});
+      const row = document.querySelector('.tag-buffs-popup .tag-buffs-row');
+      expect(row?.querySelector('.tag-buffs-source')?.textContent).eq('Research Outpost');
+      expect(row?.querySelector('.card-resource-money')?.textContent).eq('-1');
+      expect(row?.querySelector('.tag-cards, .tag-buffs-condition, .tag-buffs-separator')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('renders nothing without impact', () => {
     const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {name: CardName.ANTS}}});
     expect(wrapper.find('.card-impact').exists()).is.false;

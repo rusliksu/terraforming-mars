@@ -10,7 +10,7 @@ import {Resource} from '@/common/Resource';
 import {PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {SpecialTags} from '@/client/cards/SpecialTags';
-import {cardRebates} from '@/client/components/overview/discounts';
+import {cardDiscounts, cardRebates, hasActiveEffects} from '@/client/components/overview/discounts';
 import {InterfaceTagsType} from '@/client/components/overview/playerTagDetails';
 
 export type TagBuffKind = 'trigger' | 'discount' | 'rebate' | 'points' | 'protection' | 'substitution' | 'fleet';
@@ -83,6 +83,7 @@ export function actionText(name: CardName): string {
 
 export function availableActionBuffs(player: PublicPlayerModel) {
   const names = player.availableBlueCardActions ?? player.tableau
+    .filter((card) => !card.isDisabled)
     .map((card) => card.name)
     .filter((name) => {
       const card = getCard(name);
@@ -212,6 +213,9 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
   };
 
   for (const card of player.tableau) {
+    if (!hasActiveEffects(card)) {
+      continue;
+    }
     const definition = getCard(card.name);
     for (const rule of rulesOf(card.name)) {
       if (!rule.action && isTagPlayEffect(rule.text)) {
@@ -220,15 +224,6 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
             add(item.tag, {kind: 'trigger', source: card.name, text: rule.text, icons: rule});
           }
         }
-      }
-    }
-
-    for (const discount of card.discount ?? []) {
-      if (discount.tag !== undefined) {
-        addUnlessTrigger(discount.tag, {
-          kind: 'discount', source: card.name, text: `-${discount.amount} M€`,
-          icons: {condition: [tagIcon(discount.tag)], result: [stockIcon({resource: Resource.MEGACREDITS, amount: -discount.amount})]},
-        });
       }
     }
 
@@ -267,6 +262,14 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
     }
   }
 
+  for (const {tag, source, amount} of cardDiscounts(player, view)) {
+    if (tag !== undefined) {
+      addUnlessTrigger(tag, {
+        kind: 'discount', source, text: `-${amount} M€`,
+        icons: {condition: [tagIcon(tag)], result: [stockIcon({resource: Resource.MEGACREDITS, amount: -amount})]},
+      });
+    }
+  }
   for (const rebate of cardRebates(player, view)) {
     const tags = rebate.tag === undefined ? rebate.conditionTags ?? [] : [rebate.tag];
     for (const tag of tags) {

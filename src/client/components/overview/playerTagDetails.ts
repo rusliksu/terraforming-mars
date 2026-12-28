@@ -2,10 +2,9 @@ import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {GameModel} from '@/common/models/GameModel';
 import {Tag} from '@/common/cards/Tag';
 import {SpecialTags} from '@/client/cards/SpecialTags';
-import {PartyName} from '@/common/turmoil/PartyName';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {CardName} from '@/common/cards/CardName';
-import {cardRebates, Rebate} from '@/client/components/overview/discounts';
+import {cardDiscounts, cardRebates, PublicDiscount, Rebate} from '@/client/components/overview/discounts';
 import {Resource} from '@/common/Resource';
 import {sum} from '@/common/utils/utils';
 
@@ -23,6 +22,7 @@ export type TagDetail = {
 
 export type TagDetails = {
   all: TagDetail;
+  discounts: ReadonlyArray<PublicDiscount>;
   rebates: ReadonlyArray<Rebate>;
   tagsInOrder: Array<TagDetail>;
 };
@@ -129,21 +129,19 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
   // Initialize all's card discount.
   details['all'] = {
     name: 'all',
-    discount: player?.cardDiscount ?? 0,
+    discount: 0,
     points: 0,
     count: 0,
     halfPoints: 0,
     asterisk: false,
   };
 
-  // For each card
-  for (const card of player.tableau) {
-    // Calculate discount
-    for (const discount of card.discount ?? []) {
-      const tag = discount.tag ?? 'all';
-      details[tag].discount += discount.amount;
-    }
+  const discounts = cardDiscounts(player, view);
+  for (const discount of discounts) {
+    details[discount.tag ?? 'all'].discount += discount.amount;
+  }
 
+  for (const card of player.tableau) {
     // See https://github.com/terraforming-mars/terraforming-mars/issues/5236
     if (card.name === CardName.CULTIVATION_OF_VENUS || card.name === CardName.VENERA_BASE) {
       details[Tag.VENUS].halfPoints++;
@@ -168,12 +166,6 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
         }
       }
     }
-  }
-
-  // Other modifiers
-  if (view.game.turmoil?.ruling === PartyName.UNITY &&
-    view.game.turmoil.politicalAgendas?.unity?.policyId === 'up04') {
-    details[Tag.SPACE].discount += 2;
   }
 
   // Tag substitutions
@@ -205,6 +197,7 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
 
   return {
     all: details['all'],
+    discounts,
     rebates,
     tagsInOrder,
   };

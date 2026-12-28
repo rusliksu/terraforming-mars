@@ -1,3 +1,17 @@
+.topmost-cards:not(.wrybit-ui) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+
+  > .notice {
+    position: static;
+    margin-top: auto;
+    // Leave room for the corner controls, which double in size on touch screens.
+    padding-left: 100px;
+    text-align: right;
+  }
+}
+
 .card-list-container {
   .selection-row label {
     color: #ccc;

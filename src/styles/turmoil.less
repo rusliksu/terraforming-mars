@@ -83,32 +83,63 @@
   vertical-align: top;
   width: 332px;
   margin: 0 1px;
-  background: url(./assets/parties/global_event.png);
+  background: url(./assets/parties/global_event.png) no-repeat;
   color: #000000;
   font-size: medium;
   border-radius: 5px;
   margin-bottom: 10px;
 }
 
-.global-event-container {
+.global-event .global-event-container {
   display: flex;
   flex-direction: column;
-  height: 194px;
+  height: 186px;
+  margin: 0;
 }
 
 .global-event--show-distance {
   height: 206px;
-  background-repeat: no-repeat;
-  background-size: 332px 186px;
 }
 
-.global-event-card-content {
-  width: 300px !important;
-  height: 118px !important;
+// The frame has a 332 × 186 background with a separate footer for the title and parties.
+.global-event-container.card-container .card-content.global-event-card-content {
+  width: 288px;
+  height: 123px;
+  padding: 0;
   justify-content: center;
   margin: 0 auto;
-  top: 3px;
+  top: 10px;
   box-sizing: inherit;
+
+  .global-event-icons {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    width: 100%;
+    .card-influence--size-S {
+      top: -8px;
+    }
+    .card-text-size--XS {
+      font-size: 13px;
+    }
+  }
+  .card-rows {
+    flex: none;
+    width: max-content;
+    max-width: none;
+    margin-top: 0;
+    .card-row {
+      margin: 2px 0;
+      &:empty {
+        display: none;
+      }
+    }
+  }
+  > .card-description {
+    flex: none;
+    margin-top: 5px;
+  }
 }
 
 .global-event-title {

@@ -41,6 +41,14 @@ describe('Card', () => {
     wrapper.unmount();
   });
 
+  it('keeps the Venus Habitat with the floater in the Negative Mass Fluids effect row', () => {
+    const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.NEGATIVE_MASS_FLUIDS}}});
+    const row = wrapper.get('.card-effect-box-row');
+    expect(row.find('.card-tile-venus-cloud-city').exists()).to.be.true;
+    expect(row.find('.card-resource-floater').exists()).to.be.true;
+    expect(wrapper.get('.card-effect-box .card-description').text()).to.contain('Each floater');
+  });
+
   it('keeps the Cheung Shing logo with its rebalanced effect and identity', () => {
     const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.CHEUNG_SHING_MARS_REBALANCED}}});
     expect(wrapper.get('.card-cheung-shing-logo').text()).to.equal('㨐');

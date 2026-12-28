@@ -6,7 +6,9 @@
         <CardParty class="card-party--current" :party="current" />
         <div ref="title" class="global-event-title">{{ globalEventName }}</div>
         <div class="card-content global-event-card-content">
-          <CardRenderData v-if="renderData !== undefined" :renderData="renderData" />
+          <div class="global-event-icons" ref="icons">
+            <CardRenderData :renderData="renderData" />
+          </div>
           <CardDescription :item="description" />
         </div>
       </div>
@@ -33,6 +35,7 @@ export type RenderType = 'coming' | 'current' | 'distant' | 'prior';
 
 type Refs = {
   title: HTMLElement | undefined;
+  icons: HTMLElement;
 };
 
 export default defineComponent({
@@ -42,13 +45,35 @@ export default defineComponent({
     CardParty,
     CardDescription,
   },
+  data() {
+    return {resizeObserver: undefined as ResizeObserver | undefined};
+  },
   mounted() {
     this.fitTitle();
+    const icons = this.typedRefs.icons;
+    const rows = icons.querySelector<HTMLElement>('.card-rows');
+    if (typeof ResizeObserver === 'undefined' || rows === null) {
+      return;
+    }
+
+    // Keep the description at full size. Both its wrapping and the next event in
+    // this slot can change how much of the printed frame is left for the icons.
+    this.resizeObserver = new ResizeObserver(() => {
+      if (!rows.offsetWidth || !rows.offsetHeight) {
+        return;
+      }
+      const scale = Math.min(1, icons.clientWidth / rows.offsetWidth, icons.clientHeight / rows.offsetHeight);
+      rows.style.transform = scale < 1 ? `scale(${scale})` : '';
+    });
+    this.resizeObserver.observe(icons);
+    this.resizeObserver.observe(rows);
+  },
+  beforeUnmount() {
+    this.resizeObserver?.disconnect();
   },
   watch: {
     // Turmoil.vue renders each distant/coming/current slot without a :key, so as the game
-    // proceeds the same component instance receives the next event of that slot. The card
-    // content below is derived from the prop, so only the fitted title has to follow it.
+    // proceeds the same component instance receives the next event of that slot.
     globalEventName() {
       this.fitTitle();
     },

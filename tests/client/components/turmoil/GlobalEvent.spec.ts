@@ -1,5 +1,6 @@
-import {shallowMount} from '@vue/test-utils';
+import {mount, shallowMount} from '@vue/test-utils';
 import {expect} from 'chai';
+import {vi} from 'vitest';
 import {globalConfig} from '../getLocalVue';
 import GlobalEvent from '@/client/components/turmoil/GlobalEvent.vue';
 import CardRenderData from '@/client/components/card/CardRenderData.vue';
@@ -9,6 +10,50 @@ import {getGlobalEvent} from '@/client/turmoil/ClientGlobalEventManifest';
 import {GlobalEventName} from '@/common/turmoil/globalEvents/GlobalEventName';
 
 describe('GlobalEvent', () => {
+  it('fits only the icons to the remaining width and height, including when a slot is reused', async () => {
+    const observed = new Map<Element, () => void>();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(private resize: () => void) {}
+      observe(element: Element) {
+        observed.set(element, this.resize);
+      }
+      disconnect() {
+        observed.clear();
+      }
+    });
+    try {
+      const wrapper = mount(GlobalEvent, {
+        ...globalConfig,
+        props: {globalEventName: GlobalEventName.GLOBAL_DUST_STORM, type: 'current'},
+      });
+      const icons = wrapper.get<HTMLElement>('.global-event-icons').element;
+      const rows = wrapper.get<HTMLElement>('.card-rows').element;
+      let rowWidth = 300;
+      let availableHeight = 100;
+      Object.defineProperty(rows, 'offsetWidth', {get: () => rowWidth});
+      Object.defineProperty(rows, 'offsetHeight', {value: 80});
+      Object.defineProperty(icons, 'clientWidth', {value: 240});
+      Object.defineProperty(icons, 'clientHeight', {get: () => availableHeight});
+      observed.get(rows)!();
+      expect(rows.style.transform).to.equal('scale(0.8)');
+
+      availableHeight = 60;
+      observed.get(icons)!();
+      expect(rows.style.transform).to.equal('scale(0.75)');
+      expect(wrapper.get('.card-description').element.parentElement).to.equal(icons.parentElement);
+
+      await wrapper.setProps({globalEventName: GlobalEventName.SOLARNET_SHUTDOWN});
+      rowWidth = 200;
+      availableHeight = 100;
+      observed.get(wrapper.get('.card-rows').element)!();
+      expect(rows.style.transform).to.equal('');
+      wrapper.unmount();
+      expect(observed.size).to.equal(0);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('mounts without errors', () => {
     const wrapper = shallowMount(GlobalEvent, {
       ...globalConfig,

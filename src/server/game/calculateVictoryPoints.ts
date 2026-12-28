@@ -10,8 +10,11 @@ import {FundedAward} from '../awards/FundedAward';
 import {AwardScorer} from '../awards/AwardScorer';
 import {CardName} from '../../common/cards/CardName';
 import {ConglomeratesExpansion} from '../conglomerates/ConglomeratesExpansion';
+import {IMarsBot} from '../automa/IMarsBot';
+import {MarsBotScoring} from '../automa/MarsBotScoring';
 
-export function calculateVictoryPoints(player: IPlayer) {
+/** Calculates the VP `player` has. For MarsBot's player, `marsBot` scores what has its own rules. */
+export function calculateVictoryPoints(player: IPlayer, marsBot?: IMarsBot) {
   const builder = new VictoryPointsBreakdownBuilder();
 
   // Victory points from cards
@@ -42,7 +45,13 @@ export function calculateVictoryPoints(player: IPlayer) {
   // VP, never folded into an individual player's own total (see
   // ConglomeratesExpansion.calculateTeamVictoryPoints, the sole place they're added up).
   if (!player.game.gameOptions.expansions.conglomerates) {
-    giveAwards(player, builder);
+    if (marsBot === undefined) {
+      giveAwards(player, builder);
+    } else {
+      new MarsBotScoring(marsBot).score(builder);
+    }
+
+    // Victory points from milestones
     for (const milestone of player.game.claimedMilestones) {
       if (milestone.player !== undefined && milestone.player.id === player.id) {
         builder.setVictoryPoints('milestones', 5, 'Claimed ${0} milestone', [milestone.milestone.name]);
@@ -166,7 +175,7 @@ function maybeSetVP(thisPlayer: IPlayer, awardWinner: IPlayer, fundedAward: Fund
 
 function giveAwards(player: IPlayer, builder: VictoryPointsBreakdownBuilder) {
   // Awards are disabled for 1 player games
-  if (player.game.isSoloMode()) {
+  if (player.game.gameMode === 'solo') {
     return;
   }
 

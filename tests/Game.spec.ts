@@ -26,7 +26,6 @@ import {RandomMAOptionType} from '../src/common/ma/RandomMAOptionType';
 import {SpaceBonus} from '../src/common/boards/SpaceBonus';
 import {TileType} from '../src/common/TileType';
 import {SelectResource} from '../src/server/inputs/SelectResource';
-import {IColony} from '../src/server/colonies/IColony';
 import {IAward} from '../src/server/awards/IAward';
 import {SerializedGame} from '../src/server/SerializedGame';
 import {SelectInitialCards} from '../src/server/inputs/SelectInitialCards';
@@ -1340,6 +1339,7 @@ describe('Game', () => {
       'engine',
       'createdTime',
       'discardedColonies',
+      'gameMode',
       'inDoubleDown',
       'inputsThisRound',
       'inTurmoil',
@@ -1815,20 +1815,21 @@ describe('Game', () => {
     expect(deserialized.claimedMilestones[0].player.id).eq('p-blue-id');
   });
 
-  it('deserializing a colonies game includes discarded colonies #4522', () => {
-    const toName = (x: IColony) => x.name;
-    const player = TestPlayer.BLUE.newPlayer();
-    const player2 = TestPlayer.RED.newPlayer();
-    const game = Game.newInstance('gameid', [player, player2], player.id, 'spectatorid', {expansions: {...DEFAULT_EXPANSIONS, colonies: false}});
+  for (const legacy of [false, true]) {
+    it(`deserializing a ${legacy ? 'legacy ' : ''}colonies game includes discarded colonies #4522`, () => {
+      const [game] = testGame(2, {expansions: {colonies: true}});
+      const serialized = game.serialize();
+      if (legacy) {
+        serialized.gameOptions = {...serialized.gameOptions, coloniesExtension: true};
+        delete (serialized.gameOptions as Partial<typeof serialized.gameOptions>).expansions;
+      }
 
-    const colonyNames = game.colonies.map(toName);
-    const discardedColonyNames = game.discardedColonies.map(toName);
+      const deserialized = Game.deserialize(serialized);
 
-    const serialized = game.serialize();
-    const deserialized = Game.deserialize(serialized);
-    expect(deserialized.colonies.map(toName)).has.members(colonyNames);
-    expect(deserialized.discardedColonies.map(toName)).has.members(discardedColonyNames);
-  });
+      expect(deserialized.colonies.map(toName)).to.have.members(game.colonies.map(toName)).and.not.be.empty;
+      expect(deserialized.discardedColonies.map(toName)).to.have.members(game.discardedColonies.map(toName)).and.not.be.empty;
+    });
+  }
 
   it('deserializing a custom colonies game only restores custom discarded colonies', () => {
     const player = TestPlayer.BLUE.newPlayer();

@@ -23,7 +23,7 @@ describe('Sidebar', () => {
       ...globalConfig,
       global: {...globalConfig.global, stubs: {GlobalParameterValue: false}},
       props: {
-        playerNumber: 2,
+        gameMode: 'multiplayer',
         gameOptions,
         actingPlayer: true,
         playerColor: 'blue',

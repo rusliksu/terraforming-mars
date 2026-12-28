@@ -29,7 +29,7 @@ export class MonsInsuranceRebalanced extends MonsInsurance {
     };
   }
   public override bespokePlay(player: IPlayer) {
-    const opponents = player.game.isSoloMode() ? 1 : player.opponents.length;
+    const opponents = player.game.gameMode === 'solo' ? 1 : player.opponents.length;
     player.production.add(Resource.MEGACREDITS, 2 * opponents, {log: true});
     return super.bespokePlay(player);
   }

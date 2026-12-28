@@ -167,6 +167,9 @@ each(@players, {
     background-color: @@c;
   }
 })
+.player-bg-color-bronze {
+  background-color: @player_bronze;
+}
 
 .player-bg-color-gold {
   background-color: @player_gold;
@@ -266,6 +269,9 @@ each(@players, {
     background: rgba(@@c, 0.7);
   }
 })
+.player-translucent-bg-color-bronze {
+  background: rgba(@player_bronze, 0.7);
+}
 
 .player-translucent-bg-color-gold {
   .player_gold_bg_translucent();
@@ -624,6 +630,8 @@ each(@players, {
 @import "./pathfinders.less";
 @import "./language_icon.less";
 @import "./underworld.less";
+@import "./delta.less";
+@import "./marsbot_panel.less";
 @import "./debug.less";
 @import "./conglomerates.less";
 @import "./highorbit.less";

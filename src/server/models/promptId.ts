@@ -15,7 +15,7 @@ function titleText(title: string | Message): string {
 function collect(model: PlayerInputModel, parts: Array<string>): void {
   parts.push(
     model.type,
-    model.buttonLabel ?? '',
+    titleText(model.buttonLabel ?? ''),
     titleText(model.title),
     model.annotation ?? '',
     String(model.optional ?? false),

@@ -526,7 +526,8 @@ function populateCount(requirement: CardRequirementDescriptor): CardRequirementD
     requirement.miningTiles ??
     requirement.roadTiles ??
     requirement.corruption ??
-    requirement.undergroundTokens;
+    requirement.undergroundTokens ??
+    requirement.deltaProjectLevel;
 
   return requirement;
 }

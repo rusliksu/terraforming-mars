@@ -116,6 +116,7 @@ describe('Replay frame projection', () => {
     const frame = toReplayFrame(saved);
     expect(frame.saveId).eq(9);
     expect(frame.view.game.phase).eq(Phase.END);
+    expect(frame.view.game.mode).eq('multiplayer');
     expect(frame.view.players[0].megacredits).eq(37);
     expect(frame.view.players[0].megacreditProduction).eq(4);
     expect(frame.view.players[0].tableau.map((card) => card.name)).deep.eq([CardName.CREDICOR]);

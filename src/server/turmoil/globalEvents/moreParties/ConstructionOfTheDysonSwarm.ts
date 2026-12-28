@@ -40,7 +40,7 @@ export class ConstructionOfTheDysonSwarm extends GlobalEvent implements IGlobalE
   // Ranking logic mirrors Election.ts (src/server/turmoil/globalEvents/Election.ts), simplified
   // since there's just one thing to count (infrastructure tags) and no influence involved.
   public override bespokeResolve(game: IGame) {
-    if (game.isSoloMode()) {
+    if (game.gameMode === 'solo') {
       const player = game.players[0];
       if (this.getScore(player) > 0) {
         player.increaseTerraformRating(2, {log: true});

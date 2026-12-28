@@ -36,6 +36,10 @@ export enum RequirementType {
     CORRUPTION = 'Corruption',
     UNDERGROUND_TOKENS = 'Underground tokens',
 
+
     // High Orbit (fan)
     RELATIVE_TAG = 'Relative tag',
+
+    // Delta Project
+    DELTA_PROJECT_LEVEL = 'Delta project level',
 }

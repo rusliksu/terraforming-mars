@@ -28,20 +28,34 @@ describe('Blockhouse', () => {
   it('makes steel worth 2 M€ extra when paying for a City-tagged card', () => {
     player.playedCards.push(card);
     const cityCard = new CorporateStronghold(); // City+Building, cost 11, taxed to 14 by Blockhouse's own effect
+    player.production.override({energy: 1});
     player.steel = 4;
     player.megaCredits = 0;
 
     // 4 steel at the boosted value (2 base + 2 bonus = 4 each = 16) covers the taxed cost of 14;
     // at the un-boosted value (2 each = 8) it would not.
     expect(() => player.checkPaymentAndPlayCard(cityCard, Payment.of({steel: 4}))).to.not.throw();
+    expect(player.steel).to.eq(0);
+    expect(player.production.energy).to.eq(0);
+  });
+
+  it('does not spend boosted steel when the city requires unavailable energy production', () => {
+    player.playedCards.push(card);
+    player.production.override({energy: 0});
+    player.steel = 4;
+    player.megaCredits = 0;
+
+    expect(() => player.checkPaymentAndPlayCard(new CorporateStronghold(), Payment.of({steel: 4}))).to.throw('other costs of this card');
+    expect(player.steel).to.eq(4);
   });
 
   it('does not boost steel for a City-tagged card without Blockhouse in play', () => {
     const cityCard = new CorporateStronghold();
+    player.production.override({energy: 1});
     player.steel = 3;
     player.megaCredits = 0;
 
-    expect(() => player.checkPaymentAndPlayCard(cityCard, Payment.of({steel: 3}))).to.throw();
+    expect(() => player.checkPaymentAndPlayCard(cityCard, Payment.of({steel: 3}))).to.throw('Did not spend enough to pay for card');
   });
 
   it('does not boost steel for a Building-only card, even with Blockhouse in play', () => {

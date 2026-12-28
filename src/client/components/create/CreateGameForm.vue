@@ -934,6 +934,7 @@ import {byType, getCard, getCards, getCardReplacementRules} from '@/client/cards
 import {filterReplacedCards, getCardReplacementNames} from '@/common/cards/CardReplacementRules';
 import type {ClientCard} from '@/common/cards/ClientCard';
 import {BoardNameType, NewGameConfig, NewPlayerModel, normalizePreludeHandicap} from '@/common/game/NewGameConfig';
+import {SimpleGameModel} from '@/common/models/SimpleGameModel';
 import {vueRoot} from '@/client/components/vueRoot';
 import {CreateGameModel} from './CreateGameModel';
 import {paths} from '@/common/app/paths';
@@ -2881,7 +2882,7 @@ export default defineComponent({
             return response.text().then((res) => new Error(res));
           });
         if (gameData === undefined) {
-          alert(this.$t('Game id ' + this.clonedGameId + ' not found'));
+          alert(translateTextWithParams('Game id ${0} not found', [this.clonedGameId ?? '']));
           return undefined;
         }
         if (gameData instanceof Error) {
@@ -2986,7 +2987,7 @@ export default defineComponent({
       if (dataToSend === undefined) {
         return;
       }
-      const onSuccess = (json: any) => {
+      const onSuccess = (json: SimpleGameModel) => {
         // Check for bot players
         const activePlayers = this.players.slice(0, this.playersCount);
         const botEntries: Array<string> = [];
@@ -3003,7 +3004,7 @@ export default defineComponent({
           prompt('Bot command (copy with Ctrl+C):', cmd);
         }
 
-        if (json.players.length === 1) {
+        if (json.mode !== 'multiplayer') {
           window.location.href = 'player?id=' + json.players[0].id;
           return;
         } else {

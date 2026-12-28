@@ -2,8 +2,28 @@ import {shallowMount} from '@vue/test-utils';
 import {expect} from 'chai';
 import {globalConfig} from './getLocalVue';
 import GameEnd from '@/client/components/GameEnd.vue';
-import {fakePlayerViewModel, fakePublicPlayerModel, fakeGameModel} from './testHelpers';
+import VictoryPointChart from '@/client/components/gameend/VictoryPointChart.vue';
+import WrybitGameEnd from '@/client/wrybit/pages/GameEnd.vue';
+import {fakeGameModel, fakePlayerViewModel, fakePublicPlayerModel, fakeVictoryPointsBreakdown} from './testHelpers';
 import {ConglomeratesTeamModel} from '@/common/models/ConglomeratesModel';
+
+function fakeAutomaParticipant(total: number, instantWin: boolean, options: {humanMegacredits?: number, victoryPointsByGeneration?: Array<number>} = {}) {
+  const {humanMegacredits = 10, victoryPointsByGeneration = []} = options;
+  const marsBotPlayer = fakePublicPlayerModel({
+    name: 'MarsBot',
+    color: 'bronze',
+    id: undefined,
+    megacredits: 0,
+    victoryPointsBreakdown: fakeVictoryPointsBreakdown({total}),
+    victoryPointsByGeneration,
+    globalParameterSteps: {'temperature': 2, 'oceans': 1},
+    marsBot: {difficulty: 'normal', tracks: [], actionDeckSize: 0, bonusDeckSize: 0, instantWin},
+  });
+  const participant = fakePlayerViewModel({game: fakeGameModel({mode: 'automa'})});
+  participant.players[0].megacredits = humanMegacredits;
+  participant.players.push(marsBotPlayer);
+  return participant;
+}
 
 describe('GameEnd', () => {
   it('links to the replay with spectator access from a player results page', () => {
@@ -11,6 +31,7 @@ describe('GameEnd', () => {
     playerView.game.spectatorId = 'sreplay-link';
     const wrapper = shallowMount(GameEnd, {...globalConfig, props: {participant: playerView}});
     expect(wrapper.get('a[href^="replay?"]').attributes('href')).eq('replay?id=sreplay-link');
+    expect(wrapper.get('.game-end-spectator a').attributes('href')).eq(`${window.location.origin}/spectator?id=sreplay-link`);
   });
 
   it('mounts without errors', () => {
@@ -27,6 +48,32 @@ describe('GameEnd', () => {
     expect(rematchLink).to.not.be.undefined;
     expect(rematchLink?.attributes('title')).to.eq('Start a new game with the same initial setup');
     expect(rematchLink?.attributes('href')).to.contain('new-game?cloneGameId=');
+  });
+
+  for (const run of [
+    {isSoloModeWin: true, expected: 'You win!'},
+    {isSoloModeWin: false, expected: 'Sorry, you lose.'},
+  ] as const) {
+    it('shows the solo result ' + JSON.stringify(run), () => {
+      const participant = fakePlayerViewModel({game: fakeGameModel({mode: 'solo', isSoloModeWin: run.isSoloModeWin})});
+      const wrapper = shallowMount(GameEnd, {...globalConfig, props: {participant}});
+      expect(wrapper.get('.game_end h2').text()).eq(run.expected);
+      expect(wrapper.find('.game-end-winner-announcement').exists()).eq(run.isSoloModeWin);
+    });
+  }
+
+  it('uses M€ to break VP ties and announces both winners of an exact tie in a regular game', () => {
+    const players = [
+      fakePublicPlayerModel({id: 'p-red', color: 'red', name: 'Red', megacredits: 1}),
+      fakePublicPlayerModel({id: 'p-blue', color: 'blue', name: 'Blue', megacredits: 5}),
+      fakePublicPlayerModel({id: 'p-green', color: 'green', name: 'Green', megacredits: 5}),
+    ];
+    const participant = fakePlayerViewModel({players, thisPlayer: players[0], game: fakeGameModel({mode: 'multiplayer'})});
+    const wrapper = shallowMount(GameEnd, {...globalConfig, props: {participant}});
+
+    expect(wrapper.findAll('[data-test="result-place"] + td').map((cell) => cell.text())).deep.eq(['Blue', 'Green', 'Red']);
+    expect(wrapper.findAll('[data-test="result-place"]').map((cell) => cell.text())).deep.eq(['1', '1', '3']);
+    expect(wrapper.findAll('.game-end-winner-announcement .log-player').map((name) => name.text())).deep.eq(['Blue', 'Green']);
   });
 
   it('places surrendered players in a shared remaining-place range and marks them', () => {
@@ -46,6 +93,7 @@ describe('GameEnd', () => {
       ...globalConfig,
       props: {
         participant: fakePlayerViewModel({
+          game: fakeGameModel({mode: 'multiplayer'}),
           players: [surrendered, winner],
           thisPlayer: winner,
         }),
@@ -86,6 +134,7 @@ describe('GameEnd', () => {
       ...globalConfig,
       props: {
         participant: fakePlayerViewModel({
+          game: fakeGameModel({mode: 'multiplayer'}),
           players: [lowCash, winner, highCash],
           thisPlayer: winner,
         }),
@@ -142,12 +191,83 @@ describe('GameEnd', () => {
       props: {
         participant: fakePlayerViewModel({
           players,
-          game: fakeGameModel({conglomerates: {teams: [teamA, teamB]}}),
+          game: fakeGameModel({mode: 'multiplayer', conglomerates: {teams: [teamA, teamB]}}),
         }),
       },
     });
 
     const vm = wrapper.vm as any;
     expect(vm.winners.map((p: any) => p.color)).to.have.members(['blue', 'green']);
+  });
+
+  // The human scores 20.
+  for (const run of [
+    {total: 15, instantWin: false, expected: 'You beat MarsBot! (20 vs 15)'},
+    {total: 20, instantWin: false, expected: 'MarsBot wins! (20 vs 20)Tie goes to MarsBot!'},
+    {total: 25, instantWin: false, expected: 'MarsBot wins! (25 vs 20)'},
+    {total: 15, instantWin: true, expected: 'MarsBot wins! (Generation 1 reached)'},
+  ] as const) {
+    it('announces the winner against MarsBot ' + JSON.stringify(run), () => {
+      const participant = fakeAutomaParticipant(run.total, run.instantWin);
+      const wrapper = shallowMount(GameEnd, {...globalConfig, props: {participant}});
+      expect(wrapper.find('.game_end > div').text()).to.eq(run.expected);
+      expect(wrapper.find('.game-end-winner-announcement').exists()).is.false;
+    });
+  }
+
+  for (const run of [
+    {instantWin: false, expected: {row: true, column: true, chartLine: true}},
+    {instantWin: true, expected: {row: false, column: false, chartLine: false}},
+  ] as const) {
+    it('shows no MarsBot score after its win at the generation limit, ' + JSON.stringify(run), () => {
+      const participant = fakeAutomaParticipant(30, run.instantWin, {victoryPointsByGeneration: [21, 25]});
+      const wrapper = shallowMount(GameEnd, {...globalConfig, props: {participant}});
+      const botNameCell = wrapper.findAll('[data-test="result-place"] + td').find((cell) => cell.text() === 'MarsBot');
+      const botDetailsTitle = wrapper.findAll('.game-end-player').find((title) => title.text() === 'MarsBot');
+
+      expect({
+        row: botNameCell !== undefined,
+        column: botDetailsTitle !== undefined,
+        chartLine: wrapper.findComponent(VictoryPointChart).props('datasets').some((dataset) => dataset.label === 'MarsBot'),
+      }).deep.eq(run.expected);
+      if (!run.instantWin) {
+        expect(botNameCell?.find('a').exists()).is.false;
+        expect(botDetailsTitle?.find('a').exists()).is.false;
+      }
+    });
+  }
+
+  for (const run of [
+    {total: 15, humanMegacredits: 10, expected: ['blue', 'MarsBot']},
+    {total: 20, humanMegacredits: 10, expected: ['MarsBot', 'blue']},
+    {total: 20, humanMegacredits: 0, expected: ['MarsBot', 'blue']},
+    {total: 25, humanMegacredits: 10, expected: ['MarsBot', 'blue']},
+  ] as const) {
+    it('ranks MarsBot with the other players ' + JSON.stringify(run), () => {
+      const participant = fakeAutomaParticipant(run.total, false, {humanMegacredits: run.humanMegacredits});
+      const wrapper = shallowMount(GameEnd, {...globalConfig, props: {participant}});
+      expect(wrapper.findAll('[data-test="result-place"] + td').map((cell) => cell.text())).deep.eq(run.expected);
+      expect(wrapper.findAll('[data-test="result-place"]').map((cell) => cell.text())).deep.eq(['1', '2']);
+    });
+  }
+
+  it('Wrybit ranks MarsBot first on a VP tie even when the human has more M€', () => {
+    const participant = fakeAutomaParticipant(20, false, {humanMegacredits: 10});
+    const wrapper = shallowMount(WrybitGameEnd, {...globalConfig, props: {participant}});
+
+    expect(wrapper.get('.game-end-winer-announcement').text()).to.contain('Tie goes to MarsBot!');
+    expect(wrapper.findAll('.game-end-player-cell').map((cell) => cell.text())).deep.eq(['MarsBot', 'blue']);
+    const winnerCell = wrapper.get('.game-end-winner-row .game-end-player-cell');
+    expect(winnerCell.text()).eq('MarsBot');
+    expect(winnerCell.find('a').exists()).is.false;
+  });
+
+  it('Wrybit announces the generation-limit win without ranking MarsBot or highlighting the human', () => {
+    const participant = fakeAutomaParticipant(15, true);
+    const wrapper = shallowMount(WrybitGameEnd, {...globalConfig, props: {participant}});
+
+    expect(wrapper.get('.game-end-winer-announcement').text()).eq('MarsBot wins! (Generation 1 reached)');
+    expect(wrapper.findAll('.game-end-player-cell').map((cell) => cell.text())).deep.eq(['blue']);
+    expect(wrapper.find('.game-end-winner-row').exists()).is.false;
   });
 });

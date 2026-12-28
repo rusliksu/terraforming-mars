@@ -61,7 +61,7 @@ export class TharsisRepublicRebalanced extends CorporationCard implements ICorpo
   }
 
   public override bespokePlay(player: IPlayer) {
-    if (player.game.isSoloMode()) {
+    if (player.game.gameMode === 'solo') {
       // Get bonus for 2 neutral cities
       player.production.add(Resource.MEGACREDITS, 2, {log: true});
     }

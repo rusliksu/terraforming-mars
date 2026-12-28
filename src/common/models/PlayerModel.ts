@@ -18,6 +18,7 @@ import {GlobalParameter} from '../GlobalParameter';
 import {DeltaProjectPlayerModel} from './DeltaProjectPlayerModel';
 import {ColonyTradeContextModel} from './ColonyTradeContextModel';
 import {OceanPlacementContextModel} from './OceanPlacementContextModel';
+import {MarsBotModel} from './MarsBotModel';
 
 export interface ViewModel {
   gameId?: GameId;
@@ -89,6 +90,7 @@ export type PublicPlayerModel = {
   aiLevel?: AiLevel;
   isSurrendered: boolean;
   lastCardPlayed?: CardName;
+  marsBot?: MarsBotModel;
   megacredits: number;
   megacreditProduction: number;
   name: string;

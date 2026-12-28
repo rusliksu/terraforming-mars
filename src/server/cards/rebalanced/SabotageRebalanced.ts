@@ -32,7 +32,7 @@ export class SabotageRebalanced extends Card {
   }
 
   public override bespokePlay(player: IPlayer) {
-    if (player.game.isSoloMode()) {
+    if (player.game.gameMode === 'solo') {
       return undefined;
     }
     const options = new OrOptions();

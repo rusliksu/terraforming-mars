@@ -207,8 +207,11 @@
       height: @player-home-card-height;
       max-height: @player-home-card-height;
     }
+  }
 
-    .card-panel--floating {
+  // Hover previews live in a body overlay, outside the board's scroll container.
+  .card-panel--floating {
+    body:has(.player-home-columns__board--log-full) & {
       --wrybit-log-card-preview-zoom: 1;
     }
   }

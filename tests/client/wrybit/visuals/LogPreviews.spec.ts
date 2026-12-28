@@ -11,8 +11,28 @@ import {LogMessage} from '@/common/logs/LogMessage';
 import {LogMessageType} from '@/common/logs/LogMessageType';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {CardName} from '@/common/cards/CardName';
+import {GlobalEventName} from '@/common/turmoil/globalEvents/GlobalEventName';
 
 describe('Shared public log preview model', () => {
+  it('floats event previews outside the scrolling log until the pointer leaves', async () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0}', [{type: LogMessageDataType.GLOBAL_EVENT, value: GlobalEventName.SCIENTIFIC_COMMUNITY}]);
+    const wrapper = mount(LogMessageInspector, {...globalConfig, props: {viewModel: fakeViewModel()}});
+    const selector = '.wrybit-ui.wrybit-overlay-root .card-panel--floating';
+    try {
+      wrapper.vm.preview(message, {x: 400, y: 300});
+      await wrapper.vm.$nextTick();
+      const panel = document.body.querySelector(selector);
+      expect(panel?.querySelectorAll('.global-event')).length(1);
+      expect(panel?.hasAttribute('role')).eq(false);
+      expect(panel?.querySelector('button')).eq(null);
+      wrapper.vm.hidePreview();
+      await wrapper.vm.$nextTick();
+      expect(document.body.querySelector(selector)).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('Escape releases a pinned modal and its global dismissal listener', async () => {
     const message = new LogMessage(LogMessageType.DEFAULT, '${0}', [{type: LogMessageDataType.CARD, value: CardName.ASTEROID}]);
     const wrapper = mount(LogMessageInspector, {...globalConfig, props: {viewModel: fakeViewModel()}});

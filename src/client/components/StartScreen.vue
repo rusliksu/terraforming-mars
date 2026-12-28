@@ -8,17 +8,23 @@
       <a class="start-screen-link start-screen-link--new-game" href="new-game"
         :title="$t('Create a game, then share its lobby link with the other players')"
         :aria-label="$t('New game')" v-i18n>New game</a>
-      <a class="start-screen-link start-screen-link--how-to-play" href="/elo/">Game History & Elo</a>
-      <a class="start-screen-link start-screen-link--how-to-play" href="https://github.com/rusliksu/terraforming-mars/wiki/Rulebooks" target="_blank" v-i18n>How to Play</a>
+      <a class="start-screen-link start-screen-link--history" href="/elo/" v-i18n>Game History & Elo</a>
       <a class="start-screen-link start-screen-link--cards-list" href="cards" target="_blank" v-i18n>Cards list</a>
-      <a class="start-screen-link start-screen-link--cards-list" href="/tierlist/" target="_blank">Tier List</a>
+      <a class="start-screen-link start-screen-link--tier-list" href="/tierlist/" target="_blank" v-i18n>Tier List</a>
       <a class="start-screen-link start-screen-link--map-library" href="map-library" v-i18n>Map library</a>
-      <a class="start-screen-link start-screen-link--card-maker" href="card-maker" v-i18n>Card maker</a>
-      <a class="start-screen-link start-screen-link--assembler" href="assembler" v-i18n>Card generator</a>
-      <a class="start-screen-link start-screen-link--board-game" href="https://boardgamegeek.com/boardgame/167791/terraforming-mars" target="_blank" v-i18n>Board game</a>
-      <a class="start-screen-link start-screen-link--about" href="https://github.com/rusliksu/terraforming-mars#README" target="_blank" v-i18n>About us</a>
-      <a class="start-screen-link start-screen-link--changelog" href="https://github.com/rusliksu/terraforming-mars/wiki/Changelog" target="_blank" v-i18n>Whats new?</a>
-      <a class="start-screen-link start-screen-link--chat" :href="DISCORD_INVITE" target="_blank" v-i18n>Join us on Discord</a>
+      <details class="start-screen-group" name="start-screen">
+        <summary class="start-screen-link start-screen-link--tools" v-i18n>Card tools</summary>
+        <a href="card-maker" v-i18n>Card maker</a>
+        <a href="assembler" v-i18n>Card generator</a>
+      </details>
+      <details class="start-screen-group" name="start-screen">
+        <summary class="start-screen-link start-screen-link--help" v-i18n>Help & community</summary>
+        <a :href="RULEBOOK_URLS.base" target="_blank" v-i18n>How to Play</a>
+        <a href="https://boardgamegeek.com/boardgame/167791/terraforming-mars" target="_blank" v-i18n>Board game</a>
+        <a href="https://github.com/rusliksu/terraforming-mars#README" target="_blank" v-i18n>About us</a>
+        <a href="https://github.com/rusliksu/terraforming-mars/blob/main/CHANGELOG.md" target="_blank" v-i18n>Whats new?</a>
+        <a :href="DISCORD_INVITE" target="_blank" v-i18n>Join us on Discord</a>
+      </details>
       <div class="start-screen-header start-screen-link--languages">
         <LanguageSwitcher />
         <div class="start-screen-version-cont">
@@ -42,7 +48,8 @@
 
 <script setup lang="ts">
 import {DISCORD_INVITE} from '@/common/constants';
-import { onBeforeUnmount, onMounted } from 'vue';
+import {onBeforeUnmount, onMounted} from 'vue';
+import {RULEBOOK_URLS} from '@/client/utils/WikiLinks';
 import LanguageSwitcher from '@/client/components/LanguageSwitcher.vue';
 import LanguageIcon from '@/client/components/LanguageIcon.vue';
 import PreferencesIcon from '@/client/components/PreferencesIcon.vue';

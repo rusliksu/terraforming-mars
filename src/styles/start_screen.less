@@ -8,8 +8,39 @@
   min-height: 100%;
 }
 
+.topmost-start-screen:not(.wrybit-ui) {
+  // The hover labels on the flags can extend beyond a phone viewport.
+  overflow-x: clip;
+
+  > .main-container {
+    margin: 0 12px;
+
+    @media (max-width: 480px) {
+      margin-left: 50px;
+    }
+  }
+
+  .start-screen-link--title {
+    overflow: hidden;
+  }
+
+  .start-screen-link {
+    min-height: clamp(62px, 9.5vh, 90px);
+    padding-top: 6px;
+
+    @media (max-width: 480px) {
+      min-height: clamp(54px, 9.5vh, 64px);
+    }
+  }
+
+  > .notice {
+    position: static;
+    text-align: center;
+  }
+}
+
 .start-screen {
-  width: 400px;
+  width: 369px;
   margin: 0 auto;
 }
 
@@ -36,14 +67,13 @@
     0 0 2px black,
     0 2px 1px black;
   padding-left: 17px;
-  width: 369px;
-  height: 90px;
+  width: 100%;
   display: flex;
   margin-bottom: 5px;
-  font-size: 26px;
+  font-size: 25px;
   text-transform: uppercase;
   font-weight: bold;
-  letter-spacing: 1px;
+  letter-spacing: 0.5px;
   padding-bottom: 15px;
   flex-direction: column-reverse;
   background-image: url("assets/buttons-homepage/planets.jpg");
@@ -59,13 +89,64 @@
   &:hover {
     filter: brightness(120%);
   }
+
+  &:focus-visible {
+    outline: 2px solid #daab63;
+    outline-offset: 1px;
+  }
+}
+
+.start-screen-group {
+  summary {
+    box-sizing: border-box;
+    position: relative;
+    padding-right: 44px;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      right: 20px;
+      bottom: 23px;
+      width: 11px;
+      height: 11px;
+      border-right: 3px solid currentColor;
+      border-bottom: 3px solid currentColor;
+      transform: rotate(45deg);
+    }
+  }
+
+  &[open] summary::after {
+    bottom: 18px;
+    transform: rotate(225deg);
+  }
+
+  a {
+    display: block;
+    padding: 10px 17px;
+    margin-bottom: 5px;
+    background: #17191d;
+    border-radius: 8px;
+    font-size: 18px;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: #daab63;
+      background: #25282e;
+    }
+  }
 }
 
 .start-screen-header {
   box-shadow: inset 0 0 20px 20px black;
   font-family: Prototype, sans-serif;
   font-size: 16px;
-  width: 369px;
+  width: 100%;
   line-height: 30px;
   color: #daab63;
   display: block;
@@ -92,7 +173,7 @@
   background-position: 0px -90px;
 }
 
-.start-screen-link--how-to-play {
+.start-screen-link--history {
   background-position: 0px -180px;
 }
 
@@ -100,25 +181,33 @@
   background-position: 0px -270px;
 }
 
-.start-screen-link--map-library {
+.start-screen-link--tier-list {
   background-position: 0px -360px;
 }
 
-.start-screen-link--card-maker {
+.start-screen-link--map-library {
   background-position: 0px -450px;
 }
 
-.start-screen-link--board-game {
+.start-screen-link--tools {
   background-position: 0px -540px;
 }
 
-.start-screen-link--about {
+.start-screen-link--help {
   background-position: 0px -630px;
 }
 
 .start-screen-link--languages {
   padding-top: 10px;
   background-position: 0px -720px;
+
+  .language-switcher {
+    max-width: 100%;
+  }
+
+  .source-code-img {
+    margin-right: 8px;
+  }
 }
 
 .start-screen-version-cont {
@@ -170,40 +259,37 @@
 }
 
 @media (max-width: 480px) {
-  .topmost-start-screen {
-    overflow-x: hidden;
-  }
-
   .main-container {
     margin-left: 50px;
   }
 
   .start-screen {
     width: 100%;
-    max-width: 400px;
+    max-width: 369px;
   }
 
   .start-screen-link {
-    width: calc(100% - 21px);
-  }
-
-  .start-screen-header {
-    width: 100%;
+    font-size: clamp(16px, 5vw, 24px);
+    line-height: 24px;
   }
 
   .start-screen-date,
   .start-screen-version {
     font-size: 14px;
   }
-}
 
-@media (max-width: 360px) {
-  .start-screen-date {
-    font-size: 11px;
+  .start-screen-version-cont .start-screen-date {
+    white-space: normal;
+    line-height: 20px;
   }
 }
 
-// Assembler (fan): the card generator. Reuses the cards-list artwork.
-.start-screen-link--assembler {
-  background-position: 0px -270px;
+@media (max-width: 360px) {
+  .start-screen-title-top {
+    transform: scaleX(1.8);
+  }
+
+  .start-screen-date {
+    font-size: 11px;
+  }
 }

@@ -7,8 +7,9 @@ import App from '@/client/components/App.vue';
 import PlayerTimer from '@/client/components/overview/PlayerTimer.vue';
 import {getLoadErrorMessage} from '@/client/utils/loadErrorMessage';
 import {PreferencesManager} from '@/client/utils/PreferencesManager';
+import {useFakeLocalStorage} from './FakeLocalStorage';
 import {globalConfig} from './getLocalVue';
-import {fakeGameOptionsModel, fakePlayerViewModel, fakePublicPlayerModel, fakeTimerModel} from './testHelpers';
+import {fakeGameOptionsModel, fakePlayerViewModel, fakePublicPlayerModel, fakeSpectatorModel, fakeTimerModel} from './testHelpers';
 import {Phase} from '@/common/Phase';
 import {defineComponent, nextTick, onMounted, onUnmounted} from 'vue';
 
@@ -26,6 +27,7 @@ const appConfig = {
 
 describe('App', () => {
   const originalFetch = global.fetch;
+  const storage = useFakeLocalStorage();
 
   // A reused worker can still have Wrybit enabled in memory after the tab storage was cleared.
   beforeEach(() => PreferencesManager.resetForTest());
@@ -161,6 +163,52 @@ describe('App', () => {
       } else {
         Object.defineProperty(window, 'scrollY', originalScrollY);
       }
+    }
+  });
+
+  describe('My games', () => {
+    const key = 'tm:elo:my-games:v1';
+
+    async function open(path: string) {
+      window.history.replaceState({}, '', path);
+      global.fetch = async () => Response.json(path.startsWith('/spectator') ? fakeSpectatorModel() : fakePlayerViewModel());
+      const wrapper = shallowMount(App, {global: {...globalConfig.global, stubs: {PlayerHome: true, SpectatorHome: true}}});
+      await flushPromises();
+      return wrapper;
+    }
+
+    it('saves only the confirmed player ID on entry and respects removal during play', async () => {
+      storage().setItem(key, '["p1"]');
+      const wrapper = await open('/player?id=p-blue-id&noredirect#fragment');
+      expect(storage().getItem(key)).eq('["p1","p-blue-id"]');
+      storage().setItem(key, '["p1"]');
+      await wrapper.vm.updatePlayer();
+      expect(storage().getItem(key)).eq('["p1"]');
+    });
+
+    for (const path of [
+      '/spectator?id=spectator-id',
+      '/player?id=p-blue-id&serverId=admin',
+      '/player?id=p-other',
+      '/player?id=p-blue-id&id=p-other',
+    ]) {
+      it('does not save ' + path, async () => {
+        await open(path);
+        expect(storage().getItem(key)).eq(null);
+      });
+    }
+
+    for (const run of [
+      {name: 'already saved', saved: '["p-blue-id"]'},
+      {name: 'full', saved: JSON.stringify(Array.from({length: 30}, (_, i) => 'p' + i))},
+      {name: 'unreadable', saved: 'invalid'},
+    ]) {
+      it('keeps the list intact when ' + run.name, async () => {
+        storage().setItem(key, run.saved);
+        const wrapper = await open('/player?id=p-blue-id');
+        expect(wrapper.vm.screen).eq('player-home');
+        expect(storage().getItem(key)).eq(run.saved);
+      });
     }
   });
 

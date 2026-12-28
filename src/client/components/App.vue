@@ -99,7 +99,7 @@ import {applyFetchedPlayerView, isGameShellEnabled, restoreGameShellAppState, su
 import {SimpleGameModel} from '@/common/models/SimpleGameModel';
 import {SpectatorModel} from '@/common/models/SpectatorModel';
 import {shouldReplaceSpectator} from '@/client/utils/spectatorUpdate';
-import {isPlayerId, isSpectatorId} from '@/common/Types';
+import {isPlayerId, isSpectatorId, PlayerId} from '@/common/Types';
 import {hasShowModal, showModal, windowHasHTMLDialogElement} from './HTMLDialogElementCompatibility';
 import {getLoadErrorMessage} from '@/client/utils/loadErrorMessage';
 import {redirectToLogin} from '@/client/utils/loginRedirect';
@@ -151,6 +151,7 @@ export type MainAppData = {
      */
     spectator?: SpectatorModel;
     playerView?: PlayerViewModel;
+    playerLinkToSave?: string;
     // playerKey might seem to serve no function, but it is an arbitrary value used
     // to force a rerender / refresh.
     playerkey: number;
@@ -183,6 +184,22 @@ function retainAdminSearch(targetPath: string, id: string | undefined) {
   }
   const query = params.toString();
   return query === '' ? targetPath : `${targetPath}?${query}`;
+}
+
+function maybeRememberMyGame(id: PlayerId) {
+  // The standalone Elo page reads this list and listens for changes from other tabs.
+  const key = 'tm:elo:my-games:v1';
+  const validId = (value: unknown) => typeof value === 'string' && /^p[a-zA-Z0-9_-]{1,63}$/.test(value);
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    if (!validId(id) || !Array.isArray(saved) || saved.length >= 30 || !saved.every(validId) ||
+        new Set(saved).size !== saved.length || saved.includes(id)) {
+      return;
+    }
+    localStorage.setItem(key, JSON.stringify([...saved, id]));
+  } catch {
+    // An unreadable list or a storage quota must not prevent opening the game.
+  }
 }
 
 class AppFetchError extends Error {
@@ -229,6 +246,7 @@ export default defineComponent({
       } as {[x: string]: boolean},
       game: undefined as SimpleGameModel | undefined,
       playerView: restoredGameShell.playerView,
+      playerLinkToSave: undefined,
       shellUnsubscribe: undefined,
       spectator: undefined,
       login: undefined,
@@ -413,6 +431,10 @@ export default defineComponent({
             } else {
               this.applyPlayerView(playerView);
             }
+            if (app.playerLinkToSave === playerView.id) {
+              app.playerLinkToSave = undefined;
+              maybeRememberMyGame(playerView.id);
+            }
           } else if (path === paths.SPECTATOR) {
             const spectatorView = model as SpectatorModel;
             if (shouldReplaceSpectator(app.spectator, spectatorView)) {
@@ -499,6 +521,11 @@ export default defineComponent({
     const currentPathname = getLastPathSegment();
     const app = this as unknown as MainAppData & {updatePlayer(): Promise<boolean>; updateSpectator(): Promise<boolean>};
     if (currentPathname === paths.PLAYER) {
+      const params = new URLSearchParams(window.location.search);
+      const ids = params.getAll('id');
+      if (ids.length === 1 && !params.has('serverId')) {
+        app.playerLinkToSave = ids[0];
+      }
       app.updatePlayer();
     } else if (currentPathname === paths.THE_END) {
       const urlParams = new URLSearchParams(window.location.search);

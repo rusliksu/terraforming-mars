@@ -192,7 +192,7 @@ export default defineComponent({
       return this.playerView.thisPlayer.actionsThisGeneration.includes(card.name);
     },
     buttonLabel(): string | Message {
-      if (this.playerinput.max === 1) {
+      if (this.singlePick) {
         return this.playerinput.buttonLabel;
       }
       return {
@@ -243,18 +243,18 @@ export default defineComponent({
         kept: draftedCards.map((card) => card.name).sort(),
       });
     },
-    singleDraftPick(): boolean {
-      return this.isDraft && this.playerinput.max === 1;
+    singlePick(): boolean {
+      return this.playerinput.max === 1;
     },
     selectionFull(): boolean {
-      return !this.singleDraftPick && this.cards.length >= this.playerinput.max;
+      return !this.singlePick && this.cards.length >= this.playerinput.max;
     },
     selection: {
       get(): Array<CardModel> {
         return this.cards;
       },
       set(cards: Array<CardModel>) {
-        this.cards = this.singleDraftPick ? cards.slice(-1) : cards;
+        this.cards = this.singlePick ? cards.slice(-1) : cards;
       },
     },
     introSourceCard(): CardName | undefined {
@@ -326,9 +326,6 @@ export default defineComponent({
         toggleAll: () => this.toggleSelectAll(), save: () => this.saveData(),
       };
     },
-    selectOnlyOneCard() : boolean {
-      return this.playerinput.max === 1 && this.playerinput.min === 1;
-    },
     isOptionalToManyCards(): boolean {
       return this.playerinput.max !== undefined &&
              this.playerinput.max > 1 &&
@@ -339,7 +336,7 @@ export default defineComponent({
     },
     showSelectAll(): boolean {
       return this.playerinput.showSelectAll === true &&
-             !this.selectOnlyOneCard &&
+             !this.singlePick &&
              this.selectableCards.length > 1;
     },
     allSelected(): boolean {

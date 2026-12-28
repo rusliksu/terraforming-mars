@@ -40,7 +40,7 @@ describe('SelectCard', () => {
     expect(wrapper.exists()).to.be.true;
   });
 
-  it('toggles every card as a take/leave checkbox', async () => {
+  it('moves a single pick directly to another card and still allows deselection', async () => {
     const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}];
     const wrapper = shallowMount(SelectCard, {
       ...globalConfig,
@@ -64,16 +64,17 @@ describe('SelectCard', () => {
     });
 
     expect(wrapper.findAll('input[type=radio]')).has.length(0);
-    const inputs = wrapper.findAll('input[type=checkbox]');
+    const inputs = wrapper.findAll<HTMLInputElement>('input[type=checkbox]');
     expect(inputs).has.length(2);
     await inputs[0].setValue(true);
     expect(wrapper.vm.getData()).deep.eq([CardName.ANTS]);
-    expect(inputs[1].attributes('disabled')).not.eq(undefined);
-    await inputs[0].setValue(false);
-    expect(wrapper.vm.getData()).deep.eq([]);
-    expect(inputs[1].attributes('disabled')).eq(undefined);
+    expect(inputs[1].element.disabled).is.false;
     await inputs[1].setValue(true);
+    expect(inputs.map((input) => input.element.checked)).deep.eq([false, true]);
     expect(wrapper.vm.getData()).deep.eq([CardName.BIRDS]);
+    await inputs[1].setValue(false);
+    expect(wrapper.vm.getData()).deep.eq([]);
+    expect(wrapper.vm.canSave()).is.false;
   });
 
   it('keeps the confirm label without a count for an optional single card', async () => {

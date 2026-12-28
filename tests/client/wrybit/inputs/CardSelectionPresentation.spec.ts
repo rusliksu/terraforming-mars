@@ -52,8 +52,8 @@ describe('card selection presentation', () => {
     }
   });
 
-  it('uses the same take/leave toggle for a single card and sends the native response', async () => {
-    const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS, isDisabled: true}];
+  it('replaces a single pick from Classic in Wrybit and submits only the replacement', async () => {
+    const cards = [{name: CardName.ANTS}, {name: CardName.ASTEROID}, {name: CardName.BIRDS, isDisabled: true}];
     const input: SelectCardModel = {type: 'card', title: 'Keep card', buttonLabel: 'Keep', cards,
       min: 0, max: 1, showOnlyInLearnerMode: false, selectBlueCardAction: false, showOwner: false, showSelectAll: false};
     const registry = shallowRef<InputPresentationRegistry>();
@@ -61,19 +61,25 @@ describe('card selection presentation', () => {
     const wrapper = mount(SelectCard, {...globalConfig, props: {playerView: fakePlayerViewModel(), playerinput: input, onsave: save, showsave: true},
       global: {...globalConfig.global, provide: {[INPUT_PRESENTATIONS as symbol]: computed(() => registry.value)}}});
     try {
-      await wrapper.get('input[type=checkbox]').setValue(true);
+      await wrapper.get('[data-card-name="Ants"] input').setValue(true);
       const uid = wrapper.vm.$.uid;
       registry.value = {card: markRaw(SourceSelectCard)};
       await flushPromises();
-      expect(wrapper.findAll('input[type=checkbox]')).has.length(1);
-      expect(wrapper.get<HTMLInputElement>('input[type=checkbox]').element.checked).is.true;
+      expect(wrapper.findAll('input[type=checkbox]')).has.length(2);
+      const original = wrapper.get<HTMLInputElement>('[data-card-name="Ants"] input');
+      expect(original.element.checked).is.true;
+      const replacement = wrapper.get<HTMLInputElement>('[data-card-name="Asteroid"] input');
+      expect(replacement.element.disabled).is.false;
+      await replacement.setValue(true);
+      expect(original.element.checked).is.false;
+      expect(replacement.element.checked).is.true;
       expect(Array.isArray(wrapper.vm.cards)).is.true;
       expect(wrapper.get('.select-card-actions').text()).contains('Keep');
       expect(wrapper.get('.select-card-actions').text()).not.contains('Keep 1');
       expect(wrapper.vm.$.uid).eq(uid);
       expect(save.mock.calls).has.length(0);
       wrapper.vm.saveData();
-      expect(save.mock.calls).deep.eq([[{type: 'card', cards: [CardName.ANTS]}]]);
+      expect(save.mock.calls).deep.eq([[{type: 'card', cards: [CardName.ASTEROID]}]]);
     } finally {
       wrapper.unmount();
     }

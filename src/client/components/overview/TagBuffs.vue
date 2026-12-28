@@ -67,7 +67,7 @@ const sources = computed(() => {
     return [{buff, key, image: sourceImage(buff.source)}];
   });
 });
-const open = ref(false);
+const open = ref<false | 'hover' | 'tap'>(false);
 const toggle = ref<HTMLElement>();
 const popup = ref<HTMLElement>();
 const position = ref({left: '0px', top: '0px', maxHeight: ''});
@@ -78,11 +78,12 @@ async function show(event: Event): Promise<void> {
     return;
   }
   // A desktop click still opens the player's tableau. A tap opens the preview instead.
-  if (event.type === 'click' && 'pointerType' in event && event.pointerType === 'touch') {
+  const tap = event.type === 'click' && 'pointerType' in event && event.pointerType === 'touch';
+  if (tap) {
     event.stopPropagation();
   }
   const anchor = toggle.value.getBoundingClientRect();
-  open.value = true;
+  open.value = tap ? 'tap' : 'hover';
   await nextTick();
   if (!popup.value) {
     return;
@@ -104,7 +105,10 @@ async function show(event: Event): Promise<void> {
 }
 
 function leave(event: MouseEvent) {
-  hideOutside(event.relatedTarget);
+  // Restoring the cursor after a tap can fire mouseleave without moving the mouse.
+  if (open.value !== 'tap') {
+    hideOutside(event.relatedTarget);
+  }
 }
 
 function hideOutside(target: EventTarget | null) {
@@ -116,6 +120,11 @@ function hideOutside(target: EventTarget | null) {
 watch(open, (visible, _, onCleanup) => {
   if (visible) {
     const hide = (event: Event) => hideOutside(event.target);
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') {
+        hideOutside(event.target);
+      }
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         open.value = false;
@@ -124,11 +133,15 @@ watch(open, (visible, _, onCleanup) => {
     window.addEventListener('keydown', onKey);
     window.addEventListener('scroll', hide, true);
     window.addEventListener('pointerdown', hide, true);
+    if (visible === 'tap') {
+      window.addEventListener('pointermove', onPointerMove, true);
+    }
     window.addEventListener('resize', hide);
     onCleanup(() => {
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', hide, true);
       window.removeEventListener('pointerdown', hide, true);
+      window.removeEventListener('pointermove', onPointerMove, true);
       window.removeEventListener('resize', hide);
     });
   }

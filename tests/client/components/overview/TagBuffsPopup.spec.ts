@@ -44,6 +44,42 @@ describe('TagBuffs', () => {
     }
   });
 
+  it('keeps a tap open when the browser restores the mouse, until an outside tap', async () => {
+    const wrapper = mount(TagBuffs, {...globalConfig, attachTo: document.body, props: {buffs, label: 'Science'}});
+    try {
+      await wrapper.trigger('mouseenter');
+      await wrapper.trigger('focus');
+      await wrapper.trigger('click', {pointerType: 'touch'});
+      await wrapper.trigger('mouseleave', {relatedTarget: document.body});
+      expect(document.querySelector('.tag-buffs-popup')).not.eq(null);
+
+      document.body.dispatchEvent(new Event('pointerdown', {bubbles: true}));
+      await nextTick();
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
+
+      await wrapper.trigger('mouseenter');
+      expect(document.querySelector('.tag-buffs-popup')).not.eq(null);
+      await wrapper.trigger('mouseleave', {relatedTarget: document.body});
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('dismisses a tapped preview when the mouse moves outside', async () => {
+    const wrapper = mount(TagBuffs, {...globalConfig, attachTo: document.body, props: {buffs, label: 'Science'}});
+    try {
+      await wrapper.trigger('click', {pointerType: 'touch'});
+      await wrapper.trigger('pointermove', {pointerType: 'mouse'});
+      expect(document.querySelector('.tag-buffs-popup')).not.eq(null);
+      document.body.dispatchEvent(new PointerEvent('pointermove', {bubbles: true, pointerType: 'mouse'}));
+      await nextTick();
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('shows only the space synergy of a corporation with a separate action', async () => {
     const wrapper = mount(TagBuffs, {
       ...globalConfig,

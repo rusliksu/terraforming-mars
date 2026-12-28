@@ -26,7 +26,7 @@ export class CreateGameSettingsStorage {
       return;
     }
     try {
-      storage.setItem(SETTINGS_KEY, JSON.stringify(sanitizeSettingsForStorage(settings)));
+      storage.setItem(SETTINGS_KEY, JSON.stringify(sanitizeSettingsForStorage(settings, 'lastGame')));
     } catch (err) {
       console.warn('Unable to save create game settings:', err);
     }
@@ -43,7 +43,7 @@ export class CreateGameSettingsStorage {
         return undefined;
       }
       const raw = JSON.parse(data) as JSONObject;
-      const settings = sanitizeSettingsForStorage(raw);
+      const settings = sanitizeSettingsForStorage(raw, 'lastGame');
       // `JSONProcessor` warns about old board names, but a player can't edit these settings.
       if (Array.isArray(settings.boards)) {
         settings.boards = settings.boards.map((name) => typeof name === 'string' ? normalizeBoardName(name) : name);

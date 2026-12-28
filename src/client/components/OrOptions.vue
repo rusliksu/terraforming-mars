@@ -13,11 +13,13 @@
         <PlayerInputTitle :title="option.title" :playerView="playerView" />
       </label>
       <div v-if="selectedIdx === idx" style="margin-left: 30px">
+        <ActionStepChips v-if="turnStep && showsave && option.type === 'card' && showChildSaveButton(option)" :step="turnStep" />
         <PresentationHost :hosts="childHost" />
       </div>
     </div>
     <div v-if="showsave && selectedOption && !showChildSaveButton(selectedOption)">
       <div style="margin: 5px 30px 10px" class="wf-action">
+        <ActionStepChips v-if="turnStep" :step="turnStep" />
         <AppButton :title="$t(selectedOption.buttonLabel)" type="submit" size="normal" hotkey="confirm" @click="saveData()" />
       </div>
     </div>
@@ -32,11 +34,13 @@
 
 <script lang="ts">
 
-import {defineComponent, inject, provide, shallowRef} from 'vue';
+import {computed, defineComponent, inject, provide, shallowRef} from 'vue';
 import {createInputHosts, INPUT_HOSTS} from '@/client/wrybit/shell/inputHosts';
 import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
 import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
-import {INPUT_DEPTH, INPUT_FOOTER, OrOptionsBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import {INPUT_DEPTH, INPUT_FOOTER, INPUT_TURN_STEP, OrOptionsBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import ActionStepChips from '@/client/wrybit/inputs/ActionStepChips.vue';
+import {actionStep} from '@/client/wrybit/inputs/actionStep';
 import {afterSave, useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
 import type {InputCollector, MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
 import AppButton from '@/client/components/common/AppButton.vue';
@@ -57,13 +61,15 @@ type QuickGreeneryHandler = {tile: HTMLElement, handler: (event: Event) => void}
 export default defineComponent({
   name: 'OrOptions',
   inheritAttrs: false,
-  setup() {
+  setup(props) {
     const asTabs = inject(INPUT_DEPTH, 1) === 1;
+    const turnStep = computed(() => asTabs ? actionStep(props.playerinput) : undefined);
+    provide(INPUT_TURN_STEP, turnStep);
     const footerHost = createInputHosts();
     if (asTabs) {
       provide(INPUT_FOOTER, footerHost.target);
     }
-    return {inputHost: inject(INPUT_HOSTS, undefined)?.target, asTabs, footerHost,
+    return {inputHost: inject(INPUT_HOSTS, undefined)?.target, asTabs, footerHost, turnStep,
       childHost: createInputHosts(), orPresentation: useInputPresentation('or'), saveSession: useSaveSession(),
       inputfactory: shallowRef<InputChoiceEditor>()};
   },
@@ -88,6 +94,7 @@ export default defineComponent({
     },
   },
   components: {
+    ActionStepChips,
     AppButton,
     InputPortal,
     PresentationHost,

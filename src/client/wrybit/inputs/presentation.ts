@@ -240,6 +240,7 @@ export const INPUT_PRESENTATIONS: InjectionKey<ComputedRef<InputPresentationRegi
 export const INPUT_DEPTH: InjectionKey<number> = Symbol('input-depth');
 export const INPUT_PRESENTATION_INTRO: InjectionKey<ComputedRef<boolean>> = Symbol('input-presentation-intro');
 export const INPUT_FOOTER: InjectionKey<InputHosts['target']> = Symbol('input-footer');
+export const INPUT_TURN_STEP: InjectionKey<ComputedRef<1 | 2 | undefined>> = Symbol('input-turn-step');
 export const ROOT_INPUT_FOOTER: InjectionKey<InputHosts['target']> = Symbol('root-input-footer');
 
 export function useInputPresentation<K extends keyof InputPresentationBindings>(kind: K) {

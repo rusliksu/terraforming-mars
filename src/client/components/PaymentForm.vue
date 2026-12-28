@@ -64,13 +64,14 @@
     </div>
 
     <div v-if="showsave" class="payments-save">
+      <ActionStepChips v-if="project && turnStep" :step="turnStep" />
       <AppButton :size="project ? 'normal' : 'big'" hotkey="confirm" @click="handleSave()" :title="$t(buttonLabel)" data-test="save" />
     </div>
   </section>
 </template>
 
 <script lang="ts">
-import {defineComponent, PropType, markRaw, watch} from 'vue';
+import {defineComponent, inject, PropType, markRaw, watch} from 'vue';
 import {Payment} from '@/common/inputs/Payment';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import {getPreferences} from '@/client/utils/PreferencesManager';
@@ -82,7 +83,8 @@ import {computeDefaultPayment} from '@/client/components/PaymentDefaults';
 import {sum} from '@/common/utils/utils';
 import {Message} from '@/common/logs/Message';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
-import {PaymentFormBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import {INPUT_TURN_STEP, PaymentFormBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import ActionStepChips from '@/client/wrybit/inputs/ActionStepChips.vue';
 import {useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
 import type {MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
 
@@ -138,9 +140,10 @@ export default defineComponent({
     const paymentPresentation = useInputPresentation('paymentForm');
     watch(paymentPresentation, () => saveSession.cancel(), {flush: 'sync'});
     watch(() => getPreferences().show_alerts, () => saveSession.cancel(), {flush: 'sync'});
-    return {paymentPresentation, saveSession};
+    return {paymentPresentation, saveSession, turnStep: inject(INPUT_TURN_STEP, undefined)};
   },
   components: {
+    ActionStepChips,
     AppButton,
     PaymentUnitComponent,
   },

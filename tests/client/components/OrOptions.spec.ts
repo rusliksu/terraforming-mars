@@ -344,14 +344,14 @@ describe('OrOptions', () => {
     expect(savedData).to.deep.eq({type: 'or', index: 1, response: {type: 'option'}});
   });
 
-  it('keeps one Classic confirm button by the payment and switches it back for Pass', async () => {
+  it('keeps the turn step with the single Classic confirm button for project payment and Pass', async () => {
     const replies: Array<InputResponse> = [];
     const component = mount(OrOptions, {
       global: {...globalConfig.global, components: {PlayerInputFactory}},
       props: {
         playerView: fakePlayerViewModel({thisPlayer: fakePublicPlayerModel({megacredits: 20})}),
         playerinput: {
-          type: 'or', title: 'Take your action', buttonLabel: 'Take action',
+          type: 'or', title: 'Take your first action', buttonLabel: 'Take action',
           options: [
             asComplete<PlayerInputModel>({
               type: 'projectCard', title: 'Play a card', buttonLabel: 'Play card',
@@ -367,6 +367,9 @@ describe('OrOptions', () => {
     await component.vm.$nextTick();
     const confirm = '[data-hotkey="confirm"]';
     expect(component.findAll(confirm)).has.length(1);
+    expect(component.findAll('.action-step-chips')).has.length(1);
+    expect(component.get('.payments-save .action-step-chip--now').text()).eq('1st action');
+    expect(component.get('.payments-save .action-step-chip--next').text()).eq('2nd action');
     await component.get('.project-payment ' + confirm).trigger('click');
     expect(replies).deep.eq([{type: 'or', index: 0, response: {
       type: 'projectCard', card: CardName.BIRDS, payment: Payment.of({megacredits: 10}),
@@ -374,8 +377,14 @@ describe('OrOptions', () => {
     await component.findAll('.form-radio input')[1].setValue(true);
     expect(component.find('.project-payment').exists()).is.false;
     expect(component.findAll(confirm)).has.length(1);
+    await component.setProps({playerinput: {...component.props('playerinput'), title: {message: 'Take your next action', data: []}}});
+    expect(component.findAll('.action-step-chips')).has.length(1);
+    expect(component.get('.wf-action .action-step-chip--done').text()).eq('✓ 1st action');
+    expect(component.get('.wf-action .action-step-chip--now').text()).eq('2nd action');
     await component.get(confirm).trigger('click');
     expect(replies[1]).deep.eq({type: 'or', index: 1, response: {type: 'option'}});
+    await component.setProps({playerinput: {...component.props('playerinput'), title: 'Select milestone payment'}});
+    expect(component.find('.action-step-chips').exists()).is.false;
   });
 
   it('leaves the save button to a multi-select but keeps single-card choices in the parent', () => {
@@ -418,7 +427,7 @@ describe('OrOptions', () => {
     expect(takeoverOption.classes()).contains('wf-option');
   });
 
-  it('child save button label includes card count', () => {
+  it('shows one turn step and the card count when a multi-select owns the button', () => {
     const component = mount(OrOptions, {
       ...globalConfig,
       global: {...globalConfig.global, components: {'PlayerInputFactory': PlayerInputFactory}},
@@ -426,7 +435,7 @@ describe('OrOptions', () => {
         playerView: asComplete<PlayerViewModel>({}),
         playerinput: {
           type: 'or',
-          title: '',
+          title: 'Take your next action',
           buttonLabel: '',
           options: [{
             type: 'card',
@@ -446,6 +455,8 @@ describe('OrOptions', () => {
       },
     });
     expect(component.findComponent({name: 'AppButton'}).text()).to.eq('Sell 0');
+    expect(component.findAll('.action-step-chips')).has.length(1);
+    expect(component.get('.wf-option .action-step-chip--now').text()).eq('2nd action');
   });
 
   it('allows quick greenery placement from the main action prompt', async () => {

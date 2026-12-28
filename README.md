@@ -91,6 +91,9 @@ Based on the [open-source TM project](https://github.com/terraforming-mars/terra
 GPLv3
 
 
+Ubuntu Regular v21 (Copyright 2011 Canonical Ltd.) is distributed under the [Ubuntu Font Licence 1.0](assets/ubuntu-font-licence.txt).
+The six WOFF2 subsets come from [@fontsource/ubuntu 5.3.1](https://www.npmjs.com/package/@fontsource/ubuntu/v/5.3.1).
+
 Russian Prototype font: https://fonts-online.ru/fonts/prototype-rus-daymarius (copyright 2001, free for personal use)
 Polish Prototype font: https://www.gry-planszowe.pl/viewtopic.php?p=1489006#p1489006 (copyright 2001, free for personal use)
 Board Game Icons: http://www.kenney.nl/ (Creative Commons Zero, CC0)

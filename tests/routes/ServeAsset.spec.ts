@@ -103,14 +103,12 @@ describe('ServeAsset', () => {
     expect(res.statusCode).eq(statusCode.notFound);
   });
 
-  it('serves all local assets referenced in index.html', async () => {
+  it('serves all scripts and stylesheets referenced in index.html', async () => {
     const html = fs.readFileSync('build/index.html', 'utf8');
     const references = [
       ...[...html.matchAll(/<script[^>]* src="([^"]+)"/g)].map((m) => ({url: m[1], contentType: 'text/javascript'})),
-      // Google Fonts is an external stylesheet; only same-origin assets are served by ServeAsset.
-      ...[...html.matchAll(/<link[^>]* rel="stylesheet"[^>]* href="([^"]+)"/g)]
-        .map((m) => ({url: m[1], contentType: 'text/css'}))
-        .filter((ref) => ref.url.startsWith('/')),
+      ...[...html.matchAll(/<link(?=[^>]*\brel="stylesheet")[^>]*\bhref="([^"]+)"/g)]
+        .map((m) => ({url: m[1], contentType: 'text/css'})),
     ];
     expect(references).to.not.be.empty;
     for (const ref of references) {
@@ -123,5 +121,32 @@ describe('ServeAsset', () => {
       expect(perRes.statusCode, `${ref.url} should return 200`).eq(statusCode.ok);
       expect(perRes.getHeader('Content-Type'), `${ref.url} content type`).eq(ref.contentType);
     }
+  });
+
+  it('serves the Ubuntu subsets referenced by the built stylesheet', async () => {
+    const html = fs.readFileSync('build/index.html', 'utf8');
+    const stylesheet = html.match(/href="(\/client-[^"]+\.css)"/)?.[1];
+    if (!stylesheet) {
+      throw new Error('Missing client stylesheet');
+    }
+    const css = fs.readFileSync(path.join('build', stylesheet), 'utf8');
+    const fonts = [...css.matchAll(/url\(["']?(\/assets\/ubuntu-([a-z-]+)-400-normal-[\w-]+\.woff2)["']?\)/g)];
+    expect(fonts.map((match) => match[2])).to.have.members(['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'greek-ext']);
+    for (const [, url] of fonts) {
+      scaffolding.url = url;
+      const response = new MockResponse();
+      await scaffolding.get(instance, response);
+      expect(response.statusCode, url).eq(statusCode.ok);
+      expect(response.getHeader('Content-Type'), url).eq('font/woff2');
+      expect(response.content.slice(0, 4), url).eq('wOF2');
+    }
+  });
+
+  it('serves the Ubuntu licence', async () => {
+    scaffolding.url = '/assets/ubuntu-font-licence.txt';
+    await scaffolding.get(instance, res);
+    expect(res.statusCode).eq(statusCode.ok);
+    expect(res.getHeader('Content-Type')).eq('text/plain; charset=utf-8');
+    expect(res.content).to.contain('UBUNTU FONT LICENCE Version 1.0');
   });
 });

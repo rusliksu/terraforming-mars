@@ -20,7 +20,7 @@ describe('Wrybit player bar', () => {
       },
     });
     try {
-      await wrapper.get('.player-board-blue-action-counter').trigger('mouseenter');
+      await wrapper.get('.player-board-blue-action-counter').trigger('pointerenter', {pointerType: 'mouse'});
       expect(document.querySelector('.tag-buffs-popup .card-red-arrow')).not.eq(null);
       expect(document.querySelectorAll('.tag-buffs-popup .card-resource-animal')).has.length(1);
       expect(document.querySelector('.tag-buffs-popup .card-production-box')).eq(null);

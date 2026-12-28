@@ -1,12 +1,12 @@
 <template>
   <div ref="toggle" :class="{'tag-buffs-toggle': buffs.length}" :tabindex="buffs.length ? 0 : undefined"
     :aria-describedby="open ? tooltipId : undefined"
-    @mouseenter="show" @mouseleave="leave" @focus="show" @blur="open = false"
+    @pointerenter="show" @pointerleave="leave" @focus="show" @blur="open = false"
     @click="show">
     <slot></slot>
     <Teleport to="body">
       <div v-if="open && buffs.length" ref="popup" :id="tooltipId" class="tag-buffs-popup" role="tooltip"
-        :style="position" data-test="tag-buffs-popup" @mouseleave="leave" @click.stop>
+        :style="position" data-test="tag-buffs-popup" @pointerleave="leave" @click.stop>
         <span class="tag-buffs-description">{{ $t(label) }}</span>
         <ul class="tag-buffs-list card-synergy" aria-hidden="true">
           <li v-for="{buff, image, key} in sources" :key="key" class="tag-buffs-row" data-test="tag-buffs-row">
@@ -77,13 +77,17 @@ async function show(event: Event): Promise<void> {
   if (!props.buffs.length || !toggle.value) {
     return;
   }
-  // A desktop click still opens the player's tableau. A tap opens the preview instead.
-  const tap = event.type === 'click' && 'pointerType' in event && event.pointerType === 'touch';
-  if (tap) {
+  // Only a completed tap opens the preview. Restoring a parked cursor after a tap
+  // can synthesize mouseleave and mouseenter on two different tags.
+  const touch = 'pointerType' in event && event.pointerType === 'touch';
+  if (touch) {
+    if (event.type !== 'click') {
+      return;
+    }
     event.stopPropagation();
   }
   const anchor = toggle.value.getBoundingClientRect();
-  open.value = tap ? 'tap' : 'hover';
+  open.value = touch ? 'tap' : 'hover';
   await nextTick();
   if (!popup.value) {
     return;
@@ -104,9 +108,8 @@ async function show(event: Event): Promise<void> {
   };
 }
 
-function leave(event: MouseEvent) {
-  // Restoring the cursor after a tap can fire mouseleave without moving the mouse.
-  if (open.value !== 'tap') {
+function leave(event: PointerEvent) {
+  if (event.pointerType !== 'touch') {
     hideOutside(event.relatedTarget);
   }
 }

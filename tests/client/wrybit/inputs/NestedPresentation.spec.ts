@@ -60,7 +60,7 @@ describe('nested permanent input controllers', () => {
         expect(wrapper.get('[data-test="return-megacredits"]').text()).eq('+7');
         expect(wrapper.get('[data-test="return-heat"]').text()).eq('+3');
         expect(wrapper.get('[data-test="net-cost"]').text()).eq('19');
-        await wrapper.get('.project-cost .tag-buffs-toggle').trigger('mouseenter');
+        await wrapper.get('.project-cost .tag-buffs-toggle').trigger('pointerenter', {pointerType: 'mouse'});
         expect(document.querySelectorAll('.tag-buffs-popup .card-resource-money')).has.length(3);
         await wrapper.get('input[value="Birds"]').setValue(true);
         expect(wrapper.find('[data-test="project-cost-preview"]').exists()).is.false;

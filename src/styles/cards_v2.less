@@ -295,8 +295,8 @@
       position: absolute;
       text-transform: none;
       top: 16px;
-      left: 8px;
-      font-size: 45px;
+      left: 4px;
+      font-size: 38px;
       font-weight: normal;
       color: #00b400;
       letter-spacing: 2px;
@@ -565,7 +565,7 @@
     }
     .card-stormcraft-logo {
       position: absolute;
-      top: 11px;
+      top: 2px;
       left: 1px;
       .stormcraft1 {
         display: inline-block;
@@ -734,10 +734,10 @@
       color: brown;
       font-family: Geneva, Verdana, sans-serif;
       font-weight: bold;
-      letter-spacing: 2px;
+      letter-spacing: 1px;
       text-align: center;
       text-shadow: 0 0 1px orchid, 0 2px 2px purple;
-      font-size: 30px;
+      font-size: 25px;
     }
     .card-midas-logo {
       position: absolute;
@@ -856,9 +856,9 @@
       font-family: sans-serif;
       text-align: center;
       text-shadow: 1px 1px 1px black;
-      font-size: 32px;
+      font-size: 28px;
       position: relative;
-      top: 42px;
+      top: 44px;
       left: -8px;
     }
     .card-spaceways-logo {
@@ -970,13 +970,14 @@
     .card-nirgal-enterprises-logo {
       position: absolute;
       text-transform: none;
-      top: 32px;
+      top: 42px;
       left: 3px;
       color: rgb(50, 100, 50);
       font-family: 'Times New Roman', Times, serif;
       letter-spacing: 2px;
       text-align: left;
-      font-size: 27px;
+      font-size: 24px;
+      line-height: 24px;
     }
     .card-ecotec-logo {
       background-image: url(./assets/prelude2/ecotec.png);
@@ -1139,8 +1140,10 @@
     .card-steelaris-logo {
       background-image: url(./assets/pathfinders/corp-logo-steelaris.png);
       height: 35px;
-      width: 180px;
-      background-size: 180px 35px;
+      width: 140px;
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
       margin-top: 10px;
     }
     .card-martian-insurance-group-logo {
@@ -1647,7 +1650,7 @@
       font-family: Ubuntu, sans-serif;
       text-align: center;
       text-shadow: 0 2px 2px gray;
-      font-size: 30px;
+      font-size: 26px;
       position: relative;
       top: 12px;
       left: -8px;
@@ -1659,6 +1662,9 @@
   }
   &.card-splice .card-corporation-logo .card-splice-logo {
     left: 72px;
+  }
+  &.card-secret-santa-society .card-content-wrapper .card-content-corporation {
+    padding-top: 26px;
   }
   &.card-secret-santa-society .card-content-wrapper,
   &.card-spaceways .card-content-wrapper,
@@ -1785,6 +1791,29 @@
     }
     .bottom-padding-long {
       padding-bottom: 50px;
+    }
+  }
+
+  // Keep the last line above the counters even with the longer Russian descriptions.
+  &.card-vermin .card-content-wrapper .card-content {
+    padding-top: 7px;
+    .card-row + .card-row {
+      margin-top: 3px;
+    }
+  }
+  &.card-vermin .card-content,
+  &.card-ghg-producing-bacteria .card-content {
+    .card-rows {
+      margin-top: 0;
+      .card-row {
+        margin: 0;
+      }
+    }
+    .card-requirements + .card-rows {
+      margin-top: 8px;
+    }
+    .card-description {
+      margin-top: 3px;
     }
   }
 
@@ -2774,8 +2803,8 @@
     }
   }
   .card-points-vermin {
-    width: 128px;
-    font-size: 18px;
+    width: 114px;
+    font-size: 16px;
   }
   .card-plate {
     width: 130px;
@@ -3343,6 +3372,11 @@
       }
     }
   }
+  &:has(.card-tags > .card-tag:nth-child(3)) .card-title .corporation-label {
+    margin-left: 4px;
+    width: 100px;
+  }
+
   .card-title {
     font-family: "Ubuntu", sans-serif;
     color: @text_dark;

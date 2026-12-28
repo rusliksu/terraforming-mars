@@ -21,8 +21,8 @@ export class NegativeMassFluids extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'V59',
         renderData: CardRenderer.builder((b) => {
-          b.tile(TileType.VENUS_CLOUD_CITY).colon().effect('Each floater you spend paying for a Venus standard project is worth 1 M€ extra.', (eb) => {
-            eb.resource(CardResource.FLOATER, 1).startEffect.plus(Size.SMALL).megacredits(1);
+          b.effect('Each floater you spend paying for a Venus standard project is worth 1 M€ extra.', (eb) => {
+            eb.tile(TileType.VENUS_CLOUD_CITY).colon().resource(CardResource.FLOATER, 1).startEffect.plus(Size.SMALL).megacredits(1);
           });
         }),
         description: 'Requires that you own a Venus Habitat.',

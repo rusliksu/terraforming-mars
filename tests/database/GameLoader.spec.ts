@@ -4,7 +4,9 @@ import {GameLoader} from '../../src/server/database/GameLoader';
 import {Player} from '../../src/server/Player';
 import {SerializedGame} from '../../src/server/SerializedGame';
 import {TestPlayer} from '../TestPlayer';
-import {GameIdLedger} from '../../src/server/database/IDatabase';
+import {GameIdLedger, IDatabase} from '../../src/server/database/IDatabase';
+import {snapshotFromActionReplayState} from '../../src/server/database/ReplayJournal';
+import {prepareActionReplayEntry, recordAcceptedActionReplayEntry} from '../../src/server/game/ActionReplay';
 import {GameId, ParticipantId, PlayerId, SpectatorId} from '../../src/common/Types';
 import {restoreTestDatabase, restoreTestGameLoader, setTestDatabase, setTestGameLoader} from '../testing/setup';
 import {sleep, testGame} from '../TestingUtils';
@@ -118,29 +120,36 @@ describe('GameLoader', () => {
     expect(instance).to.eq(GameLoader.getInstance());
   });
 
+  async function firstCard(players: number, options: {undoOption?: boolean, undoStepOption?: boolean}) {
+    const [current, player] = testGame(players, options);
+    current.generation = 2;
+    current.phase = Phase.ACTION;
+    const card = new OptimalAerobraking();
+    player.cardsInHand.push(card);
+    player.megaCredits = 51;
+    await instance.add(current);
+    player.takeAction();
+    await current.saveGamePromise;
+
+    const actions = cast(player.getWaitingFor(), OrOptions);
+    const index = actions.options.findIndex((option) => option instanceof SelectProjectCardToPlay);
+    const input = {type: 'or', index, response: {type: 'projectCard', card: card.name, payment: Payment.of({megacredits: 7})}} as const;
+    return {current, player, card, input};
+  }
+
   for (const {players, undoOption} of [
     {players: 1, undoOption: false},
     {players: 2, undoOption: false},
     {players: 2, undoOption: true},
   ]) {
     it(`restores a played card before the next action (players=${players}, undo=${undoOption})`, async () => {
-      const [current, player] = testGame(players, {undoOption});
-      current.generation = 2;
-      current.phase = Phase.ACTION;
-      const card = new OptimalAerobraking();
-      player.cardsInHand.push(card);
-      player.megaCredits = 51;
-      await instance.add(current);
-      player.takeAction();
-      await current.saveGamePromise;
-
-      const actions = cast(player.getWaitingFor(), OrOptions);
-      const index = actions.options.findIndex((option) => option instanceof SelectProjectCardToPlay);
-      player.process({type: 'or', index, response: {type: 'projectCard', card: card.name, payment: Payment.of({megacredits: 7})}});
+      const {current, player, card, input} = await firstCard(players, {undoOption});
+      player.process(input);
       await current.saveGamePromise;
 
       const loaded = await instance.getGame(current.id, /* forceLoad */ true);
       expect(loaded).not.eq(current);
+      expect(loaded!.lastSaveId).eq(current.lastSaveId);
       const actor = loaded!.activePlayer;
       expect(actor.id).eq(player.id);
       expect(actor.megaCredits).eq(44);
@@ -151,6 +160,34 @@ describe('GameLoader', () => {
       expect(next.options.some((option) => option instanceof UndoActionOption)).eq(undoOption);
     });
   }
+
+  it('keeps the first action and its undo journal across repeated reloads', async () => {
+    const {current, player, input} = await firstCard(2, {undoStepOption: true});
+    const entry = prepareActionReplayEntry(current, player.id, input);
+    player.process(input);
+    await current.saveGamePromise;
+    recordAcceptedActionReplayEntry(current, entry!);
+    let journal = snapshotFromActionReplayState(current.id, current.actionReplayState!);
+
+    // Saving a game before attaching its journal clears the stored entries.
+    const db: IDatabase = database;
+    db.readReplayJournal = async () => journal;
+    const save = db.saveGame.bind(db);
+    db.saveGame = async (restoring) => {
+      await save(restoring);
+      if (!restoring.actionReplayState) {
+        journal = undefined;
+      }
+    };
+
+    for (let reload = 0; reload < 2; reload++) {
+      const loaded = await instance.getGame(current.id, /* forceLoad */ true);
+      await loaded!.saveGamePromise;
+      expect(loaded!.actionReplayState?.entries).to.have.length(1);
+      expect(loaded!.activePlayer.megaCredits).eq(44);
+      expect(loaded!.lastSaveId).eq(current.lastSaveId);
+    }
+  });
 
   it('saves only the next player on handoff without undo', async () => {
     const [current, player, next] = testGame(2, {undoOption: false});

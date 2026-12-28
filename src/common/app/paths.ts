@@ -20,6 +20,7 @@ export const paths = {
   API_LOGOUT: 'api/logout',
   API_MAP_LIBRARY: 'api/maplibrary',
   API_MAP_LIBRARY_REVIEW: 'api/maplibrary/review',
+  API_MY_GAMES: 'api/my-games',
   API_PLAYER: 'api/player',
   API_PROFILE: 'api/profile',
   API_REPLAY: 'api/replay',

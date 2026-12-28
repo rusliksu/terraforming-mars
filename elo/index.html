@@ -15,10 +15,46 @@ h2 { font-size: 1.3em; margin-top: 40px; }
 .elo-formula { max-width: 860px; margin: 0 auto 18px; background: rgba(22, 33, 62, 0.58); border: 1px solid #333; border-radius: 8px; padding: 10px 14px; color: #b8b8b8; font-size: 0.88em; line-height: 1.45; }
 .elo-formula strong { color: #c4a35a; }
 .elo-formula code { color: #e0e0e0; background: #1a1a2e; border: 1px solid #333; border-radius: 4px; padding: 1px 4px; }
-.tabs { text-align: center; margin-bottom: 20px; }
-.tab { display: inline-block; padding: 8px 20px; margin: 0 4px; background: #16213e; border: 1px solid #333; border-radius: 6px; cursor: pointer; color: #888; transition: all 0.2s; }
-.tab.active { background: #ff6b35; color: #fff; border-color: #ff6b35; }
+.tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 20px; }
+.tab { font: inherit; padding: 9px 16px; background: #16213e; border: 1px solid #394361; border-radius: 6px; cursor: pointer; color: #c2cadd; }
+.tab.active { background: #ff6b35; color: #19192b; border-color: #ff6b35; }
 .tab:hover:not(.active) { border-color: #ff6b35; color: #ccc; }
+.tabs button:focus-visible, .my-games :focus-visible { outline: 2px solid #ffbc89; outline-offset: 3px; }
+.my-games { max-width: 700px; margin: 0 auto; line-height: 1.45; }
+.my-games button { font: inherit; color: #c2cadd; cursor: pointer; background: transparent; padding: 8px; min-height: 42px; border: 0; border-radius: 6px; }
+.my-games button:hover { color: white; text-decoration: underline; }
+.my-games button:disabled { opacity: 0.55; cursor: default; }
+.my-games form { margin-top: 20px; padding: 18px; background: #16213e; border-radius: 10px; }
+.my-games label { font-weight: 600; }
+.my-games-entry { display: flex; gap: 8px; margin-top: 8px; }
+.my-games input { flex: 1; min-width: 0; padding: 10px; background: #10172c; color: white; border: 1px solid #536281; border-radius: 6px; font: inherit; }
+.my-games input::placeholder { color: #97a5c1; }
+.my-games button[type=submit] { background: #ff6b35; color: #19192b; font-weight: 600; padding: 8px 16px; }
+.my-games-note, .my-games-meta { color: #acb8d0; font-size: .9em; margin: 10px 0 0; }
+.my-games-message { color: #ffc098; margin-top: 8px; }
+.my-games-message:empty { display: none; }
+.my-games-summary { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 16px 0 8px; }
+.my-games-summary h2 { font-size: 1.1em; margin: 0; color: #e0e0e0; text-align: left; text-wrap: balance; }
+.my-games-list { display: grid; list-style: none; gap: 10px; margin: 0; padding: 0; }
+.my-games-list li { display: flex; align-items: center; gap: 6px; padding-right: 8px; background: #16213e; border-radius: 8px; border-left: 4px solid #546788; }
+.my-games-list li[data-status="your-turn"] { border-color: #ff8756; }
+.my-games-list li[data-status="your-turn"] .my-games-status { color: #ff996e; }
+.my-games-list li[data-status="over"], .my-games-list li[data-status="unavailable"] { border-color: #3a4155; background: #20233c; }
+.my-games-link { flex: 1; min-width: 0; padding: 14px; color: #e8edf7; overflow-wrap: anywhere; }
+a.my-games-link:hover { text-decoration: none; }
+a.my-games-link:hover strong { text-decoration: underline; }
+a.my-games-link strong::after { content: "\00a0→"; color: #ff996e; }
+.my-games-line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; }
+.my-games-status { color: #bfd1f2; font-size: .94em; font-weight: 600; }
+.my-games-meta { display: block; margin-top: 3px; }
+@media (max-width: 520px) {
+  .tab { flex-grow: 1; padding: 10px; }
+  .my-games form { padding: 12px; }
+  .my-games-entry { flex-direction: column; }
+  .my-games-summary h2 { font-size: 1em; }
+  .my-games-link { padding: 10px; }
+  .my-games-line { flex-direction: column; align-items: stretch; }
+}
 table { border-collapse: collapse; width: 100%; max-width: 700px; margin: 0 auto; }
 .table-scroll { width: 100%; max-width: 700px; margin: 0 auto; overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .table-scroll > table { margin: 0; }
@@ -310,11 +346,30 @@ a:hover { text-decoration: underline; }
   In 3P each pair is half-size, and beating a much lower-rated player adds only a little.
 </div>
 <div class="tabs">
-  <span class="tab active" data-mode="place">By Placement</span>
-  <span class="tab" data-mode="vp">By VP Margin</span>
-  <span class="tab" data-mode="solo">Solo Records</span>
-  <span class="tab" data-mode="stats">Stats</span>
+  <button type="button" class="tab active" data-mode="place" aria-pressed="true">By Placement</button>
+  <button type="button" class="tab" data-mode="vp" aria-pressed="false">By VP Margin</button>
+  <button type="button" class="tab" data-mode="solo" aria-pressed="false">Solo Records</button>
+  <button type="button" class="tab" data-mode="stats" aria-pressed="false">Stats</button>
+  <button type="button" class="tab" data-mode="my-games" aria-pressed="false" aria-controls="myGames" id="myGamesTab">My games</button>
 </div>
+<section class="my-games" id="myGames" aria-labelledby="myGamesTab" hidden>
+  <div class="my-games-summary">
+    <h2 id="myGamesSummary" aria-live="polite"></h2>
+    <button id="myGamesRefresh" type="button">Refresh</button>
+  </div>
+  <div class="my-games-message" id="myGamesNotice" role="status"></div>
+  <ul class="my-games-list" id="myGamesList"></ul>
+  <form id="myGamesForm" autocomplete="off">
+    <label for="myGamesLink">Your player link</label>
+    <div class="my-games-entry">
+      <input id="myGamesLink" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false"
+             placeholder="https://…/player?id=p…" aria-describedby="myGamesPrivacy myGamesError" required>
+      <button type="submit">Add game</button>
+    </div>
+    <p class="my-games-note" id="myGamesPrivacy"></p>
+    <div class="my-games-message" id="myGamesError" role="alert"></div>
+  </form>
+</section>
 <div class="table-scroll rating-only">
 <table class="rating-only">
 <thead><tr><th class="rank">#</th><th>Player</th><th>ELO</th><th>Avg place</th><th>Games</th><th>Avg VP</th><th>Avg gen</th><th>VP Margin</th></tr></thead>
@@ -1999,6 +2054,8 @@ function renderStats() {
 function setViewVisibility() {
   var isSolo = _mode === "solo";
   var isStats = _mode === "stats";
+  var isMyGames = _mode === "my-games";
+  showMyGames(isMyGames);
   document.querySelectorAll(".solo-only").forEach(function(el) {
     el.style.display = isSolo ? "block" : "none";
   });
@@ -2006,12 +2063,13 @@ function setViewVisibility() {
     el.style.display = isStats ? "block" : "none";
   });
   document.querySelectorAll(".rating-only").forEach(function(el) {
-    el.style.display = (isSolo || isStats) ? "none" : "";
+    el.style.display = (isSolo || isStats || isMyGames) ? "none" : "";
   });
 }
 
 function renderCurrentView() {
   setViewVisibility();
+  if (_mode === "my-games") return;
   if (_mode === "solo") {
     renderSoloRecords();
     return;
@@ -2174,13 +2232,266 @@ document.getElementById("tmStatsCardMin").addEventListener("change", function(e)
   renderStatsCards();
 });
 
-document.querySelectorAll(".tab").forEach(function(tab) {
-  tab.addEventListener("click", function() {
-    document.querySelectorAll(".tab").forEach(function(t) { t.classList.remove("active"); });
-    tab.classList.add("active");
-    _mode = tab.dataset.mode;
-    renderCurrentView();
+function setupMyGames() {
+  const panel = document.getElementById("myGames");
+  const tab = document.getElementById("myGamesTab");
+  const form = document.getElementById("myGamesForm");
+  const input = document.getElementById("myGamesLink");
+  const add = form.querySelector("button");
+  const refresh = document.getElementById("myGamesRefresh");
+  const error = document.getElementById("myGamesError");
+  const notice = document.getElementById("myGamesNotice");
+  const summary = document.getElementById("myGamesSummary");
+  const list = document.getElementById("myGamesList");
+  const key = "tm:elo:my-games:v1";
+  const limit = 30;
+  const priority = ["your-turn", "waiting", "over", "unavailable"];
+  let ru = navigator.language.startsWith("ru");
+  try {
+    const language = localStorage.getItem("lang");
+    if (language) ru = language === "ru";
+  } catch {
+    // The rest of the Elo page also works when storage is disabled.
+  }
+  tab.lang = panel.lang = ru ? "ru" : "en";
+  tab.textContent = ru ? "Мои партии" : "My games";
+  form.querySelector("label").textContent = ru ? "Ваша ссылка игрока" : "Your player link";
+  add.textContent = ru ? "Добавить" : "Add game";
+  refresh.textContent = ru ? "Обновить" : "Refresh";
+  document.getElementById("myGamesPrivacy").textContent = ru ?
+    "Ссылки сохраняются только в этом браузере. На общем устройстве их смогут открыть другие." :
+    "Links are saved only in this browser. Anyone using this browser can open them.";
+  const storageError = ru ? "Не удалось сохранить список. Проверьте настройки браузера." :
+    "Could not save your games. Check your browser storage settings.";
+  let ids = [];
+  let games = [];
+  let timer;
+  let pending;
+
+  function validId(id) {
+    return typeof id === "string" && /^p[a-zA-Z0-9_-]{1,63}$/.test(id);
+  }
+
+  function playerId(value) {
+    if (/^p[0-9a-f]{1,12}$/.test(value)) return value;
+    try {
+      const url = new URL(value, location.origin);
+      const values = url.searchParams.getAll("id");
+      if (url.origin === location.origin && !url.username && !url.password && url.pathname === "/player" &&
+          values.length === 1 && validId(values[0])) return values[0];
+    } catch {
+      return undefined;
+    }
+  }
+
+  function save(next) {
+    try {
+      if (next.length) localStorage.setItem(key, JSON.stringify(next));
+      else localStorage.removeItem(key);
+      ids = next;
+      return true;
+    } catch {
+      error.textContent = storageError;
+      return false;
+    }
+  }
+
+  function statusText(game) {
+    switch (game.status) {
+      case "your-turn": return ru ? "Ваш ход" : "Your turn";
+      case "waiting": return game.waitingFor.length ?
+        (ru ? "Ждём " : "Waiting for ") + game.waitingFor.join(", ") : (ru ? "Ожидание" : "Waiting");
+      case "over": return ru ? "Завершена" : "Finished";
+      case "unavailable": return ru ? "Нет доступа" : "Unavailable";
+      default: return ru ? "Статус неизвестен" : "Status unknown";
+    }
+  }
+
+  function render() {
+    const turns = games.filter(game => game.status === "your-turn").length;
+    summary.textContent = ids.length === 0 ? (ru ? "Пока нет партий" : "No games yet") :
+      (ru ? "Партии (" : "Games (") + ids.length + ")" + (turns ? (ru ? " · Ваш ход (" : " · Your turn (") + turns + ")" : "");
+    refresh.hidden = ids.length === 0;
+    list.replaceChildren();
+    const rows = ids.map((id, index) => ({id, index, game: games[index] || {}}));
+    rows.sort((a, b) => priority.indexOf(a.game.status) - priority.indexOf(b.game.status));
+    for (const {id, index, game} of rows) {
+      const row = document.createElement("li");
+      row.dataset.status = game.status || "unknown";
+      const available = game.status && game.status !== "unavailable";
+      const link = document.createElement(available ? "a" : "div");
+      link.className = "my-games-link";
+      if (available) {
+        link.href = "/player?id=" + encodeURIComponent(id);
+        link.referrerPolicy = "no-referrer";
+      }
+      const line = document.createElement("span");
+      line.className = "my-games-line";
+      const title = document.createElement("strong");
+      title.textContent = available ? game.playerName + (game.opponents.length ?
+        (ru ? " против " : " vs ") + game.opponents.join(", ") : (ru ? " · Соло" : " · Solo")) : (ru ? "Партия " : "Game ") + (index + 1);
+      const status = document.createElement("span");
+      status.className = "my-games-status";
+      status.textContent = statusText(game);
+      line.append(title, status);
+      link.append(line);
+      if (available) {
+        const meta = document.createElement("span");
+        meta.className = "my-games-meta";
+        meta.textContent = game.board + (ru ? " · Поколение " : " · Generation ") + game.generation;
+        link.append(meta);
+      }
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.textContent = ru ? "Убрать" : "Remove";
+      remove.setAttribute("aria-label", remove.textContent + " · " + title.textContent);
+      remove.onclick = () => {
+        if (!confirm(ru ? "Убрать ссылку из этого браузера? Партия останется на сервере." :
+          "Remove this link from this browser? The game will stay on the server.")) return;
+        stop();
+        if (save(ids.filter(saved => saved !== id))) {
+          games.splice(index, 1);
+          error.textContent = "";
+          render();
+          input.focus();
+        }
+        schedule();
+      };
+      row.append(link, remove);
+      list.append(row);
+    }
+  }
+
+  function stop() {
+    clearTimeout(timer);
+    if (pending) pending.abort();
+    pending = undefined;
+    refresh.disabled = add.disabled = input.readOnly = false;
+  }
+
+  function schedule() {
+    if (!panel.hidden && !document.hidden && ids.length) timer = setTimeout(() => update(), 15000);
+  }
+
+  async function update(newId) {
+    stop();
+    const next = newId ? ids.concat(newId) : ids;
+    if (next.length === 0 || panel.hidden || document.hidden) return;
+    const controller = new AbortController();
+    pending = controller;
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    refresh.disabled = true;
+    add.disabled = input.readOnly = Boolean(newId);
+    try {
+      const response = await fetch("/api/my-games", {
+        method: "POST", cache: "no-store", redirect: "error", signal: controller.signal,
+        headers: {"Content-Type": "application/json"}, body: JSON.stringify({playerIds: next})
+      });
+      if (!response.ok) throw new Error();
+      const data = await response.json();
+      if (pending !== controller) return;
+      if (!Array.isArray(data.games) || data.games.length !== next.length ||
+          !data.games.every(game => priority.includes(game.status))) throw new Error();
+      notice.textContent = "";
+      if (newId) {
+        if (data.games.at(-1).status === "unavailable") {
+          error.textContent = ru ? "Партия не найдена или нет доступа. Откройте ссылку игрока и проверьте вход." :
+            "Game not found or access denied. Open your player link and check your sign-in.";
+          return;
+        }
+        if (!save(next)) return;
+        input.value = "";
+        error.textContent = "";
+      }
+      if (JSON.stringify(games) !== JSON.stringify(data.games)) {
+        games = data.games;
+        render();
+      }
+    } catch {
+      if (pending === controller) {
+        if (newId) error.textContent = ru ? "Не удалось добавить партию. Попробуйте ещё раз." : "Could not add the game. Try again.";
+        else notice.textContent = ru ? "Не удалось обновить статусы. Данные могут устареть." : "Could not refresh. Statuses may be out of date.";
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (pending === controller) {
+        stop();
+        schedule();
+      }
+    }
+  }
+
+  function load() {
+    stop();
+    error.textContent = "";
+    notice.textContent = "";
+    ids = [];
+    games = [];
+    try {
+      const stored = JSON.parse(localStorage.getItem(key) || "[]");
+      if (!Array.isArray(stored) || stored.length > limit || !stored.every(validId) ||
+          new Set(stored).size !== stored.length) throw new Error();
+      ids = stored;
+    } catch {
+      error.textContent = ru ? "Не удалось прочитать список в этом браузере." : "Could not read the list in this browser.";
+    }
+    render();
+    update();
+  }
+
+  input.oninput = () => { error.textContent = ""; };
+  form.onsubmit = event => {
+    event.preventDefault();
+    const id = playerId(input.value.trim());
+    if (!id) error.textContent = ru ? "Вставьте ссылку игрока с этого сервера." : "Paste a player link from this server.";
+    else if (ids.includes(id)) error.textContent = ru ? "Эта партия уже в списке." : "This game is already in your list.";
+    else if (ids.length >= limit) error.textContent = ru ? "В списке уже 30 партий. Уберите одну, чтобы добавить другую." :
+      "You have 30 games. Remove one before adding another.";
+    else update(id);
+  };
+  refresh.onclick = () => update();
+  window.addEventListener("storage", event => {
+    if (!panel.hidden && (event.key === key || event.key === null)) load();
   });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stop();
+    else if (!panel.hidden) load();
+  });
+  return function setVisible(visible) {
+    if (visible === !panel.hidden) return;
+    panel.hidden = !visible;
+    if (visible) load();
+    else {
+      stop();
+      input.value = "";
+      list.replaceChildren();
+    }
+  };
+}
+
+const showMyGames = setupMyGames();
+const tabs = document.querySelectorAll(".tab");
+function switchView(mode) {
+  _mode = mode;
+  tabs.forEach(function(tab) {
+    const active = tab.dataset.mode === mode;
+    tab.classList.toggle("active", active);
+    tab.setAttribute("aria-pressed", String(active));
+  });
+  renderCurrentView();
+}
+tabs.forEach(function(tab) {
+  tab.addEventListener("click", function() {
+    const mode = tab.dataset.mode;
+    if (mode === "my-games") history.replaceState(null, "", "#my-games");
+    else if (location.hash === "#my-games") history.replaceState(null, "", location.pathname + location.search);
+    switchView(mode);
+  });
+});
+if (location.hash === "#my-games") switchView("my-games");
+window.addEventListener("hashchange", function() {
+  if (location.hash === "#my-games") switchView("my-games");
+  else if (_mode === "my-games") switchView("place");
 });
 
 fetch("elo-data.json?ts=" + Date.now(), { cache: "no-store" }).then(function(r){return r.json()}).then(function(data) {

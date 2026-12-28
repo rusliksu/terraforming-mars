@@ -210,8 +210,9 @@
   // Mouse stays on the log lines; otherwise the preview would catch the hover and flicker
   pointer-events: none;
 
-  // The cards' margin is meant for card rows; the gap between them comes from the panel
-  .card-container {
+  // Scale an event's frame and its contents together, just once.
+  .card-container:not(.global-event-container),
+  .global-event {
     margin: 0;
     zoom: var(--wrybit-log-card-preview-zoom);
   }

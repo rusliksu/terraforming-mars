@@ -11,7 +11,8 @@ describe('ContentType', () => {
     ['/path/to/foo.js.zip', undefined],
     ['/path/to/foo.png.ico', 'image/x-icon'],
     ['/path/to/foo.png.ico', 'image/x-icon'],
-    ['/path/to/foo.txt', undefined],
+    ['/path/to/foo.woff2', 'font/woff2'],
+    ['/path/to/foo.txt', 'text/plain; charset=utf-8'],
 
     // These aren't reasonable inputs but it shows the
     // that this has some resilience to bad inputs.

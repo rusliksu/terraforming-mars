@@ -22,6 +22,7 @@ const FIXED_FILES: ReadonlyArray<string> = [
   'assets/Prototype-pl.ttf',
   'assets/futureforces.ttf',
   'assets/folding-hand-fan.ttf',
+  'assets/ubuntu-font-licence.txt',
 ];
 
 export class FileAPI {
@@ -226,8 +227,8 @@ export class ServeAsset extends Handler {
       }
 
       if (urlPath.endsWith('.png') || urlPath.endsWith('.jpg') || urlPath.endsWith('.avif') ||
-          urlPath.endsWith('.webp') || urlPath.endsWith('.json') || urlPath.endsWith('.svg')) {
-        // Images referenced from component CSS are emitted by Vite (hashed) into build/assets and
+          urlPath.endsWith('.webp') || urlPath.endsWith('.json') || urlPath.endsWith('.svg') || urlPath.endsWith('.woff2')) {
+        // Images and fonts referenced from CSS are emitted by Vite (hashed) into build/assets and
         // take precedence over the original file in the assets directory.
         if (urlPath.startsWith('assets/')) {
           const buildAssetsRoot = path.resolve('./build/assets');

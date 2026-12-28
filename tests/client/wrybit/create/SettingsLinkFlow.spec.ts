@@ -12,6 +12,8 @@ import {TemplateManager} from '@/client/components/create/TemplateManager';
 import {sharedEloState} from '@/client/utils/elo';
 import {globalConfig} from '@tests/client/components/getLocalVue';
 import {BoardName} from '@/common/boards/BoardName';
+import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
+import {boardOptions} from '@/common/boards/randomBoardOptions';
 import {paths} from '@/common/app/paths';
 
 const showAlert = vi.fn();
@@ -44,6 +46,36 @@ describe('public setup links through the permanent creation owner', () => {
     const owner = wrapper.vm;
     return {wrapper, owner, view, showAlert};
   }
+
+  it('shows the restored board pool and keeps the selected random preset after reopening', async () => {
+    const saved = defaultCreateGameModel();
+    saved.boards = [BoardName.HELLAS, BoardName.ELYSIUM];
+    new CreateGameSettingsStorage().saveSettings(TemplateManager.serializeFormState(saved));
+    const first = form(true);
+    try {
+      await flushPromises();
+      const board = first.wrapper.findAll('.create-game-card').find((card) => card.find('h2').text() === 'Board')!;
+      expect(board.get<HTMLInputElement>('input.create-game-switch').element.checked).is.true;
+      expect(board.findAll('[role="radio"][aria-checked="true"]')).is.empty;
+      expect(board.findAll('.create-game-chip[aria-pressed="true"] .create-game-chip-label').map((chip) => chip.text()))
+        .deep.eq([BoardName.HELLAS, BoardName.ELYSIUM]);
+      await board.findAll('[role="radio"]').find((button) => button.text() === 'All')!.trigger('click');
+      expect(first.owner.boards).deep.eq(boardOptions(RandomBoardOption.ALL));
+    } finally {
+      first.wrapper.unmount();
+    }
+
+    const reopened = form(true);
+    try {
+      await flushPromises();
+      const board = reopened.wrapper.findAll('.create-game-card').find((card) => card.find('h2').text() === 'Board')!;
+      expect(board.get<HTMLInputElement>('input.create-game-switch').element.checked).is.true;
+      expect(board.get('[role="radio"][aria-checked="true"]').text()).eq('All');
+      expect(reopened.owner.boards).deep.eq(boardOptions(RandomBoardOption.ALL));
+    } finally {
+      reopened.wrapper.unmount();
+    }
+  });
 
   it('copies the source header link and restores its native settings with classic mode still selected', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);

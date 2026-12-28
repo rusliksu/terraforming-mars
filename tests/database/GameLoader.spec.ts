@@ -7,11 +7,17 @@ import {TestPlayer} from '../TestPlayer';
 import {GameIdLedger} from '../../src/server/database/IDatabase';
 import {GameId, ParticipantId, PlayerId, SpectatorId} from '../../src/common/Types';
 import {restoreTestDatabase, restoreTestGameLoader, setTestDatabase, setTestGameLoader} from '../testing/setup';
-import {sleep} from '../TestingUtils';
+import {sleep, testGame} from '../TestingUtils';
 import {InMemoryDatabase} from '../testing/InMemoryDatabase';
 import {FakeClock} from '../common/FakeClock';
 import {BotTakeoverManager} from '../../src/server/bot/BotTakeoverManager';
 import {Phase} from '../../src/common/Phase';
+import {Payment} from '../../src/common/inputs/Payment';
+import {cast} from '../../src/common/utils/utils';
+import {OptimalAerobraking} from '../../src/server/cards/base/OptimalAerobraking';
+import {OrOptions} from '../../src/server/inputs/OrOptions';
+import {SelectProjectCardToPlay} from '../../src/server/inputs/SelectProjectCardToPlay';
+import {UndoActionOption} from '../../src/server/inputs/UndoActionOption';
 
 function newBotManager(options: {startError?: Error}) {
   const active = new Set<PlayerId>();
@@ -110,6 +116,58 @@ describe('GameLoader', () => {
 
   it('uses shared instance', () => {
     expect(instance).to.eq(GameLoader.getInstance());
+  });
+
+  for (const {players, undoOption} of [
+    {players: 1, undoOption: false},
+    {players: 2, undoOption: false},
+    {players: 2, undoOption: true},
+  ]) {
+    it(`restores a played card before the next action (players=${players}, undo=${undoOption})`, async () => {
+      const [current, player] = testGame(players, {undoOption});
+      current.generation = 2;
+      current.phase = Phase.ACTION;
+      const card = new OptimalAerobraking();
+      player.cardsInHand.push(card);
+      player.megaCredits = 51;
+      await instance.add(current);
+      player.takeAction();
+      await current.saveGamePromise;
+
+      const actions = cast(player.getWaitingFor(), OrOptions);
+      const index = actions.options.findIndex((option) => option instanceof SelectProjectCardToPlay);
+      player.process({type: 'or', index, response: {type: 'projectCard', card: card.name, payment: Payment.of({megacredits: 7})}});
+      await current.saveGamePromise;
+
+      const loaded = await instance.getGame(current.id, /* forceLoad */ true);
+      expect(loaded).not.eq(current);
+      const actor = loaded!.activePlayer;
+      expect(actor.id).eq(player.id);
+      expect(actor.megaCredits).eq(44);
+      expect(actor.actionsTakenThisRound).eq(1);
+      expect(actor.cardsInHand).is.empty;
+      expect(actor.tableau.has(card.name)).is.true;
+      const next = cast(actor.getWaitingFor(), OrOptions);
+      expect(next.options.some((option) => option instanceof UndoActionOption)).eq(undoOption);
+    });
+  }
+
+  it('saves only the next player on handoff without undo', async () => {
+    const [current, player, next] = testGame(2, {undoOption: false});
+    current.generation = 2;
+    current.phase = Phase.ACTION;
+    player.actionsTakenThisRound = 1;
+    player.takeAction();
+    await current.saveGamePromise;
+    const before = current.lastSaveId;
+
+    const actions = cast(player.getWaitingFor(), OrOptions);
+    const index = actions.options.findIndex((option) => option.title === 'End Turn');
+    player.process({type: 'or', index, response: {type: 'option'}});
+    await current.saveGamePromise;
+
+    expect(current.lastSaveId).eq(before + 1);
+    expect((await database.getGame(current.id)).activePlayer).eq(next.id);
   });
 
   it('allows saving the reinstated game after a cancelled reload', async () => {

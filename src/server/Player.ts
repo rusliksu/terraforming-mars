@@ -2048,10 +2048,13 @@ export class Player implements IPlayer {
       return;
     }
 
-    if (saveBeforeTakingAction && (this.actionsTakenThisRound === 0 || game.gameOptions.undoOption)) {
+    const turnFinished = game.hasPassedThisActionPhase(this) ||
+      (this.actionsTakenThisRound >= this.availableActionsThisRound && !this.allOtherPlayersHavePassed());
+    // A restart must resume at the next action even without undo. On handoff the next player saves the turn.
+    const betweenActions = game.phase === Phase.ACTION && !turnFinished;
+    if (saveBeforeTakingAction && (this.actionsTakenThisRound === 0 || game.gameOptions.undoOption || betweenActions)) {
       game.save();
     }
-
 
     // Autopass is disabled.
     // if (this.autopass) {
@@ -2097,7 +2100,7 @@ export class Player implements IPlayer {
         game.phase = Phase.ACTION;
       }
 
-      if (game.hasPassedThisActionPhase(this) || (this.allOtherPlayersHavePassed() === false && this.actionsTakenThisRound >= this.availableActionsThisRound)) {
+      if (turnFinished) {
         this.clearPendingTurnNoticeTimers();
         this.actionsTakenThisRound = 0;
         // Management Crisis (Solaris, fan): once active for this generation, every future

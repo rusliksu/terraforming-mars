@@ -163,10 +163,7 @@ export function setGameLog(f: () => Array<LogMessage>) {
 
 function deserializeGameOptions(d: SerializedGame): GameOptions {
   const serializedOptions = (d.gameOptions ?? {}) as Partial<GameOptions>;
-  const gameOptions = {
-    ...DEFAULT_GAME_OPTIONS, ...serializedOptions,
-    expansions: {...DEFAULT_GAME_OPTIONS.expansions, ...serializedOptions.expansions},
-  };
+  const gameOptions = normalizeExpansionFlags({...DEFAULT_GAME_OPTIONS, ...serializedOptions});
   gameOptions.boardName = normalizeBoardName(gameOptions.boardName);
   if (gameOptions.expansions.venusPhase2) {
     gameOptions.venusPhase2Max = serializedOptions.venusPhase2Max ?? 60;

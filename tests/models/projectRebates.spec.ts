@@ -20,7 +20,7 @@ import {fakeCard, runAllActions, setRulingParty} from '../TestingUtils';
 
 describe('Project rebates', () => {
   it('uses the printed price for CrediCor and still collects the full discounted cost', () => {
-    const [, player] = testGame(1);
+    const [game, player] = testGame(1);
     player.playedCards.push(newCard(CardName.CREDICOR), newCard(CardName.EARTH_CATAPULT), newCard(CardName.RESEARCH_OUTPOST));
     player.megaCredits = 17;
     player.titanium = 3;
@@ -40,8 +40,10 @@ describe('Project rebates', () => {
     expect(() => play(4)).to.throw(/Did not spend enough/);
     expect(player.megaCredits).eq(17);
     play(8);
-    expect(player.megaCredits).eq(13);
+    expect(player.megaCredits).eq(9);
     expect(player.titanium).eq(0);
+    runAllActions(game);
+    expect(player.megaCredits).eq(13);
   });
 
   it('collects only applicable sources on private choices, including colony discounts and city taxes', () => {

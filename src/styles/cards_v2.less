@@ -1666,6 +1666,19 @@
   &.card-secret-santa-society .card-content-wrapper .card-content-corporation {
     padding-top: 26px;
   }
+  // Keep the bottom border inside the compact card without moving the starting resources into the logo.
+  &:has(.card-ecoline-logo),
+  &.card-playwrights,
+  &[class~="card-stormcraft-incorporated(⚖)"] {
+    .card-content-corporation > .card-description + .card-rows {
+      > .card-row {
+        margin: 0;
+      }
+      .card-corporation-box {
+        min-height: 100px;
+      }
+    }
+  }
   &.card-secret-santa-society .card-content-wrapper,
   &.card-spaceways .card-content-wrapper,
   &.card-splice .card-content-wrapper {

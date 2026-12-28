@@ -17,6 +17,7 @@ import {rebuildLiveGameFromJournal} from './ReplayJournal';
 import {Clock} from '../../common/Timer';
 import {EloSyncService} from '../elo/EloSyncService';
 import {appendCanceledLogMessages} from '../logs/appendCanceledLogMessages';
+import {logIrreversibleUndo} from '@/server/logs/logIrreversibleUndo';
 import {Phase} from '../../common/Phase';
 import {BotTakeoverManager} from '../bot/BotTakeoverManager';
 import type {SurrenderBotManager} from '../surrender/SurrenderService';
@@ -405,24 +406,53 @@ export class GameLoader implements IGameLoader {
     return this.getGameAt(gameId, await this.getSaveIdAtOrBefore(gameId, saveId));
   }
 
-  public async restoreGameAt(gameId: GameId, saveId: number): Promise<IGame> {
+  public async restoreGameAt(gameId: GameId, saveId: number, turnUndo?: {current: IGame, hidden: boolean}): Promise<IGame> {
     const current = await this.getGame(gameId);
     if (current === undefined) {
       console.error('GameLoader cannot find game ' + gameId);
       throw new Error('Cannot find game');
     }
     const database = Database.getInstance();
-    const restoreSaveId = await this.getSaveIdAtOrBefore(gameId, saveId);
+    // A handoff can only restore the exact checkpoint that the player inspected.
+    if (turnUndo && current !== turnUndo.current) {
+      throw new Error('The game has changed');
+    }
+    const restoreSaveId = turnUndo ? saveId : await this.getSaveIdAtOrBefore(gameId, saveId);
     const saveIds = await database.getSaveIds(gameId);
     const deletes = saveIds.filter((id) => id > restoreSaveId).length;
-    if (deletes > 0) {
+    if (turnUndo && deletes !== 1) {
+      throw new Error('Expected exactly one handoff checkpoint');
+    }
+    if (!turnUndo && deletes > 0) {
       await database.deleteGameNbrSaves(gameId, deletes);
     }
     const serializedGame = await database.getGameVersion(gameId, restoreSaveId);
-    const game = Game.deserialize(serializedGame, {saveGame: this.saveGame.bind(this)});
+    // Undoing the recipient's action must not reopen an earlier handoff.
+    delete serializedGame.turnUndo;
+    if (turnUndo) {
+      serializedGame.undoCount = current.undoCount + 1;
+      serializedGame.shadowInputSeq = current.shadowInputSeq + 1;
+    }
+    const game = Game.deserialize(serializedGame, {saveGame: this.saveGame.bind(this), resumeSavedAction: !!turnUndo});
     appendCanceledLogMessages(current, game);
+    if (turnUndo) {
+      if (turnUndo.hidden) {
+        logIrreversibleUndo(game, game.activePlayer.id);
+      }
+      // Persist the canceled log and counters before discarding the later saves.
+      game.lastSaveId = restoreSaveId;
+      try {
+        game.save();
+        await game.saveGamePromise;
+        await database.deleteGameNbrSaves(gameId, deletes);
+      } catch (error) {
+        game.retireTelegramTurnNotices();
+        throw error;
+      }
+    } else {
+      game.undoCount++;
+    }
     await this.add(game);
-    game.undoCount++;
     return game;
   }
 

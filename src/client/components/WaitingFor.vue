@@ -14,6 +14,9 @@
           (⌛ <span v-for="color in playersWaitingFor" class="log-player" :class="playerColorClass(color, 'bg')" :key="color">{{ getPlayerName(color) }}</span>)
         </template>
       </div>
+      <div v-if="showTurnUndo()" class="wf-options wf-undo-controls">
+        <AppButton title="Take back last action" type="submit" size="normal" @click="undoHandoff" />
+      </div>
       <div v-if="showResearchPurchaseUndo()" v-show="waitingPresentation === undefined || presentationBinding === undefined" class="wf-options wf-undo-controls">
         <AppButton title="Undo card purchase (experimental)" type="submit" size="normal" @click="undoResearchPurchase" />
       </div>
@@ -184,7 +187,7 @@ export default defineComponent({
       window.clearTimeout(this.timers.update);
       window.clearTimeout(this.timers.otherPlayers);
       window.clearInterval(this.timers.title);
-      if (this.waitingfor === undefined || this.waitingfor.optional) {
+      if (this.waitingfor === undefined || this.waitingfor.optional || this.playerView.turnMayBeTakenBack) {
         this.waitForUpdate();
       } else if (this.playerView.game.mode === 'multiplayer' && SIMULTANEOUS_PHASES.includes(this.playerView.game.phase)) {
         this.watchOtherPlayers();
@@ -232,6 +235,18 @@ export default defineComponent({
       this.fetchPlayerInput(
         paths.RESET + '?id=' + this.playerView.id + '&mode=step',
         {method: 'GET'});
+    },
+    showTurnUndo(): boolean {
+      return this.playerView.turnUndoId !== undefined && this.playerView.game.gameOptions?.turnBasedGame === true &&
+        this.playerView.game.phase === Phase.ACTION && this.waitingfor === undefined;
+    },
+    undoHandoff() {
+      if (!this.showTurnUndo() || !window.confirm(this.$t('Take back your last action? The next player will be notified via Telegram.'))) {
+        return;
+      }
+      this.fetchPlayerInput(
+        paths.RESET + '?id=' + this.playerView.id + '&mode=handoff&turnUndoId=' + this.playerView.turnUndoId,
+        {method: 'POST'});
     },
     undoResearchPurchase() {
       this.fetchPlayerInput(
@@ -426,6 +441,11 @@ export default defineComponent({
             failedPolls = 0;
             const result = xhr.response as WaitingForModel;
             this.playersWaitingFor = result.waitingFor;
+            if (result.result === 'GO' && this.playerView.turnMayBeTakenBack) {
+              // The initial prompt is already open. Only a recall should replace it.
+              vueApp.waitForUpdate();
+              return;
+            }
             if (result.result === 'GO') {
               // Will only apply to player, not spectator.
               const updated = root.updatePlayer();

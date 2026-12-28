@@ -1,3 +1,9 @@
+import {Reset} from '@/server/routes/Reset';
+import {PlayerInput} from '@/server/routes/PlayerInput';
+import {ApiWaitingFor} from '@/server/routes/ApiWaitingFor';
+import {Server} from '@/server/models/ServerModel';
+import {RouteTestScaffolding} from '../routes/RouteTestScaffolding';
+import {MockResponse} from '../routes/HttpMocks';
 import {expect} from 'chai';
 import {Game} from '../../src/server/Game';
 import {GameLoader} from '../../src/server/database/GameLoader';
@@ -16,6 +22,7 @@ import {BotTakeoverManager} from '../../src/server/bot/BotTakeoverManager';
 import {Phase} from '../../src/common/Phase';
 import {Payment} from '../../src/common/inputs/Payment';
 import {cast} from '../../src/common/utils/utils';
+import {ArcticAlgae} from '@/server/cards/base/ArcticAlgae';
 import {OptimalAerobraking} from '../../src/server/cards/base/OptimalAerobraking';
 import {OrOptions} from '../../src/server/inputs/OrOptions';
 import {SelectProjectCardToPlay} from '../../src/server/inputs/SelectProjectCardToPlay';
@@ -187,6 +194,129 @@ describe('GameLoader', () => {
       expect(loaded!.activePlayer.megaCredits).eq(44);
       expect(loaded!.lastSaveId).eq(current.lastSaveId);
     }
+  });
+
+  async function handoff(turnBasedGame = true, undoOption = true) {
+    const [current, player, next] = testGame(2, {turnBasedGame, undoOption, undoStepOption: false});
+    current.generation = 2;
+    current.phase = Phase.ACTION;
+    player.actionsTakenThisRound = 1;
+    player.megaCredits = 29;
+    const card = new OptimalAerobraking();
+    player.cardsInHand.push(card);
+    await instance.add(current);
+    player.takeAction();
+    await current.saveGamePromise;
+    // The test database keeps live references. Freeze the pre-action log as a real save would.
+    const saves = database.games.get(current.id)!;
+    const root = current.lastSaveId - 1;
+    saves[root] = JSON.parse(JSON.stringify(saves[root]));
+    const actions = cast(player.getWaitingFor(), OrOptions);
+    const index = actions.options.findIndex((option) => option instanceof SelectProjectCardToPlay);
+    current.shadowInputSeq++;
+    player.process({type: 'or', index, response: {type: 'projectCard', card: card.name, payment: Payment.of({megacredits: 7})}});
+    await current.saveGamePromise;
+    expect(current.activePlayer.id).eq(next.id);
+    expect(player.megaCredits).eq(22);
+    const undoId = Server.getPlayerModel(player).turnUndoId;
+    const route = new RouteTestScaffolding();
+    route.ctx.gameLoader = instance;
+    route.url = '/reset?id=' + player.id + '&mode=handoff&turnUndoId=' + undoId;
+    return {current, player, next, route, undoId, card};
+  }
+
+  it('restores just the last async action across reloads and accepts only one concurrent undo', async () => {
+    const {current, player, next, route, undoId, card} = await handoff();
+    expect(undoId).to.be.a('string');
+    expect(Server.getPlayerModel(next).turnUndoId).eq(undefined);
+    expect(Server.getPlayerModel(next).turnMayBeTakenBack).eq(true);
+    const loaded = await instance.getGame(current.id, true);
+    expect(loaded?.turnUndo?.id).eq(undoId);
+    const responses = [new MockResponse(), new MockResponse()];
+    await Promise.all(responses.map((response) => route.post(Reset.INSTANCE, response)));
+    expect(responses.map((response) => response.statusCode).sort()).deep.eq([200, 400]);
+    const restored = await instance.getGame(current.id, true);
+    expect(restored?.activePlayer.id).eq(player.id);
+    expect(restored?.activePlayer.megaCredits).eq(29);
+    expect(restored?.activePlayer.actionsTakenThisRound).eq(1);
+    expect(restored?.activePlayer.cardsInHand.map((c) => c.name)).to.include(card.name);
+    expect(restored?.gameLog.some((entry) => entry.canceled)).eq(true);
+    expect(restored?.turnUndo).eq(undefined);
+    expect(restored?.undoCount).eq(1);
+    expect(restored?.shadowInputSeq).eq(2);
+    route.url = '/api/waitingfor?id=' + next.id + '&gameAge=' + current.gameAge + '&undoCount=0';
+    const poll = new MockResponse();
+    await route.get(ApiWaitingFor.INSTANCE, poll);
+    expect(JSON.parse(poll.content).result).eq('REFRESH');
+  });
+
+  for (const [turnBasedGame, undoOption] of [[false, true], [true, false]]) {
+    it('denies handoff undo for turnBasedGame=' + turnBasedGame + ', undo=' + undoOption, async () => {
+      const {undoId, route} = await handoff(turnBasedGame, undoOption);
+      expect(undoId).eq(undefined);
+      const response = new MockResponse();
+      await route.post(Reset.INSTANCE, response);
+      expect(response.statusCode).eq(400);
+    });
+  }
+
+  it('rejects a stale handoff and a request from the recipient', async () => {
+    const {route, player, next, undoId} = await handoff();
+    for (const [id, nonce] of [[player.id, 'stale'], [next.id, undoId]]) {
+      route.url = '/reset?id=' + id + '&mode=handoff&turnUndoId=' + nonce;
+      const response = new MockResponse();
+      await route.post(Reset.INSTANCE, response);
+      expect(response.statusCode).eq(400);
+    }
+    expect(Server.getPlayerModel(player).turnUndoId).eq(undoId);
+  });
+
+  it('rejects the next player’s in-flight input after the previous player reclaims the turn', async () => {
+    const {route, next, player, current} = await handoff();
+    const input = new RouteTestScaffolding();
+    input.ctx.gameLoader = instance;
+    input.url = '/player/input?id=' + next.id;
+    const response = new MockResponse();
+    const pending = input.post(PlayerInput.INSTANCE, response);
+    const undo = new MockResponse();
+    await route.post(Reset.INSTANCE, undo);
+    expect(undo.statusCode).eq(200);
+    const actions = cast(next.getWaitingFor(), OrOptions);
+    const index = actions.options.findIndex((option) => option.title === 'Pass for this generation');
+    input.req.emitString(JSON.stringify({type: 'or', index, response: {type: 'option'}}));
+    input.req.emitter.emit('end');
+    await pending;
+    expect(response.statusCode).eq(400);
+    expect((await instance.getGame(current.id))?.activePlayer.id).eq(player.id);
+    expect(current.hasPassedThisActionPhase(next)).eq(false);
+  });
+
+  it('requires explicit confirmation when a take-back would undo a card draw', async () => {
+    const {route, player, undoId} = await handoff();
+    player.cardsInHand.push(new ArcticAlgae());
+    const warning = new MockResponse();
+    await route.post(Reset.INSTANCE, warning);
+    expect(warning.statusCode).eq(400);
+    expect(JSON.parse(warning.content).id).eq('#undo-revealed-hidden-information');
+    expect(Server.getPlayerModel(player).turnUndoId).eq(undoId);
+    route.url = '/reset?id=' + player.id + '&mode=handoff&turnUndoId=' + undoId + '&confirmHiddenInformation=true';
+    const accepted = new MockResponse();
+    await route.post(Reset.INSTANCE, accepted);
+    expect(accepted.statusCode).eq(200);
+  });
+
+  it('closes the window when the next player acts, including when they pass', async () => {
+    const {current, next, route, player} = await handoff();
+    const actions = cast(next.getWaitingFor(), OrOptions);
+    const index = actions.options.findIndex((option) => option.title === 'Pass for this generation');
+    current.shadowInputSeq++;
+    next.process({type: 'or', index, response: {type: 'option'}});
+    await current.saveGamePromise;
+    expect(Server.getPlayerModel(player).turnUndoId).eq(undefined);
+    const response = new MockResponse();
+    await route.post(Reset.INSTANCE, response);
+    expect(response.statusCode).eq(400);
+    expect(current.hasPassedThisActionPhase(next)).eq(true);
   });
 
   it('saves only the next player on handoff without undo', async () => {

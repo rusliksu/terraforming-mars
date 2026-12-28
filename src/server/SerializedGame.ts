@@ -73,6 +73,7 @@ export type SerializedGame = {
     gagarinBase: Array<SpaceId>;
     gameAge: number;
     shadowInputSeq: number;
+    turnUndo?: {playerId: PlayerId, generation: number, saveId: number, inputSeq: number, id: string};
     gameLog: Array<LogMessage>;
     gameOptions: GameOptions;
     generation: number;

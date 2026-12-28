@@ -161,6 +161,8 @@
     "Fund an award (${0} M€)": "Учредить награду (${0} M€)",
     "Take your first action": "Выберите первое действие для продолжения игры",
     "Take your next action": "Выберите следующее действие для продолжения игры",
+    "Take back last action": "Вернуть ход",
+    "Take back your last action? The next player will be notified via Telegram.": "Отменить последнее действие и вернуть себе ход? Соперник получит уведомление в Telegram.",
     "Undo last action": "Отменить ход",
     "End Turn": "Завершить ход",
     "Convert heat": "Потратить тепло",

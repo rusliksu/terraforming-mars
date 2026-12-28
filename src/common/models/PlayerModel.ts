@@ -24,6 +24,8 @@ export interface ViewModel {
   gameId?: GameId;
   canStepBack?: boolean;
   canUndoResearchPurchase?: boolean;
+  turnUndoId?: string;
+  turnMayBeTakenBack?: boolean;
   game: GameModel;
   players: Array<PublicPlayerModel>;
   id: ParticipantId;

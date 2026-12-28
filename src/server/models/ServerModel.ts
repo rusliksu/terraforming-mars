@@ -1,3 +1,4 @@
+import {availableTurnUndo} from '@/server/game/TurnUndo';
 import {randomUUID} from 'node:crypto';
 import {getAutomationCompatibility} from '../bot/AutomationCompatibility';
 import {resolveGlobalParameters} from '@/common/GlobalParameterConfig';
@@ -180,6 +181,9 @@ export class Server {
         game.actionReplayState.entries.length > 0 &&
         game.actionReplayState.currentActorId === player.id,
       canUndoResearchPurchase: player.canUndoResearchPurchase(),
+      turnUndoId: availableTurnUndo(player)?.id,
+      turnMayBeTakenBack: game.turnUndo && game.activePlayer === player &&
+        availableTurnUndo(game.getPlayerById(game.turnUndo.playerId)) !== undefined,
       cardsInHand: cardsToModel(player, player.cardsInHand, {showCalculatedCost: true}),
       ceoCardsInHand: cardsToModel(player, Array.from(player.ceoCardsInHand)),
       dealtCorporationCards: cardsToModel(player, player.dealtCorporationCards),

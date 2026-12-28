@@ -607,6 +607,27 @@ function warnGameEndNoticeSkippedMissingToken(player: TelegramNotifiable): void 
   );
 }
 
+/** Sent to the displaced player, separately from actionable turn reminders. */
+export async function sendTurnUndoNotice(player: TelegramNotifiable, actor: string): Promise<boolean> {
+  if (!player.telegramID || telegramDisabled() || !getBotToken() || !player.game) {
+    return false;
+  }
+  try {
+    const response = await callTelegramApi('sendMessage', {
+      chat_id: player.telegramID,
+      text: ['Игра ' + gameLabel(player.game), 'Последнее действие отменено. Ход возвращён игроку ' + actor + '.',
+        'Дождись нового уведомления о ходе.', SERVER_URL + '/player?id=' + player.id].join('\n'),
+    });
+    if (response.ok) {
+      return true;
+    }
+  } catch {
+    // Delivery cannot change the outcome of an already committed undo.
+  }
+  console.warn('Telegram turn undo notice failed for game', gameIdForLog(player));
+  return false;
+}
+
 export async function sendGameStartNotice(player: TelegramNotifiable): Promise<boolean> {
   if (!player.telegramID) {
     return false;

@@ -11,6 +11,17 @@ stable fallback and is still provided on a best-effort basis.
 If the action revealed hidden information, the player must confirm the undo.
 The confirmed irreversible undo is recorded in the public game log.
 
+## Take back last action in turn-based games
+
+With undo enabled, the previous player can take back the action that passed
+the turn to the next human player. **Take back last action** appears in the
+Actions area until the next player submits their first choice. Earlier actions
+stay in place. The normal hidden-information confirmation still applies.
+
+The next player receives a Telegram notice if configured. Their old turn
+reminder is cleared, and a new reminder follows when their turn starts again.
+This option is unavailable in real-time games and across generation changes.
+
 ## Undo one step (experimental)
 
 Returns to the previous logical choice inside the current action without

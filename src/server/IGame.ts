@@ -82,6 +82,7 @@ export interface IGame extends Logger {
   drainQueue(cb: () => void): void;
   createdTime: Date;
   gameAge: number; // Each log event increases it
+  turnUndo?: SerializedGame['turnUndo'];
   shadowInputSeq: number; // Monotonic accepted input counter for shadow correlation
   gameLog: Array<LogMessage>;
   undoCount: number; // Each undo increases it

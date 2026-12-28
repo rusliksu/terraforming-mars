@@ -20,6 +20,7 @@ import {
   buildTurnNoticeText,
   deleteTurnNotice,
   pruneStaleTurnNotices,
+  sendTurnUndoNotice,
   sendGameEndNotice,
   sendGameStartNotice,
   sendTurnNotice,
@@ -401,6 +402,26 @@ describe('TelegramBot', () => {
       expect(warnings.messages[0]).does.not.contain('123456');
     } finally {
       warnings.restore();
+      telegram.restore();
+    }
+  });
+
+  it('sends a take-back notice with the recipient’s own link and no actionable reminder', async () => {
+    const telegram = stubTelegramApi({ok: true, result: {message_id: 456}});
+    try {
+      await withTelegramEnabled(async () => {
+        const sent = await sendTurnUndoNotice({
+          id: 'p-next', name: 'Next', telegramID: '123456', lastNoticeMessageId: -1,
+          game: {id: 'g-test', name: 'Orbital Fusion', generation: 6, players: []},
+        }, 'Previous');
+        expect(sent).eq(true);
+        expect(telegram.calls).to.have.length(1);
+        const {body} = telegram.calls[0];
+        expect(body.chat_id).eq('123456');
+        expect(body.text).includes('Orbital Fusion').and.includes('Previous').and.includes('/player?id=p-next');
+        expect(body.reply_markup).eq(undefined);
+      });
+    } finally {
       telegram.restore();
     }
   });

@@ -1,6 +1,7 @@
 import {EffectCategory} from '../assembler/EffectCategory';
 import {Units} from '../Units';
 import {CardImpactLine} from './CardImpact';
+import {ProjectPriceChange, ProjectRebate} from '../cards/CardRebates';
 import {CardName} from '../cards/CardName';
 import {CardResource} from '../CardResource';
 import {CardType} from '../cards/CardType';
@@ -51,6 +52,12 @@ export interface AssembledCardInfo {
 
 export interface CardModel {
     impact?: ReadonlyArray<CardImpactLine>;
+    /** Private project selection only. The amount due remains `calculatedCost`. */
+    playCost?: {
+        base: number;
+        changes: ReadonlyArray<ProjectPriceChange>;
+        rebates: ReadonlyArray<ProjectRebate>;
+    };
     name: CardName;
     resources?: number;
     calculatedCost?: number;

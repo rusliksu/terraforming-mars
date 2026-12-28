@@ -63,7 +63,7 @@ import {defineComponent} from 'vue';
 import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import PlayerResources from '@/client/components/overview/PlayerResources.vue';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
-import {actionText} from '@/client/components/overview/tagBuffs';
+import {availableActionBuffs} from '@/client/components/overview/tagBuffs';
 import PlayerTags from '@/client/components/overview/PlayerTags.vue';
 import PlayerAlliedParty from '@/client/components/overview/PlayerAlliedParty.vue';
 import PlayerStatus from '@/client/components/overview/PlayerStatus.vue';
@@ -158,13 +158,7 @@ export default defineComponent({
       return this.player.tableau.length;
     },
     actionDetails() {
-      const names = this.player.availableBlueCardActions ?? this.player.tableau
-        .map((card) => card.name)
-        .filter((name) => {
-          const card = getCard(name);
-          return card?.hasAction && card.type !== CardType.CEO && !this.player.actionsThisGeneration?.includes(name);
-        });
-      return names.map((source) => ({source, text: actionText(source)}));
+      return availableActionBuffs(this.player);
     },
     availableBlueActionCount(): number {
       return this.player.availableBlueCardActionCount;

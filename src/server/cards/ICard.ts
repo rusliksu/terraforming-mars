@@ -6,6 +6,7 @@ import {CanAffordOptions, IPlayer} from '../IPlayer';
 import {Tag} from '../../common/cards/Tag';
 import {CardResource} from '../../common/CardResource';
 import {CardName} from '../../common/cards/CardName';
+import {RebateResource} from '../../common/cards/CardRebates';
 import {CardMetadata} from '../../common/cards/CardMetadata';
 import {GlobalParameter} from '../../common/GlobalParameter';
 import {BoardType} from '../boards/BoardType';
@@ -79,6 +80,8 @@ export interface ICard {
   getPartyActionDiscount?(player: IPlayer, party: PartyName): number;
   /** Guaranteed plants gained when playing a card, before balancing its plant cost. */
   getPlantsOnCardPlayed?(player: IPlayer, card: ICard): number;
+  /** Guaranteed stock returns that depend on the source card's state. Must not resolve actions. */
+  getRebatesOnCardPlayed?(player: IPlayer, card: ICard): ReadonlyArray<RebateResource>;
   /** Guaranteed personal M€ production from a colony placement. */
   getColonyPlacementMegaCreditProduction?(cardOwner: IPlayer, colonyOwner: IPlayer): number;
   /** Guaranteed M€ production from placing a city on the supplied space. */

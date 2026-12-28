@@ -4,6 +4,8 @@
     <AppButton type="minus" @click="$emit('minus')" />
     <input
       class="form-input form-inline payments-input"
+      inputmode="numeric"
+      :aria-label="$t('Pay with ' + description)"
       :value="count"
       @input="onInput"
     >

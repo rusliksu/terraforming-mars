@@ -6,6 +6,7 @@ import {statusCode} from '@/common/http/statusCode';
 import App from '@/client/components/App.vue';
 import PlayerTimer from '@/client/components/overview/PlayerTimer.vue';
 import {getLoadErrorMessage} from '@/client/utils/loadErrorMessage';
+import {PreferencesManager} from '@/client/utils/PreferencesManager';
 import {globalConfig} from './getLocalVue';
 import {fakeGameOptionsModel, fakePlayerViewModel, fakePublicPlayerModel, fakeTimerModel} from './testHelpers';
 import {Phase} from '@/common/Phase';
@@ -25,6 +26,9 @@ const appConfig = {
 
 describe('App', () => {
   const originalFetch = global.fetch;
+
+  // A reused worker can still have Wrybit enabled in memory after the tab storage was cleared.
+  beforeEach(() => PreferencesManager.resetForTest());
 
   afterEach(async () => {
     await vi.dynamicImportSettled();

@@ -57,6 +57,11 @@ export class CostIndex extends CorporationCard implements ICorporationCard {
     });
   }
 
+  public getRebatesOnCardPlayed(_player: IPlayer, card: ICard) {
+    return this.flipped && card.cost !== undefined && card.cost > 0 && card.cost < this.resourceCount ?
+      [{resource: Resource.MEGACREDITS, amount: 5}] : [];
+  }
+
   public onCardPlayed(player: IPlayer, card: ICard): PlayerInput | undefined {
     const cost = card.cost;
     if (cost === undefined) {
@@ -72,10 +77,14 @@ export class CostIndex extends CorporationCard implements ICorporationCard {
         player.game.log('${0} flipped ${1} to its cheap side', (b) => b.player(player).card(this));
         return undefined;
       }, Priority.DEFAULT);
-    } else if (this.flipped && cost > 0 && cost < stored) {
+    } else {
+      const [rebate] = this.getRebatesOnCardPlayed(player, card);
+      if (!rebate) {
+        return undefined;
+      }
       player.defer(() => {
         player.removeResourceFrom(this, cost, {log: true});
-        player.stock.add(Resource.MEGACREDITS, 5, {log: true, from: {card: this}});
+        player.stock.add(rebate.resource, rebate.amount, {log: true, from: {card: this}});
         return undefined;
       }, Priority.DEFAULT);
     }

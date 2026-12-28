@@ -16,13 +16,13 @@
         <div class="players-table-divider"></div>
         <template v-for="(group, groupIndex) in tagColumns" :key="groupIndex">
           <div v-if="groupIndex > 0" class="players-table-tag-separator"></div>
-          <div v-for="tag in group" :key="tag" :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': !tagDetail(tag).count && tagDetail(tag).discount === 0 && !tagDetail(tag).rebate && tagDetail(tag).substitution === undefined}]" :data-test="'tag-' + tag">
+          <TagBuffs v-for="tag in group" :key="tag" :buffs="tagBuffs[tag] ?? []" :label="tag" :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': !tagDetail(tag).count && tagDetail(tag).discount === 0 && !tagDetail(tag).rebate && tagDetail(tag).substitution === undefined}]" :data-test="'tag-' + tag">
             <Tag :tag="(tag as CardTag)" size="big" type="secondary" />
             <span :class="tagCounterClasses(tag)"><span v-if="protectedTags.includes(tag)" class="players-table-protection shield-icon" :data-test="'protection-' + tag"></span>{{ tagDetail(tag).count || '·' }}<PlayerTagSubstitution v-if="tagDetail(tag).substitution !== undefined" :tag="tagDetail(tag).substitution!" :data-test="'substitution-' + tag" /></span>
             <span v-if="tagDetail(tag).discount > 0" class="players-table-discount" :data-test="'discount-' + tag" :title="$t('Discount')">-{{ tagDetail(tag).discount }}</span>
             <span v-if="tagDetail(tag).rebate" class="players-table-rebate" :data-test="'rebate-' + tag" :title="$t('Rebates after play')">+{{ tagDetail(tag).rebate }}</span>
             <PointsPerTag :points="tagDetail(tag)" />
-          </div>
+          </TagBuffs>
         </template>
       </template>
 
@@ -34,13 +34,14 @@
           <span class="players-table-counter" data-test="hand">{{ player.cardsInHandNbr ?? 0 }}</span>
           <span v-if="handDiscount !== ''" :class="['players-table-discount', {'players-table-discount--wide': handDiscount.length > 1}]" data-test="discount-all" :aria-label="handDiscountTitle">{{ handDiscount.replace('*', '') }}<b v-if="handDiscount.endsWith('*')" class="players-table-discount-mark">*</b></span>
         </HandDiscount>
-        <div class="players-table-cell players-table-cell--score">
+        <TagBuffs class="players-table-cell players-table-cell--score" :buffs="actionDetails"
+          :label="player.availableBlueCardActions ? 'Available card actions' : 'Unused actions (availability may vary)'">
           <div class="tag-count tag-action-card tooltip tooltip-bottom" :data-tooltip="$t('The number of available actions on active cards')">
             <div class="blue-stripe"></div>
             <div class="red-arrow"></div>
           </div>
           <span :class="['players-table-counter', {'players-table-counter--zero': player.availableBlueCardActionCount === 0}]" data-test="actions">{{ player.availableBlueCardActionCount }}</span>
-        </div>
+        </TagBuffs>
         <div class="players-table-cell players-table-cell--score">
           <div class="tag-count tag-vp tag-type-main tooltip tooltip-bottom" :data-tooltip="$t('Victory Points')"></div>
           <span class="players-table-counter" data-test="vp">{{ victoryPoints }}</span>
@@ -60,10 +61,11 @@
     <!-- When the wide table has to hide the tag columns, keep the played tags visible below the row.
          The old panel was dropped here because the remaining four numbers said nothing about tags. -->
     <div v-if="!visibility.tags && tagStrip.length > 0" class="players-table-tag-strip" data-test="tags-strip">
-      <span v-for="tag in tagStrip" :key="tag" class="players-table-tag-strip-item" :title="$t(tag)">
+      <TagBuffs v-for="tag in tagStrip" :key="tag" class="players-table-tag-strip-item" :buffs="tagBuffs[tag] ?? []" :label="tag"
+        :title="tagBuffs[tag] ? undefined : $t(tag)">
         <Tag :tag="tag" size="small" type="secondary" />
         <span :class="['players-table-tag-strip-count', {'players-table-tag-strip-count--zero': tagDetail(tag).count === 0}]">{{ tagDetail(tag).count }}</span>
-      </span>
+      </TagBuffs>
     </div>
 
     <div v-if="!visibility.goods" class="players-table-goods-strip" data-test="goods-strip">
@@ -91,6 +93,8 @@ import {protectedTagsOf} from '@/client/wrybit/visuals/overview/protectedTags';
 import {InterfaceTagsType, TagDetail, TagDetails, handDiscountLabel, isVictoryPointCountHidden} from '@/client/wrybit/visuals/overview/playerTagDetails';
 import {DESKTOP_SECTION_ORDER, SectionVisibility, TableSection, TagColumnGroups} from '@/client/wrybit/visuals/overview/playersTableLayout';
 import {togglePlayerCards} from '@/client/wrybit/visuals/common/playerCardsToggle';
+import TagBuffs from '@/client/components/overview/TagBuffs.vue';
+import {availableActionBuffs, buildTagBuffs} from '@/client/components/overview/tagBuffs';
 import HandDiscount from '@/client/components/overview/HandDiscount.vue';
 import {vueRoot} from '@/client/components/vueRoot';
 
@@ -101,6 +105,7 @@ export default defineComponent({
   components: {
     PlayerIdentity,
     HandDiscount,
+    TagBuffs,
     PlayersTableGoods,
     PointsPerTag,
     PlayerTagSubstitution,
@@ -179,6 +184,12 @@ export default defineComponent({
     },
     protectedTags(): ReadonlyArray<InterfaceTagsType> {
       return protectedTagsOf(this.player);
+    },
+    tagBuffs() {
+      return buildTagBuffs(this.player, this.playerView);
+    },
+    actionDetails() {
+      return availableActionBuffs(this.player);
     },
     tagDiscounts() {
       return this.tagDetails.tagsInOrder.filter((tag) => tag.discount > 0);

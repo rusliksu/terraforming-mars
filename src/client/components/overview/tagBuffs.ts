@@ -1,6 +1,10 @@
 import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
 import {ClientCard} from '@/common/cards/ClientCard';
+import {ICardRenderItem, isICardRenderItem, isICardRenderEffect, isICardRenderRoot, isICardRenderSymbol,
+  isICardRenderCorpBoxAction, isICardRenderCorpBoxEffect, isICardRenderCorpBoxEffectAction,
+  isICardRenderProductionBox, isICardRenderTile, ItemType} from '@/common/cards/render/Types';
+import {RebateResource, rebateRules} from '@/common/cards/CardRebates';
 import {Tag} from '@/common/cards/Tag';
 import {Resource} from '@/common/Resource';
 import {PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
@@ -11,24 +15,28 @@ import {InterfaceTagsType} from '@/client/components/overview/playerTagDetails';
 
 export type TagBuffKind = 'trigger' | 'discount' | 'rebate' | 'points' | 'protection' | 'substitution' | 'fleet';
 
-// One active source of a modifier shown for a tag or counter.
-export type TagBuff = {
-  kind: TagBuffKind;
+type IconRow = {condition: Array<ItemType>; result: Array<ItemType>};
+
+export type Synergy = {
   source: string;
+  text?: string;
+  kind?: TagBuffKind | 'action';
+  icons: IconRow;
+  minimum?: boolean;
+  points?: string;
+};
+
+export type TagBuff = Synergy & {
+  kind: TagBuffKind;
   text: string;
 };
 
 export type TagBuffMap = Partial<Record<InterfaceTagsType, ReadonlyArray<TagBuff>>>;
 
-type TagEffect = {
-  tag: Tag;
-  text: string;
-};
+type PrintedRule = IconRow & {action: boolean; text: string};
+const printedRules = new Map<CardName, Array<PrintedRule>>();
 
-const TAG_VALUES = new Set<string>(Object.values(Tag));
-const EFFECT_TAG_CACHE = new Map<CardName, ReadonlyArray<TagEffect>>();
-
-const RESOURCE_NAMES: Partial<Record<Resource, string>> = {
+const RESOURCE_NAMES: Record<Resource, string> = {
   [Resource.MEGACREDITS]: 'M€',
   [Resource.STEEL]: 'steel',
   [Resource.TITANIUM]: 'titanium',
@@ -41,14 +49,14 @@ function isTagPlayEffect(text: string): boolean {
   return /\btags?\b/i.test(text) && /\b(when|whenever|each time|after)\b[\s\S]*\bplay(?:ed|ing|s)?\b/i.test(text);
 }
 
-function collectEffectContent(value: unknown, tags: Set<Tag>, texts: Array<string>): void {
+function collectEffectContent(value: unknown, texts: Array<string>): void {
   if (typeof value === 'string') {
     texts.push(value);
     return;
   }
   if (Array.isArray(value)) {
     for (const item of value) {
-      collectEffectContent(item, tags, texts);
+      collectEffectContent(item, texts);
     }
     return;
   }
@@ -56,15 +64,12 @@ function collectEffectContent(value: unknown, tags: Set<Tag>, texts: Array<strin
     return;
   }
   const record = value as Record<string, unknown>;
-  if (typeof record.tag === 'string' && TAG_VALUES.has(record.tag)) {
-    tags.add(record.tag as Tag);
-  }
   if (typeof record.text === 'string') {
     texts.push(record.text);
   }
   for (const child of Object.values(record)) {
     if (Array.isArray(child) || (child !== null && typeof child === 'object')) {
-      collectEffectContent(child, tags, texts);
+      collectEffectContent(child, texts);
     }
   }
 }
@@ -72,52 +77,90 @@ function collectEffectContent(value: unknown, tags: Set<Tag>, texts: Array<strin
 /** Reads the action printed on a played card, including plain-text action rows. */
 export function actionText(name: CardName): string {
   const texts: Array<string> = [];
-  collectEffectContent(getCard(name)?.metadata.renderData, new Set(), texts);
+  collectEffectContent(getCard(name)?.metadata.renderData, texts);
   return texts.find((text) => text.startsWith('Action:')) ?? '';
 }
 
-function collectTagEffects(node: unknown, effects: Array<TagEffect>): void {
-  if (Array.isArray(node)) {
-    for (const item of node) {
-      collectTagEffects(item, effects);
+export function availableActionBuffs(player: PublicPlayerModel) {
+  const names = player.availableBlueCardActions ?? player.tableau
+    .map((card) => card.name)
+    .filter((name) => {
+      const card = getCard(name);
+      return card?.hasAction && card.type !== CardType.CEO && !player.actionsThisGeneration?.includes(name);
+    });
+  return names.map((source): Synergy => ({
+    source, kind: 'action', text: actionText(source),
+    icons: rulesOf(source).find((rule) => rule.action) ?? {condition: [], result: []},
+  }));
+}
+
+// Keep the pictograms on each side of the separator, without captions or the rest of the card.
+function pictograms(items: Array<ItemType>) {
+  return items.filter((item) => {
+    if (isICardRenderSymbol(item)) {
+      return item.type !== ' ' && item.type !== 'vspace' && item.type !== 'nbsp';
     }
-    return;
-  }
-  if (node === null || typeof node !== 'object') {
-    return;
-  }
-  const record = node as Record<string, unknown>;
-  if (record.is === 'effect') {
-    const tags = new Set<Tag>();
+    return (isICardRenderItem(item) && item.type !== 'text' && item.type !== 'nbsp') ||
+      isICardRenderProductionBox(item) || isICardRenderTile(item);
+  });
+}
+
+function collectRules(node: ItemType, rules: Array<PrintedRule>) {
+  if (isICardRenderEffect(node)) {
+    const [condition, separator, result] = node.rows;
     const texts: Array<string> = [];
-    collectEffectContent(record.rows, tags, texts);
-    const text = texts.join(' ').replace(/\s+/g, ' ').trim();
-    if (tags.size > 0 && isTagPlayEffect(text)) {
-      for (const tag of tags) {
-        effects.push({tag, text});
+    collectEffectContent(result, texts);
+    rules.push({condition: pictograms(condition), result: pictograms(result),
+      action: isICardRenderSymbol(separator[0]) && separator[0].type === '->', text: texts.join(' ').trim()});
+  } else if (isICardRenderRoot(node) || isICardRenderCorpBoxAction(node) || isICardRenderCorpBoxEffect(node) || isICardRenderCorpBoxEffectAction(node)) {
+    for (const row of node.rows) {
+      // Some older cards print their action inline instead of using an effect box.
+      const arrow = row.findIndex((item) => isICardRenderSymbol(item) && item.type === '->');
+      if (arrow >= 0) {
+        rules.push({condition: pictograms(row.slice(0, arrow)), result: pictograms(row.slice(arrow + 1)), action: true, text: ''});
       }
-    }
-    return;
-  }
-  for (const child of Object.values(record)) {
-    if (Array.isArray(child) || (child !== null && typeof child === 'object')) {
-      collectTagEffects(child, effects);
+      for (const item of row) {
+        collectRules(item, rules);
+      }
     }
   }
 }
 
-function tagEffectsOf(cardName: CardName): ReadonlyArray<TagEffect> {
-  const cached = EFFECT_TAG_CACHE.get(cardName);
-  if (cached !== undefined) {
+function rulesOf(name: CardName): Array<PrintedRule> {
+  const cached = printedRules.get(name);
+  if (cached) {
     return cached;
   }
-  const card = getCard(cardName);
-  const effects: Array<TagEffect> = [];
-  if (card !== undefined) {
-    collectTagEffects(card.metadata.renderData, effects);
+  const rules: Array<PrintedRule> = [];
+  collectRules(getCard(name)?.metadata.renderData, rules);
+  printedRules.set(name, rules);
+  return rules;
+}
+
+function tagIcon(tag: Tag | typeof SpecialTags.NONE): ICardRenderItem {
+  return tag === SpecialTags.NONE ? {is: 'item', type: 'no_tags'} : {is: 'item', type: 'tag', tag};
+}
+
+function stockIcon({resource, amount}: RebateResource): ICardRenderItem {
+  const icon: ICardRenderItem = {is: 'item', type: resource, amount};
+  if (resource === Resource.MEGACREDITS) {
+    icon.amountInside = true;
+  } else if (amount > 3) {
+    icon.showDigit = true;
   }
-  EFFECT_TAG_CACHE.set(cardName, effects);
-  return effects;
+  return icon;
+}
+
+/** Shows the actual amount for the hovered resource, even when the printed payout varies. */
+export function paymentSynergy(source: string, amount: number, resource: Resource = Resource.MEGACREDITS): Synergy {
+  const matches = rulesOf(source as CardName).filter((rule) => !rule.action && rule.result.some((item) =>
+    isICardRenderItem(item) && item.type === resource && Math.sign(item.amount ?? 1) === Math.sign(amount)));
+  const rule = matches.find((entry) => entry.result.some((item) =>
+    isICardRenderItem(item) && item.type === resource && item.amount === amount)) ?? matches[0];
+  // The printed minus beside 20 M€ is the minimum base price, not another discount.
+  const minimum = rebateRules(source as CardName).some((entry) => entry.trigger === 'base20');
+  const condition = minimum ? [stockIcon({resource: Resource.MEGACREDITS, amount: 20})] : rule?.condition ?? [];
+  return {source, minimum, text: `${amount} ${RESOURCE_NAMES[resource]}`, icons: {condition, result: [stockIcon({resource, amount})]}};
 }
 
 function cardDescription(card: ClientCard): string {
@@ -143,10 +186,9 @@ function rebateText(resources: ReadonlyArray<{resource: Resource; amount: number
   return parts.join(' ') + conditionText;
 }
 
-function pointsText(each?: number, per?: number): string {
-  const pointsPer = per ?? 1;
-  const pointsEach = each ?? 1;
-  return pointsPer > 1 ? `${pointsEach}/${pointsPer} VP per tag` : `${pointsEach} VP per tag`;
+function pointsBuff(source: CardName, tag: Tag, each = 1, per = 1): TagBuff {
+  const points = per > 1 ? `${each}/${per}` : String(each);
+  return {kind: 'points', source, points, text: `${points} VP per tag`, icons: {condition: [tagIcon(tag)], result: []}};
 }
 
 /*
@@ -171,39 +213,54 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
 
   for (const card of player.tableau) {
     const definition = getCard(card.name);
-    for (const effect of tagEffectsOf(card.name)) {
-      add(effect.tag, {kind: 'trigger', source: card.name, text: effect.text});
+    for (const rule of rulesOf(card.name)) {
+      if (!rule.action && isTagPlayEffect(rule.text)) {
+        for (const item of rule.condition) {
+          if (isICardRenderItem(item) && item.tag) {
+            add(item.tag, {kind: 'trigger', source: card.name, text: rule.text, icons: rule});
+          }
+        }
+      }
     }
 
     for (const discount of card.discount ?? []) {
       if (discount.tag !== undefined) {
-        addUnlessTrigger(discount.tag, {kind: 'discount', source: card.name, text: `-${discount.amount} M€`});
+        addUnlessTrigger(discount.tag, {
+          kind: 'discount', source: card.name, text: `-${discount.amount} M€`,
+          icons: {condition: [tagIcon(discount.tag)], result: [stockIcon({resource: Resource.MEGACREDITS, amount: -discount.amount})]},
+        });
       }
     }
 
     const vps = definition?.victoryPoints;
     if (vps !== undefined && typeof vps !== 'number' && vps !== 'special') {
       if (vps.tag !== undefined && vps.nextToThis === undefined) {
-        addUnlessTrigger(vps.tag, {kind: 'points', source: card.name, text: pointsText(vps.each, vps.per)});
+        addUnlessTrigger(vps.tag, pointsBuff(card.name, vps.tag, vps.each, vps.per));
       }
     }
     if (card.name === CardName.CULTIVATION_OF_VENUS || card.name === CardName.VENERA_BASE) {
-      addUnlessTrigger(Tag.VENUS, {kind: 'points', source: card.name, text: '1/2 VP per tag'});
+      addUnlessTrigger(Tag.VENUS, pointsBuff(card.name, Tag.VENUS, 1, 2));
     }
     if (card.name === CardName.PROTECTED_HABITATS) {
       for (const tag of [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]) {
-        addUnlessTrigger(tag, {kind: 'protection', source: card.name, text: 'Protected'});
+        addUnlessTrigger(tag, {kind: 'protection', source: card.name, text: 'Protected', icons: {condition: [tagIcon(tag)], result: []}});
       }
     }
     if (card.name === CardName.EARTH_EMBASSY) {
-      addUnlessTrigger(Tag.EARTH, {kind: 'substitution', source: card.name, text: 'Moon tags count as Earth tags'});
+      for (const tag of [Tag.MOON, Tag.EARTH]) {
+        addUnlessTrigger(tag, {kind: 'substitution', source: card.name, text: 'Moon tags count as Earth tags',
+          icons: {condition: [tagIcon(Tag.MOON)], result: [tagIcon(Tag.EARTH)]}});
+      }
     }
     if (card.name === CardName.HABITAT_MARTE) {
-      addUnlessTrigger(Tag.SCIENCE, {kind: 'substitution', source: card.name, text: 'Mars tags count as Science tags'});
+      addUnlessTrigger(Tag.SCIENCE, {kind: 'substitution', source: card.name, text: 'Mars tags count as Science tags',
+        icons: {condition: [tagIcon(Tag.MARS)], result: [tagIcon(Tag.SCIENCE)]}});
     }
     if (definition !== undefined && grantsPermanentTradeFleet(definition)) {
+      const fleet: ICardRenderItem = {is: 'item', type: 'trade_fleet'};
       add(SpecialTags.FLEET_COUNT, {
         kind: 'fleet',
+        icons: {condition: [], result: [fleet]},
         source: card.name,
         text: cardDescription(definition) || 'Trade Fleet',
       });
@@ -211,14 +268,15 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
   }
 
   for (const rebate of cardRebates(player, view)) {
-    if (rebate.tag === undefined) {
-      continue;
+    const tags = rebate.tag === undefined ? rebate.conditionTags ?? [] : [rebate.tag];
+    for (const tag of tags) {
+      addUnlessTrigger(tag, {
+        kind: 'rebate',
+        icons: {condition: tags.map(tagIcon), result: rebate.resources.map(stockIcon)},
+        source: rebate.source,
+        text: rebateText(rebate.resources, rebate.condition),
+      });
     }
-    addUnlessTrigger(rebate.tag, {
-      kind: 'rebate',
-      source: rebate.source,
-      text: rebateText(rebate.resources, rebate.condition),
-    });
   }
 
   return map as TagBuffMap;

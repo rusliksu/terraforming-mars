@@ -675,7 +675,7 @@
     "src/server/IGame.ts": "55ee45e3304c890b44720375d65fa2b6e9f22cafd212d218b54776452362350a",
     "src/server/IPlayer.ts": "0cd84a80c3fce792f13abad6a350fbebce590c47b40e5935e1c0b8c7b30cb26a",
     "src/server/LogHelper.ts": "2cfe6f822eb6e9da7bcbf4f6e77153571c7b6712d2cfba5925c549fbb8e6ddc0",
-    "src/server/Player.ts": "13db71da376ec2f1b0bbdafe20d3a197bbead3776508a4198fe2321c8b30175a",
+    "src/server/Player.ts": "07f70137e92c63392572994eda2acbc0d06592f64c6aaa2833babb693e72d7ed",
     "src/server/PlayerInput.ts": "f3cd3efed7c28ab06dc8e44bd092e64ce50aa871486dc6f1b8086fbd795d5ae1",
     "src/server/Request.ts": "41e45fa1905f99e6a6e80c8587c91ce40cd389b5722f718b8ed6bd16f8113373",
     "src/server/Response.ts": "a46137b66e6e6ab0590c755b51d7d860ff23fc5c32fe855ffd0599b1c1493e57",

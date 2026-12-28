@@ -1,11 +1,35 @@
-import {shallowMount} from '@vue/test-utils';
+import {mount, shallowMount} from '@vue/test-utils';
 import {expect} from 'chai';
 import {vi} from 'vitest';
+import {CardName} from '@/common/cards/CardName';
 import PlayerInfo from '@/client/wrybit/visuals/overview/PlayerInfo.vue';
 import {fakePublicPlayerModel, fakeViewModel} from '@tests/client/components/testHelpers';
 import {globalConfig} from '@tests/client/components/getLocalVue';
 
 describe('Wrybit player bar', () => {
+  it('previews the available actions on the compact player bar', async () => {
+    const player = fakePublicPlayerModel({availableBlueCardActionCount: 1, availableBlueCardActions: [CardName.BIRDS]});
+    const playerView = fakeViewModel({players: [player]});
+    const wrapper = mount(PlayerInfo, {
+      attachTo: document.body,
+      props: {player, playerView, playerIndex: 0, actionLabel: 'active', readOnly: true},
+      global: {
+        ...globalConfig.global,
+        stubs: {PlayerResources: true, PlayerTags: true, PlayerStatus: true, PlayerAlliedParty: true},
+        mocks: {getVisibilityState: () => false},
+      },
+    });
+    try {
+      await wrapper.get('.player-board-blue-action-counter').trigger('pointerenter', {pointerType: 'mouse'});
+      expect(document.querySelector('.tag-buffs-popup .card-red-arrow')).not.eq(null);
+      expect(document.querySelectorAll('.tag-buffs-popup .card-resource-animal')).has.length(1);
+      expect(document.querySelector('.tag-buffs-popup .card-production-box')).eq(null);
+      expect(document.querySelector('.tag-buffs-popup')?.textContent).contains('Birds');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('preserves our bot/persona/Coordination/More Parties markers and disables live timers for read-only views', async () => {
     const player = fakePublicPlayerModel({color: 'credicor', isBotControlled: true});
     const playerView = fakeViewModel({thisPlayer: undefined, players: [player], game: {gameOptions: {expansions: {conglomerates: true, moreParties: true}}}});

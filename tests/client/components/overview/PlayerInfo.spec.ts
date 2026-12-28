@@ -55,9 +55,9 @@ describe('PlayerInfo', () => {
     });
     const test = playerInfo.find('div[class*="played-cards-count"]');
     expect(test.text()).to.eq('3');
-    expect(playerInfo.getComponent(TagBuffs).props('buffs')).deep.eq([
-      {source: CardName.BIRDS, text: 'Action: Add an animal to this card.'},
-    ]);
+    const actions = playerInfo.getComponent(TagBuffs).props('buffs');
+    expect(actions).has.length(1);
+    expect(actions[0]).deep.include({source: CardName.BIRDS, kind: 'action', text: 'Action: Add an animal to this card.'});
   });
 
   it('does not show spectator hand control to a spectator', () => {

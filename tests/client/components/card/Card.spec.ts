@@ -59,6 +59,19 @@ describe('Card', () => {
     wrapper.unmount();
   });
 
+  it('reserves space for expansion icons below the text', () => {
+    for (const [name, needsSpace] of [
+      [CardName.MOON_MINE_STANDARD_PROJECT_VARIANT_1, true],
+      [CardName.SPACE_PORT, true],
+      [CardName.MANUTECH, false], // Corporation expansion icons sit next to the logo.
+      [CardName.ASTEROID, false],
+    ] as const) {
+      const wrapper = mount(Card, {...globalConfig, props: {card: {name}}});
+      expect(wrapper.find('.bottom-padding-short').exists(), name).eq(needsSpace);
+      wrapper.unmount();
+    }
+  });
+
   it('dims used action cards instead of showing a player cube in experimental UI', () => {
     PreferencesManager.INSTANCE.set('experimental_ui', true);
 

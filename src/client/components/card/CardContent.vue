@@ -43,7 +43,37 @@ export default defineComponent({
     CardDescription,
     CardRenderData,
   },
-  methods: {
+  mounted() {
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const root: HTMLElement = this.$el;
+    this.$watch(() => this.metadata.renderData, (_, __, onCleanup) => {
+      const rows = root.querySelectorAll<HTMLElement>('.card-row--multiple-items, .card-effect-box-row');
+      if (rows.length === 0) {
+        return;
+      }
+      // Measure unscaled widths so repeated resizes never compound the scale.
+      const observer = new ResizeObserver(() => {
+        for (const row of rows) {
+          const available = row.parentElement?.clientWidth ?? 0;
+          const width = row.offsetWidth;
+          row.style.transform = available > 0 && width > available ? `scale(${available / width})` : '';
+        }
+      });
+      for (const row of rows) {
+        observer.observe(row);
+        if (row.parentElement !== null) {
+          observer.observe(row.parentElement);
+        }
+      }
+      onCleanup(() => {
+        observer.disconnect();
+        for (const row of rows) {
+          row.style.transform = '';
+        }
+      });
+    }, {immediate: true, flush: 'post'});
   },
   computed: {
     corporationClass(): string {

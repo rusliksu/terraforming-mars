@@ -71,6 +71,34 @@ describe('SelectProjectCardToPlay', () => {
     expect(cards[1].props().card.name).to.eq(CardName.ANTS);
   });
 
+  it('updates the Classic balance using the current payment before any rebates', async () => {
+    const wrapper = setupCardForPurchase(CardName.DEIMOS_DOWN, 26, {megacredits: 48, titanium: 3}, {
+      cards: [{name: CardName.DEIMOS_DOWN, calculatedCost: 26, playCost: {
+        base: 31, changes: [], rebates: [{source: CardName.CREDICOR, resources: [{resource: 'megacredits', amount: 4}]}],
+      }}],
+    });
+    const tester = new PaymentTester(wrapper);
+    await tester.nextTick();
+    const panel = wrapper.get('.project-checkout');
+    expect(panel.get('[data-test="net-cost"]').text()).eq('22');
+    expect(panel.get('[data-test="payment-sum"]').text()).contains('26');
+    expect(panel.get('[data-test="rest-titanium"]').text()).eq('0');
+    expect(panel.get('[data-test="rest-megacredits"]').text()).eq('31');
+    await tester.clickMinus('titanium');
+    tester.expectPayment({titanium: 2, megacredits: 20});
+    expect(panel.get('[data-test="rest-titanium"]').text()).eq('1');
+    expect(panel.get('[data-test="rest-megacredits"]').text()).eq('28');
+    await tester.clickMinus('megacredits');
+    expect(panel.get('[data-test="payment-difference"]').text()).eq('Underpaying 1');
+    await tester.clickSave();
+    expect(panel.get('.tm-warning').text()).contains("Haven't spent enough");
+    await tester.clickPlus('megacredits');
+    expect(panel.find('[data-test="payment-difference"]').exists()).is.false;
+    expect(panel.find('.tm-warning').exists()).is.false;
+    await tester.clickPlus('megacredits');
+    expect(panel.get('[data-test="payment-difference"]').text()).eq('Overpaying 1');
+  });
+
   it('using heat', async () => {
     // Birds will cost 10. Player has 7M€ and will use 3 of the 4 available heat units.
     const wrapper = setupCardForPurchase(

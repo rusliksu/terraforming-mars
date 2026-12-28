@@ -1,5 +1,6 @@
 import {PlayerId, isPlayerId} from '../common/Types';
 import {CardName} from '../common/cards/CardName';
+import {ProjectPriceChange} from '../common/cards/CardRebates';
 import {ICorporationCard} from './cards/corporation/ICorporationCard';
 import {IGame, isIGame} from './IGame';
 import {Payment, PaymentOptions} from '../common/inputs/Payment';
@@ -397,7 +398,7 @@ export interface IPlayer {
   clearResearchOffer(): void;
   canUndoResearchPurchase(): boolean;
   undoResearchPurchase(): void;
-  getCardCost(card: IProjectCard): number;
+  getCardCost(card: IProjectCard, changes?: Array<ProjectPriceChange>): number;
 
   /** The number of resources on this card for this player, or 0 if the player does not have this card. */
   resourcesOnCard(name: CardName): number;

@@ -170,9 +170,6 @@ export default defineComponent({
 
       if (this.isStandardProject) {
         classes.push('card-standard-project');
-        if (this.cardMetadata.description !== undefined) {
-          classes.push('card-standard-project--description');
-        }
       }
       if (this.autoTall) {
         classes.push('card-auto-tall');
@@ -218,7 +215,8 @@ export default defineComponent({
       if (this.cardMetadata.victoryPoints !== undefined) {
         return 'long';
       }
-      if (this.hasResourceType) {
+      // Corporations show the expansion next to the logo. Other cards show it below the text.
+      if (this.hasResourceType || (!this.isCorporationCard && this.cardExpansion !== 'base')) {
         return 'short';
       }
       return '';

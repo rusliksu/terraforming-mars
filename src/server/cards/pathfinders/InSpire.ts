@@ -269,6 +269,20 @@ export class InSpire extends CorporationCard implements ICorporationCard {
     }, Priority.DEFAULT);
   }
 
+  public getRebatesOnCardPlayed(player: IPlayer, card: ICard) {
+    return RULES.flatMap((rule) => {
+      const resource = STANDARD_RESOURCE[rule.key];
+      if (!resource) {
+        return [];
+      }
+      const triggers = player.tags.cardTagCount(card, [...rule.tags]);
+      // Banking every unit would exceed capacity by this much. Each withdrawal
+      // replaces one deposit and frees one slot, so only half the excess is forced.
+      const excess = this.getStored(rule.key) + triggers - MAX_PER_TYPE;
+      return excess > 0 ? [{resource, amount: Math.ceil(excess / 2)}] : [];
+    });
+  }
+
   public onCardPlayed(player: IPlayer, card: ICard): void {
     const pending: Array<Rule> = [];
     for (const rule of RULES) {

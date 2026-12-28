@@ -1,7 +1,9 @@
 <template>
-  <div v-if="impact?.length" class="card-impact-frame" role="status">
-    <strong class="card-impact-heading">{{ $t('Card impact') }}</strong>
-    <div class="card-impact">
+  <div v-if="impact?.length || card.playCost" class="card-impact-frame" role="status">
+    <ProjectCostPreview v-if="card.playCost && card.calculatedCost !== undefined" :preview="card.playCost"
+      :cost="card.calculatedCost" :reds="card.additionalProjectCosts?.redsCost" />
+    <strong v-if="impact?.length" class="card-impact-heading">{{ $t('Card impact') }}</strong>
+    <div v-if="impact?.length" class="card-impact">
       <div v-for="(line, index) in impact" :key="index" class="card-impact-line">
         <CardImpactBasis :basis="line.basis" />
         <span class="card-impact-result">
@@ -28,11 +30,15 @@
 </template>
 
 <script setup lang="ts">
-import {CardImpactAmount, CardImpactLine, CardImpactResource} from '@/common/models/CardImpact';
+import {computed} from 'vue';
+import {CardModel} from '@/common/models/CardModel';
+import ProjectCostPreview from '@/client/components/cardImpact/ProjectCostPreview.vue';
+import {CardImpactAmount, CardImpactResource} from '@/common/models/CardImpact';
 import CardImpactBasis from '@/client/components/cardImpact/CardImpactBasis.vue';
 import {impactIconClass} from '@/client/components/cardImpact/cardImpactIcons';
 
-defineProps<{impact?: ReadonlyArray<CardImpactLine>}>();
+const props = defineProps<{card: CardModel}>();
+const impact = computed(() => props.card.impact);
 
 const signed = (amount: number) => (amount < 0 ? '−' : '+') + Math.abs(amount);
 const iconClass = (resource: CardImpactResource) => impactIconClass(resource);

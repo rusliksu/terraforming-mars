@@ -3,15 +3,18 @@ import {expect} from 'chai';
 import {nextTick} from 'vue';
 import {globalConfig} from '../getLocalVue';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
-import {TagBuff} from '@/client/components/overview/tagBuffs';
+import {buildTagBuffs} from '@/client/components/overview/tagBuffs';
+import {fakePlayerViewModel, fakePublicPlayerModel} from '../testHelpers';
+import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
 
 describe('TagBuffs', () => {
-  const buffs: Array<TagBuff> = [{
-    kind: 'trigger',
-    source: CardName.VENUSIAN_ANIMALS,
-    text: 'When you play a science tag, including this, add 1 animal to this card.',
-  }];
+  function forTag(tag: Tag, names: Array<CardName>) {
+    const player = fakePublicPlayerModel({tableau: names.map((name) => ({name}))});
+    return buildTagBuffs(player, fakePlayerViewModel({players: [player]}))[tag] ?? [];
+  }
+
+  const buffs = forTag(Tag.SCIENCE, [CardName.VENUSIAN_ANIMALS]);
 
   it('uses the whole icon as the trigger without an extra count', async () => {
     const wrapper = mount(TagBuffs, {
@@ -23,16 +26,118 @@ describe('TagBuffs', () => {
     try {
       const toggle = wrapper.get('.tag-buffs-toggle');
       expect(toggle.text()).eq('Science');
-      await toggle.trigger('mouseenter');
+      await toggle.trigger('pointerenter', {pointerType: 'mouse'});
       await nextTick();
       const popup = document.querySelector('[data-test="tag-buffs-popup"]');
       expect(popup?.id).eq(toggle.attributes('aria-describedby'));
       expect((popup as HTMLElement).style.left).eq('10px');
+      expect(popup?.querySelector('.card-container, .card-description')).eq(null);
+      expect(popup?.querySelector('.tag-science')).not.eq(null);
+      expect(popup?.querySelector('.card-resource-animal')).not.eq(null);
       expect(popup?.textContent).contains('Venusian Animals');
       expect(popup?.textContent).contains('When you play a science tag');
-      await toggle.trigger('mouseleave');
+      await toggle.trigger('pointerleave', {pointerType: 'mouse'});
       await nextTick();
       expect(document.querySelector('[data-test="tag-buffs-popup"]')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('keeps just the tapped preview when the cursor returns to another tag', async () => {
+    const options = {...globalConfig, attachTo: document.body, props: {buffs, label: 'Science'}};
+    const parked = mount(TagBuffs, options);
+    const tapped = mount(TagBuffs, options);
+    try {
+      await parked.trigger('pointerenter', {pointerType: 'mouse'});
+      await tapped.trigger('pointerenter', {pointerType: 'touch'});
+      expect(tapped.attributes('aria-describedby')).eq(undefined);
+      await tapped.trigger('pointerdown', {pointerType: 'touch'});
+      await tapped.trigger('pointerleave', {pointerType: 'touch'});
+      await tapped.trigger('mouseenter');
+      await tapped.trigger('focus');
+      await tapped.trigger('click', {pointerType: 'touch'});
+      await tapped.trigger('mouseleave', {relatedTarget: parked.element});
+      await parked.trigger('mouseenter', {relatedTarget: tapped.element});
+      expect(document.querySelectorAll('.tag-buffs-popup')).has.length(1);
+      expect(parked.attributes('aria-describedby')).eq(undefined);
+      expect(document.querySelector('.tag-buffs-popup')?.id).eq(tapped.attributes('aria-describedby'));
+
+      document.body.dispatchEvent(new Event('pointerdown', {bubbles: true}));
+      await nextTick();
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
+
+      await parked.trigger('pointerenter', {pointerType: 'mouse'});
+      expect(document.querySelector('.tag-buffs-popup')).not.eq(null);
+      await parked.trigger('pointerleave', {pointerType: 'mouse'});
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
+    } finally {
+      parked.unmount();
+      tapped.unmount();
+    }
+  });
+
+  it('dismisses a tapped preview when the mouse moves outside', async () => {
+    const wrapper = mount(TagBuffs, {...globalConfig, attachTo: document.body, props: {buffs, label: 'Science'}});
+    try {
+      await wrapper.trigger('click', {pointerType: 'touch'});
+      await wrapper.trigger('pointermove', {pointerType: 'mouse'});
+      expect(document.querySelector('.tag-buffs-popup')).not.eq(null);
+      document.body.dispatchEvent(new PointerEvent('pointermove', {bubbles: true, pointerType: 'mouse'}));
+      await nextTick();
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('shows only the space synergy of a corporation with a separate action', async () => {
+    const wrapper = mount(TagBuffs, {
+      ...globalConfig,
+      props: {buffs: forTag(Tag.SPACE, [CardName.PALLADIN_SHIPPING, CardName.OPTIMAL_AEROBRAKING]), label: Tag.SPACE},
+    });
+    try {
+      await wrapper.trigger('pointerenter', {pointerType: 'mouse'});
+      const list = document.querySelector('.tag-buffs-list');
+      expect(list?.querySelectorAll('.tag-buffs-row')).has.length(2);
+      expect(list?.querySelectorAll('.tag-space')).has.length(2);
+      expect(list?.querySelectorAll('.tag-event')).has.length(2);
+      expect(list?.querySelectorAll('.card-resource-titanium')).has.length(1);
+      expect(list?.querySelectorAll('.card-resource-heat')).has.length(3);
+      expect(list?.querySelector('.card-red-arrow, .card-title, .card-description, .card-container')).eq(null);
+      expect(list?.textContent).not.contains('Palladin');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('opens above a low tag even when a short popup would fit over the mobile navigation', async () => {
+    const wrapper = mount(TagBuffs, {...globalConfig, props: {buffs, label: 'Science'}});
+    try {
+      const top = window.innerHeight - 180;
+      Object.defineProperty(wrapper.element, 'getBoundingClientRect', {
+        value: () => ({top, bottom: top + 40, left: 30, width: 40}),
+      });
+      await wrapper.trigger('pointerenter', {pointerType: 'mouse'});
+      await nextTick();
+      const popup = document.querySelector<HTMLElement>('.tag-buffs-popup');
+      expect(parseFloat(popup!.style.top)).lessThan(top);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('shows a repeated effect once and closes on Escape', async () => {
+    const wrapper = mount(TagBuffs, {
+      ...globalConfig,
+      attachTo: document.body,
+      props: {buffs: [...buffs, ...buffs], label: 'Science'},
+    });
+    try {
+      await wrapper.trigger('focus');
+      expect(document.querySelectorAll('.tag-buffs-popup .tag-buffs-row')).has.length(1);
+      await wrapper.trigger('keydown', {key: 'Escape'});
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
     } finally {
       wrapper.unmount();
     }

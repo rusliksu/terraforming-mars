@@ -1,37 +1,59 @@
 <template>
   <component v-if="paymentPresentation !== undefined" :is="paymentPresentation" :binding="presentationBinding" />
-  <section v-else>
+  <section v-else :class="{'project-payment': project}">
     <table class="payments-table">
-      <tbody>
+      <thead v-if="project && availableUnits.length">
         <tr>
+          <th colspan="2" scope="colgroup" v-i18n>Costs</th>
+          <th scope="col" v-i18n>Sum</th>
+          <th scope="col" v-i18n>Left over</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-if="!project">
           <td></td>
           <td><i class="resource-icon payments-type-smallicon resource-icon--megacredits"></i></td>
         </tr>
-        <template v-for="unit in order" :key="unit">
-          <template v-if="ledger[unit]?.available > 0">
-            <tr>
-              <td>
-                <PaymentUnitComponent
-                  v-model:count.number="payment[unit]"
-                  :unit="unit"
-                  :description="descriptions[unit]"
-                  :rate="ledger[unit].rate"
-                  @plus="addValue(unit)"
-                  @minus="reduceValue(unit)"
-                  @max="maxValue(unit)" />
-                <div v-if="ledger[unit]?.reserved" class="card-warning" v-i18n="$t(unit)">
-                  Some ${0} are reserved and unavailable here.</div>
-              </td>
-              <td class="payments-unit-subtotal" v-if="ledger[unit].rate !== undefined && payment[unit] !== 0">
-                {{ ledger[unit].rate * payment[unit] }}
-              </td>
-            </tr>
-          </template>
-        </template>
-        <tr :class="totalSpentClass()">
-          <td class="payments-total-heading"></td>
+        <tr v-for="(unit, index) in availableUnits" :key="unit">
+          <td :inert="project && cost === 0">
+            <PaymentUnitComponent
+              v-model:count.number="payment[unit]"
+              :unit="unit"
+              :description="descriptions[unit]"
+              :rate="ledger[unit].rate"
+              @plus="addValue(unit)"
+              @minus="reduceValue(unit)"
+              @max="maxValue(unit)" />
+            <div v-if="ledger[unit].reserved" class="card-warning" v-i18n="$t(unit)">
+              Some ${0} are reserved and unavailable here.</div>
+          </td>
+          <td v-if="project || (ledger[unit].rate !== undefined && payment[unit] !== 0)" class="payments-unit-subtotal">
+            <span v-if="project" class="project-payment-equals">=</span>
+            {{ ledger[unit].rate * payment[unit] }}
+            <i v-if="project" class="resource-icon resource-icon--megacredits" aria-label="M€"></i>
+          </td>
+          <td v-if="project && index === 0" :rowspan="availableUnits.length" class="project-payment-total" :class="totalSpentClass()">
+            <span class="project-payment-label" v-i18n>Sum</span>
+            <span class="project-payment-amount" data-test="payment-sum" aria-live="polite">
+              <span v-if="total === cost">✓</span>
+              {{ total }} <i class="resource-icon resource-icon--megacredits" aria-label="M€"></i>
+            </span>
+            <small v-if="total !== cost" data-test="payment-difference">
+              {{ $t(totalSpentTitle()) }} {{ Math.abs(cost - total) }}
+            </small>
+          </td>
+          <td v-if="project" class="project-payment-rest"
+            :class="{'is-empty': ledger[unit].available === payment[unit], 'is-negative': ledger[unit].available < payment[unit]}">
+            <span class="project-payment-label" v-i18n>Left over</span>
+            <span :data-test="'rest-' + unit">{{ ledger[unit].available - payment[unit] }}</span>
+            <i class="resource-icon" :class="iconClass(unit)" :aria-label="$t(descriptions[unit])"></i>
+          </td>
+        </tr>
+        <tr v-if="!project || !availableUnits.length" :class="totalSpentClass()">
+          <td class="payments-total-heading">{{ project ? $t('Sum') : '' }}</td>
           <td class="payments-total-value" :title="$t(totalSpentTitle())" :aria-label="$t(totalSpentTitle())">
-            {{ totalSpent() }}
+            {{ total }}
+            <i v-if="project" class="resource-icon resource-icon--megacredits" aria-label="M€"></i>
           </td>
         </tr>
       </tbody>
@@ -42,7 +64,7 @@
     </div>
 
     <div v-if="showsave" class="payments-save">
-      <AppButton size="big" hotkey="confirm" @click="handleSave()" :title="$t(buttonLabel)" data-test="save" />
+      <AppButton :size="project ? 'normal' : 'big'" hotkey="confirm" @click="handleSave()" :title="$t(buttonLabel)" data-test="save" />
     </div>
   </section>
 </template>
@@ -55,6 +77,7 @@ import {getPreferences} from '@/client/utils/PreferencesManager';
 import AppButton from '@/client/components/common/AppButton.vue';
 import PaymentUnitComponent from '@/client/components/PaymentUnit.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
+import {paymentIconClass} from '@/client/components/paymentIcon';
 import {computeDefaultPayment} from '@/client/components/PaymentDefaults';
 import {sum} from '@/common/utils/utils';
 import {Message} from '@/common/logs/Message';
@@ -122,6 +145,7 @@ export default defineComponent({
     PaymentUnitComponent,
   },
   props: {
+    project: Boolean,
     cost: {
       type: Number,
       required: true,
@@ -155,6 +179,12 @@ export default defineComponent({
     };
   },
   computed: {
+    total(): number {
+      return this.totalSpent();
+    },
+    availableUnits(): Array<SpendableResource> {
+      return this.order.filter((unit) => this.ledger[unit]?.available > 0);
+    },
     presentationBinding(): PaymentFormBinding {
       const pending = this.pendingOverpayment;
       return {
@@ -171,7 +201,7 @@ export default defineComponent({
         },
         cost: this.cost, order: this.order, ledger: this.ledger, payment: this.payment,
         descriptions: this.descriptions, warning: this.warning, showsave: this.showsave, buttonLabel: this.buttonLabel,
-        total: this.totalSpent(), totalClass: this.totalSpentClass(), totalTitle: this.totalSpentTitle(),
+        total: this.total, totalClass: this.totalSpentClass(), totalTitle: this.totalSpentTitle(),
         target: (unit) => this.maxTarget(unit),
         plusLimit: (unit) => unit === 'megacredits' ? this.getMegaCreditsMax() : this.ledger[unit].available,
         setValue: (unit, value) => {
@@ -193,6 +223,9 @@ export default defineComponent({
     paymentContext: {
       flush: 'sync',
       handler() {
+        if (this.project) {
+          this.warning = undefined;
+        }
         if (this.pendingOverpayment !== undefined) {
           this.saveSession.cancel();
         }
@@ -207,6 +240,7 @@ export default defineComponent({
     },
   },
   methods: {
+    iconClass: paymentIconClass,
     /**
      * Returns the most MC necessary, capped by the cost of the payment.
      */

@@ -2440,7 +2440,13 @@ export class Game implements IGame, Logger {
     return addDays(this.createdTime, days).getTime();
   }
 
-  public static deserialize(d: SerializedGame, options: {simulation?: boolean; viewOnly?: boolean; saveGame?: SaveGame; environment?: EngineRuntime} = {}): Game {
+  public static deserialize(d: SerializedGame, options: {
+    simulation?: boolean;
+    viewOnly?: boolean;
+    saveGame?: SaveGame;
+    environment?: EngineRuntime;
+    resumeSavedAction?: boolean;
+  } = {}): Game {
     if (options.viewOnly) {
       d = structuredClone(d);
     }
@@ -2628,8 +2634,12 @@ export class Game implements IGame, Logger {
       game.restoreSolarPhase();
     } else if (game.phase === Phase.INTERGENERATION) {
       game.restoreIntergenerationPhase();
+    } else if (game.phase === Phase.ACTION && options.resumeSavedAction) {
+      // The database stores the id before incrementing it. Resume at the next id
+      // without rewriting this checkpoint and clearing its step-undo journal.
+      game.lastSaveId++;
+      game.activePlayer.takeAction(false);
     } else {
-      // We should be in ACTION phase, let's prompt the active player for actions
       game.activePlayer.takeAction();
     }
 

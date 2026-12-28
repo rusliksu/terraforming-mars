@@ -34,8 +34,8 @@
         <Card class="cardbox" :card="{...card, isDisabled: true}" />
       </label>
     </template>
-    <TabPanelFooterSlot v-if="binding.card?.impact && !binding.card.isDisabled">
-      <CardImpactPanel :impact="binding.card.impact" />
+    <TabPanelFooterSlot v-if="binding.card && (binding.card.impact || binding.card.playCost) && !binding.card.isDisabled">
+      <CardImpactPanel :card="binding.card" />
     </TabPanelFooterSlot>
     <PresentationHost :hosts="binding.paymentHost" />
   </div>

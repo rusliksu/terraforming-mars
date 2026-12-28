@@ -133,7 +133,7 @@ export function fullTabTitle(title: string | Message): string | Message {
   return typeof title === 'string' ? title : {...title};
 }
 
-export function tabButtonLabel(title: string | Message, serverLabel: string): string {
+export function tabButtonLabel(title: string | Message, serverLabel: string | Message): string | Message {
   return BUTTON_LABELS[titleKey(title)] ?? serverLabel;
 }
 

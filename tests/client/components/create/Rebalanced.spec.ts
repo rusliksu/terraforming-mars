@@ -190,7 +190,7 @@ describe('Rebalanced setup', () => {
   it('links the enabled setup icon and help entry to the same public rules', async () => {
     const options = fakeGameOptionsModel();
     const setup = shallowMount(GameSetupDetail, {...globalConfig,
-      props: {gameOptions: options, playerNumber: 2, lastSoloGeneration: 14}});
+      props: {gameOptions: options, gameMode: 'multiplayer', lastSoloGeneration: 14}});
     expect(setup.find('.expansion-icon-rebalanced').exists()).is.false;
     options.expansions.rebalanced = true;
     await setup.setProps({gameOptions: {...options}});

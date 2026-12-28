@@ -6,7 +6,7 @@ import TagBuffs from '@/client/components/overview/TagBuffs.vue';
 import PlayerInfo from '@/client/components/overview/PlayerInfo.vue';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {RecursivePartial} from '@/common/utils/utils';
-import {fakeGameModel, fakePublicPlayerModel, fakeTimerModel} from '../testHelpers';
+import {fakeGameModel, fakePlayerViewModel, fakePublicPlayerModel, fakeTimerModel} from '../testHelpers';
 import {asComplete} from '../utils/models';
 
 describe('PlayerInfo', () => {
@@ -285,6 +285,36 @@ describe('PlayerInfo', () => {
       });
       const link = playerInfo.find('a.player-info-discord');
       expect(link.exists() ? link.attributes('href') : undefined).eq(run.expected);
+    });
+  }
+
+  for (const run of [
+    {mode: 'solo', expected: false},
+    {mode: 'automa', expected: false},
+    {mode: 'multiplayer', expected: true},
+  ] as const) {
+    it('first player badge ' + JSON.stringify(run), () => {
+      const thisPlayer = fakePublicPlayerModel({color: 'blue'});
+      const playerInfo = shallowMount(PlayerInfo, {
+        ...globalConfig,
+        global: {
+          ...globalConfig.global,
+          mocks: {
+            getVisibilityState: () => false,
+            setVisibilityState: () => {},
+            isServerSideRequestInProgress: false,
+          },
+        },
+        props: {
+          player: thisPlayer,
+          playerView: fakePlayerViewModel({thisPlayer, players: [thisPlayer], game: fakeGameModel({mode: run.mode})}),
+          playerIndex: 0,
+          actionLabel: 'none',
+          firstForGen: true,
+        },
+      });
+
+      expect(playerInfo.find('.icon-first-player').exists()).eq(run.expected);
     });
   }
 });

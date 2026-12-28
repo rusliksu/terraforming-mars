@@ -487,6 +487,11 @@ abstract class Builder<T> {
     return this._appendToRow(item);
   }
 
+  public deltaProject() {
+    const item = new CardRenderItem(CardRenderItemType.DELTA_PROJECT);
+    return this._appendToRow(item);
+  }
+
   public corruptionShield() {
     const item = new CardRenderItem(CardRenderItemType.CORRUPTION_SHIELD);
     return this._appendToRow(item);
@@ -497,16 +502,17 @@ abstract class Builder<T> {
     return this._appendToRow(item);
   }
 
-  public emptyTile(type: 'normal' | 'golden' = 'normal', options?: ItemOptions) {
-    if (type === 'normal') {
-      const normal = new CardRenderItem(CardRenderItemType.EMPTY_TILE, undefined, options);
-      normal.size = options?.size ?? Size.MEDIUM;
-      this._appendToRow(normal);
-    } else if (type === 'golden') {
-      const golden = new CardRenderItem(CardRenderItemType.EMPTY_TILE_GOLDEN, undefined, options);
-      golden.size = options?.size ?? Size.MEDIUM;
-      this._appendToRow(golden);
-    }
+  public emptyGoldenTile(options?: ItemOptions) {
+    const golden = new CardRenderItem(CardRenderItemType.EMPTY_TILE_GOLDEN, undefined, options);
+    golden.size = options?.size ?? Size.MEDIUM;
+    this._appendToRow(golden);
+    return this;
+  }
+
+  public emptyTile(options?: ItemOptions) {
+    const normal = new CardRenderItem(CardRenderItemType.EMPTY_TILE, undefined, options);
+    normal.size = options?.size ?? Size.MEDIUM;
+    this._appendToRow(normal);
     return this;
   }
 

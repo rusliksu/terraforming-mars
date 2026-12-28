@@ -69,6 +69,7 @@ describe('WaitingFor', () => {
     thisPlayer: thisPlayer as PublicPlayerModel,
     players: [thisPlayer as PublicPlayerModel],
     game: {
+      mode: 'solo',
       phase: Phase.ACTION,
       gameAge: 1,
       undoCount: 0,
@@ -381,10 +382,10 @@ describe('WaitingFor', () => {
   });
 
   it('retries step undo after confirming the hidden-information warning', async () => {
+    vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
     const originalFetch = global.fetch;
-    const originalConfirm = window.confirm;
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const requests: Array<string> = [];
-    (window as any).confirm = () => true;
     (global as any).fetch = (url: string) => {
       requests.push(url);
       if (requests.length === 1) {
@@ -423,15 +424,16 @@ describe('WaitingFor', () => {
       });
 
       wrapper.vm.stepBack();
-      await new Promise((resolve) => window.setTimeout(resolve, 10));
+      await flushPromises();
+      await vi.runOnlyPendingTimersAsync();
 
+      expect(confirm.mock.calls).deep.eq([['Hidden information warning']]);
       expect(requests).deep.eq([
         'reset?id=p-player-id&mode=step',
         'reset?id=p-player-id&mode=step&confirmHiddenInformation=true',
       ]);
     } finally {
       (global as any).fetch = originalFetch;
-      (window as any).confirm = originalConfirm;
     }
   });
 
@@ -691,7 +693,7 @@ describe('WaitingFor', () => {
     id: 'p-player-id',
     thisPlayer: {color: 'red'},
     players: [{color: 'red', needsToDraft: true}, {color: 'blue', needsToDraft: true}],
-    game: {phase: Phase.DRAFTING, gameAge: 1, undoCount: 0},
+    game: {mode: 'multiplayer', phase: Phase.DRAFTING, gameAge: 1, undoCount: 0},
   }) as unknown as PlayerViewModel;
 
   function mountDrafting(playerView: PlayerViewModel) {
@@ -856,7 +858,7 @@ describe('WaitingFor', () => {
 
   // `rootMethods` stand in for the App methods WaitingFor calls through vueRoot.
   function mountSpectator(rootMethods: Record<string, unknown>) {
-    const spectator = {id: 's-spectator-id', players: [], game: {phase: Phase.ACTION, gameAge: 1, undoCount: 0}};
+    const spectator = {id: 's-spectator-id', players: [], game: {mode: 'multiplayer', phase: Phase.ACTION, gameAge: 1, undoCount: 0}};
     return mount(WaitingFor, {
       ...globalConfig,
       global: {...globalConfig.global, stubs: {'PlayerInputFactory': true}, mocks: rootMethods},

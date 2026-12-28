@@ -13,6 +13,7 @@ import {StormSurgeBarrier} from './StormSurgeBarrier';
 
 export const DELTA_PROJECT_CARD_MANIFEST = new ModuleManifest({
   module: 'deltaProject',
+
   preludeCards: {
     // Force-dealt directly to every player in Game.ts (`new DeltaProject()`), not drawn
     // from the shared prelude pool - instantiate: false keeps it out of

@@ -13,6 +13,7 @@ import {PathfindersModel} from './PathfindersModel';
 import {GameId, SpectatorId} from '../Types';
 import {ColonyName} from '../colonies/ColonyName';
 import {GlobalParameter} from '../GlobalParameter';
+import {GameMode} from '@/common/game/GameMode';
 import {Tag} from '../cards/Tag';
 import {ConglomeratesModel} from './ConglomeratesModel';
 import {VenusPhase2Model} from './VenusPhase2Model';
@@ -56,6 +57,7 @@ export type GameModel = {
   isSoloModeWin: boolean;
   lastSoloGeneration: number,
   milestones: ReadonlyArray<ClaimedMilestoneModel>;
+  mode: GameMode;
   moon: MoonModel | undefined;
   name: string;
   oceans: number;

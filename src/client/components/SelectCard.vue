@@ -192,11 +192,12 @@ export default defineComponent({
       return this.playerView.thisPlayer.actionsThisGeneration.includes(card.name);
     },
     buttonLabel(): string | Message {
-      if (this.singlePick) {
-        return this.playerinput.buttonLabel;
+      const buttonLabel = this.playerinput.buttonLabel;
+      if (this.singlePick || typeof buttonLabel !== 'string') {
+        return buttonLabel;
       }
       return {
-        message: this.playerinput.buttonLabel + ' ${0}',
+        message: buttonLabel + ' ${0}',
         data: [{
           type: LogMessageDataType.RAW_STRING,
           value: String(this.cardsSelected()),
@@ -342,6 +343,7 @@ export default defineComponent({
     allSelected(): boolean {
       return Array.isArray(this.cards) && this.cards.length === this.selectableCards.length;
     },
+
   },
 });
 

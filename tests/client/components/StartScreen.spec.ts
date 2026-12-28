@@ -21,4 +21,17 @@ describe('StartScreen', () => {
     expect(newGame?.attributes('href')).eq('new-game');
     expect(newGame?.attributes('title')).eq('Create a game, then share its lobby link with the other players');
   });
+
+  it('keeps the five main destinations one click away and groups tools and help', () => {
+    const wrapper = shallowMount(StartScreen, {...globalConfig});
+    expect(wrapper.findAll('.start-screen-links > a').map((link) => link.attributes('href')))
+      .deep.eq(['new-game', '/elo/', 'cards', '/tierlist/', 'map-library']);
+
+    const groups = wrapper.findAll('details');
+    expect(groups.map((group) => group.get('summary').text())).deep.eq(['Card tools', 'Help & community']);
+    expect(groups.every((group) => !group.element.open)).is.true;
+    expect(groups[0].findAll('a').map((link) => link.attributes('href'))).deep.eq(['card-maker', 'assembler']);
+    expect(groups[1].findAll('a').map((link) => link.text()))
+      .deep.eq(['How to Play', 'Board game', 'About us', 'Whats new?', 'Join us on Discord']);
+  });
 });

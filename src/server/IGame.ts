@@ -47,6 +47,7 @@ import type {ActionReplayState} from './game/ActionReplay';
 import {GlobalParameterTracks} from '@/server/boards/GlobalParameterTracks';
 import {Resource} from '@/common/Resource';
 import {isObject} from '@/common/utils/utils';
+import {GameMode} from '@/common/game/GameMode';
 
 export interface Score {
   corporation: String;
@@ -66,6 +67,7 @@ export interface IGame extends Logger {
   readonly id: GameId;
   readonly name: string;
   readonly gameOptions: Readonly<GameOptions>;
+  readonly gameMode: GameMode;
   // Game-level data
   lastSaveId: number;
   saveGamePromise: Promise<void>;
@@ -240,7 +242,6 @@ export interface IGame extends Logger {
   startAdditionalResearch(): void;
   save(): void;
   serialize(): SerializedGame;
-  isSoloMode() :boolean;
   // Retrieve a player by its id
   getPlayerById(id: PlayerId): IPlayer;
   defer<T>(action: IDeferredAction<T>, priority?: Priority): AndThen<T>;
@@ -317,7 +318,7 @@ export interface IGame extends Logger {
    * When `options.placementBonuses` is false, `player` collects neither the space's printed bonuses
    * nor the ocean adjacency bonus. Policy, Ares adjacency, and other placement effects still apply.
    */
-  addTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean, placementBonuses?: boolean}): void;
+  addTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean; placementBonuses?: boolean}): void;
   /**
    * Add `tile` to `space` for `player` without triggering any effects.
    *

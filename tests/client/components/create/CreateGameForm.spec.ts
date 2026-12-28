@@ -1,10 +1,12 @@
-import {mount, shallowMount} from '@vue/test-utils';
+import {flushPromises, mount, shallowMount} from '@vue/test-utils';
 import {creationTransport, globalConfig} from './creationTestConfig';
 import {expect} from 'chai';
 import CreateGameForm from '@/client/components/create/CreateGameForm.vue';
 import GoalPopup from '@/client/components/create/goals/GoalPopup.vue';
 import BoardSelector from '@/client/components/create/BoardSelector.vue';
 import {CreateGameSettingsStorage} from '@/client/components/create/CreateGameSettingsStorage';
+import {defaultCreateGameModel} from '@/client/components/create/defaultCreateGameModel';
+import {encodeSettingsHash} from '@/client/components/create/settingsLink';
 import {sharedEloState} from '@/client/utils/elo';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {CardName} from '@/common/cards/CardName';
@@ -284,6 +286,85 @@ describe('CreateGameForm', () => {
     expect((wrapper.vm as any).solarPhaseOption).eq(true);
   });
 
+  it('remembers edits before submission, including the board pool and the first player', async () => {
+    const form = shallowMount(CreateGameForm, {...globalConfig});
+    await form.vm.$nextTick();
+    const model = form.vm as unknown as CreateGameModel;
+    model.playersCount = 3;
+    model.expansions.prelude = true;
+    model.startingCorporations = 4;
+    model.randomFirstPlayer = false;
+    model.firstIndex = 2;
+    model.boards = [BoardName.HELLAS, BoardName.ELYSIUM];
+    model.shuffleMapOption = true;
+    await form.vm.$nextTick();
+    form.unmount();
+
+    const reopened = shallowMount(CreateGameForm, {...globalConfig});
+    await reopened.vm.$nextTick();
+    const restored = reopened.vm as unknown as CreateGameModel;
+    expect(restored.playersCount).eq(3);
+    expect(restored.expansions.prelude).is.true;
+    expect(restored.startingCorporations).eq(4);
+    expect(restored.randomFirstPlayer).is.false;
+    expect(restored.firstIndex).eq(2);
+    expect(restored.boards).deep.eq([BoardName.HELLAS, BoardName.ELYSIUM]);
+    expect(restored.shuffleMapOption).is.true;
+  });
+
+  it('remembers local async and bot choices without carrying contact IDs to the next game', async () => {
+    const form = shallowMount(CreateGameForm, {...globalConfig});
+    await form.vm.$nextTick();
+    const model = form.vm as unknown as CreateGameModel;
+    model.playersCount = 2;
+    model.turnBasedGame = true;
+    model.botGame = true;
+    model.players[0].telegramID = '12345';
+    model.players[0].discordId = '123456789012345678';
+    model.players[1].isBot = true;
+    await form.vm.$nextTick();
+    form.unmount();
+
+    const reopened = shallowMount(CreateGameForm, {...globalConfig});
+    await reopened.vm.$nextTick();
+    const restored = reopened.vm as unknown as CreateGameModel;
+    expect(restored.turnBasedGame).is.true;
+    expect(restored.botGame).is.true;
+    expect(restored.players[1].isBot).is.true;
+    expect(restored.players[0].telegramID).is.undefined;
+    expect(restored.players[0].discordId).is.undefined;
+  });
+
+  it('does not replace the usual setup just by opening a board from the library', async () => {
+    const storage = new CreateGameSettingsStorage(window.localStorage);
+    storage.saveSettings(createGameSettings());
+    window.history.replaceState({}, '', '/new-game?board=Elysium');
+    const wrapper = shallowMount(CreateGameForm, {...globalConfig});
+    await flushPromises();
+    expect((wrapper.vm as unknown as CreateGameModel).boards).deep.eq([BoardName.ELYSIUM]);
+    expect(storage.loadSettings()?.boards).deep.eq([BoardName.HELLAS]);
+  });
+
+  it('previews a shared setup without overwriting local choices until the user edits it', async () => {
+    const storage = new CreateGameSettingsStorage(window.localStorage);
+    storage.saveSettings(createGameSettings({turnBasedGame: true, botGame: true}));
+    const shared = defaultCreateGameModel();
+    shared.boards = [BoardName.ELYSIUM, BoardName.THARSIS];
+    window.history.replaceState({}, '', '/new-game' + encodeSettingsHash(shared));
+    const form = shallowMount(CreateGameForm, {...globalConfig});
+    await flushPromises();
+    const model = form.vm as unknown as CreateGameModel;
+    expect(model.boards).deep.eq(shared.boards);
+    expect(model.turnBasedGame).is.false;
+    expect(model.botGame).is.false;
+    expect(storage.loadSettings()?.boards).deep.eq([BoardName.HELLAS]);
+
+    model.showTimers = false;
+    await form.vm.$nextTick();
+    expect(storage.loadSettings()?.boards).deep.eq(shared.boards);
+    expect(storage.loadSettings()?.showTimers).is.false;
+  });
+
   it('shows warnings when restoring saved settings', async () => {
     const wrapper = shallowMount(CreateGameForm, {
       ...globalConfig,
@@ -324,6 +405,27 @@ describe('CreateGameForm', () => {
     expect((wrapper.vm as any).draftVariant).eq(true);
     expect(settingsStorage.loadSettings()).eq(undefined);
     expect(wrapper.findAllComponents({name: 'AppButton'}).map((button) => button.props('title'))).includes('Reset');
+  });
+
+  it('restores All without enabling Extras and keeps the defaults after Reset', async () => {
+    const form = shallowMount(CreateGameForm, {...globalConfig});
+    await form.vm.$nextTick();
+    await form.get('#allOfficialExpansions-checkbox').setValue(true);
+    await form.get('#extras-checkbox').setValue(false);
+    form.unmount();
+
+    const reopened = shallowMount(CreateGameForm, {...globalConfig});
+    await flushPromises();
+    const model = reopened.vm as unknown as CreateGameModel;
+    expect(model.allOfficialExpansions).is.true;
+    expect(model.expansions.extras).is.false;
+    reopened.vm.resetSettings();
+    await flushPromises();
+    expect(model.expansions).deep.eq(DEFAULT_EXPANSIONS);
+    expect(new CreateGameSettingsStorage().loadSettings()).is.undefined;
+    await reopened.get('#venusNext-checkbox').setValue(true);
+    expect(model.expansions.venus).is.true;
+    expect(new CreateGameSettingsStorage().loadSettings()?.expansions).deep.eq(model.expansions);
   });
 
   it('clearCustomLists clears only the custom/banned/included card lists, not the rest of the form', async () => {
@@ -507,12 +609,12 @@ describe('CreateGameForm', () => {
       vm.randomFirstPlayer = false;
       vm.players[0].name = 'Alice';
       vm.players[1].name = 'Bob';
-      vm.boards = [BoardName.ELYSIUM];
+      vm.boards = [BoardName.ELYSIUM, BoardName.HELLAS];
 
       await vm.createGame();
 
       const savedSettings = new CreateGameSettingsStorage(window.localStorage).loadSettings();
-      expect(savedSettings?.boards).deep.eq([BoardName.ELYSIUM]);
+      expect(savedSettings?.boards).deep.eq([BoardName.ELYSIUM, BoardName.HELLAS]);
       expect((savedSettings?.players as Array<{name: string}>).map((player) => player.name)).deep.eq(['Alice', 'Bob']);
     } finally {
       global.alert = originalAlert;
@@ -662,6 +764,7 @@ describe('CreateGameForm', () => {
     expect(vm.players[0].name).to.eq('Alice');
     expect(vm.seededGame).to.eq(false);
     expect(vm.clonedGameId).to.eq(undefined);
+    expect(new CreateGameSettingsStorage().loadSettings()).is.undefined;
   });
 
   it('loads async rematch setup and fills telegram ids from matched player profiles', async () => {

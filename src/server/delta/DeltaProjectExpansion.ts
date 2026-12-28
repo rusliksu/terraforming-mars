@@ -420,7 +420,7 @@ export class DeltaProjectExpansion {
     return true;
   }
 
-  private static resolveReward(player: IPlayer, position: number, marker: MarkerKind, options?: {skipJovianAndMicrobe?: boolean}): void {
+  public static resolveReward(player: IPlayer, position: number, marker: MarkerKind = 'primary', options?: {skipJovianAndMicrobe?: boolean}): void {
     // Positions 10/11 (VP spots) have no additional reward beyond VP claiming.
     switch (DELTA_TRACK_TAGS[position]) {
     case Tag.BUILDING: // Choose 2 steel or 2 plants
@@ -471,7 +471,7 @@ export class DeltaProjectExpansion {
       if (options?.skipJovianAndMicrobe) {
         break;
       }
-      const actionCards = DeltaProjectExpansion.getUsedActionCards(player);
+      const actionCards = DeltaProjectExpansion.getUsableUsedActionCards(player);
       if (actionCards.length > 0) {
         player.defer(() => new SelectCard<IActionCard & ICard>(
           'Use a blue card action that has already been used this generation',
@@ -510,7 +510,7 @@ export class DeltaProjectExpansion {
     }
   }
 
-  private static getUsedActionCards(player: IPlayer): Array<IActionCard & ICard> {
+  public static getUsableUsedActionCards(player: IPlayer): Array<IActionCard & ICard> {
     const result: Array<IActionCard & ICard> = [];
     for (const playedCard of player.tableau) {
       if (!isIActionCard(playedCard)) {

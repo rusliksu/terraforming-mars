@@ -62,19 +62,23 @@ export interface GameTemplate {
   settings: JSONObject;
 }
 
-export function sanitizeSettingsForStorage(settings: JSONObject): JSONObject {
-  const sanitized = JSON.parse(JSON.stringify(settings)) as JSONObject;
+type SettingsTarget = 'template' | 'lastGame';
+
+export function sanitizeSettingsForStorage(settings: JSONObject, target: SettingsTarget = 'template'): JSONObject {
+  const sanitized = {...settings};
   delete sanitized.clonedGamedId;
   delete sanitized.clonedGameId;
-  sanitized.turnBasedGame = false;
-  sanitized.botGame = false;
+  // Only this browser's own setup can restore notification and automation choices.
+  sanitized.turnBasedGame = target === 'lastGame' && settings.turnBasedGame === true;
+  sanitized.botGame = target === 'lastGame' && settings.botGame === true;
   const players = sanitized.players;
   if (Array.isArray(players)) {
     sanitized.players = players.map((player) => {
       if (player !== null && typeof player === 'object' && !Array.isArray(player)) {
         const sanitizedPlayer = {...player};
         delete sanitizedPlayer.telegramID;
-        sanitizedPlayer.isBot = false;
+        delete sanitizedPlayer.discordId;
+        sanitizedPlayer.isBot = sanitized.botGame === true && player.isBot === true;
         return sanitizedPlayer;
       }
       return player;
@@ -166,7 +170,7 @@ export class TemplateManager {
   }
 
   /** Serialize current form state for storage (compatible with JSONProcessor.applyJSON) */
-  static serializeFormState(model: CreateGameModel): JSONObject {
+  static serializeFormState(model: CreateGameModel, target: SettingsTarget = 'template'): JSONObject {
     const {customMA, ...options} = toGameOptions(model.goals);
     const state: JSONObject = {...options};
     if (customMA !== undefined) {
@@ -178,16 +182,11 @@ export class TemplateManager {
       customColonyExclusions?: Array<string>;
     };
 
-    state.players = model.players.slice(0, model.playersCount).map((p) => {
-      const player = {...p};
-      delete player.telegramID;
-      player.isBot = false;
-      return player;
-    });
+    state.players = model.players.slice(0, model.playersCount).map((player) => ({...player}));
     state.expansions = {...model.expansions};
 
     const simpleFields = [
-      'draftVariant', 'showOtherPlayersVP', 'boards', 'solarPhaseOption',
+      'draftVariant', 'showOtherPlayersVP', 'firstIndex', 'solarPhaseOption',
       'customBoardCode', 'customMoonBoardCode', 'customVenusSurfaceBoardCode',
       'aresExtremeVariant', 'politicalAgendasExtension', 'undoOption', 'undoStepOption', 'showTimers',
       'fastModeOption', 'removeNegativeGlobalEventsOption',
@@ -203,15 +202,9 @@ export class TemplateManager {
     for (const f of simpleFields) {
       state[f] = model[f] as JSONObject[typeof f];
     }
-    // Single-board alias for settings links that still expose the native radio value.
-    if (model.board !== undefined) {
-      state.board = model.board;
-      state.boards = [model.board as BoardName];
-    } else {
-      state.board = model.boards[0] ?? BoardName.THARSIS;
-    }
-    state.turnBasedGame = false;
-    state.botGame = false;
+    // The single-board control exposes the first choice even when the picker has several.
+    state.board = model.board ?? model.boards[0] ?? BoardName.THARSIS;
+    state.boards = model.boards.length > 1 ? [...model.boards] : [state.board];
 
     // Deep copy arrays
     state.customCorporations = [...model.customCorporations];
@@ -225,6 +218,6 @@ export class TemplateManager {
     state.includedCards = [...model.includedCards];
     state.customCeos = [...model.customCeos];
 
-    return state;
+    return sanitizeSettingsForStorage(state, target);
   }
 }

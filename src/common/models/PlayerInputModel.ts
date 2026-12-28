@@ -18,7 +18,7 @@ import {TileType} from '../TileType';
 export type BaseInputModel = {
   title: string | Message;
   warning?: string | Message;
-  buttonLabel: string;
+  buttonLabel: string | Message;
   /** Stable, non-secret identifier for machine-controlled prompt handling. */
   annotation?: string;
   /**

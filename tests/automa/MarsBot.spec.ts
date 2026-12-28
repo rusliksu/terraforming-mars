@@ -1,25 +1,92 @@
 import {expect} from 'chai';
 import {BonusCardName} from '@/common/automa/BonusCardName';
+import {CardName} from '@/common/cards/CardName';
 import {Tag} from '@/common/cards/Tag';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {Phase} from '@/common/Phase';
-import {SeededRandom} from '@/common/utils/Random';
-import {definedOrThrow} from '@/common/utils/utils';
+import {definedOrThrow, toName} from '@/common/utils/utils';
 import {MarsBot} from '@/server/automa/MarsBot';
 import {THARSIS_MARSBOT_BOARD} from '@/server/automa/boards/TharsisMarsBot';
-import {createBonusCard} from '@/server/automa/bonusCards/MarsBotBonusCards';
+import {MarsBotBonusCard} from '@/server/automa/bonusCards/MarsBotBonusCard';
+import {MarsBotBonusCards} from '@/server/automa/bonusCards/MarsBotBonusCards';
 import {Banker} from '@/server/awards/Banker';
 import {Landlord} from '@/server/awards/Landlord';
 import {Ganymede} from '@/server/colonies/Ganymede';
 import {Luna} from '@/server/colonies/Luna';
+import {newProjectCard} from '@/server/createCard';
 import {TestGameOptions, testGame} from '../TestGame';
 import {fakeCard, setTemperature} from '../TestingUtils';
+import {setTrack} from './FakeMarsBot';
 
 describe('MarsBot', () => {
   function newMarsBot(options: Partial<TestGameOptions> = {}): MarsBot {
     const [game] = testGame(1, {automa: true, ...options});
-    return new MarsBot(game, THARSIS_MARSBOT_BOARD, new SeededRandom(0));
+    return new MarsBot(game, THARSIS_MARSBOT_BOARD);
   }
+
+  for (const run of [
+    {deck: [CardName.MICRO_MILLS], expected: {played: [CardName.MICRO_MILLS], passed: false}},
+    {deck: [], expected: {played: [], passed: true}},
+  ] as const) {
+    it('plays one card a turn, or passes without any, ' + JSON.stringify(run), () => {
+      const marsBot = newMarsBot();
+      marsBot.actionDeck.cards = run.deck.map((name) => definedOrThrow(newProjectCard(name)));
+      let turnsEnded = 0;
+      marsBot.game.playerIsFinishedTakingActions = () => turnsEnded++;
+
+      marsBot.takeTurn();
+
+      expect(marsBot.playedProjectCards.map(toName)).deep.eq(run.expected.played);
+      expect(marsBot.game.hasPassedThisActionPhase(marsBot.player)).eq(run.expected.passed);
+      expect(turnsEnded).eq(1);
+    });
+  }
+
+  // The space after 2 on the Plant track is a greenery, and no track starts next to one.
+  for (const run of [
+    {spaceLeft: true, expected: {greeneries: 1, position: 3, failedActions: 0, megacredits: 2}},
+    {spaceLeft: false, expected: {greeneries: 0, position: 2, failedActions: 1, megacredits: 5}},
+  ] as const) {
+    it('places a final greenery for a track about to reach one, ' + JSON.stringify(run), () => {
+      const marsBot = newMarsBot();
+      setTrack(marsBot, Tag.PLANT, 2);
+      let failedActions = 0;
+      marsBot.notifyFailedAction = () => failedActions++;
+      if (!run.spaceLeft) {
+        marsBot.game.board.getAvailableSpacesForGreenery = () => [];
+      }
+
+      marsBot.placeFinalGreeneries();
+
+      expect(marsBot.game.board.getGreeneries(marsBot.player)).has.length(run.expected.greeneries);
+      expect(marsBot.marsBotBoard.trackPosition(Tag.PLANT)).eq(run.expected.position);
+      expect(failedActions).eq(run.expected.failedActions);
+      expect(marsBot.megacredits).eq(run.expected.megacredits);
+      expect(marsBot.game.getOxygenLevel()).eq(0);
+    });
+  }
+
+  for (const run of [
+    {generation: 19, prelude: false, expected: false},
+    {generation: 20, prelude: false, expected: true},
+    {generation: 17, prelude: true, expected: false},
+    {generation: 18, prelude: true, expected: true},
+  ] as const) {
+    it('wins at the generation limit, ' + JSON.stringify(run), () => {
+      const marsBot = newMarsBot({expansions: {prelude: run.prelude}});
+      marsBot.game.generation = run.generation;
+
+      expect(marsBot.isInstantWin()).eq(run.expected);
+    });
+  }
+
+  it('scores its M€ at the end of the game', () => {
+    const marsBot = newMarsBot();
+    marsBot.game.generation = 15;
+    marsBot.megacredits = 16; // 1 VP for each 5 M€ in generation 15
+
+    expect(marsBot.getVictoryPoints().total).eq(marsBot.player.terraformRating + 3);
+  });
 
   it('gains M€, and loses no more than it has', () => {
     const gained = 4;
@@ -177,7 +244,7 @@ describe('MarsBot', () => {
   ]) {
     it(`discards the bonus card it draws, or counts it destroyed, ${JSON.stringify(run)}`, () => {
       const marsBot = newMarsBot();
-      marsBot.bonusDeck.drawPile = [createBonusCard(run.card)];
+      marsBot.bonusDeck.drawPile = [MarsBotBonusCards.create(run.card)];
       marsBot.humanPlayer.plants = run.plants;
 
       marsBot.maybeDrawAndResolveBonusCard();
@@ -189,12 +256,28 @@ describe('MarsBot', () => {
 
   it('puts a bonus card at the bottom of the bonus deck', () => {
     const marsBot = newMarsBot();
-    marsBot.bonusDeck.drawPile = [createBonusCard(BonusCardName.METEOR_SHOWER)];
+    marsBot.bonusDeck.drawPile = [MarsBotBonusCards.create(BonusCardName.METEOR_SHOWER)];
 
     marsBot.addBonusCardToBottomOfBonusDeck(BonusCardName.INVESTORS);
 
     expect(marsBot.bonusDeck.serialize().drawPile).deep.eq([BonusCardName.INVESTORS, BonusCardName.METEOR_SHOWER]);
   });
+
+  for (const run of [
+    {expansions: {turmoil: true}, expected: BonusCardName.PARTY_POLITICS},
+    {expansions: {colonies: true}, expected: BonusCardName.SHIPPING_LINES},
+  ]) {
+    it("builds an action deck with no corp's cards, " + JSON.stringify(run), () => {
+      const marsBot = newMarsBot({expansions: run.expansions});
+      marsBot.game.generation = 2;
+      marsBot.bonusDeck.drawPile = [];
+
+      marsBot.actionDeck.buildResearchDeck();
+
+      const bonusCards = marsBot.actionDeck.cards.filter((card) => card instanceof MarsBotBonusCard);
+      expect(bonusCards).deep.eq([MarsBotBonusCards.create(run.expected)]);
+    });
+  }
 
   it('keeps corp state, 0 until set', () => {
     const marsBot = newMarsBot();
@@ -302,9 +385,27 @@ describe('MarsBot', () => {
     });
   }
 
-  it('throws for a member whose logic is still in review', () => {
-    const marsBot = newMarsBot();
+  // The count starts at 1 on the first option and wraps around. A cost of 0 picks the last one.
+  for (const run of [
+    {cost: 1, expected: 'a'},
+    {cost: 3, expected: 'c'},
+    {cost: 4, expected: 'a'},
+    {cost: 26, expected: 'b'},
+    {cost: 0, expected: 'c'},
+  ] as const) {
+    it('breakTie ' + JSON.stringify(run), () => {
+      const marsBot = newMarsBot();
+      marsBot.game.projectDeck.drawPile.push(fakeCard({cost: run.cost}));
 
-    expect(() => marsBot.maybeMoveBonusCardToActionDeck()).to.throw(/TODO\(ignac8\)/);
+      expect(marsBot.breakTie(['a', 'b', 'c'])).eq(run.expected);
+    });
+  }
+
+  it('breakTie picks an option when no project card is left', () => {
+    const marsBot = newMarsBot();
+    marsBot.game.projectDeck.drawPile = [];
+    marsBot.game.projectDeck.discardPile = [];
+
+    expect(marsBot.breakTie(['a', 'b', 'c'])).is.oneOf(['a', 'b', 'c']);
   });
 });

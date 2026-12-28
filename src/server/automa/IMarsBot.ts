@@ -19,6 +19,10 @@ export interface IMarsBot {
   /** The human opponent. */
   readonly humanPlayer: IPlayer;
   readonly marsBotBoard: MarsBotBoard;
+  /** The bonus card the bot's corp returns to its action deck every generation. Undefined without one. */
+  readonly actionDeckBonusCard: BonusCardName | undefined;
+  /** True when the bot's corp puts its own card in Party Politics' place in the action deck. */
+  readonly replacesPartyPolitics: boolean;
 
   /** The bot's M€ pool. */
   megacredits: number;
@@ -32,6 +36,10 @@ export interface IMarsBot {
   readonly playedProjectCards: ReadonlyArray<IProjectCard>;
   /** How many times the bot has raised the temperature. */
   readonly temperatureRaises: number;
+  /** The space holding the bot's Neural Instance tile. Undefined until it places one. */
+  readonly neuralInstanceSpace: Space | undefined;
+  /** The VP the bot's corp adds to its score at the end of the game. */
+  corpVictoryPoints(): number;
   /** How many bonus cards have been destroyed while the bot resolved them. */
   readonly destroyedBonusCards: number;
   /** The bot's Shipping Board, where its colonies and trades store their resources (rulebook C, p.5). */
@@ -197,6 +205,14 @@ export interface IMarsBot {
   placeOcean(): void;
   placeCity(): void;
   placeGreenery(): void;
+  /**
+   * Discards the top project card and returns the option its cost counts to (rulebook A, p.9; rulebook C, p.4).
+   *
+   * The count starts at 1 on the first option and wraps around, so a card that costs 0 picks the last one.
+   * With no project card left anywhere, it picks at random.
+   * `options` must not be empty.
+   */
+  breakTie<T>(options: ReadonlyArray<T>): T;
   /** Places a colony on a randomly selected eligible tile (rulebook C, p.4). Returns true if placed. */
   maybePlaceRandomColony(): boolean;
   /** True when a colony tile has room for MarsBot. */

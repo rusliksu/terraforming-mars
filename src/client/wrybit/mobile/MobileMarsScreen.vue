@@ -14,7 +14,7 @@
       :turmoil="game.turmoil"
       :moonData="game.moon"
       :gameOptions="game.gameOptions"
-      :playerNumber="players.length"
+      :gameMode="game.mode"
       :lastSoloGeneration="game.lastSoloGeneration"
       :deckSize="game.deckSize"
       :discardPileSize="game.discardPileSize"

@@ -934,12 +934,13 @@ import {byType, getCard, getCards, getCardReplacementRules} from '@/client/cards
 import {filterReplacedCards, getCardReplacementNames} from '@/common/cards/CardReplacementRules';
 import type {ClientCard} from '@/common/cards/ClientCard';
 import {BoardNameType, NewGameConfig, NewPlayerModel, normalizePreludeHandicap} from '@/common/game/NewGameConfig';
+import {SimpleGameModel} from '@/common/models/SimpleGameModel';
 import {vueRoot} from '@/client/components/vueRoot';
 import {CreateGameModel} from './CreateGameModel';
 import {paths} from '@/common/app/paths';
 import {statusCode} from '@/common/http/statusCode';
 import {redirectToLogin} from '@/client/utils/loginRedirect';
-import {JSONProcessor} from './JSONProcessor';
+import {JSONProcessor, JSONProcessorOptions} from './JSONProcessor';
 import {defaultCreateGameModel} from './defaultCreateGameModel';
 import {getAward, getMilestone} from '@/client/MilestoneAwardManifest';
 import {CreateGameSettingsStorage} from './CreateGameSettingsStorage';
@@ -956,6 +957,7 @@ import {ProfileResponse, ProfileUser} from '@/common/app/ProfileResponse';
 import {LoginProvider} from '@/common/app/LoginProvider';
 
 const PROFILE_TELEGRAM_IDS_KEY = 'tm_player_profile_telegram_ids';
+const lastGameStorage = new CreateGameSettingsStorage();
 
 const CUSTOM_CARD_MODULE_EXCEPTIONS = new Set<CardName>([
   CardName.LAKEFRONT_RESORTS,
@@ -1003,6 +1005,7 @@ type Refs = {
 };
 
 type FormModel = {
+  autoSaveReady: boolean;
   showValidationErrors: boolean;
   preludeToggled: boolean;
   uploading: boolean;
@@ -1037,8 +1040,7 @@ type FormModel = {
   loginProviders: ReadonlyArray<LoginProvider>;
 };
 
-type ApplySettingsOptions = {
-  preserveAsyncGame?: boolean;
+type ApplySettingsOptions = JSONProcessorOptions & {
   linkKnownPlayerProfiles?: boolean;
 };
 
@@ -1053,6 +1055,7 @@ export default defineComponent({
   data(): CreateGameModel & FormModel {
     return {
       ...defaultCreateGameModel(),
+      autoSaveReady: false,
       showValidationErrors: false,
       preludeToggled: false,
       uploading: false,
@@ -1096,7 +1099,18 @@ export default defineComponent({
     ValidationErrorsPopup,
   },
   watch: {
+    'lastGameSettings': {
+      flush: 'post',
+      handler(settings: JSONObject) {
+        if (this.autoSaveReady && this.boards.length > 0) {
+          lastGameStorage.saveSettings(settings);
+        }
+      },
+    },
     allOfficialExpansions(value: boolean) {
+      if (this.uploading) {
+        return;
+      }
       this.expansions.corpera = value;
       this.expansions.prelude = value;
       this.expansions.venus = value;
@@ -1282,7 +1296,7 @@ export default defineComponent({
       }
     },
   },
-  mounted() {
+  async mounted() {
     setDocumentTitle('Create New Game');
     this.restoreLastSettings();
     this.testLogin();
@@ -1291,21 +1305,27 @@ export default defineComponent({
     const urlParams = new URLSearchParams(window.location.search);
     const cloneId = urlParams.get('cloneGameId');
     if (cloneId) {
-      void this.loadRematchSetup(cloneId as GameId);
+      await this.loadRematchSetup(cloneId as GameId);
     } else {
-      if (!['board', 'customBoard', 'customMoonBoard', 'customVenusSurfaceBoard'].some((key) => urlParams.has(key))) {
-        void this.restoreSettingsLink();
+      if (window.location.hash && !['board', 'customBoard', 'customMoonBoard', 'customVenusSurfaceBoard'].some((key) => urlParams.has(key))) {
+        await this.restoreSettingsLink();
       }
       this.adoptCustomBoardFromEditor();
       this.adoptCustomMoonBoardFromEditor();
       this.adoptCustomVenusSurfaceBoardFromEditor();
       this.adoptBoardFromQuery();
     }
+    // Merely opening a rematch, settings link or map should not replace the usual setup.
+    await nextTick();
+    this.autoSaveReady = true;
   },
   unmounted() {
     document.removeEventListener('click', this.closePlayerProfilePickerFromDocument);
   },
   computed: {
+    lastGameSettings(): JSONObject {
+      return TemplateManager.serializeFormState(this, 'lastGame');
+    },
     /** Any AI seat forces a training game: results against the computer never count for ELO. */
     hasAiPlayers(): boolean {
       return this.players.slice(0, this.playersCount).some((player) => player.aiLevel !== undefined);
@@ -1723,12 +1743,12 @@ export default defineComponent({
       }
     },
     restoreLastSettings() {
-      const lastSettings = new CreateGameSettingsStorage().loadSettings();
+      const lastSettings = lastGameStorage.loadSettings();
       if (lastSettings === undefined) {
         return;
       }
       try {
-        const processor = this.applySettings(lastSettings);
+        const processor = this.applySettings(lastSettings, {preserveAsyncGame: true, preserveBotGame: true});
         if (processor.warnings.length > 0) {
           this.showSettingsLoadResult('Restore settings', processor);
         }
@@ -1742,7 +1762,8 @@ export default defineComponent({
       const processor = new JSONProcessor(component);
       this.uploading = true;
       try {
-        processor.applyJSON(json, {preserveAsyncGame: options.preserveAsyncGame});
+        processor.applyJSON(json, options);
+        this.allOfficialExpansions = OFFICIAL_EXPANSIONS.every((expansion) => this.expansions[expansion]);
         this.customBoardCodeInput = this.customBoardCode ?? '';
         this.customMoonBoardCodeInput = this.customMoonBoardCode ?? '';
         this.customVenusSurfaceBoardCodeInput = this.customVenusSurfaceBoardCode ?? '';
@@ -1811,10 +1832,11 @@ export default defineComponent({
       }
     },
     resetSettings() {
-      new CreateGameSettingsStorage().clearSettings();
+      this.autoSaveReady = false;
+      lastGameStorage.clearSettings();
       Object.assign(this, defaultCreateGameModel(), {
         preludeToggled: false,
-        uploading: false,
+        uploading: true,
         customBoardCodeInput: '', customBoardName: '', customBoardCodeError: '',
         customMoonBoardCodeInput: '', customMoonBoardName: '', customMoonBoardCodeError: '',
         customVenusSurfaceBoardCodeInput: '', customVenusSurfaceBoardName: '', customVenusSurfaceBoardCodeError: '',
@@ -1825,6 +1847,10 @@ export default defineComponent({
         customPreludesExclusions: [],
         customColonyExclusions: [],
         showFanExpansions: true,
+      });
+      nextTick(() => {
+        this.uploading = false;
+        this.autoSaveReady = true;
       });
     },
     async loadRematchSetup(gameId: GameId) {
@@ -2856,7 +2882,7 @@ export default defineComponent({
             return response.text().then((res) => new Error(res));
           });
         if (gameData === undefined) {
-          alert(this.$t('Game id ' + this.clonedGameId + ' not found'));
+          alert(translateTextWithParams('Game id ${0} not found', [this.clonedGameId ?? '']));
           return undefined;
         }
         if (gameData instanceof Error) {
@@ -2961,7 +2987,7 @@ export default defineComponent({
       if (dataToSend === undefined) {
         return;
       }
-      const onSuccess = (json: any) => {
+      const onSuccess = (json: SimpleGameModel) => {
         // Check for bot players
         const activePlayers = this.players.slice(0, this.playersCount);
         const botEntries: Array<string> = [];
@@ -2978,7 +3004,7 @@ export default defineComponent({
           prompt('Bot command (copy with Ctrl+C):', cmd);
         }
 
-        if (json.players.length === 1) {
+        if (json.mode !== 'multiplayer') {
           window.location.href = 'player?id=' + json.players[0].id;
           return;
         } else {
@@ -2988,8 +3014,7 @@ export default defineComponent({
         }
       };
 
-      // Auto-save current settings as last used
-      new CreateGameSettingsStorage().saveSettings(TemplateManager.serializeFormState(this));
+      lastGameStorage.saveSettings(this.lastGameSettings);
 
       const invalidDiscordPlayer = this.getPlayers().find((player) => this.getDiscordIdError(player) !== '');
       if (invalidDiscordPlayer !== undefined) {

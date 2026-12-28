@@ -7,6 +7,7 @@ import {MarsBotTurmoilHelper} from '@/server/automa/turmoil/MarsBotTurmoilHelper
 import {IGame} from '@/server/IGame';
 import {IPlayer} from '@/server/IPlayer';
 import {TestPlayer} from '../../TestPlayer';
+import {fakeMarsBot} from '../FakeMarsBot';
 import {IParty} from '@/server/turmoil/parties/IParty';
 import {Capital} from '@/server/cards/base/Capital';
 
@@ -22,7 +23,7 @@ describe('MarsBotTurmoilHelper', () => {
     [game, human] = testGame(1, {automa: true, expansions: {turmoil: true}});
     botPlayer = game.marsBotPlayer!;
     turmoil = Turmoil.getTurmoil(game);
-    helper = new MarsBotTurmoilHelper(game);
+    helper = new MarsBotTurmoilHelper(fakeMarsBot({game, player: botPlayer, humanPlayer: human}));
   });
 
   /** The parties this game actually plays with; the fork has extra optional parties. */
@@ -188,7 +189,7 @@ describe('MarsBotTurmoilHelper', () => {
   });
 
   // The priority list on Gray Eminence (Septem Tribus): fewest MarsBot delegates, then fewest of the
-  // player's, then a random party picked by flipping a project card.
+  // player's, then a random party picked by revealing a project card.
   describe('selectGrayEminenceParty', () => {
     it('picks the party with the fewest MarsBot delegates over the one with the fewest human delegates', () => {
       sendDelegates(botPlayer, partiesExcept(PartyName.GREENS));
@@ -198,7 +199,7 @@ describe('MarsBotTurmoilHelper', () => {
       expect(helper.selectGrayEminenceParty()).eq(PartyName.GREENS);
     });
 
-    it('breaks a tie on MarsBot delegates with the fewest human delegates, without flipping a card', () => {
+    it('breaks a tie on MarsBot delegates with the fewest human delegates, without revealing a card', () => {
       for (const name of [PartyName.MARS, PartyName.SCIENTISTS]) {
         turmoil.sendDelegateToParty(botPlayer, name, game);
       }
@@ -211,7 +212,7 @@ describe('MarsBotTurmoilHelper', () => {
       expect(game.projectDeck.discardPile.length).eq(discarded);
     });
 
-    it('breaks a full tie by the cost of a flipped project card', () => {
+    it('breaks a full tie by the cost of a revealed project card', () => {
       game.projectDeck.drawPile.push(new Capital());
       const discarded = game.projectDeck.discardPile.length;
 
@@ -220,7 +221,7 @@ describe('MarsBotTurmoilHelper', () => {
       expect(game.projectDeck.discardPile.length).eq(discarded + 1);
     });
 
-    it('counts the flipped card through only the parties that are still tied', () => {
+    it('counts the revealed card through only the parties that are still tied', () => {
       for (const name of [PartyName.MARS, PartyName.SCIENTISTS, PartyName.UNITY]) {
         turmoil.sendDelegateToParty(botPlayer, name, game);
       }

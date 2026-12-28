@@ -354,6 +354,28 @@ describe('WaitingFor', () => {
     expect(wrapper.find('.wf-undo-controls').exists()).to.be.false;
   });
 
+  it('confirms the server-issued async take-back and hides it in real time', async () => {
+    const view = {...playerView, turnUndoId: 'u123', game: {...playerView.game, gameOptions: {turnBasedGame: true}}};
+    const wrapper = mountWaitingFor({
+      ...globalConfig,
+      global: {...globalConfig.global, stubs: {PlayerInputFactory: true, AppButton: {props: ['title'], template: '<button>{{ title }}</button>'}}},
+      props: {playerView: view, waitingfor: undefined},
+    });
+    const send = vi.spyOn(wrapper.vm, 'fetchPlayerInput').mockImplementation(() => {});
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    try {
+      expect(wrapper.text()).to.include('Take back last action');
+      await wrapper.get('button').trigger('click');
+      expect(send.mock.calls).to.have.length(0);
+      await wrapper.get('button').trigger('click');
+      expect(send.mock.calls).deep.eq([['reset?id=p-player-id&mode=handoff&turnUndoId=u123', {method: 'POST'}]]);
+      await wrapper.setProps({playerView: {...view, game: {...view.game, gameOptions: {turnBasedGame: false}}} as PlayerViewModel});
+      expect(wrapper.text()).not.to.include('Take back last action');
+    } finally {
+      confirm.mockRestore();
+    }
+  });
+
   it('shows research-purchase undo while waiting for other players', () => {
     const wrapper = mountWaitingFor({
       ...globalConfig,

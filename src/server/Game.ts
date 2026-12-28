@@ -223,6 +223,7 @@ export class Game implements IGame, Logger {
   public deferredActions: DeferredActionsQueue = new DeferredActionsQueue();
   public createdTime: Date = new Date(0);
   public gameAge: number = 0; // Each log event increases it
+  public turnUndo?: SerializedGame['turnUndo'];
   public shadowInputSeq: number = 0;
   public gameLog: Array<LogMessage> = createGameLog();
   public logActionContext?: {id: string, actor: IPlayer, generation: number, phase: Phase, ordinal: number, firstMessage: boolean, pendingGlobalEffects?: Array<LogGlobalEffect>};
@@ -720,6 +721,7 @@ export class Game implements IGame, Logger {
       nomadSpace: this.nomadSpace,
       gameAge: this.gameAge,
       shadowInputSeq: this.shadowInputSeq,
+      turnUndo: this.turnUndo,
       gameLog: this.gameLog,
       gameOptions: this.gameOptions,
       generation: this.generation,
@@ -2558,6 +2560,7 @@ export class Game implements IGame, Logger {
     game.clonedGamedId = d.clonedGamedId;
     game.gameAge = d.gameAge;
     game.shadowInputSeq = d.shadowInputSeq ?? 0;
+    game.turnUndo = d.turnUndo;
     game.gameLog = d.gameLog;
     game.generation = d.generation;
     game.phase = d.phase;

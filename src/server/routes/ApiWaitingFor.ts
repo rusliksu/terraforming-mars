@@ -43,6 +43,10 @@ export class ApiWaitingFor extends Handler {
 
   private getPlayerWaitingForModel(player: IPlayer, game: IGame, gameAge: number, undoCount: number): WaitingForModel {
     const inputs = this.playersWithRequiredInputs(game);
+    // A recall followed by a quick replay can leave the same player active on a new prompt.
+    if (game.gameOptions.turnBasedGame && game.undoCount > undoCount && game.phase === Phase.ACTION) {
+      return {result: 'REFRESH', waitingFor: inputs};
+    }
     if (this.playerHasRequiredInput(player)) {
       return {result: 'GO', waitingFor: inputs};
     } else if (game.gameAge > gameAge || game.undoCount > undoCount) {

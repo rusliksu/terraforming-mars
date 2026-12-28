@@ -2065,7 +2065,19 @@ export class Player implements IPlayer {
       (this.actionsTakenThisRound >= this.availableActionsThisRound && !this.allOtherPlayersHavePassed());
     // A restart must resume at the next action even without undo. On handoff the next player saves the turn.
     const betweenActions = game.phase === Phase.ACTION && !turnFinished;
-    if (saveBeforeTakingAction && (this.actionsTakenThisRound === 0 || game.gameOptions.undoOption || betweenActions)) {
+    // Capture the action's root before either the end-of-turn save or the next player's save.
+    const handingOff = turnFinished && game.phase === Phase.ACTION && game.gameOptions.turnBasedGame &&
+        (game.gameOptions.undoOption || game.gameOptions.undoStepOption) &&
+        game.logActionContext?.actor === this && game.lastSaveId > 0 &&
+        game.players.some((other) => other !== this && !game.hasPassedThisActionPhase(other));
+    if (handingOff) {
+      game.turnUndo = {
+        playerId: this.id, generation: game.generation, saveId: game.lastSaveId - 1,
+        inputSeq: game.shadowInputSeq, id: generateRandomId('u'),
+      };
+    }
+    // The incoming player's checkpoint is sufficient. Two overlapping async saves can share an id.
+    if (saveBeforeTakingAction && !handingOff && (this.actionsTakenThisRound === 0 || game.gameOptions.undoOption || betweenActions)) {
       game.save();
     }
 
@@ -2410,6 +2422,7 @@ export class Player implements IPlayer {
       this.clearPendingTurnNoticeTimers();
       this.defer(waitingFor.process(input, this));
       accepted = true;
+      game.turnUndo = undefined;
       waitingForCb();
       const notifier = this.game.engine?.notifier;
       if (this.waitingFor === undefined || (draftPick && notifier === undefined)) {

@@ -41,8 +41,9 @@ export interface IGameLoader {
    *
    * @param {GameId} gameId the id of the game to retrieve
    * @param {number} saveId the save id to load
+   * @param turnUndo Requires an exact checkpoint and the same unanswered async turn.
    */
-  restoreGameAt(gameId: GameId, saveId: number): Promise<IGame>;
+  restoreGameAt(gameId: GameId, saveId: number, turnUndo?: {current: IGame, hidden: boolean}): Promise<IGame>;
   /**
    * Mark a game to be purged from the cache. It will be
    * purged a a future call to `sweep`.

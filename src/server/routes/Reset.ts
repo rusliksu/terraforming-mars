@@ -2,6 +2,7 @@ import * as responses from '../server/responses';
 import {Server} from '../models/ServerModel';
 import {Handler} from './Handler';
 import {Context} from './IHandler';
+import type {IGame} from '@/server/IGame';
 import {IPlayer} from '../IPlayer';
 import {Request} from '../Request';
 import {Response} from '../Response';
@@ -12,15 +13,16 @@ import {HIDDEN_INFORMATION_UNDO_CONFIRMATION_REQUIRED} from '../../common/undo';
 import {AppErrorResponse, UNDO_REVEALED_HIDDEN_INFORMATION} from '../../common/app/AppErrorId';
 import {statusCode} from '../../common/http/statusCode';
 import {logIrreversibleUndo} from '../logs/logIrreversibleUndo';
+import {availableTurnUndo, beginTurnRestore, cancelTurnRestore, isRestoringTurn} from '@/server/game/TurnUndo';
+import {sendTurnUndoNotice} from '@/server/TelegramBot';
+import {Phase} from '@/common/Phase';
 import {RouteError} from './RouteError';
 
 /**
  * Reloads the game from the last action.
  *
- * This may only be called by the active player. It reloads the game.
- * Now, given the current save behavior. The game isn't saved after every action.
- * I think it's saved after every action when undo is on. So, there's that.
- * But I forget when the game is saved in solo. Probably all will be well.
+ * The active player can reset an action. In async games the previous player
+ * can also reclaim an unanswered turn through a separate POST.
  *
  * Crossing a hidden-information boundary requires explicit confirmation.
  */
@@ -30,6 +32,56 @@ export class Reset extends Handler {
     super();
   }
 
+  /** Takes back the last action only while the recipient is still on their first prompt. */
+  public override async post(_req: Request, res: Response, ctx: Context): Promise<void> {
+    const playerId = ctx.urlParams.playerId('id');
+    const game = await ctx.gameLoader.getGame(playerId);
+    if (!game || ctx.urlParams.get('mode') !== 'handoff') {
+      throw RouteError.notFound();
+    }
+    const player = game.getPlayerById(playerId);
+    if (!this.isPlayerUser(player, ctx) && !this.hasServerIdAccess(ctx)) {
+      throw RouteError.forbidden();
+    }
+    const undo = availableTurnUndo(player);
+    if (!undo || undo.id !== ctx.urlParams.get('turnUndoId')) {
+      throw RouteError.badRequest('This action can no longer be taken back. Refresh the game.');
+    }
+    const recipient = game.activePlayer;
+    beginTurnRestore(game);
+    let restored: IGame | undefined;
+    try {
+      await game.saveGamePromise;
+      const before = await ctx.gameLoader.getGameAt(game.id, undo.saveId);
+      if (before.activePlayer.id !== playerId || before.generation !== game.generation ||
+          before.phase !== Phase.ACTION || before.shadowInputSeq >= undo.inputSeq) {
+        throw RouteError.badRequest('The previous action is no longer available.');
+      }
+      const hidden = hasRevealedHiddenInformation(game, before, player);
+      if (hidden && ctx.url.searchParams.get('confirmHiddenInformation') !== 'true') {
+        writeHiddenInformationWarning(res);
+        return;
+      }
+      restored = await ctx.gameLoader.restoreGameAt(game.id, undo.saveId, {current: game, hidden});
+    } finally {
+      if (!restored) {
+        cancelTurnRestore(game);
+      }
+    }
+    const previousRecipient = restored.getPlayerById(recipient.id);
+    previousRecipient.clearTelegramTurnNotices();
+    if (previousRecipient.telegramID) {
+      void sendTurnUndoNotice({
+        id: previousRecipient.id,
+        name: previousRecipient.name,
+        telegramID: previousRecipient.telegramID,
+        lastNoticeMessageId: previousRecipient.lastNoticeMessageId,
+        game: restored,
+      }, player.name);
+    }
+    responses.writeJson(res, ctx, Server.getPlayerModel(restored.getPlayerById(playerId)));
+  }
+
   public override async get(req: Request, res: Response, ctx: Context): Promise<void> {
     const playerId = ctx.urlParams.playerId('id');
 
@@ -37,6 +89,9 @@ export class Reset extends Handler {
     const game = await ctx.gameLoader.getGame(playerId);
     if (game === undefined) {
       throw RouteError.notFound();
+    }
+    if (isRestoringTurn(game) || ctx.url.searchParams.get('mode') === 'handoff') {
+      throw RouteError.badRequest('Cannot reset during a turn handoff.');
     }
     if (game.surrenderedPlayerIds.has(playerId) && !this.hasServerIdAccess(ctx)) {
       responses.badRequest(req, res, 'surrendered player is controlled by a bot');

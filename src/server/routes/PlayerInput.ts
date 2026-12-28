@@ -34,6 +34,7 @@ import type {
   ErrorDiagnosticBoundary,
   ErrorDiagnosticContext,
 } from '../server/SentryReporter';
+import {isRestoringTurn} from '@/server/game/TurnUndo';
 import {RouteError} from './RouteError';
 import {readBody} from './readBody';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -227,6 +228,9 @@ export class PlayerInput extends Handler {
   private async processInput(req: Request, res: Response, ctx: Context, player: IPlayer): Promise<void> {
     const responseInterval = this.responseInterval(player, ctx);
     const body = await readBody(req);
+    if (isRestoringTurn(player.game)) {
+      throw RouteError.badRequest('The previous player took back their action. Refresh the game.');
+    }
     let entityForLog: InputResponse | undefined;
     let isUndo = false;
     let promptSnapshot: ShadowPromptSnapshot = emptyPromptSnapshot();

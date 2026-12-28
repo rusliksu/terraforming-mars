@@ -220,7 +220,7 @@ export class ConglomeratesExpansion {
    */
   public static calculateTeamVictoryPoints(game: IGame, team: ConglomeratesTeam): TeamVictoryPointsBreakdown {
     const players = sum(team.playerIds.map((id) => game.getPlayerById(id).getVictoryPoints().total));
-    const {milestones, awards} = game.isSoloMode() ? {milestones: 0, awards: 0} : this.teamMilestoneAndAwardVP(game, team);
+    const {milestones, awards} = game.gameMode === 'solo' ? {milestones: 0, awards: 0} : this.teamMilestoneAndAwardVP(game, team);
     const bonuses = team.bonusVictoryPoints ?? 0;
     return {
       players,

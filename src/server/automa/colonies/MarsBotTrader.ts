@@ -3,7 +3,6 @@ import {ColonyName} from '@/common/colonies/ColonyName';
 import {IColony} from '@/server/colonies/IColony';
 import {ColoniesHandler} from '@/server/colonies/ColoniesHandler';
 import {IMarsBot} from '@/server/automa/IMarsBot';
-import {pickByFlippedCard} from '@/server/automa/MarsBotCardFlip';
 
 /** Trades with colonies for MarsBot (rulebook C, p.5). */
 export class MarsBotTrader {
@@ -39,7 +38,7 @@ export class MarsBotTrader {
       candidates = withMarsBotColony;
     }
 
-    return pickByFlippedCard(game, candidates) ?? candidates[0];
+    return this.marsBot.breakTie(candidates);
   }
 
   /**
@@ -57,19 +56,19 @@ export class MarsBotTrader {
     marsBot.loseMc(1);
 
     if (colony.name === ColonyName.EUROPA) {
-      game.log('MarsBot pays 1:r:mc: to trade with ${0}, raises its TR 1 step', (b) => b.colony(colony));
+      game.log('${0} pays 1:r:mc: to trade with ${1}, gains 1:i:tr:', (b) => b.player(marsBot.player).colony(colony));
       marsBot.player.increaseTerraformRating(1);
     } else {
       const amount = colony.colonies.includes(marsBot.player.id) ? 3 : 2;
       if (colony.name === ColonyName.TITAN) {
         if (game.gameOptions.expansions.venus) {
-          game.log('MarsBot pays 1:r:mc: to trade with ${0}, gains ${1} floaters', (b) => b.colony(colony).number(amount));
+          game.log('${0} pays 1:r:mc: to trade with ${1}, gains ${2}:cr:floater:', (b) => b.player(marsBot.player).colony(colony).number(amount));
         } else {
-          game.log('MarsBot pays 1:r:mc: to trade with ${0}, gains ${1} floaters in Titan storage', (b) => b.colony(colony).number(amount));
+          game.log('${0} pays 1:r:mc: to trade with ${1}, gains ${2}:cr:floater: in storage', (b) => b.player(marsBot.player).colony(colony).number(amount));
         }
         marsBot.addFloaters(amount);
       } else {
-        game.log('MarsBot pays 1:r:mc: to trade with ${0}, gains ${1} resources in storage', (b) => b.colony(colony).number(amount));
+        game.log('${0} pays 1:r:mc: to trade with ${1}, gains ${2} resources in storage', (b) => b.player(marsBot.player).colony(colony).number(amount));
         marsBot.shippingBoard.add(colony.name, amount);
       }
     }

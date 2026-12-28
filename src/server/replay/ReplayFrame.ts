@@ -97,7 +97,7 @@ function publicGame(game: GameModel): GameModel {
   const ares = game.aresData;
   return {
     ...pick(game, ['awards', 'colonies', 'deckSize', 'discardPileSize', 'discardedColonies', 'otherDeckSizes', 'gameAge', 'gameId',
-      'inputSeq', 'generation', 'isSoloModeWin', 'isTerraformed', 'lastSoloGeneration', 'milestones',
+      'inputSeq', 'generation', 'isSoloModeWin', 'isTerraformed', 'lastSoloGeneration', 'milestones', 'mode',
       'name', 'oceans', 'oxygenLevel', 'passedPlayers', 'pathfinders', 'phase', 'spaces', 'spectatorId',
       'step', 'temperature', 'tags', 'undoCount', 'venusScaleLevel']),
     expectedPurgeTimeMs: 0,

@@ -63,7 +63,6 @@ export enum TileType {
 
     // Automa
     NEURAL_INSTANCE, // 44
-
     // Sillyfication
     GARBAGE_DUMP, // 45
 

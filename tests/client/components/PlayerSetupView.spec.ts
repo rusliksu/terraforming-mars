@@ -34,6 +34,7 @@ describe('PlayerSetupView', () => {
           thisPlayer,
           players: [thisPlayer, otherPlayer],
           game: fakeGameModel({
+            mode: 'multiplayer',
             milestones: [
               {
                 name: 'Builder',

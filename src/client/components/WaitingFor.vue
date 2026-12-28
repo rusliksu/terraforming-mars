@@ -186,10 +186,10 @@ export default defineComponent({
       window.clearInterval(this.timers.title);
       if (this.waitingfor === undefined || this.waitingfor.optional) {
         this.waitForUpdate();
-      } else if (this.playerView.players.length > 1 && SIMULTANEOUS_PHASES.includes(this.playerView.game.phase)) {
+      } else if (this.playerView.game.mode === 'multiplayer' && SIMULTANEOUS_PHASES.includes(this.playerView.game.phase)) {
         this.watchOtherPlayers();
       }
-      if (this.playerView.players.length > 1 && this.waitingfor !== undefined && !this.waitingfor.optional) {
+      if (this.playerView.game.mode === 'multiplayer' && this.waitingfor !== undefined && !this.waitingfor.optional) {
         this.timers.title = window.setInterval(() => this.animateTitle(), 1000);
       }
     },

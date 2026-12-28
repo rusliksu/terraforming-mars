@@ -25,7 +25,7 @@
       :turmoil="game.turmoil"
       :moonData="game.moon"
       :gameOptions="game.gameOptions"
-      :playerNumber="playerView.players.length"
+      :gameMode="game.mode"
       :lastSoloGeneration="game.lastSoloGeneration"
       :deckSize="game.deckSize"
       :discardPileSize="game.discardPileSize"
@@ -388,7 +388,7 @@ export default defineComponent({
       PreferencesManager.INSTANCE.set('experimental_layout', false);
     },
     isPlayerActing(playerView: PlayerViewModel) : boolean {
-      return playerView.players.length > 1 && playerView.waitingFor !== undefined;
+      return playerView.game.mode === 'multiplayer' && playerView.waitingFor !== undefined;
     },
     getFleetsCountRange(player: PublicPlayerModel): Array<number> {
       const fleetsRange = [];

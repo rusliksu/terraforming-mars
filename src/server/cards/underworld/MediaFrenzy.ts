@@ -26,13 +26,13 @@ export class MediaFrenzy extends Card implements IProjectCard {
         renderData: CardRenderer.builder((b) => {
           b.corruption(-1, {all}).cards(2, {secondaryTag: Tag.EVENT});
         }),
-        description: 'Remove up to 1 corruption from another player. Reveal 2 cards from the deck until you reveal 2 event cards. Take them into hand and discard the rest.',
+        description: 'Remove up to 1 corruption from another player. Reveal cards from the deck until you reveal 2 event cards. Take them into hand and discard the rest.',
       },
     });
   }
 
   public override bespokeCanPlay(player: IPlayer): boolean {
-    if (player.game.isSoloMode()) {
+    if (player.game.gameMode === 'solo') {
       return true;
     }
     return this.opponentsWithCorruption(player).length > 0;
@@ -40,7 +40,7 @@ export class MediaFrenzy extends Card implements IProjectCard {
 
 
   public override bespokePlay(player: IPlayer) {
-    if (player.game.isSoloMode()) {
+    if (player.game.gameMode === 'solo') {
       return undefined;
     }
 

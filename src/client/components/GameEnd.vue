@@ -2,7 +2,7 @@
   <div id="game-end" class="game_end_cont">
     <h1><HomeLink>{{ constants.APP_NAME }} - Game finished!</HomeLink></h1>
     <div class="game_end">
-      <div v-if="isSoloGame">
+      <div v-if="game.mode === 'solo'">
         <div v-if="game.isSoloModeWin">
           <div class="game-end-success">
             <h2 v-i18n>You win!</h2>
@@ -32,6 +32,20 @@
               <li>Try to increase heat production, not Megacredits</li>
               <li>Try starting with the Beginner corporation</li>
             </ul>
+          </div>
+        </div>
+      </div>
+      <div v-else-if="game.mode === 'automa' && marsBotPlayer !== undefined">
+        <div v-if="marsBotPlayer.marsBot?.instantWin" class="game-end-fail">
+          <h2><span v-i18n>MarsBot wins!</span> (<span v-i18n>Generation</span> {{ game.generation }} <span v-i18n>reached</span>)</h2>
+        </div>
+        <div v-else-if="automaHumanWins" class="game-end-success">
+          <h2><span v-i18n>You beat MarsBot!</span> ({{ participant.players[0].victoryPointsBreakdown.total }} vs {{ marsBotPlayer.victoryPointsBreakdown.total }})</h2>
+        </div>
+        <div v-else class="game-end-fail">
+          <h2><span v-i18n>MarsBot wins!</span> ({{ marsBotPlayer.victoryPointsBreakdown.total }} vs {{ participant.players[0].victoryPointsBreakdown.total }})</h2>
+          <div class="game-end-notice" v-if="marsBotPlayer.victoryPointsBreakdown.total === participant.players[0].victoryPointsBreakdown.total">
+            <span v-i18n>Tie goes to MarsBot!</span>
           </div>
         </div>
       </div>
@@ -71,7 +85,7 @@
       <div v-if="spectatorUrl" class="game-end-spectator" style="text-align:center;margin:8px 0;font-size:12px;color:#888">
         <span>Spectator: </span><a :href="spectatorUrl" style="color:#ff7f50">{{ spectatorUrl }}</a>
       </div>
-      <div v-if="!isSoloGame || game.isSoloModeWin" class="game-end-winner-announcement">
+      <div v-if="game.mode === 'multiplayer' || (game.mode === 'solo' && game.isSoloModeWin)" class="game-end-winner-announcement">
         <span v-for="p in winners" :key="p.color" class="game-end-name-and-elo">
           <span :class="'log-player ' + getEndGamePlayerRowColorClass(p.color)">{{ p.name }}</span>
           <PlayerEloBadge :playerName="p.name" :playerUser="p.discordId" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
@@ -136,7 +150,7 @@
             <tr v-for="p in playersInPlace" :key="p.color" :class="getEndGamePlayerRowColorClass(p.color)">
               <td data-test="result-place">{{ getPlayerPlaceLabel(p) }}</td>
               <td>
-                <span class="game-end-name-and-elo">
+                <span v-if="p.marsBot === undefined" class="game-end-name-and-elo">
                   <a :href="'player?id='+p.id+'&noredirect'">{{ p.name }}</a>
                   <span
                     v-if="p.isSurrendered"
@@ -151,6 +165,7 @@
                     role="status">BOT</span>
                   <PlayerEloBadge :playerName="p.name" :playerUser="p.discordId" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
                 </span>
+                <span v-else>{{ p.name }}</span>
                 <div class="column-corporation">
                   <div v-for="(corporationName, index) in getCorporationName(p)" :key="index" v-i18n>{{ corporationName }}</div>
                 </div>
@@ -187,16 +202,17 @@
           <div v-for="p in playersInPlace" :key="p.color" class="game-end-column">
             <div class="game-end-winner-scorebreak-player-title">
               <div :class="'game-end-player ' + getEndGamePlayerRowColorClass(p.color)">
-                <span class="game-end-name-and-elo">
+                <span v-if="p.marsBot === undefined" class="game-end-name-and-elo">
                   <a :href="'player?id='+p.id+'&noredirect'">{{ p.name }}</a>
                   <PlayerEloBadge :playerName="p.name" :playerUser="p.discordId" :eloDelta="getEloDeltaForPlayer(p)" tooltipCss="tooltip tooltip-top" />
                 </span>
+                <span v-else>{{ p.name }}</span>
               </div>
             </div>
             <div v-for="v in p.victoryPointsBreakdown.detailsCards" :key="v.cardName">
               <div class="game-end-column-row">
                 <div class="game-end-column-vp">{{ v.victoryPoint }}</div>
-                <div class="game-end-column-text" v-i18n>{{ v.cardName }}</div>
+                <div class="game-end-column-text"><span v-i18n>{{ v.cardName }}</span>{{ marsBotVPNote(p, v.cardName) }}</div>
               </div>
             </div>
             <div class="game-end-column-row">
@@ -324,7 +340,7 @@ import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {MADetail} from '@/common/game/VictoryPointsBreakdown';
 import {AwardName} from '@/common/ma/AwardName';
 import {buildEloResultsForPlayers, EloResultRow, ensureEloLoaded, findMatchingEloGame, sharedEloState} from '@/client/utils/elo';
-import {compareCompletionRank, hasSameCompletionRank, isLastActivePlayerFinish} from '@/common/game/CompletionOutcome';
+import {compareCompletionRank, isLastActivePlayerFinish} from '@/common/game/CompletionOutcome';
 
 function playerCompletionRank(player: PublicPlayerModel, shareRemainingPlaces = false, vp = player.victoryPointsBreakdown.total) {
   return {
@@ -365,32 +381,14 @@ export default defineComponent({
       return `${paths.END_GAME_LOG}?id=${this.participant.id}`;
     },
     playersInPlace(): Array<PublicPlayerModel> {
-      const copy = [...this.participant.players];
-      const shareRemainingPlaces = this.lastActivePlayerFinish;
-      copy.sort((a: PublicPlayerModel, b: PublicPlayerModel) => {
-        return compareCompletionRank(playerCompletionRank(a, shareRemainingPlaces, this.playerRankingScore(a)), playerCompletionRank(b, shareRemainingPlaces, this.playerRankingScore(b)));
-      });
-      return copy;
+      return [...this.scoredPlayers].sort((a, b) => this.comparePlayerPlaces(a, b));
     },
-    winners() {
-      const sortedPlayers = this.playersInPlace;
-      const firstWinner = sortedPlayers[0];
-      const winners: PublicPlayerModel[] = [firstWinner];
-      for (let i = 1; i < sortedPlayers.length; i++) {
-        if (hasSameCompletionRank(
-          playerCompletionRank(sortedPlayers[i], this.lastActivePlayerFinish, this.playerRankingScore(sortedPlayers[i])),
-          playerCompletionRank(firstWinner, this.lastActivePlayerFinish, this.playerRankingScore(firstWinner)),
-        )) {
-          winners.push(sortedPlayers[i]);
-        }
-      }
-      return winners;
-    },
-    isSoloGame(): boolean {
-      return this.participant.players.length === 1;
+    winners(): Array<PublicPlayerModel> {
+      const firstWinner = this.playersInPlace[0];
+      return firstWinner === undefined ? [] : this.playersInPlace.filter((player) => this.comparePlayerPlaces(player, firstWinner) === 0);
     },
     vpDataset(): ReadonlyArray<DataSet> {
-      return this.participant.players.map((player) => {
+      return this.scoredPlayers.map((player) => {
         return {
           label: player.name,
           data: player.victoryPointsByGeneration,
@@ -451,6 +449,19 @@ export default defineComponent({
     constants(): typeof constants {
       return constants;
     },
+    marsBotPlayer(): PublicPlayerModel | undefined {
+      return this.participant.players.find((player) => player.marsBot !== undefined);
+    },
+    /** The players with a score. MarsBot has none after a win at the generation limit (rulebook A, p.10). */
+    scoredPlayers(): Array<PublicPlayerModel> {
+      return this.participant.players.filter((player) => !player.marsBot?.instantWin);
+    },
+    /** True when the human outscores MarsBot. MarsBot wins ties. */
+    automaHumanWins(): boolean {
+      const marsBotPlayer = this.marsBotPlayer;
+      return marsBotPlayer !== undefined &&
+        this.participant.players[0].victoryPointsBreakdown.total > marsBotPlayer.victoryPointsBreakdown.total;
+    },
   },
   data(): {tileView: TileView, eloResults: Array<EloResultRow>} {
     return {
@@ -480,8 +491,21 @@ export default defineComponent({
     cycleTileView(): void {
       this.tileView = nextTileView(this.tileView);
     },
+    comparePlayerPlaces(a: PublicPlayerModel, b: PublicPlayerModel): number {
+      const aIsMarsBot = a.marsBot !== undefined;
+      const bIsMarsBot = b.marsBot !== undefined;
+      if (aIsMarsBot !== bIsMarsBot) {
+        // Automa uses VP only, with ties going to MarsBot regardless of M€.
+        return b.victoryPointsBreakdown.total - a.victoryPointsBreakdown.total || (aIsMarsBot ? -1 : 1);
+      }
+      const shareRemainingPlaces = this.lastActivePlayerFinish;
+      return compareCompletionRank(
+        playerCompletionRank(a, shareRemainingPlaces, this.playerRankingScore(a)),
+        playerCompletionRank(b, shareRemainingPlaces, this.playerRankingScore(b)),
+      );
+    },
     getPlayerPlaceLabel(player: PublicPlayerModel): string {
-      if (this.lastActivePlayerFinish && player.isSurrendered) {
+      if (this.game.mode !== 'automa' && this.lastActivePlayerFinish && player.isSurrendered) {
         return this.players.length === 2 ? '2' : `2–${this.players.length}`;
       }
       const sortedPlayers = this.playersInPlace;
@@ -492,15 +516,15 @@ export default defineComponent({
         return '—';
       }
       let place = index + 1;
-      while (place > 1 && hasSameCompletionRank(
-        playerCompletionRank(sortedPlayers[place - 1], this.lastActivePlayerFinish, this.playerRankingScore(sortedPlayers[place - 1])),
-        playerCompletionRank(sortedPlayers[place - 2], this.lastActivePlayerFinish, this.playerRankingScore(sortedPlayers[place - 2])),
-      )) {
+      while (place > 1 && this.comparePlayerPlaces(sortedPlayers[place - 1], sortedPlayers[place - 2]) === 0) {
         place--;
       }
       return String(place);
     },
     async fetchEloResults() {
+      if (this.game.mode === 'automa') {
+        return;
+      }
       await ensureEloLoaded(true);
       if (!sharedEloState.loaded) {
         return;
@@ -591,6 +615,11 @@ export default defineComponent({
         ],
       };
       return translateMessage(message);
+    },
+    /** What follows the name of one of MarsBot's VP lines: the M€ rate. */
+    marsBotVPNote(player: PublicPlayerModel, name: string): string {
+      const mcPerVP = player.marsBot?.mcPerVP;
+      return name === 'M€ to VP' && mcPerVP !== undefined ? ` (${mcPerVP} M€/VP)` : '';
     },
   },
 });

@@ -168,7 +168,7 @@ describe('cardImpact', () => {
     others[0].steel = 0;
     const [withEmpty] = computeCardImpact(me, new Sabotage()) ?? [];
     expect(withEmpty.targets?.map((t) => t.empty === true)).deep.eq([true, false, false, false]); // Keeps its column
-    expect(game5.isSoloMode()).is.false;
+    expect(game5.gameMode).to.eq('multiplayer');
   });
 
   it('applies the plant-tag threshold of Nitrogen-Rich Asteroid with wild tags', () => {

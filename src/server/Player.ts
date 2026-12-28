@@ -849,7 +849,7 @@ export class Player implements IPlayer {
 
   public runResearchPhase(restoring: boolean = false): void {
     const additionalResearch = this.game.additionalResearch;
-    if (!restoring && (!this.game.gameOptions.draftVariant || this.game.isSoloMode())) {
+    if (!restoring && (!this.game.gameOptions.draftVariant || this.game.gameMode === 'solo')) {
       this.draftedCards = newStandardDraft(this.game).draw(this);
     }
 
@@ -1130,6 +1130,19 @@ export class Player implements IPlayer {
 
     if (totalToPay < cardCost) {
       throw new Error('Did not spend enough to pay for card');
+    }
+
+    // The card can have more costs, such as the M€ for the space of its tile.
+    const spent: Units = {
+      ...reserved,
+      megacredits: reserved.megacredits + payment.megacredits,
+      steel: reserved.steel + payment.steel,
+      titanium: reserved.titanium + payment.titanium,
+      plants: reserved.plants + payment.plants,
+      heat: reserved.heat + payment.heat,
+    };
+    if (!selectedCard.canPlayPostRequirements(this, {cost: 0, reserveUnits: spent})) {
+      throw new Error('This payment leaves too few M€ for the other costs of this card');
     }
 
     const deductCardResources = (amt: number | undefined, cardName: CardName) => {
@@ -1565,7 +1578,7 @@ export class Player implements IPlayer {
   }
 
   private fundAward(award: IAward): PlayerInput {
-    return new SelectOption(award.name, 'Fund - ' + '(' + award.name + ')').andThen(() => {
+    return new SelectOption(award.name, message('Fund - (${0})', (b) => b.award(award))).andThen(() => {
       this.game.defer(new SelectPaymentDeferred(this, this.awardFundingCost(), {title: 'Select how to pay for award'})).andThen((payment) => {
         this.game.fundAward(this, award, payment);
         if (this.game.gameOptions.expansions.conglomerates) {
@@ -2213,7 +2226,7 @@ export class Player implements IPlayer {
     if (claimableMilestones.length > 0) {
       const milestoneOption = new OrOptions().setTitle('Claim a milestone');
       milestoneOption.options = claimableMilestones.map(
-        (milestone) => new SelectOption(milestone.name, 'Claim - ' + '('+ milestone.name + ')').andThen(() => {
+        (milestone) => new SelectOption(milestone.name, message('Claim - (${0})', (b) => b.milestone(milestone))).andThen(() => {
           this.claimMilestone(milestone);
           return undefined;
         }));
@@ -2358,7 +2371,7 @@ export class Player implements IPlayer {
 
   private allOtherPlayersHavePassed(): boolean {
     const game = this.game;
-    if (game.isSoloMode()) {
+    if (game.gameMode === 'solo') {
       return true;
     }
     const players = game.players;

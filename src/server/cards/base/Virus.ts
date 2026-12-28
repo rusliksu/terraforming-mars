@@ -32,7 +32,7 @@ export class Virus extends Card implements IProjectCard {
   }
   public override bespokePlay(player: IPlayer): PlayerInput | undefined {
     const game = player.game;
-    if (game.isSoloMode()) {
+    if (game.gameMode === 'solo') {
       const option = player.resolveNeutralPlayerAttack('Remove plants or animals from the neutral opponent', {
         onAttack: () => {
           game.someoneHasRemovedOtherPlayersPlants = true;
@@ -54,7 +54,7 @@ export class Virus extends Card implements IProjectCard {
     // If no other player has resources to remove
     // assume player will remove nothing from themselves
     if (removeAnimals === undefined && removePlants === undefined) {
-      player.game.log('There was nobody to steal plants or animals from.');
+      player.game.log('There was nobody to remove plants or animals from.');
       return undefined;
     }
 

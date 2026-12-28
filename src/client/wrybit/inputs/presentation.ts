@@ -102,7 +102,7 @@ export type PaymentFormBinding = {
   descriptions: Record<SpendableResource, string>;
   warning: string | Message | undefined;
   showsave: boolean;
-  buttonLabel: string;
+  buttonLabel: string | Message;
   total: number;
   totalClass: string;
   totalTitle: string;

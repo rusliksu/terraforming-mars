@@ -193,6 +193,12 @@
     .setup-column {
       width: auto;
     }
+
+    // In a vertical stack the desktop zero flex basis would collapse the list below its header.
+    .setup-column--projects {
+      flex: none;
+      min-width: 0;
+    }
   }
 
   // Fixed app layout (player_home_fixed.less): columns fill the height below the turn order

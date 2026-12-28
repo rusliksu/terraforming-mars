@@ -85,6 +85,17 @@ const net = computed(() => props.cost + (props.reds ?? 0) - cashback.value);
   justify-items: start;
 }
 
+.project-cost-amount.synergy-toggle,
+.synergy-toggle .project-cost-amount {
+  padding-right: 15px;
+}
+
+.project-cost :deep(.synergy-hint) {
+  left: auto;
+  right: 0;
+  bottom: 5px;
+}
+
 .project-cost-label {
   color: #cbd1dd;
   font-size: 12px;
@@ -149,6 +160,13 @@ const net = computed(() => props.cost + (props.reds ?? 0) - cashback.value);
     gap: 3px;
 
     .resource-icon {width: 18px; height: 18px;}
+  }
+}
+
+@container (max-width: 315px) {
+  .project-cost-label {
+    max-width: 10em;
+    text-wrap: balance;
   }
 }
 </style>

@@ -5,7 +5,9 @@
     <template v-for="c in cards" :key="c.name">
       <label v-if="isVisible(c)" class="payments_cards">
         <input v-if="!c.isDisabled" class="hidden" type="radio" v-model="cardName" :value="c.name">
-        <Card class="cardbox" :card="c" />
+        <Card class="cardbox" :card="c">
+          <ProjectSynergies v-if="c.playCost && !c.isDisabled" :preview="c.playCost" />
+        </Card>
         <div v-if="c.additionalProjectCosts?.conglomeratesCost !== undefined" class="card-warning"
           v-i18n="[c.additionalProjectCosts.conglomeratesCost]"
           data-test="conglomerates-cost"
@@ -68,6 +70,7 @@ import {CardName} from '@/common/cards/CardName';
 import {SelectProjectCardToPlayResponse} from '@/common/inputs/InputResponse';
 import WarningsComponent from '@/client/components/WarningsComponent.vue';
 import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
+import ProjectSynergies from '@/client/components/cardImpact/ProjectSynergies.vue';
 import PaymentForm from '@/client/components/PaymentForm.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
 import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
@@ -202,6 +205,7 @@ export default defineComponent({
     Card,
     PaymentForm,
     CardImpactPanel,
+    ProjectSynergies,
     WarningsComponent,
   },
   created() {

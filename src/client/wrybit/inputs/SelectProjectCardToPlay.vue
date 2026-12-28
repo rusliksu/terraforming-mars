@@ -8,7 +8,9 @@
     <CardFilterEmptyHint v-if="nothingShown" @reset="resetCardFilter(handCardFilter)" />
     <label v-for="card in offeredCards" class="payments_cards" :class="visibilityClass(card)" :key="card.name">
       <input v-if="!card.isDisabled" class="hidden" type="radio" :checked="binding.cardName === card.name" :value="card.name" @change="binding.select(card.name)">
-      <Card class="cardbox" :card="card" />
+      <Card class="cardbox" :card="card">
+        <ProjectSynergies v-if="card.playCost && !card.isDisabled" :preview="card.playCost" />
+      </Card>
       <div v-if="card.additionalProjectCosts?.conglomeratesCost !== undefined" class="card-warning"
         v-i18n="[card.additionalProjectCosts.conglomeratesCost]" data-test="conglomerates-cost">
         This currently costs ${0} Coordination
@@ -43,6 +45,7 @@
 
 <script setup lang="ts">
 import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
+import ProjectSynergies from '@/client/components/cardImpact/ProjectSynergies.vue';
 import TabPanelFooterSlot from '@/client/wrybit/visuals/TabPanelFooterSlot.vue';
 import InputIntro from './InputIntro.vue';
 import TabPanelIntroSlot from './TabPanelIntroSlot.vue';

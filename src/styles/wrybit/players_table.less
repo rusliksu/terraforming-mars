@@ -186,6 +186,12 @@ each(@players, {
   min-width: 30px;
   color: #fff;
 
+  .synergy-hint {
+    position: static;
+    order: -1;
+    flex: none;
+  }
+
   .tag-count {
     zoom: 0.55;
     flex: none;
@@ -575,6 +581,7 @@ each(@players, {
 .players-table-discount {
   top: -5px;
   right: -3px;
+  z-index: 3;
   width: 14px;
   height: 14px;
   line-height: 15px;

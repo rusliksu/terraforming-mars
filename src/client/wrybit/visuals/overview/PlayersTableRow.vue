@@ -29,7 +29,7 @@
       <template v-if="section === 'score' && visibility.score">
         <div class="players-table-divider"></div>
         <HandDiscount class="players-table-cell players-table-cell--score" compact :amount="tagDetails.all.discount"
-          :tags="tagDiscounts" :conditional="tagDetails.conditionalDiscounts" :rebates="tagDetails.rebates">
+          :sources="tagDetails.discounts" :conditional="tagDetails.conditionalDiscounts" :rebates="tagDetails.rebates">
           <div class="tag-count tag-cards tag-type-main tooltip tooltip-bottom" :data-tooltip="$t('Cards in hand')"></div>
           <span class="players-table-counter" data-test="hand">{{ player.cardsInHandNbr ?? 0 }}</span>
           <span v-if="handDiscount !== ''" :class="['players-table-discount', {'players-table-discount--wide': handDiscount.length > 1}]" data-test="discount-all" :aria-label="handDiscountTitle">{{ handDiscount.replace('*', '') }}<b v-if="handDiscount.endsWith('*')" class="players-table-discount-mark">*</b></span>
@@ -190,9 +190,6 @@ export default defineComponent({
     },
     actionDetails() {
       return availableActionBuffs(this.player);
-    },
-    tagDiscounts() {
-      return this.tagDetails.tagsInOrder.filter((tag) => tag.discount > 0);
     },
     // A star marks discounts that apply to only some cards.
     handDiscount(): string {

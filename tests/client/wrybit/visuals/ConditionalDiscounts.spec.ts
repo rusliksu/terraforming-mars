@@ -12,7 +12,7 @@ describe('Wrybit conditional discount badges', () => {
     const wrapper = mount(PlayerTags, {...globalConfig, props: {player, playerView: fakeViewModel({thisPlayer: player})}});
     try {
       expect(wrapper.get('.hand-discount > .megacredits-container').text()).eq('-3*');
-      await wrapper.get('.hand-discount').trigger('mouseenter');
+      await wrapper.get('.hand-discount').trigger('pointerenter', {pointerType: 'mouse'});
       const tooltip = document.querySelector('.hand-discount-tooltip')!;
       expect(tooltip.querySelector('.discount-list-amount')!.textContent).eq('-17');
       expect(tooltip.querySelector('.discount-list-applies-to')!.textContent).eq('cards with requirements');

@@ -26,6 +26,14 @@ function model(tableau: PublicPlayerModel['tableau']): {player: PublicPlayerMode
 }
 
 describe('tagBuffs', () => {
+  it('removes the Pharmacy Union effect after the corporation is turned face down', () => {
+    const active = model([{name: CardName.PHARMACY_UNION}]);
+    expect(buildTagBuffs(active.player, active.view)[Tag.SCIENCE]?.map((buff) => buff.source)).deep.eq([CardName.PHARMACY_UNION]);
+
+    const inactive = model([{name: CardName.PHARMACY_UNION, isDisabled: true}, {name: CardName.VENUSIAN_ANIMALS}]);
+    expect(buildTagBuffs(inactive.player, inactive.view)[Tag.SCIENCE]?.map((buff) => buff.source)).deep.eq([CardName.VENUSIAN_ANIMALS]);
+  });
+
   it('attaches a tag-play trigger to the tag it reacts to', () => {
     const {player, view} = model([{name: CardName.VENUSIAN_ANIMALS}]);
     const science = buildTagBuffs(player, view)[Tag.SCIENCE] ?? [];

@@ -2,11 +2,33 @@ import {mount} from '@vue/test-utils';
 import {expect} from 'chai';
 import {globalConfig} from '../getLocalVue';
 import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
+import ProjectSynergies from '@/client/components/cardImpact/ProjectSynergies.vue';
 import {CardImpactLine} from '@/common/models/CardImpact';
 import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
 
 describe('CardImpactPanel', () => {
+  it('names the sources of a project discount and a multi-resource rebate without selecting the card', async () => {
+    const wrapper = mount(ProjectSynergies, {...globalConfig, props: {preview: {
+      base: 5, changes: [{source: CardName.RESEARCH_OUTPOST, amount: -1}],
+      rebates: [{source: CardName.OPTIMAL_AEROBRAKING, resources: [{resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3}]}],
+    }}});
+    try {
+      const event = new PointerEvent('click', {pointerType: 'touch', bubbles: true, cancelable: true});
+      wrapper.element.dispatchEvent(event);
+      await wrapper.vm.$nextTick();
+      expect(event.defaultPrevented).is.true;
+      const rows = document.querySelectorAll('.tag-buffs-row');
+      expect(Array.from(rows, (row) => row.querySelector('.tag-buffs-source')?.textContent))
+        .deep.eq(['Research Outpost', 'Optimal Aerobraking']);
+      expect(rows[0].querySelector('.card-resource-money')?.textContent).eq('-1');
+      expect(rows[1].querySelectorAll('.card-resource-heat')).has.length(3);
+      expect(rows[1].querySelector('.card-resource-money')?.textContent).eq('3');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('renders nothing without impact', () => {
     const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {name: CardName.ANTS}}});
     expect(wrapper.find('.card-impact').exists()).is.false;

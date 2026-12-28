@@ -210,6 +210,8 @@ export function fakeVictoryPointsBreakdown(overrides?: Partial<VictoryPointsBrea
     moonHabitats: 0,
     moonMines: 0,
     moonRoads: 0,
+    venusCloudCities: 0,
+    venusGasMines: 0,
     planetaryTracks: 0,
     victoryPoints: 0,
     total: 0,

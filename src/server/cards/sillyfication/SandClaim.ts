@@ -22,7 +22,7 @@ export class SandClaim extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'X83',
         renderData: CardRenderer.builder((b) => {
-          b.text('Reserve', {size: Size.SMALL}).emptyTile('normal', {amount: 3, digit: true}).br;
+          b.text('Reserve', {size: Size.SMALL}).emptyTile({amount: 3, digit: true}).br;
           b.description('Place your markers on 3 non-reserved areas. Only you may place a tile there.');
         }),
       },

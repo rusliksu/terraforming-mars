@@ -18,7 +18,7 @@ export class LakefrontResortsRebalanced extends LakefrontResorts {
         b.megacredits(46);
         b.corpBox('effect', (ce) => ce.effect('When any ocean tile is placed, increase your M€ production 1 step. Your bonus for placing adjacent to oceans is 3 M€ instead of 2 M€.', (eb) => {
           eb.oceans(1, {all}).colon().production((pb) => pb.megacredits(1));
-          eb.emptyTile('normal').oceans(1).startEffect.megacredits(3);
+          eb.emptyTile({touchesNext: true}).oceans(1).startEffect.megacredits(3);
         }));
       }),
     };

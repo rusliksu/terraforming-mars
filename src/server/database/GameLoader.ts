@@ -255,7 +255,7 @@ export class GameLoader implements IGameLoader {
           console.error(`GameLoader:loadGame: game ${gameId} not found`);
           return undefined;
         }
-        let game: IGame = Game.deserialize(serializedGame, {saveGame: this.saveGame.bind(this)});
+        let game: IGame = Game.deserialize(serializedGame, {saveGame: this.saveGame.bind(this), resumeSavedAction: true});
         game = await this.restoreReplayJournal(game);
         await this.add(game);
         this.reconcileGame(game);
@@ -335,7 +335,7 @@ export class GameLoader implements IGameLoader {
         if (!needsBotRecovery(serialized)) {
           continue;
         }
-        const game = await this.restoreReplayJournal(Game.deserialize(serialized, {saveGame: this.saveGame.bind(this)}));
+        const game = await this.restoreReplayJournal(Game.deserialize(serialized, {saveGame: this.saveGame.bind(this), resumeSavedAction: true}));
         await this.add(game);
         games.push(game);
       } catch (_error) {

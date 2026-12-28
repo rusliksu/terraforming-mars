@@ -1,5 +1,7 @@
 import type {CreateGameModel} from './CreateGameModel';
 import {BoardName} from '@/common/boards/BoardName';
+import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
+import {boardOptions} from '@/common/boards/randomBoardOptions';
 import type {CreateModelView, ScalarCreateField} from '@/client/wrybit/create/controlledFields';
 
 /** Explicit data projection; component instances and methods never enter the view model. */
@@ -75,9 +77,9 @@ export function projectCreateModel(owner: CreateGameModel): CreateModelView {
 
 export function setCreateField<K extends ScalarCreateField>(owner: CreateGameModel, key: K, value: CreateGameModel[K]): void {
   if (key === 'board') {
-    const board = value as BoardName;
+    const board = value as BoardName | RandomBoardOption;
     owner.board = board;
-    owner.boards = [board];
+    owner.boards = board === RandomBoardOption.OFFICIAL || board === RandomBoardOption.ALL ? [...boardOptions(board)] : [board];
     return;
   }
   (owner as unknown as Record<string, unknown>)[key as string] = value;

@@ -104,9 +104,9 @@
               <template v-for="group in boardGroups" :key="group.title">
 
                 <CollapsibleSection variant="subhead" :title="group.title" :collapsible="group.fan" storageKey="fanBoards">
-                  <div class="create-game-chip-grid" :class="{'create-game-chip-grid--muted': randomBoard}">
+                  <div class="create-game-chip-grid" :class="{'create-game-chip-grid--muted': randomPreset !== undefined}">
                     <ChoiceChip v-for="boardName in group.boards" :key="boardName"
-                      :label="boardName" :capitalized="true" :selected="board === boardName"
+                      :label="boardName" :capitalized="true" :selected="randomPreset === undefined && binding.model.boards.includes(boardName)"
                       @select="board = boardName">
                       <template #icon><span :class="binding.boardClass(boardName)"></span></template>
                     </ChoiceChip>
@@ -282,6 +282,7 @@ import CreateGameBoardPreview from './CreateGameBoardPreview.vue';
 import CustomCardListCard from './CustomCardListCard.vue';
 import {BoardName} from '@/common/boards/BoardName';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
+import {boardOptions} from '@/common/boards/randomBoardOptions';
 import GoalButton from '@/client/components/create/goals/GoalButton.vue';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -436,7 +437,18 @@ function fanNote(group: ExpansionGroup) {
 const hasExpansionOptions = computed(() => (['venus', 'venusPhase2', 'turmoil', 'moon', 'ares'] as const).some((key) => expansions.value[key]));
 const board = field('board') as WritableComputedRef<BoardName | RandomBoardOption | undefined>;
 const namedBoard = ref<BoardNameType>(BoardName.THARSIS);
-const randomBoard = computed({get: () => board.value === RandomBoardOption.OFFICIAL || board.value === RandomBoardOption.ALL,
+// Restored settings use concrete boards. A smaller pool selected in classic mode is neither preset.
+const randomPreset = computed(() => {
+  const selected = props.binding.model.boards;
+  return RANDOM_BOARD_OPTIONS.find(({value}) => {
+    if (selected.length === 1) {
+      return board.value === value;
+    }
+    const preset = boardOptions(value);
+    return preset.length === selected.length && preset.every((name) => selected.includes(name));
+  })?.value;
+});
+const randomBoard = computed({get: () => props.binding.model.boards.length > 1 || randomPreset.value !== undefined,
   set: (random) => {
     if (random && !randomBoard.value) {
       namedBoard.value = board.value as BoardNameType; board.value = RandomBoardOption.OFFICIAL;
@@ -445,7 +457,7 @@ const randomBoard = computed({get: () => board.value === RandomBoardOption.OFFIC
       board.value = namedBoard.value;
     }
   }});
-const randomBoardScope = computed({get: () => board.value ?? RandomBoardOption.OFFICIAL, set: (scope: string | number) => {
+const randomBoardScope = computed({get: () => randomPreset.value ?? '', set: (scope: string | number) => {
   if (scope === RandomBoardOption.OFFICIAL || scope === RandomBoardOption.ALL) {
     board.value = scope;
   }

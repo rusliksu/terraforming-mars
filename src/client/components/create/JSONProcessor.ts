@@ -17,8 +17,9 @@ import {fromGameOptions, toGameOptions} from './goals/conversions';
 import {RandomMAOptionType} from '@/common/ma/RandomMAOptionType';
 import {CustomMA} from '@/common/ma/CustomMA';
 
-type JSONProcessorOptions = {
+export type JSONProcessorOptions = {
   preserveAsyncGame?: boolean;
+  preserveBotGame?: boolean;
 };
 
 function safeBoolean(val: JSONValue): boolean {
@@ -86,12 +87,13 @@ export class JSONProcessor {
     if (validationErrors.length > 0) {
       throw new Error(validationErrors.join('\n'));
     }
+    const botGame = options.preserveBotGame === true && json.botGame === true;
     const normalizedPlayers = players.map((player) => {
       const {telegramID, ...safePlayer} = player;
       void telegramID;
       return {
         ...safePlayer,
-        isBot: false,
+        isBot: botGame && player.isBot === true,
         ...(isAiLevel(player.aiLevel) ? {aiLevel: player.aiLevel} : {}),
         preludeHandicap: normalizePreludeHandicap(player.preludeHandicap),
         name: normalizePlayerNameForColor(player.color, player.name),
@@ -142,7 +144,7 @@ export class JSONProcessor {
     this.model.showBannedCards = false;
     this.model.showIncludedCards = false;
     this.model.turnBasedGame = options.preserveAsyncGame === true && json.turnBasedGame === true;
-    this.model.botGame = false;
+    this.model.botGame = botGame;
 
     const oldExpansionFields: Partial<Record<Expansion, string>> = {
       corpera: json_constants.CORPORATEERA,

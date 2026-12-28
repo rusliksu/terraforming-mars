@@ -37,24 +37,27 @@ describe('CreateGameSettingsStorage', () => {
     });
   });
 
-  it('sanitizes transient custom fields before saving settings', () => {
+  it('keeps game modes and bot seats but strips contacts and the cloned game', () => {
     storage.saveSettings({
       turnBasedGame: true,
       botGame: true,
       clonedGamedId: 'g123',
       players: [
-        {name: 'Alice', color: 'red', beginner: false, handicap: 0, first: false, isBot: true, telegramID: '111'},
+        {name: 'Alice', color: 'red', beginner: false, handicap: 0, first: false, isBot: true, telegramID: '111', discordId: '222'},
       ],
     });
 
     const settings = storage.loadSettings()!;
     const players = settings.players as Array<Record<string, unknown>>;
 
-    expect(settings.turnBasedGame).eq(false);
-    expect(settings.botGame).eq(false);
+    expect(settings.turnBasedGame).eq(true);
+    expect(settings.botGame).eq(true);
     expect(settings).not.to.have.property('clonedGamedId');
     expect(players[0]).not.to.have.property('telegramID');
-    expect(players[0].isBot).eq(false);
+    expect(players[0]).not.to.have.property('discordId');
+    expect(players[0].isBot).eq(true);
+    expect(localStorage.getItem('tm_last_settings')).not.to.contain('discordId');
+    expect(localStorage.getItem('tm_last_settings')).not.to.contain('telegramID');
   });
 
   it('migrates old settings that already contain transient custom fields', () => {

@@ -25,6 +25,7 @@ import {ApiLogout} from '../routes/ApiLogout';
 import {ApiMapLibrary} from '../routes/ApiMapLibrary';
 import {ApiMapLibraryReview} from '../routes/ApiMapLibraryReview';
 import {ApiMetrics} from '../routes/ApiMetrics';
+import {ApiMyGames} from '@/server/routes/ApiMyGames';
 import {ApiPlayer} from '../routes/ApiPlayer';
 import {ApiProfile} from '../routes/ApiProfile';
 import {ApiReplay} from '../routes/ApiReplay';
@@ -133,6 +134,7 @@ const handlers: Map<string, IHandler> = new Map(
     [paths.API_HEAP_SNAPSHOT, ApiHeapSnapshot.INSTANCE],
     [paths.API_IPS, ApiIPs.INSTANCE],
     [paths.API_METRICS, ApiMetrics.INSTANCE],
+    [paths.API_MY_GAMES, ApiMyGames.INSTANCE],
     [paths.API_PLAYER, ApiPlayer.INSTANCE],
     [paths.API_REPLAY, ApiReplay.INSTANCE],
     [paths.API_STATS, ApiStats.INSTANCE],

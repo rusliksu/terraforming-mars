@@ -12,4 +12,3 @@ export class DeltaProjectLevelRequirement extends InequalityRequirement {
     return player.deltaProjectData?.position ?? 0;
   }
 }
-

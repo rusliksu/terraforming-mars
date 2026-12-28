@@ -160,13 +160,19 @@ describe('PlayerTags', () => {
     try {
       const hand = overview.get('.hand-discount');
       expect(hand.get('.megacredits').text()).eq('-2');
-      expect(hand.find('.synergy-hint').exists()).is.true;
+      expect(hand.find('.synergy-hint').exists()).is.false;
+      expect(overview.get('[data-test="discount-space"]').element.parentElement?.querySelector('.synergy-hint')).eq(null);
       expect(hand.get('.tag-count-display').text()).eq('9');
       await hand.trigger('pointerenter', {pointerType: 'mouse'});
       const sources = [...document.querySelectorAll('.hand-discount-tooltip .discount-list-source')];
       expect(sources.map((element) => element.textContent)).to.have.members(['Iapetus', 'Research Outpost', 'Space Station']);
       expect(sources.find((element) => element.textContent === 'Research Outpost')?.closest('tr')?.textContent).contains('-1');
       expect(sources.find((element) => element.textContent === 'Space Station')?.closest('tr')?.textContent).contains('Space');
+      await overview.setProps({player: {...player, cardDiscount: 0, tableau: [player.tableau[1]]}});
+      expect(hand.find('.megacredits').exists()).is.false;
+      expect(hand.find('.synergy-hint').exists()).is.true;
+      await overview.setProps({player: {...player, cardDiscount: 0, tableau: []}});
+      expect(overview.find('.hand-discount').exists()).is.false;
     } finally {
       overview.unmount();
     }

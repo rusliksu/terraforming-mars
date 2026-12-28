@@ -53,8 +53,11 @@ describe('Wrybit player table with our public data', () => {
       expect(cellIndex('[data-test="played-cards"]')).lessThan(cells.findIndex((cell) => cell.classes().includes('players-table-cell--tag')));
       expect(wrapper.get('[data-test="tag-power"] .players-table-discount').text()).eq('-3');
       expect(wrapper.get('[data-test="discount-all"]').text()).eq('*');
+      expect(wrapper.find('.hand-discount .synergy-hint').exists()).is.false;
+      expect(wrapper.find('[data-test="tag-power"] .synergy-hint').exists()).is.false;
       expect(wrapper.get('[data-test="rebate-event"]').text()).eq('+3');
       const eventTag = wrapper.get('[data-test="tag-event"]');
+      expect(eventTag.find('.synergy-hint').exists()).is.false;
       await eventTag.trigger('pointerenter', {pointerType: 'mouse'});
       expect(document.querySelector('.tag-buffs-popup .card-resource-money')?.textContent).eq('3');
       expect(document.querySelector('.tag-buffs-popup .card-container')).eq(null);

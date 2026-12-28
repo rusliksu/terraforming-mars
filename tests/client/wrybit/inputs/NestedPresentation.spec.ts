@@ -54,6 +54,10 @@ describe('nested permanent input controllers', () => {
       const wrapper = mountProject(input, wrybit);
       try {
         await flushPromises();
+        const markers = wrapper.findAll('.payments_cards .card-cost-and-tags .project-synergies');
+        expect(markers).has.length(1);
+        expect(markers[0].element.nextElementSibling?.classList.contains('card-tags')).is.true;
+        expect(markers[0].find('.synergy-hint').exists()).is.true;
         expect(wrapper.get('[data-test="price-change"]').text()).eq('−5');
         expect(wrapper.get('[data-test="pay-now"]').text()).eq('26');
         expect(wrapper.getComponent(PaymentForm).props('cost')).eq(26);

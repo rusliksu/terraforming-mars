@@ -15,24 +15,19 @@ const label = computed(() => props.preview.changes.length ? 'Card discounts' : '
 
 <style scoped lang="less">
 .card-container .project-synergies {
-  position: absolute;
-  left: 19px;
-  top: 16px;
-  width: 26px;
+  display: grid;
+  place-items: center;
+  margin-left: auto;
+  // Four printed tags leave less space between the price and the first tag.
+  flex: 0 1 24px;
+  min-width: 0;
+  container-type: inline-size;
   height: 26px;
-  z-index: 15;
   pointer-events: auto;
 
   :deep(.synergy-hint) {
-    left: 5px;
-    bottom: 5px;
-    width: 16px;
-    height: 16px;
-
-    &::before {
-      font-size: 13px;
-      line-height: 14px;
-    }
+    position: static;
+    font-size: min(18px, 100cqi);
   }
 }
 </style>

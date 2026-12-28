@@ -91,9 +91,10 @@ const net = computed(() => props.cost + (props.reds ?? 0) - cashback.value);
 }
 
 .project-cost :deep(.synergy-hint) {
-  left: auto;
+  top: auto;
   right: 0;
   bottom: 5px;
+  font-size: 13px;
 }
 
 .project-cost-label {

@@ -7,6 +7,7 @@
       <div v-if="!isStandardProject" class="card-cost-and-tags">
         <CardCost :amount="cost" :newCost="reducedCost" :titanium="isInfrastructure" />
         <CardHelp v-if="hasHelpText" :name="card.name" :hovering="hovering" />
+        <slot name="beforeTags"></slot>
         <CardTags :tags="tags" />
       </div>
       <CardTitle :title="card.name" :type="cardType" :displayTitle="card.combinedDisplayName ?? cardMetadata.displayName" :tags="tags" />

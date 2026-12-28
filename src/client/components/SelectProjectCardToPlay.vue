@@ -6,7 +6,9 @@
       <label v-if="isVisible(c)" class="payments_cards">
         <input v-if="!c.isDisabled" class="hidden" type="radio" v-model="cardName" :value="c.name">
         <Card class="cardbox" :card="c">
-          <ProjectSynergies v-if="c.playCost && !c.isDisabled" :preview="c.playCost" />
+          <template #beforeTags>
+            <ProjectSynergies v-if="c.playCost && !c.isDisabled" :preview="c.playCost" />
+          </template>
         </Card>
         <div v-if="c.additionalProjectCosts?.conglomeratesCost !== undefined" class="card-warning"
           v-i18n="[c.additionalProjectCosts.conglomeratesCost]"

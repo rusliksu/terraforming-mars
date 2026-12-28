@@ -1,5 +1,5 @@
 <template>
-  <SynergyTooltip :enabled="buffs.length > 0" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': buffs.length}">
+  <SynergyTooltip :enabled="buffs.length > 0" :hasBadge="hasBadge" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': buffs.length}">
     <slot></slot>
     <template #popup>
       <span class="tag-buffs-description">{{ $t(label) }}</span>
@@ -38,6 +38,7 @@ import {PartyName} from '@/common/turmoil/PartyName';
 const props = defineProps<{
   buffs: ReadonlyArray<Synergy>;
   label: string;
+  hasBadge?: boolean;
 }>();
 
 const parties = new Set<string>(Object.values(PartyName));

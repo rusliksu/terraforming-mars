@@ -3,7 +3,7 @@
     @pointerenter="show" @pointerleave="leave" @pointerdown="touchDown = $event.pointerType === 'touch'"
     @focus="show" @blur="open = false" @keydown.esc="open = false" @click="show">
     <slot></slot>
-    <span v-if="enabled" class="synergy-hint" aria-hidden="true"></span>
+    <span v-if="enabled && !hasBadge" class="synergy-hint" aria-hidden="true"></span>
     <Teleport to="body">
       <div v-if="open && enabled" ref="popup" :id="tooltipId" class="synergy-popup" :class="popupClass" role="tooltip"
         :style="position" :data-test="popupClass" @pointerleave="leave" @click.stop>
@@ -18,6 +18,7 @@ import {nextTick, ref, useId, watch} from 'vue';
 
 const props = defineProps<{
   enabled: boolean;
+  hasBadge?: boolean;
   popupClass: string;
 }>();
 
@@ -148,25 +149,18 @@ watch(open, (visible, _, onCleanup) => {
 .synergy-hint {
   position: absolute;
   z-index: 12;
-  bottom: 1px;
-  left: -2px;
-  box-sizing: border-box;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1px solid #08273c;
-  box-shadow: 0 1px 2px #0009;
-  background: #88e8ff;
-  color: #0e2330;
-  pointer-events: none;
+  top: -5px;
+  right: -2px;
+  width: 1em;
+  height: 1em;
+  background: url(/assets/resources/megacredit.png) center / contain no-repeat;
+  color: #000;
+  font: bold 16px / 1.4 Arial, sans-serif;
+  text-align: center;
   text-shadow: none;
 
   &::before {
-    content: 'i';
-    display: block;
-    font: bold 10px / 10px Arial, sans-serif;
-    text-align: center;
-    text-transform: none;
+    content: '*';
   }
 }
 </style>

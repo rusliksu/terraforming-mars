@@ -16,7 +16,8 @@
         <div class="players-table-divider"></div>
         <template v-for="(group, groupIndex) in tagColumns" :key="groupIndex">
           <div v-if="groupIndex > 0" class="players-table-tag-separator"></div>
-          <TagBuffs v-for="tag in group" :key="tag" :buffs="tagBuffs[tag] ?? []" :label="tag" :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': !tagDetail(tag).count && tagDetail(tag).discount === 0 && !tagDetail(tag).rebate && tagDetail(tag).substitution === undefined}]" :data-test="'tag-' + tag">
+          <TagBuffs v-for="tag in group" :key="tag" :buffs="tagBuffs[tag] ?? []" :label="tag" :hasBadge="tagDetail(tag).discount > 0 || !!tagDetail(tag).rebate"
+            :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': !tagDetail(tag).count && tagDetail(tag).discount === 0 && !tagDetail(tag).rebate && tagDetail(tag).substitution === undefined}]" :data-test="'tag-' + tag">
             <Tag :tag="(tag as CardTag)" size="big" type="secondary" />
             <span :class="tagCounterClasses(tag)"><span v-if="protectedTags.includes(tag)" class="players-table-protection shield-icon" :data-test="'protection-' + tag"></span>{{ tagDetail(tag).count || '·' }}<PlayerTagSubstitution v-if="tagDetail(tag).substitution !== undefined" :tag="tagDetail(tag).substitution!" :data-test="'substitution-' + tag" /></span>
             <span v-if="tagDetail(tag).discount > 0" class="players-table-discount" :data-test="'discount-' + tag" :title="$t('Discount')">-{{ tagDetail(tag).discount }}</span>

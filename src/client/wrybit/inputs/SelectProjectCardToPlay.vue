@@ -9,7 +9,9 @@
     <label v-for="card in offeredCards" class="payments_cards" :class="visibilityClass(card)" :key="card.name">
       <input v-if="!card.isDisabled" class="hidden" type="radio" :checked="binding.cardName === card.name" :value="card.name" @change="binding.select(card.name)">
       <Card class="cardbox" :card="card">
-        <ProjectSynergies v-if="card.playCost && !card.isDisabled" :preview="card.playCost" />
+        <template #beforeTags>
+          <ProjectSynergies v-if="card.playCost && !card.isDisabled" :preview="card.playCost" />
+        </template>
       </Card>
       <div v-if="card.additionalProjectCosts?.conglomeratesCost !== undefined" class="card-warning"
         v-i18n="[card.additionalProjectCosts.conglomeratesCost]" data-test="conglomerates-cost">

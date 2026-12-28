@@ -14,6 +14,7 @@ describe('CardImpactPanel', () => {
       rebates: [{source: CardName.OPTIMAL_AEROBRAKING, resources: [{resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3}]}],
     }}});
     try {
+      expect(wrapper.findAll('.synergy-hint')).has.length(1);
       const event = new PointerEvent('click', {pointerType: 'touch', bubbles: true, cancelable: true});
       wrapper.element.dispatchEvent(event);
       await wrapper.vm.$nextTick();
@@ -24,6 +25,9 @@ describe('CardImpactPanel', () => {
       expect(rows[0].querySelector('.card-resource-money')?.textContent).eq('-1');
       expect(rows[1].querySelectorAll('.card-resource-heat')).has.length(3);
       expect(rows[1].querySelector('.card-resource-money')?.textContent).eq('3');
+      await wrapper.setProps({preview: {base: 5, changes: [], rebates: []}});
+      expect(wrapper.find('.synergy-hint').exists()).is.false;
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
     } finally {
       wrapper.unmount();
     }

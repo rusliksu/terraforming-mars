@@ -8,7 +8,6 @@ import {RebateResource, rebateRules} from '@/common/cards/CardRebates';
 import {Tag} from '@/common/cards/Tag';
 import {Resource} from '@/common/Resource';
 import {PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
-import {CardModel} from '@/common/models/CardModel';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {cardDiscounts, cardRebates, hasActiveEffects} from '@/client/components/overview/discounts';
@@ -163,20 +162,6 @@ export function paymentSynergy(source: string, amount: number, resource: Resourc
   const minimum = rebateRules(source as CardName).some((entry) => entry.trigger === 'base20');
   const condition = minimum ? [stockIcon({resource: Resource.MEGACREDITS, amount: 20})] : rule?.condition ?? [];
   return {source, minimum, text: `${amount} ${RESOURCE_NAMES[resource]}`, icons: {condition, result: [stockIcon({resource, amount})]}};
-}
-
-/** Uses the same private price changes and rebates as the payment preview. */
-export function projectSynergies(preview: NonNullable<CardModel['playCost']>): Array<Synergy> {
-  const rows = preview.changes.map(({source, amount}) => paymentSynergy(source, amount));
-  for (const {source, resources} of preview.rebates) {
-    if (resources.length === 0) {
-      continue;
-    }
-    const first = resources[0];
-    const row = paymentSynergy(source, first.amount, first.resource);
-    rows.push({...row, text: rebateText(resources), icons: {...row.icons, result: resources.map(stockIcon)}});
-  }
-  return rows;
 }
 
 function cardDescription(card: ClientCard): string {

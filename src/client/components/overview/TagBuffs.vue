@@ -4,17 +4,18 @@
     <template #popup>
       <span class="tag-buffs-description">{{ $t(label) }}</span>
       <ul class="tag-buffs-list card-synergy" aria-hidden="true">
-        <li v-for="{buff, image, key} in sources" :key="key" class="tag-buffs-row" data-test="tag-buffs-row">
+        <li v-for="{buff, image, key, plain} in sources" :key="key" class="tag-buffs-row" :class="{'tag-buffs-plain': plain}" data-test="tag-buffs-row">
           <span class="tag-buffs-source">{{ $t(buff.source) }}</span>
-          <div class="tag-buffs-condition">
-            <img v-if="image" :src="image" alt="">
-            <span v-if="buff.minimum">≥</span>
-            <CardRowData v-if="buff.icons.condition.length" :rowData="buff.icons.condition" />
-            <i v-else-if="!image && !buff.kind" class="tag-cards"></i>
-          </div>
-          <span v-if="buff.kind === 'action'" class="card-red-arrow"></span>
-          <span v-else-if="buff.kind === 'fleet'" class="tag-buffs-separator">+</span>
-          <span v-else class="tag-buffs-separator">{{ buff.kind === 'substitution' ? '→' : '∶' }}</span>
+          <template v-if="!plain">
+            <div class="tag-buffs-condition">
+              <img v-if="image" :src="image" alt="">
+              <span v-if="buff.minimum">≥</span>
+              <CardRowData v-if="buff.icons.condition.length" :rowData="buff.icons.condition" />
+            </div>
+            <span v-if="buff.kind === 'action'" class="card-red-arrow"></span>
+            <span v-else-if="buff.kind === 'fleet'" class="tag-buffs-separator">+</span>
+            <span v-else class="tag-buffs-separator">{{ buff.kind === 'substitution' ? '→' : '∶' }}</span>
+          </template>
           <CardRowData v-if="buff.icons.result.length" :rowData="buff.icons.result" />
           <span v-else-if="buff.kind === 'protection'" class="shield-icon"></span>
           <span v-else-if="buff.points" class="card-impact-vp">{{ buff.points }} {{ $t('VP') }}</span>
@@ -60,7 +61,9 @@ const sources = computed(() => {
       return [];
     }
     seen.add(key);
-    return [{buff, key, image: sourceImage(buff.source)}];
+    const image = sourceImage(buff.source);
+    const plain = !image && !buff.kind && !buff.icons.condition.length;
+    return [{buff, key, image, plain}];
   });
 });
 </script>
@@ -121,7 +124,12 @@ const sources = computed(() => {
   .tag-buffs-condition {justify-self: end;}
   .tag-buffs-separator {color: #b7c3d6; font-size: 22px; justify-self: center;}
   .shield-icon {position: static;}
-  .tag-cards, img {width: 30px; height: 30px; background-size: contain; object-fit: contain;}
+  img {width: 30px; height: 30px; background-size: contain; object-fit: contain;}
+}
+
+.tag-buffs-plain {
+  display: flex;
+  justify-content: center;
 }
 
 @media (max-width: 500px) {

@@ -2,32 +2,24 @@ import {mount} from '@vue/test-utils';
 import {expect} from 'chai';
 import {globalConfig} from '../getLocalVue';
 import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
-import ProjectSynergies from '@/client/components/cardImpact/ProjectSynergies.vue';
 import {CardImpactLine} from '@/common/models/CardImpact';
 import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
 
 describe('CardImpactPanel', () => {
-  it('names the sources of a project discount and a multi-resource rebate without selecting the card', async () => {
-    const wrapper = mount(ProjectSynergies, {...globalConfig, props: {preview: {
-      base: 5, changes: [{source: CardName.RESEARCH_OUTPOST, amount: -1}],
-      rebates: [{source: CardName.OPTIMAL_AEROBRAKING, resources: [{resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3}]}],
+  it('shows a flat discount by name and amount without a card icon or a condition', async () => {
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {
+      name: CardName.ANTS, calculatedCost: 8,
+      playCost: {base: 9, changes: [{source: CardName.RESEARCH_OUTPOST, amount: -1}], rebates: []},
     }}});
     try {
-      expect(wrapper.findAll('.synergy-hint')).has.length(1);
-      const event = new PointerEvent('click', {pointerType: 'touch', bubbles: true, cancelable: true});
-      wrapper.element.dispatchEvent(event);
-      await wrapper.vm.$nextTick();
-      expect(event.defaultPrevented).is.true;
-      const rows = document.querySelectorAll('.tag-buffs-row');
-      expect(Array.from(rows, (row) => row.querySelector('.tag-buffs-source')?.textContent))
-        .deep.eq(['Research Outpost', 'Optimal Aerobraking']);
-      expect(rows[0].querySelector('.card-resource-money')?.textContent).eq('-1');
-      expect(rows[1].querySelectorAll('.card-resource-heat')).has.length(3);
-      expect(rows[1].querySelector('.card-resource-money')?.textContent).eq('3');
-      await wrapper.setProps({preview: {base: 5, changes: [], rebates: []}});
-      expect(wrapper.find('.synergy-hint').exists()).is.false;
-      expect(document.querySelector('.tag-buffs-popup')).eq(null);
+      expect(wrapper.get('.project-cost-source').text()).eq('Research Outpost −1');
+      expect(wrapper.find('.project-cost-source i').exists()).is.false;
+      await wrapper.get('.project-cost .tag-buffs-toggle').trigger('pointerenter', {pointerType: 'mouse'});
+      const row = document.querySelector('.tag-buffs-popup .tag-buffs-row');
+      expect(row?.querySelector('.tag-buffs-source')?.textContent).eq('Research Outpost');
+      expect(row?.querySelector('.card-resource-money')?.textContent).eq('-1');
+      expect(row?.querySelector('.tag-cards, .tag-buffs-condition, .tag-buffs-separator')).eq(null);
     } finally {
       wrapper.unmount();
     }

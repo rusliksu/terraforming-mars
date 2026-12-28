@@ -6,7 +6,6 @@
         <div v-if="showPlayerCube" :class="playerCubeClass"></div>
         <CardHelp v-if="helpText !== undefined" :name="card.name" :helpText="helpText" :hovering="hovering" />
         <CardAssembledInfo v-if="card.assembled !== undefined" :info="card.assembled" :title="card.combinedDisplayName ?? card.name" :hovering="hovering" />
-        <slot name="beforeTags"></slot>
         <CardTags :tags="tags" />
       </div>
       <CardTitle :title="card.name" :type="cardType" :displayTitle="card.combinedDisplayName ?? cardMetadata.displayName" :tags="tags" />

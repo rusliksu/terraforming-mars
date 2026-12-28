@@ -1,10 +1,10 @@
 <template>
   <div class="project-cost" data-test="project-cost-preview">
-    <TagBuffs v-if="preview.changes.length" class="project-cost-step" :buffs="discounts" label="Base cost">
+    <TagBuffs v-if="preview.changes.length" class="project-cost-step" :buffs="discounts" label="Base cost" hasBadge>
       <span class="project-cost-label">{{ $t('Base cost') }}</span>
       <span class="project-cost-amount"><s>{{ preview.base }}</s>
         <span class="project-cost-delta" :class="{'project-cost-extra': change > 0}" data-test="price-change">
-          {{ change > 0 ? '+' : change < 0 ? '−' : '±' }}{{ Math.abs(change) }}
+          {{ signed(change) }}
         </span>
       </span>
     </TagBuffs>
@@ -20,7 +20,7 @@
       <span class="project-cost-label">{{ $t('Rebates after play') }}</span>
       <div class="project-cost-returns">
         <TagBuffs v-for="gain in returns" :key="gain.resource" class="project-cost-amount" :data-test="'return-' + gain.resource"
-          :buffs="gain.sources" label="Rebates after play">
+          :buffs="gain.sources" label="Rebates after play" hasBadge>
           +{{ gain.amount }}<i :class="['resource-icon', 'resource-icon--' + gain.resource]" :aria-label="$t(gain.label)"></i>
         </TagBuffs>
       </div>
@@ -28,6 +28,17 @@
     <div v-if="cashback || reds" class="project-cost-step project-cost-net">
       <span class="project-cost-label">{{ net < 0 ? $t('Net gain') : $t('Net cost') }}</span>
       <span class="project-cost-amount" data-test="net-cost">{{ net < 0 ? '+' : '' }}{{ Math.abs(net) }}<i class="resource-icon resource-icon--megacredits" aria-label="M€"></i></span>
+    </div>
+    <div v-if="preview.changes.length || returns.length" class="project-cost-sources">
+      <span v-for="({source, amount}, index) in preview.changes" :key="'price-' + index" class="project-cost-source">
+        {{ $t(source) }} <b :class="{'project-cost-extra': amount > 0}">{{ signed(amount) }}</b>
+      </span>
+      <span v-for="({source, resources}, index) in preview.rebates" :key="'rebate-' + index" class="project-cost-source">
+        {{ $t(source) }}
+        <b v-for="({resource, amount}, i) in resources" :key="i">
+          +{{ amount }}<i :class="['resource-icon', 'resource-icon--' + resource]" :aria-label="$t(resourceName(resource))"></i>
+        </b>
+      </span>
     </div>
   </div>
 </template>
@@ -46,6 +57,14 @@ const props = defineProps<{
   reds?: number;
 }>();
 
+function signed(amount: number): string {
+  return (amount > 0 ? '+' : amount < 0 ? '−' : '±') + Math.abs(amount);
+}
+
+function resourceName(resource: Resource): string {
+  return resource === Resource.MEGACREDITS ? 'MegaCredits (M€)' : resource.charAt(0).toUpperCase() + resource.slice(1);
+}
+
 const change = computed(() => props.cost - props.preview.base);
 const discounts = computed(() => props.preview.changes.map(({source, amount}) => paymentSynergy(source, amount)));
 const returns = computed(() => ALL_RESOURCES.flatMap((resource) => {
@@ -62,8 +81,7 @@ const returns = computed(() => ALL_RESOURCES.flatMap((resource) => {
   }
   const amount = sum([...amounts.values()]);
   const sources = Array.from(amounts, ([source, value]) => paymentSynergy(source, value, resource));
-  const label = resource === Resource.MEGACREDITS ? 'MegaCredits (M€)' : resource.charAt(0).toUpperCase() + resource.slice(1);
-  return [{resource, label, amount, sources}];
+  return [{resource, label: resourceName(resource), amount, sources}];
 }));
 const cashback = computed(() => returns.value.find((gain) => gain.resource === Resource.MEGACREDITS)?.amount ?? 0);
 const net = computed(() => props.cost + (props.reds ?? 0) - cashback.value);
@@ -85,16 +103,33 @@ const net = computed(() => props.cost + (props.reds ?? 0) - cashback.value);
   justify-items: start;
 }
 
-.project-cost-amount.synergy-toggle,
-.synergy-toggle .project-cost-amount {
-  padding-right: 15px;
+.project-cost-sources {
+  display: flex;
+  flex: 0 0 100%;
+  flex-wrap: wrap;
+  gap: 3px 16px;
+  min-width: 0;
+  color: #b7dafb;
+  font-size: 13px;
+  line-height: 1.3;
 }
 
-.project-cost :deep(.synergy-hint) {
-  top: auto;
-  right: 0;
-  bottom: 5px;
-  font-size: 13px;
+.project-cost-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+
+  b {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    white-space: nowrap;
+    color: #9ce9bd;
+  }
+
+  .resource-icon {width: 15px; height: 15px; background-repeat: no-repeat;}
 }
 
 .project-cost-label {
@@ -142,7 +177,8 @@ const net = computed(() => props.cost + (props.reds ?? 0) - cashback.value);
   color: #9ce9bd;
 }
 
-.project-cost-extra {
+.project-cost-extra,
+.project-cost-source .project-cost-extra {
   color: #ffab99;
 }
 

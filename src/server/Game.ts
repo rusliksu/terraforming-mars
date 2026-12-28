@@ -223,7 +223,7 @@ export class Game implements IGame, Logger {
   public deferredActions: DeferredActionsQueue = new DeferredActionsQueue();
   public createdTime: Date = new Date(0);
   public gameAge: number = 0; // Each log event increases it
-  public turnUndo?: SerializedGame['turnUndo'];
+  public turnUndo: SerializedGame['turnUndo'] = undefined;
   public shadowInputSeq: number = 0;
   public gameLog: Array<LogMessage> = createGameLog();
   public logActionContext?: {id: string, actor: IPlayer, generation: number, phase: Phase, ordinal: number, firstMessage: boolean, pendingGlobalEffects?: Array<LogGlobalEffect>};

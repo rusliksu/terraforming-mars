@@ -16,7 +16,7 @@
     </template>
     <label v-for="card in orderedCards" :key="card.name" :data-card-name="card.name" :class="[getCardBoxClass(card), pickClass(card)]" @click="keepCurrentPick(card)">
       <input v-if="!card.isDisabled" type="checkbox" v-model="selection" :value="card" :disabled="selectionFull && !proposed(card)">
-      <Card :card="card" :actionUsed="isCardActivated(card)" :robotCard="robotCard(card)">
+      <Card :card="card" :played="playerinput.selectBlueCardAction" :actionUsed="isCardActivated(card)" :robotCard="robotCard(card)">
         <span v-if="currentPicks.has(card.name) && !proposed(card)" class="current-pick-tab"
           :role="card.isDisabled ? 'button' : undefined" :tabindex="card.isDisabled ? 0 : undefined"
           :aria-label="card.isDisabled ? $t('Keep current pick') : undefined"

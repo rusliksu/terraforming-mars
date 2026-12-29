@@ -9,7 +9,7 @@
       <div v-if="player.tableau.length > 0" class="player-home-block">
         <div>
           <div v-for="card in getCardsByType(player.tableau, [CardType.CORPORATION])" :key="card.name" class="cardbox">
-            <Card :card="card" :actionUsed="isCardActivated(card, player)" />
+            <Card :card="card" played :actionUsed="isCardActivated(card, player)" />
           </div>
           <div v-for="card in getCardsByType(player.tableau, [CardType.CEO])" :key="card.name" class="cardbox">
             <Card :card="card" :actionUsed="isCardActivated(card, player)" />

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 374 100">
+  <title>Mars Coalition</title>
+  <defs>
+    <linearGradient id="mars" x2=".1" y2="1">
+      <stop stop-color="#ff923e"/>
+      <stop offset=".6" stop-color="#d24626"/>
+      <stop offset="1" stop-color="#932327"/>
+    </linearGradient>
+  </defs>
+  <circle cx="52" cy="49" r="45" fill="url(#mars)"/>
+  <path fill="#ffbc66" d="M14 35Q32 0 72 14C47 10 26 27 14 35Z"/>
+  <path fill="#fff2d6" d="M4 36 33 51l19-24 19 24 29-15-9 27-39 27-39-27Z"/>
+  <path fill="#1c2f42" d="m0 43 35 16 17-22 17 22 35-16-9 20-30 12-13-17-13 17L9 63Zm14 28 27 10 11-14 11 14 27-10-10 12-28 15-28-15Z"/>
+  <g fill="#1c2f42" fill-rule="evenodd">
+    <!-- MARS -->
+    <path d="M119 55V10h15l14 22 14-22h15v45h-13V29l-13 19h-6l-13-19v26Zm71 0 21-45h16l21 45h-15l-4-9h-21l-4 9Zm22-19h13l-6.5-15Z"/>
+    <path d="M260 55V10h37l10 10v11l-9 9 12 15h-17l-10-13h-10v13Zm13-24h17l4-4v-3l-4-4h-17Z"/>
+    <path fill="#ba3826" d="M331 10h40v11h-34l-2 2v2l2 2h26l9 9v10l-9 9h-42V44h35l2-2v-2l-2-2h-26l-9-9V20Z"/>
+    <!-- COALITION -->
+    <path d="M139 67h-14l-6 6v11l6 6h14v-5h-11l-3-3v-7l3-3h11Z"/>
+    <path id="o" d="M154 67h11l6 6v11l-6 6h-11l-6-6V73Zm3 5-3 3v7l3 3h5l3-3v-7l-3-3Z"/>
+    <path d="m178 90 10-23h8l10 23h-7l-1.5-4h-11l-1.5 4Zm10-9h8l-4-9Zm26-14h6v18h13v5h-19Zm28 0h6v23h-6Zm15 0h24v5h-9v18h-6V72h-9Zm33 0h6v23h-6Z"/>
+    <use href="#o" x="158"/>
+    <path d="M339 90V67h7l18 15V67h7v23h-7l-18-15v15Z"/>
+  </g>
+</svg>

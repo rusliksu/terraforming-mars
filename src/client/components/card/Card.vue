@@ -43,6 +43,7 @@ import CardAssembledInfo from './CardAssembledInfo.vue';
 import {CardType} from '@/common/cards/CardType';
 import {CardName} from '@/common/cards/CardName';
 import {CardMetadata} from '@/common/cards/CardMetadata';
+import {isICardRenderCorpBoxAction, isICardRenderRoot} from '@/common/cards/render/Types';
 import {Tag} from '@/common/cards/Tag';
 import {getPreferences} from '@/client/utils/PreferencesManager';
 import {CardResource} from '@/common/CardResource';
@@ -74,6 +75,8 @@ export default defineComponent({
       type: Object as () => CardModel,
       required: true,
     },
+    // Both an unplayed corporation and a spent one can arrive with zero resources.
+    played: Boolean,
     actionUsed: {
       type: Boolean,
       required: false,
@@ -195,6 +198,11 @@ export default defineComponent({
     },
     cardMetadata(): CardMetadata {
       const metadata = this.cardInstance.metadata;
+      if (this.played && this.card.name === CardName.COLONIAL_ONE && isICardRenderRoot(metadata.renderData)) {
+        const rows = metadata.renderData.rows.filter((row) => row.some(isICardRenderCorpBoxAction));
+        const renderData = {...metadata.renderData, rows};
+        return {...metadata, description: undefined, renderData};
+      }
       if (this.isAssembled && typeof metadata.description === 'string') {
         return {...metadata, description: translateAssembledText(metadata.description)};
       }

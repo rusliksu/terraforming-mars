@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 290 100">
+  <title>Colonial One</title>
+  <defs>
+    <linearGradient id="navy" x2=".3" y2="1">
+      <stop stop-color="#18558b"/>
+      <stop offset="1" stop-color="#081b3c"/>
+    </linearGradient>
+    <linearGradient id="gold" x2=".7" y2="1">
+      <stop stop-color="#ffd36a"/>
+      <stop offset="1" stop-color="#e5720e"/>
+    </linearGradient>
+  </defs>
+  <circle cx="49" cy="50" r="44" fill="url(#navy)"/>
+  <path fill="#fff" d="M75 26a34 34 0 1 0-4 51l-6-8a24 24 0 1 1 3-36Z"/>
+  <path fill="url(#gold)" d="m35 45 14-13h9v37H47V46l-6 5Z"/>
+  <path fill="#ffe2a1" d="m80 6 3.5 10.5L94 20l-10.5 3.5L80 34l-3.5-10.5L66 20l10.5-3.5Z"/>
+  <path fill="url(#gold)" d="M4 88q38 2 94-59Q76 73 17 95Z"/>
+  <g fill="#102849" fill-rule="evenodd">
+    <!-- COLONIAL -->
+    <path d="M125 17h-13l-6 6v14l6 6h13v-6h-10l-2-2V25l2-2h10Z"/>
+    <path id="o" d="M135 17h10l6 6v14l-6 6h-10l-6-6V23Zm3 6-2 2v10l2 2h4l2-2V25l-2-2Z"/>
+    <path d="M156 17h7v20h12v6h-19Z"/>
+    <use href="#o" x="49"/>
+    <path d="M205 43V17h7l9 15V17h7v26h-7l-9-15v15Zm29-26h7v26h-7Zm11 26 9-26h9l9 26h-7l-1.6-5h-10l-1.5 5Zm10-11h7l-3.5-10Zm20-15h7v20h8v6h-15Z"/>
+    <!-- ONE -->
+    <path fill="url(#navy)" d="M116 51h24l10 10v17l-10 10h-24l-10-10V61Zm6 9-4 4v11l4 4h12l4-4V64l-4-4Zm35 28V51h12l19 21V51h11v37h-11l-20-21v21Zm50-37h37v9h-25v5h21v9h-21v5h25v9h-37Z"/>
+  </g>
+  <path fill="url(#gold)" d="M249 88l17-37h9l-17 37Zm14 0 17-37h9l-17 37Z"/>
+</svg>

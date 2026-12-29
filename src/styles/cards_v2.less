@@ -903,35 +903,28 @@
       width: 180px;
       background-size: 180px 80px;
     }
-    .card-tempest-inc-logo {
-      color: black;
-      font-family: Garamond, serif;
-      text-align: center;
-      font-size: 28px;
-      letter-spacing: 1px;
-      position: relative;
-      top: 15px;
-      left: -8px;
+    .card-colonial-one-logo,
+    .card-tempest-inc-logo,
+    .card-mars-coalition-logo {
+      position: absolute;
+      top: 10px;
+      height: 50px;
+      background: center / contain no-repeat;
     }
     .card-colonial-one-logo {
-      color: black;
-      font-family: sans-serif;
-      font-weight: bold;
-      text-align: left;
-      font-size: 22px;
-      position: relative;
-      top: 14px;
-      left: 4px;
+      left: -2px;
+      width: 139px;
+      background-image: url(./assets/community/corp-logo-colonial-one.svg);
+    }
+    .card-tempest-inc-logo {
+      left: 2px;
+      width: 180px;
+      background-image: url(./assets/community/corp-logo-tempest-inc.svg);
     }
     .card-mars-coalition-logo {
-      color: black;
-      font-family: Prototype, sans-serif;
-      text-align: center;
-      font-size: 27px;
-      letter-spacing: 2px;
-      position: relative;
-      top: 16px;
-      left: -8px;
+      left: 18px;
+      width: 187px;
+      background-image: url(./assets/community/corp-logo-mars-coalition.svg);
     }
     .card-tycho-magnetics-logo {
       position: absolute;
@@ -1666,8 +1659,33 @@
   &.card-secret-santa-society .card-content-wrapper .card-content-corporation {
     padding-top: 26px;
   }
+  // Keep the starting resources and both actions clear of the counter on compact cards.
+  &.card-colonial-one,
+  &.card-tempest-inc {
+    &:not(.card-auto-tall) .card-content-corporation:has(> .card-description) {
+      .card-rows,
+      .card-description {
+        margin-top: 4px;
+      }
+      .card-row {
+        margin: 0;
+      }
+      .card-corporation-box {
+        gap: 2px;
+      }
+    }
+  }
+  &.card-colonial-one .card-content-corporation:not(:has(> .card-description)) .card-corporation-box {
+    gap: 6px;
+    min-height: 182px;
+    .card-description {
+      font-size: 12px;
+      line-height: 14px;
+    }
+  }
   // Keep the bottom border inside the compact card without moving the starting resources into the logo.
   &:has(.card-ecoline-logo),
+  &.card-mars-coalition,
   &.card-playwrights,
   &[class~="card-stormcraft-incorporated(⚖)"] {
     .card-content-corporation > .card-description + .card-rows {

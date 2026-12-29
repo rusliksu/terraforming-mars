@@ -7,7 +7,7 @@
     <h3 class="hand-cards-panel__title choice-section-title">{{ $t(title) }} <small>{{ shownCount }}</small></h3>
     <div class="hand-cards-panel__cards">
       <div v-for="card in cards" :key="card.name" class="cardbox" :class="visibilityClass(card)">
-        <Card :card="unavailable ? {...card, isDisabled: true} : card" :actionUsed="actionUsed" :cubeColor="cubeColor" />
+        <Card :card="unavailable ? {...card, isDisabled: true} : card" :played="played" :actionUsed="actionUsed" :cubeColor="cubeColor" />
       </div>
     </div>
   </section>
@@ -23,6 +23,7 @@ import {CardVisibility} from '@/client/wrybit/visuals/common/cardVisibility';
 const props = defineProps<{
   title: string;
   cards: ReadonlyArray<CardModel>;
+  played?: boolean;
   // Cards that can't be chosen: grey and half transparent (cards.less .card-unavailable)
   unavailable?: boolean;
   // Actions used this generation: the player cube on the card (Card.vue)

@@ -1,6 +1,5 @@
 import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
-import {ClientCard} from '@/common/cards/ClientCard';
 import {ICardRenderItem, isICardRenderItem, isICardRenderEffect, isICardRenderRoot, isICardRenderSymbol,
   isICardRenderCorpBoxAction, isICardRenderCorpBoxEffect, isICardRenderCorpBoxEffectAction,
   isICardRenderProductionBox, isICardRenderTile, ItemType} from '@/common/cards/render/Types';
@@ -13,7 +12,7 @@ import {SpecialTags} from '@/client/cards/SpecialTags';
 import {cardDiscounts, cardRebates, hasActiveEffects} from '@/client/components/overview/discounts';
 import {InterfaceTagsType} from '@/client/components/overview/playerTagDetails';
 
-export type TagBuffKind = 'trigger' | 'discount' | 'rebate' | 'protection' | 'substitution' | 'fleet';
+export type TagBuffKind = 'trigger' | 'discount' | 'rebate' | 'protection' | 'substitution';
 
 type IconRow = {condition: Array<ItemType>; result: Array<ItemType>};
 
@@ -174,23 +173,6 @@ export function paymentSynergy(source: string, amount: number, resource: Resourc
   return {source, minimum, text: `${amount} ${RESOURCE_NAMES[resource]}`, icons: {condition, result: [stockIcon({resource, amount})]}};
 }
 
-function cardDescription(card: ClientCard): string {
-  const description = card.metadata.description;
-  if (description === undefined) {
-    return '';
-  }
-  return typeof description === 'string' ? description : description.text;
-}
-
-function grantsPermanentTradeFleet(card: ClientCard): boolean {
-  if (card.type === CardType.EVENT) {
-    return false;
-  }
-  const description = cardDescription(card);
-  return /(?:gain|start with)[^.]*\btrade fleets?\b/i.test(description) &&
-    !/remove that trade fleet/i.test(description);
-}
-
 function rebateText(resources: ReadonlyArray<{resource: Resource; amount: number}>, condition?: string): string {
   const parts = resources.map(({resource, amount}) => `+${amount} ${RESOURCE_NAMES[resource] ?? resource}`);
   const conditionText = condition === undefined ? '' : ` (${condition})`;
@@ -221,7 +203,6 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
     if (!hasActiveEffects(card)) {
       continue;
     }
-    const definition = getCard(card.name);
     for (const rule of rulesOf(card.name)) {
       if (!rule.action && isTagPlayEffect(rule.text)) {
         for (const item of rule.condition) {
@@ -246,15 +227,6 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
     if (card.name === CardName.HABITAT_MARTE) {
       addUnlessTrigger(Tag.SCIENCE, {kind: 'substitution', source: card.name, text: 'Mars tags count as Science tags',
         icons: {condition: [tagIcon(Tag.MARS)], result: [tagIcon(Tag.SCIENCE)]}});
-    }
-    if (definition !== undefined && grantsPermanentTradeFleet(definition)) {
-      const fleet: ICardRenderItem = {is: 'item', type: 'trade_fleet'};
-      add(SpecialTags.FLEET_COUNT, {
-        kind: 'fleet',
-        icons: {condition: [], result: [fleet]},
-        source: card.name,
-        text: cardDescription(definition) || 'Trade Fleet',
-      });
     }
   }
 

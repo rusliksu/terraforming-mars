@@ -57,11 +57,9 @@ describe('tagBuffs', () => {
     });
   }
 
-  it('collects permanent trade fleet sources under the fleet counter', () => {
+  it('leaves permanent and temporary fleet grants out of trade effects', () => {
     const {player, view} = model([{name: CardName.SKY_DOCKS}, {name: CardName.SPACE_PORT}, {name: CardName.SPACE_PIRATES}]);
-    const fleet = buildTagBuffs(player, view)[SpecialTags.FLEET_COUNT] ?? [];
-    expect(fleet.map((entry) => entry.source)).deep.equal([CardName.SKY_DOCKS, CardName.SPACE_PORT]);
-    expect(fleet.every((entry) => entry.kind === 'fleet')).eq(true);
+    expect(buildTagBuffs(player, view)[SpecialTags.FLEET_COUNT]).eq(undefined);
   });
 
   it('shows protection on the nature tags', () => {

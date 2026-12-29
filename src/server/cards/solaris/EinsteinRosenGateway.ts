@@ -33,10 +33,8 @@ export class EinsteinRosenGateway extends Card implements IProjectCard {
   }
 
   public canAct(player: IPlayer): boolean {
-    if (player.game.tradeEmbargo === true) {
-      return false;
-    }
-    return ColoniesHandler.tradeableColonies(player.game).length > 0;
+    return player.colonies.getTradeBlocker() === undefined &&
+      ColoniesHandler.tradeableColonies(player.game).length > 0;
   }
 
   public action(player: IPlayer) {

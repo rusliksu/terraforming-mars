@@ -16,7 +16,7 @@ import {UnderworldPlayerData} from '../underworld/UnderworldPlayerData';
 import {ConglomeratesPlayerData} from '../conglomerates/ConglomeratesPlayerData';
 import {GlobalParameter} from '../GlobalParameter';
 import {DeltaProjectPlayerModel} from './DeltaProjectPlayerModel';
-import {ColonyTradeContextModel} from './ColonyTradeContextModel';
+import {ColonyTradeContextModel, TradeFleetModel} from './ColonyTradeContextModel';
 import {OceanPlacementContextModel} from './OceanPlacementContextModel';
 import {MarsBotModel} from './MarsBotModel';
 
@@ -81,6 +81,7 @@ export type PublicPlayerModel = {
   energy: number;
   energyProduction: number;
   fleetSize: number;
+  tradeFleet?: TradeFleetModel;
   handicap: number | undefined;
   heat: number;
   heatProduction: number;

@@ -25,7 +25,7 @@
         <div v-else-if="tagDetail.name === 'separator'" class="tag-separator"></div>
         <template v-else-if="tagDetail.name === 'all'"></template>
         <TagBuffs v-else class="tag-and-discount" :buffs="buffsFor(tagDetail.name)" :label="buffsLabel(tagDetail.name)"
-          :score="tagDetail.score" :hasBadge="tagDetail.discount > 0 || !!tagDetail.rebate">
+          :score="tagDetail.score" :fleet="tagDetail.fleet" :hasBadge="tagDetail.discount > 0 || !!tagDetail.rebate">
           <span v-if="tagDetail.rebate" class="tag-rebate" :data-test="'rebate-' + tagDetail.name"
             :title="$t('Rebates after play')">+{{ tagDetail.rebate }}</span>
           <div v-if="tagDetail.discount > 0" class="player-tag-discount">
@@ -33,7 +33,7 @@
           </div>
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
           <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'"
-            :showWhenZero="!!tagDetail.score || buffsFor(tagDetail.name).length > 0" />
+            :showWhenZero="!!tagDetail.score || !!tagDetail.fleet || buffsFor(tagDetail.name).length > 0" />
         </TagBuffs>
       </div>
     </div>
@@ -130,7 +130,7 @@ export default defineComponent({
         }
 
         return !(this.hideZeroTags || concise) || entry.count !== 0 || entry.discount > 0 || !!entry.rebate ||
-          entry.substitution !== undefined || !!entry.score || this.buffsFor(entry.name).length > 0;
+          entry.substitution !== undefined || !!entry.score || !!entry.fleet || this.buffsFor(entry.name).length > 0;
       });
     },
     SpecialTags() {

@@ -1,11 +1,14 @@
 import {expect} from 'chai';
+import {Huan} from '../../../src/server/cards/ceos/Huan';
 import {EinsteinRosenGateway} from '../../../src/server/cards/solaris/EinsteinRosenGateway';
+import {Ganymede} from '../../../src/server/colonies/Ganymede';
 import {SelectColony} from '../../../src/server/inputs/SelectColony';
 import {ColonyName} from '../../../src/common/colonies/ColonyName';
 import {IGame} from '../../../src/server/IGame';
 import {IColony} from '../../../src/server/colonies/IColony';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
+import {forceGenerationEnd} from '../../TestingUtils';
 import {cast} from '../../../src/common/utils/utils';
 
 describe('EinsteinRosenGateway', () => {
@@ -41,6 +44,31 @@ describe('EinsteinRosenGateway', () => {
 
   it('cannot act during a trade embargo', () => {
     game.tradeEmbargo = true;
+    expect(card.canAct(player)).is.false;
+  });
+
+  it('respects Huan only for opponents and only in the following generation', () => {
+    const [duel, owner, opponent] = testGame(2, {expansions: {colonies: true}});
+    duel.colonies = [new Ganymede()];
+    const huan = new Huan();
+    owner.playedCards.push(huan);
+    opponent.playedCards.push(card);
+
+    huan.action(owner);
+    expect(opponent.getPlayableActionCards()).to.include(card);
+
+    forceGenerationEnd(duel);
+    expect(opponent.getPlayableActionCards()).not.to.include(card);
+    expect(card.canAct(owner)).is.true;
+
+    forceGenerationEnd(duel);
+    expect(opponent.getPlayableActionCards()).to.include(card);
+  });
+
+  it('cannot act when all destinations are occupied', () => {
+    for (const colony of game.colonies) {
+      colony.visitors.push(player.id);
+    }
     expect(card.canAct(player)).is.false;
   });
 

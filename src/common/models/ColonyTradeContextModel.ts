@@ -1,5 +1,20 @@
 import {ColonyName} from '@/common/colonies/ColonyName';
+import {CardName} from '@/common/cards/CardName';
+import {Message} from '@/common/logs/Message';
 import {Resource} from '@/common/Resource';
+
+/** Public trade rules. Payment options and affordability stay in the owner's context. */
+export type TradeFleetModel = {
+  blockedBy?: CardName.HUAN | CardName.TRADE_EMBARGO;
+  huanNextGeneration?: boolean;
+  effects: ReadonlyArray<{
+    source: CardName;
+    kind: 'discount' | 'cashDiscount' | 'track' | 'income';
+    amount: number;
+  }>;
+};
+
+export type AlternativeTradePayment = {source: CardName; title: string | Message};
 
 /** Own-player inputs for conditional stock-funded colony trade planning. */
 export type ColonyTradeContextModel = {
@@ -10,6 +25,7 @@ export type ColonyTradeContextModel = {
   tradeAvailable: boolean;
   tradeOffset: number;
   tradeBonusMC: number;
+  alternativePayments?: ReadonlyArray<AlternativeTradePayment>;
   payments: ReadonlyArray<{
     resource: 'energy' | 'titanium' | 'megacredits';
     amount: number;

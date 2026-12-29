@@ -1,13 +1,16 @@
 <template>
-  <div ref="toggle" :class="{'synergy-toggle': enabled}" :tabindex="enabled ? 0 : undefined" :aria-describedby="open ? tooltipId : undefined"
+  <div ref="toggle" :class="{'synergy-toggle': enabled}" :tabindex="enabled ? 0 : undefined" :aria-describedby="open && !interactiveLabel ? tooltipId : undefined"
+    :role="interactiveLabel ? 'button' : undefined" :aria-label="interactiveLabel" :aria-haspopup="interactiveLabel ? 'dialog' : undefined"
+    :aria-expanded="interactiveLabel ? !!open : undefined" :aria-controls="interactiveLabel && open ? tooltipId : undefined"
     @pointerenter="show" @pointerleave="leave" @pointerdown="touchDown = $event.pointerType === 'touch'"
-    @focus="show" @blur="open = false" @keydown.esc="open = false" @click="show">
+    @focus="show" @blur="!interactiveLabel && (open = false)" @keydown="onToggleKey" @click="show">
     <slot></slot>
     <span v-if="enabled && !hasBadge" class="synergy-hint" aria-hidden="true"></span>
     <Teleport to="body">
-      <div v-if="open && enabled" ref="popup" :id="tooltipId" class="synergy-popup" :class="popupClass" role="tooltip"
+      <div v-if="open && enabled" ref="popup" :id="tooltipId" class="synergy-popup" :class="popupClass"
+        :role="interactiveLabel ? 'dialog' : 'tooltip'" :aria-label="interactiveLabel"
         :style="position" :data-test="popupClass" @pointerleave="leave" @click.stop>
-        <slot name="popup"></slot>
+        <slot name="popup" :contentWidth="contentWidth"></slot>
       </div>
     </Teleport>
   </div>
@@ -20,14 +23,30 @@ const props = defineProps<{
   enabled: boolean;
   hasBadge?: boolean;
   popupClass: string;
+  interactiveLabel?: string;
+  detail?: string;
 }>();
+const emit = defineEmits<{close: []}>();
 
-const open = ref<false | 'hover' | 'tap'>(false);
+const open = ref<false | 'hover' | 'tap' | 'pinned'>(false);
 const toggle = ref<HTMLElement>();
 const popup = ref<HTMLElement>();
-const position = ref({left: '0px', top: '0px', maxHeight: ''});
+const contentWidth = ref(0);
+const position = ref({left: '0px', top: '0px', maxHeight: '', maxWidth: ''});
 const tooltipId = useId();
 let touchDown = false;
+
+async function onToggleKey(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    open.value = false;
+  } else if (props.interactiveLabel && (event.key === 'Enter' || event.key === ' ' || (event.key === 'Tab' && !event.shiftKey && open.value))) {
+    event.preventDefault();
+    event.stopPropagation();
+    open.value = 'pinned';
+    await place();
+    popup.value?.querySelector('button')?.focus({preventScroll: true});
+  }
+}
 
 async function show(event: Event): Promise<void> {
   if (!props.enabled || !toggle.value) {
@@ -40,36 +59,68 @@ async function show(event: Event): Promise<void> {
   if (event.type === 'click') {
     touchDown = false;
   }
-  if (touch) {
-    if (event.type !== 'click') {
-      return;
-    }
+  if (touch && event.type !== 'click') {
+    return;
+  }
+  if (event.type === 'click' && (touch || props.interactiveLabel)) {
     event.stopPropagation();
   }
+  if (open.value === 'pinned') {
+    if (event.type === 'click') {
+      open.value = false;
+    }
+    return;
+  }
+  open.value = event.type === 'click' && props.interactiveLabel ? 'pinned' : touch ? 'tap' : 'hover';
+  await place();
+}
+
+async function place() {
+  if (!toggle.value || !open.value) {
+    return;
+  }
   const anchor = toggle.value.getBoundingClientRect();
-  open.value = touch ? 'tap' : 'hover';
+  // On a pinch-zoomed board only part of the layout viewport is on screen.
+  const viewport = window.visualViewport;
+  const x = viewport?.offsetLeft ?? 0;
+  const y = viewport?.offsetTop ?? 0;
+  const width = viewport?.width ?? window.innerWidth;
+  const height = viewport?.height ?? window.innerHeight;
+  const gap = 10;
+  const maxWidth = Math.max(0, width - gap * 2) + 'px';
+  contentWidth.value = Math.max(1, Math.floor(width - gap * 2) - 2);
+  position.value = {left: '0px', top: '0px', maxHeight: '', maxWidth};
   await nextTick();
   if (!popup.value) {
     return;
   }
-  const gap = 10;
-  const below = window.innerHeight - anchor.bottom - gap;
-  const above = anchor.top - gap;
-  const {width} = popup.value.getBoundingClientRect();
-  const height = popup.value.scrollHeight + 2;
+  const below = y + height - anchor.bottom - gap;
+  const above = anchor.top - y - gap;
+  const popupWidth = popup.value.getBoundingClientRect().width;
+  const popupHeight = popup.value.scrollHeight + 2;
+  if (props.detail) {
+    position.value = {
+      left: x + Math.max(gap, (width - popupWidth) / 2) + 'px',
+      top: y + Math.max(gap, (height - popupHeight) / 2) + 'px',
+      maxWidth,
+      maxHeight: Math.max(0, height - 2 * gap) + 'px',
+    };
+    return;
+  }
   // Give lower rows room above the trigger, away from the sticky mobile navigation.
   const up = above > below;
-  const left = Math.min(anchor.left + (anchor.width - width) / 2, window.innerWidth - width - gap);
-  const top = up ? anchor.top - height : anchor.bottom;
+  const left = Math.min(anchor.left + (anchor.width - popupWidth) / 2, x + width - popupWidth - gap);
+  const top = up ? anchor.top - popupHeight : anchor.bottom;
   position.value = {
-    left: Math.max(gap, left) + 'px',
-    top: Math.max(gap, top) + 'px',
+    left: Math.max(x + gap, left) + 'px',
+    top: Math.max(y + gap, top) + 'px',
+    maxWidth,
     maxHeight: Math.max(0, up ? above : below) + 'px',
   };
 }
 
 function leave(event: PointerEvent) {
-  if (event.pointerType !== 'touch') {
+  if (open.value !== 'pinned' && event.pointerType !== 'touch') {
     hideOutside(event.relatedTarget);
   }
 }
@@ -79,6 +130,13 @@ function hideOutside(target: EventTarget | null) {
     open.value = false;
   }
 }
+
+watch(() => props.detail, () => {
+  if (open.value) {
+    open.value = 'pinned';
+    place();
+  }
+});
 
 watch(() => props.enabled, (enabled) => {
   if (!enabled) {
@@ -96,23 +154,36 @@ watch(open, (visible, _, onCleanup) => {
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (popup.value?.contains(document.activeElement)) {
+          toggle.value?.focus({preventScroll: true});
+        }
         open.value = false;
       }
     };
     window.addEventListener('keydown', onKey);
     window.addEventListener('scroll', hide, true);
     window.addEventListener('pointerdown', hide, true);
+    if (props.interactiveLabel) {
+      window.addEventListener('focusin', hide);
+    }
     if (visible === 'tap') {
       window.addEventListener('pointermove', onPointerMove, true);
     }
     window.addEventListener('resize', hide);
+    window.visualViewport?.addEventListener('resize', hide);
+    window.visualViewport?.addEventListener('scroll', hide);
     onCleanup(() => {
+      window.visualViewport?.removeEventListener('resize', hide);
+      window.visualViewport?.removeEventListener('scroll', hide);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', hide, true);
       window.removeEventListener('pointerdown', hide, true);
+      window.removeEventListener('focusin', hide);
       window.removeEventListener('pointermove', onPointerMove, true);
       window.removeEventListener('resize', hide);
     });
+  } else {
+    emit('close');
   }
 });
 </script>
@@ -121,6 +192,8 @@ watch(open, (visible, _, onCleanup) => {
 .synergy-toggle {
   position: relative;
   cursor: help;
+
+  &[aria-haspopup] {cursor: pointer;}
 
   :deep(.tooltip::after) {
     display: none;

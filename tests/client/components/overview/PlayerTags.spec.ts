@@ -355,13 +355,13 @@ describe('PlayerTags', () => {
     expect(amount(elem(Tag.MICROBE))).to.eq('8');
   });
 
-  it('shows trade fleets after colonies and expands their sources', async () => {
+  it('shows the fleet count after colonies without a redundant hint for Sky Docks', () => {
     const basePlayer: PublicPlayerModel = wrapper.props('player');
     const baseView: ViewModel = wrapper.props('playerView');
     const player = asComplete<PublicPlayerModel>({
       ...basePlayer,
       fleetSize: 2,
-      tableau: [{name: CardName.SKY_DOCKS}],
+      tableau: [{name: CardName.SKY_DOCKS, discount: [{amount: 1}]}],
     });
     const playerView = asComplete<ViewModel>({
       ...baseView,
@@ -387,11 +387,8 @@ describe('PlayerTags', () => {
     expect(fleet).eq(colony + 1);
     const fleetTag = tags[fleet]!;
     expect(fleetTag.find('.tag-count-display').text()).eq('2');
-    await fleetTag.get('.tag-buffs-toggle').trigger('pointerenter', {pointerType: 'mouse'});
-    await nextTick();
-    const popup = document.querySelector('[data-test="tag-buffs-popup"]');
-    expect(popup?.textContent).contains('Trade Fleets');
-    expect(popup?.textContent).contains('Sky Docks');
+    expect(fleetTag.find('.tag-buffs-toggle, .synergy-hint, .fleet-marker').exists()).eq(false);
+    expect(wrapper.find('[data-test="discount-all"]').exists()).eq(true);
     wrapper.unmount();
   });
 

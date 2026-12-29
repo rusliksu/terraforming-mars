@@ -28,13 +28,14 @@ export class MobileBiologicalDome extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'H06',
         renderData: CardRenderer.builder((b) => {
+          b.tile(TileType.BIOLOGICAL_DOME).asterix().nbsp;
           b.effect(
             'During production, add 1 seed to this card. When there are 3 seeds here, remove them to place ' +
             'a greenery tile where the Biological Dome tile stands, then move the Biological Dome tile to an ' +
             'adjacent empty area. If no such area exists, remove the Biological Dome tile.',
             (eb) => eb.empty().startEffect.resource(CardResource.SEED));
           b.br;
-          b.tile(TileType.BIOLOGICAL_DOME).asterix();
+          b.effect(undefined, (eb) => eb.resource(CardResource.SEED, {amount: 3, digit: true}).startEffect.greenery());
         }),
         description: 'Requires that Spome are ruling or that you have 2 delegates there. ' +
           'Place the Biological Dome special tile. Adjacency bonus 1 plant.',

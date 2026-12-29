@@ -1829,6 +1829,55 @@
       margin-top: 3px;
     }
   }
+  &.has-compact-rules {
+    // Leave the header free for prelude labels and corporation logos.
+    &:has(.prelude-label, .corporation-label) .card-cost-and-tags {
+      position: static;
+      button.card-help-icon.card-rules-button {
+        position: absolute;
+        left: 50%;
+        top: auto;
+        bottom: 3px;
+        transform: translateX(-50%);
+      }
+    }
+    &:has(.prelude-label):not(:has(.card-points)) .card-cost-and-tags button.card-help-icon.card-rules-button {
+      left: auto;
+      right: 4px;
+      transform: none;
+    }
+    .card-content-corporation .bottom-padding-long {
+      padding-bottom: 5px;
+    }
+    .card-content:not(.card-content-corporation) {
+      > .card-requirements {
+        margin-bottom: auto;
+      }
+      > .card-rows:first-child,
+      > .bottom-padding-short,
+      > .bottom-padding-long {
+        margin-top: auto;
+      }
+      > .card-rows + .card-rows {
+        margin-top: 4px;
+      }
+      > .card-rows:has(.card-x) + .card-rows {
+        margin-top: 18px;
+      }
+      &:has(> .card-rows > .card-row:nth-child(2)) > .card-rows > .card-row {
+        margin: 1px 0;
+      }
+      > .card-description,
+      .card-effect-box .card-description {
+        margin-top: 4px;
+      }
+      .card-text-size--XS {
+        font-size: 11px;
+        line-height: 12px;
+      }
+    }
+  }
+
   &.card-vermin .card-content,
   &.card-ghg-producing-bacteria .card-content {
     .card-rows {
@@ -3356,6 +3405,28 @@
       top: 50%;
       transform: translate(-50%, -50%);
       z-index: 3;
+    }
+    button.card-help-icon.card-rules-button {
+      position: relative;
+      top: auto;
+      left: auto;
+      transform: none;
+      flex: none;
+      box-sizing: content-box;
+      padding: 0;
+      color: #fff;
+      background: #24577c;
+      box-shadow: 0 1px 3px #0007;
+      cursor: pointer;
+      // Cards are scaled down in the mobile hand. Keep the tap target larger than the glyph.
+      @media (pointer: coarse) {
+        &::after {
+          content: '';
+          position: absolute;
+          inset: -10px;
+          border-radius: 50%;
+        }
+      }
     }
     // Assembler (fan): the button that opens a generated card's price breakdown.
     .card-assembled-icon {

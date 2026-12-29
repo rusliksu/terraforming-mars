@@ -19,7 +19,7 @@ export class Venuphile extends Card implements IProjectCard {
         cardNumber: 'T03',
         renderData: CardRenderer.builder((b) => {
           b.effect('When you play a Venus tag, you pay 1 M€ less for every 2 Venus tags you have, to a maximum of 5 M€.', (eb) => {
-            eb.tag(Tag.VENUS).startEffect.megacredits(1).slash().tag(Tag.VENUS, 2);
+            eb.tag(Tag.VENUS).startEffect.megacredits(-1).slash().tag(Tag.VENUS, 2);
           });
         }),
       },

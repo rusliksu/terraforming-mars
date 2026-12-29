@@ -26,7 +26,7 @@ export class ObjectiveMars extends ActionCard implements IProjectCard, IActionCa
         cardNumber: 'Im66',
         renderData: CardRenderer.builder((b) => {
           b.action('Decrease your M€ production 5 steps to add a budget resource to this card.', (eb) => {
-            eb.production((pb) => pb.megacredits(5)).startAction.resource(CardResource.BUDGET);
+            eb.production((pb) => pb.megacredits(-5)).startAction.resource(CardResource.BUDGET);
           }).br;
           b.vpText('1 VP for every budget resource on this card.');
         }),

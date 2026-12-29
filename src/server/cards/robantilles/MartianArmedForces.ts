@@ -25,7 +25,7 @@ export class MartianArmedForces extends Card implements IProjectCard {
         cardNumber: 'H16',
         renderData: CardRenderer.builder((b) => {
           b.effect('Opponents cannot remove your M€, steel or titanium.', (eb) => {
-            eb.megacredits(1).steel(1).titanium(1).startEffect.text('protected');
+            eb.megacredits(1, {text: 'M€'}).steel(1).titanium(1).startEffect.text('protected');
           });
         }),
       },

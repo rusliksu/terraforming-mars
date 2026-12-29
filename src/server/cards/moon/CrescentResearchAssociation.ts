@@ -22,7 +22,7 @@ export class CrescentResearchAssociation extends CorporationCard implements ICor
           b.megacredits(50).br;
           b.corpBox('effect', (ce) => {
             ce.effect('When you play a Moon tag, you pay 1 M€ less for each Moon tag you have.', (eb) => {
-              eb.tag(Tag.MOON).startEffect.megacredits(1).slash().tag(Tag.MOON);
+              eb.tag(Tag.MOON).startEffect.megacredits(-1).slash().tag(Tag.MOON);
             });
           });
           b.br;

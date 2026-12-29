@@ -1,9 +1,11 @@
 <template>
-  <div class="card-help-icon" v-show="hovering" @click.stop="open"><a>?</a></div>
+  <button v-if="showRules" ref="rulesButton" class="card-help-icon card-rules-button" type="button" aria-haspopup="dialog"
+    :aria-label="$t('Rules') + ' — ' + $t(name)" @click.stop="open" @keydown.enter.stop @keydown.space.stop>?</button>
+  <div v-else class="card-help-icon" v-show="hovering" @click.stop="open"><a>?</a></div>
   <Teleport to="body">
-    <PopupPanel v-if="showPopup" @close="close">
+    <PopupPanel v-if="showPopup" @close="close" :role="showRules ? 'dialog' : undefined" :aria-label="showRules ? $t(name) : undefined">
       <template #header>
-        <h2>{{ $t(name) }}</h2>
+        <h2 ref="heading" :tabindex="showRules ? -1 : undefined">{{ $t(name) }}</h2>
       </template>
       <div class="card-help-text" v-html="renderedHelpText"></div>
     </PopupPanel>
@@ -38,6 +40,10 @@ export default defineComponent({
       required: false,
       default: false,
     },
+    showRules: {
+      type: Boolean,
+      default: false,
+    },
   },
   data() {
     return {
@@ -52,9 +58,13 @@ export default defineComponent({
   methods: {
     open() {
       this.showPopup = true;
+      if (this.showRules) {
+        this.$nextTick(() => (this.$refs.heading as HTMLElement | undefined)?.focus());
+      }
     },
     close() {
       this.showPopup = false;
+      (this.$refs.rulesButton as HTMLButtonElement | undefined)?.focus({preventScroll: true});
     },
   },
 });

@@ -22,7 +22,7 @@ export class Robinitta extends Card implements IProjectCard {
         cardNumber: 'X43',
         renderData: CardRenderer.builder((b) => {
           b.effect('When you play a card with no tags, including this, increase one of your lowest productions 1 step.', (eb) => {
-            eb.cards(1).startEffect.production((pb) => pb.wild(1).asterix());
+            eb.noTags().startEffect.production((pb) => pb.wild(1).asterix());
           });
         }),
       },

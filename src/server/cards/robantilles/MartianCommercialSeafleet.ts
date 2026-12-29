@@ -9,7 +9,6 @@ import {Resource} from '../../../common/Resource';
 import {Board} from '../../boards/Board';
 import {Space} from '../../boards/Space';
 import {CardRenderer} from '../render/CardRenderer';
-import {Size} from '../../../common/cards/render/Size';
 
 const MC_PER_CITY = 2;
 
@@ -36,12 +35,11 @@ export class MartianCommercialSeafleet extends ActionCard implements IProjectCar
         cardNumber: 'H53',
         renderData: CardRenderer.builder((b) => {
           b.action(undefined, (ab) => {
-            ab.steel(1).startAction.city().slash().oceans(1).slash().city();
+            ab.steel(1).startAction.megacredits(MC_PER_CITY).slash().city().asterix();
           }).br;
-          b.text(
+          b.plainText(
             'Spend 1 steel to gain 2 M€ for each city connected to at least one other city via a chain of ' +
-            'adjacent ocean tiles.',
-            {size: Size.SMALL});
+            'adjacent ocean tiles.');
         }),
         description: 'Requires 3 ocean tiles.',
       },

@@ -8,7 +8,6 @@ import {TileType} from '../../../common/TileType';
 import {SpaceBonus} from '../../../common/boards/SpaceBonus';
 import {PlaceTile} from '../../deferredActions/PlaceTile';
 import {CardRenderer} from '../render/CardRenderer';
-import {Size} from '../../../common/cards/render/Size';
 import {message} from '../../logs/MessageBuilder';
 import {max} from '../Options';
 
@@ -33,12 +32,11 @@ export class SedimentaryRocks extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'H57',
         renderData: CardRenderer.builder((b) => {
-          b.tile(TileType.SEDIMENT).asterix();
-          b.br;
-          b.text(
+          b.tile(TileType.SEDIMENT).asterix().br;
+          b.effect(undefined, (eb) => eb.city().asterix().startEffect.megacredits(3)).br;
+          b.plainText(
             'Place the Special Sediment tile. You can place a City tile over this tile, ignoring the normal ' +
-            'placement rules. Get 3 M€ when you place a City tile above Sediment. Adjacency bonus: 1 titanium.',
-            {size: Size.SMALL});
+            'placement rules. Get 3 M€ when you place a City tile above Sediment. Adjacency bonus: 1 titanium.');
         }),
         description: 'Requires a maximum of 3 cities on Mars.',
       },

@@ -28,7 +28,9 @@ export class HarborBorealis extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'H02',
         renderData: CardRenderer.builder((b) => {
-          b.tile(TileType.HARBOR_BOREALIS, true).asterix().br;
+          b.effect(undefined, (eb) => {
+            eb.tile(TileType.HARBOR_BOREALIS, true).startEffect.production((pb) => pb.megacredits(1)).slash().oceans(1).asterix();
+          }).br;
           b.plainText('Place over an ocean tile adjacent to at least one city. Increase your M€ production 1 step ' +
             'for each ocean adjacent to this tile. Adjacency bonus: 1 steel.');
         }),

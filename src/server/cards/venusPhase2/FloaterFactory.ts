@@ -31,7 +31,8 @@ export class FloaterFactory extends ActionCard implements IProjectCard, IActionC
         renderData: CardRenderer.builder((b) => {
           b.action('Spend 1 heat to add 1 floater to any card.', (eb) => {
             eb.heat(1, {digit}).startAction.resource(CardResource.FLOATER, 1);
-          });
+          }).br;
+          b.production((pb) => pb.heat(1));
         }),
         description: 'Increase your heat production 1 step.',
       },

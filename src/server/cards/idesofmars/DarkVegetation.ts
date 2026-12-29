@@ -6,7 +6,6 @@ import {CardName} from '../../../common/cards/CardName';
 import {IPlayer} from '../../IPlayer';
 import {Resource} from '../../../common/Resource';
 import {CardRenderer} from '../render/CardRenderer';
-import {digit} from '../Options';
 
 export class DarkVegetation extends Card implements IProjectCard {
   constructor() {
@@ -21,9 +20,8 @@ export class DarkVegetation extends Card implements IProjectCard {
       metadata: {
         cardNumber: '144',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.heat(1).plants(1)).br;
-          b.or().br;
-          b.production((pb) => pb.plants(2)).nbsp.tag(Tag.PLANT, {amount: 3, digit});
+          b.text('0–2').tag(Tag.PLANT).colon().production((pb) => pb.heat(1).plants(1)).br;
+          b.text('3+').tag(Tag.PLANT).colon().production((pb) => pb.plants(2));
         }),
         description: 'Requires 7% oxygen. Increase your heat and plant production 1 step each, or increase your ' +
           'plant production 2 steps if you have 3 or more plant tags.',

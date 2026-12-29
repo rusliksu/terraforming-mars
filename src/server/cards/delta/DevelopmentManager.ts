@@ -19,10 +19,10 @@ export class DevelopmentManager extends Card implements IProjectCard {
         cardNumber: 'DP06',
         renderData: CardRenderer.builder((b) => {
           b.effect('Each time you increase a production 2 or more steps, gain 2 M€.', (eb) => {
-            eb.production((pb) => pb.wild(1)).startEffect.megacredits(2);
+            eb.text('2+').production((pb) => pb.wild(1)).startEffect.megacredits(2);
           }).br;
           b.effect('Each time you advance 2 or more steps on the Delta Project track, gain 2 M€.', (eb) => {
-            eb.plate('Delta track').startEffect.megacredits(2);
+            eb.text('2+').plate('Delta track').startEffect.megacredits(2);
           });
         }),
       },

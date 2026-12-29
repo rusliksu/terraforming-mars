@@ -42,10 +42,11 @@ export class VenusAircraftHaven extends ActionCard implements IProjectCard, IAct
       metadata: {
         cardNumber: 'V77',
         renderData: CardRenderer.builder((b) => {
-          b.resource(CardResource.FLOATER, 2).br;
           b.action('Add 1 floater to this card, OR remove 3 floaters from this card to raise Venus 1 step.', (eb) => {
             eb.empty().startAction.resource(CardResource.FLOATER, 1);
           }).br;
+          b.or().resource(CardResource.FLOATER, 3).arrow().venus(1).br;
+          b.resource(CardResource.FLOATER, 2).br;
           b.vpText('1 VP per 3 floaters on this card.');
         }),
         description: 'Requires Venus 6% or more. Add 2 floaters to this card.',

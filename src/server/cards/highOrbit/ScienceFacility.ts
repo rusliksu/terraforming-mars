@@ -40,7 +40,7 @@ export class ScienceFacility extends SilverCard implements IActionCard, IProject
             eb.energy(1).nbsp.titanium(1).startAction.resource(CardResource.SCIENCE);
           }).br;
           b.action('Spend 1 science resource here to look at the top 4 cards of the deck, keep 1, and discard the rest.', (eb) => {
-            eb.resource(CardResource.SCIENCE).startAction.cards(4);
+            eb.resource(CardResource.SCIENCE).startAction.cards(4, {digit: true}).asterix();
           });
         }),
       },

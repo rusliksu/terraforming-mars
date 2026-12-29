@@ -23,7 +23,8 @@ export class MuseumOfTerraformation extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'I06',
         renderData: CardRenderer.builder((b) => {
-          b.tr(1, {digit}).asterix();
+          b.tr(1, {digit}).slash().text('MAX').br;
+          b.temperature(1).oxygen(1).oceans(1).venus(1).asterix();
         }),
         description: 'Raise your TR 1 step for every maxed global parameter (temperature, oxygen, oceans, and Venus if in play).',
       },

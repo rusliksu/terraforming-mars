@@ -27,7 +27,7 @@ export class AlienReactorAtivation extends Card implements IProjectCard {
           '(in addition to any TR gained from raising the global parameter).',
         renderData: CardRenderer.builder((b) => {
           b.temperature(1).or(Size.SMALL).oxygen(1).br;
-          b.tr(1).asterix();
+          b.plus().tr(1);
         }),
       },
     });

@@ -16,7 +16,8 @@ export class NewMarsResearchFacility extends PreludeCard implements IProjectCard
       metadata: {
         cardNumber: 'Y25',
         renderData: CardRenderer.builder((b) => {
-          b.cards(6).colon().megacredits(3).asterix();
+          b.cards(6).br;
+          b.minus().cards(1).colon().megacredits(3);
         }),
         description: 'Draw 6 cards and keep any number of them. For each card discarded this way, gain 3 M€.',
       },

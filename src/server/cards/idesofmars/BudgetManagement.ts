@@ -21,9 +21,14 @@ export class BudgetManagement extends Card implements IProjectCard, IActionCard 
 
       metadata: {
         cardNumber: 'I09',
+        helpText: 'You cannot use this action with more than 3 cards in hand.',
         renderData: CardRenderer.builder((b) => {
+          b.plainText('Cards in Hand').br;
           b.action('Add 1 Budget resource to this card (2 if you have no cards in hand).', (eb) => {
-            eb.empty().startAction.resource(CardResource.BUDGET);
+            eb.text('1–3').cards(1).startAction.resource(CardResource.BUDGET, {amount: 1, digit: true});
+          }).br;
+          b.action(undefined, (eb) => {
+            eb.text('0').cards(1).startAction.resource(CardResource.BUDGET, {amount: 2, digit: true});
           }).br;
           b.vpText('1 VP for every 2 Budget resources on this card.');
         }),

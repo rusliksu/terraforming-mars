@@ -10,7 +10,7 @@ import {OrOptions} from '../../inputs/OrOptions';
 import {SelectOption} from '../../inputs/SelectOption';
 import {CardRenderer} from '../render/CardRenderer';
 import {Size} from '../../../common/cards/render/Size';
-import {uppercase} from '../Options';
+import {digit, uppercase} from '../Options';
 
 /**
  * Judgment call (see task notes): corporations aren't normally discardable in this engine.
@@ -42,10 +42,8 @@ export class CompanyNationalization extends Card implements IProjectCard {
         cardNumber: 'SL32',
         renderData: CardRenderer.builder((b) => {
           b.production((pb) => pb.megacredits(2)).nbsp.megacredits(15).br;
-          b.or().br;
-          b.steel(12).nbsp.energy(4).br;
-          b.or().br;
-          b.production((pb) => pb.titanium(2)).nbsp.titanium(3).br;
+          b.or().nbsp.steel(12).nbsp.energy(4, {digit}).br;
+          b.or().nbsp.production((pb) => pb.titanium(2, {digit})).nbsp.titanium(3, {digit}).br;
           b.text('then discard your corporation card', {size: Size.SMALL, uppercase});
         }),
         description: 'Requires that Reds are ruling or that you have 2 delegates there. Choose one: ' +

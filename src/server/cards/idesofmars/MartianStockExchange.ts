@@ -33,7 +33,7 @@ export class MartianStockExchange extends Card implements IProjectCard {
         cardNumber: '145',
         renderData: CardRenderer.builder((b) => {
           b.effect('When any player plays an Event card, you may move any colony tile track 1 step up or down.', (eb) => {
-            eb.tag(Tag.EVENT, {all}).startEffect.text('±1');
+            eb.tag(Tag.EVENT, {all}).startEffect.colonyTile().nbsp.text('±1');
           }).br;
           b.production((pb) => pb.megacredits(3));
         }),

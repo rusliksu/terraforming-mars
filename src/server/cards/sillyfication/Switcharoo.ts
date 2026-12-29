@@ -19,7 +19,7 @@ export class Switcharoo extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'X37',
         renderData: CardRenderer.builder((b) => {
-          b.minus().steel(1).nbsp.plus().plants(1, {all}).asterix();
+          b.minus().text('X').steel(1).nbsp.plus().text('X').plants(1, {all});
         }),
         description: 'Give any number of your steel to any player and take an equal number of that player\'s plants.',
       },

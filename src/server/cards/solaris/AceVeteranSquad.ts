@@ -30,7 +30,10 @@ export class AceVeteranSquad extends Card implements IProjectCard, IActionCard {
         cardNumber: 'So42',
         renderData: CardRenderer.builder((b) => {
           b.action('Add 1 fighter resource to this card. If you have 5 or more Space tags, add 2 instead.', (ab) => {
-            ab.empty().startAction.resource(CardResource.FIGHTER).asterix();
+            ab.text(`0–${SPACE_TAG_THRESHOLD - 1}`).tag(Tag.SPACE).startAction.resource(CardResource.FIGHTER, {amount: 1, digit: true});
+          }).br;
+          b.action(undefined, (ab) => {
+            ab.text(`${SPACE_TAG_THRESHOLD}+`).tag(Tag.SPACE).startAction.resource(CardResource.FIGHTER, {amount: 2, digit: true});
           }).br;
           b.vpText('1 VP for every 2 fighters on this card.');
         }),

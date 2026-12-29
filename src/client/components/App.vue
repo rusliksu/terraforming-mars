@@ -496,6 +496,9 @@ export default defineComponent({
     },
   },
   created() {
+    // Apply translated card styles before titles are measured. Wrybit mounts settings only when opened.
+    document.getElementById('ts-preferences-target')?.classList.add('language-' + getPreferences().lang);
+
     // Keyboard shortcuts: own bindings, availability and one global listener (hotkeyDispatcher.ts).
     loadHotkeys();
     startHotkeyAvailability();

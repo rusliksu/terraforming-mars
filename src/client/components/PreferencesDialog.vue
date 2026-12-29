@@ -182,10 +182,6 @@ export default defineComponent({
         }
         this.setBoolPreferencesCSS(target, this.prefs[k], k);
       }
-
-      if (!target.classList.contains('language-' + this.prefs.lang)) {
-        target.classList.add('language-' + this.prefs.lang);
-      }
     },
     okClicked(): void {
       this.$emit('okButtonClicked');

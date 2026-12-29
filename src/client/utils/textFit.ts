@@ -38,6 +38,35 @@ class TextFitMetrics {
 
 export const textFitMetrics = new TextFitMetrics();
 
+// A card can mount inside a hidden hand or player panel. Wait for its first
+// layout rather than saving the default font size for a zero-width box.
+const hiddenTitles = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver((entries, observer) => {
+  for (const {target, contentRect} of entries) {
+    if (contentRect.width > 0 && target instanceof HTMLElement) {
+      observer.unobserve(target);
+      fitTextWhenReady(target, 'card-title');
+    }
+  }
+});
+
+export function cancelTitleFit(el: HTMLElement | undefined): void {
+  if (el !== undefined) {
+    hiddenTitles?.unobserve(el);
+  }
+}
+
+// Ubuntu's subsets load independently. WebKit can report fonts.check() as
+// true after a request fails, so key sizes by the faces that actually loaded.
+function cardTitleNamespace(): string {
+  let subsets = '';
+  document.fonts?.forEach((face) => {
+    if (face.family === 'Ubuntu') {
+      subsets += face.status === 'loaded' ? '1' : '0';
+    }
+  });
+  return 'card-title-ubuntu-' + subsets;
+}
+
 // Shrinks `el`'s font until its text no longer overflows its box. Records the
 // time spent so it can be aggregated by the caller. The fitted size is
 // cached (keyed on the rendered text) so subsequent visits apply it without
@@ -48,12 +77,19 @@ export const textFitMetrics = new TextFitMetrics();
 // so they must not share a cache entry.
 export function fitText(el: HTMLElement, namespace: string): void {
   const start = performance.now();
-  const key = `${namespace}:${el.textContent ?? ''}`;
+  const isCard = namespace === 'card-title';
+  const key = `${isCard ? cardTitleNamespace() : namespace}:${el.textContent ?? ''}`;
 
   const cached = getCachedFontSize(key);
   if (cached !== undefined) {
     el.style.fontSize = `${cached}px`;
   } else {
+    if (isCard && el.clientWidth === 0) {
+      if (el.isConnected) {
+        hiddenTitles?.observe(el);
+      }
+      return;
+    }
     // Start from the stylesheet size so repeated fits don't ratchet downward, and
     // so each context shrinks from its own default (16px for card titles, 15px
     // for milestone/award names).

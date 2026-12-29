@@ -55,6 +55,18 @@ export function cancelTitleFit(el: HTMLElement | undefined): void {
   }
 }
 
+// Ubuntu's subsets load independently. WebKit can report fonts.check() as
+// true after a request fails, so key sizes by the faces that actually loaded.
+function cardTitleNamespace(): string {
+  let subsets = '';
+  document.fonts?.forEach((face) => {
+    if (face.family === 'Ubuntu') {
+      subsets += face.status === 'loaded' ? '1' : '0';
+    }
+  });
+  return 'card-title-ubuntu-' + subsets;
+}
+
 // Shrinks `el`'s font until its text no longer overflows its box. Records the
 // time spent so it can be aggregated by the caller. The fitted size is
 // cached (keyed on the rendered text) so subsequent visits apply it without
@@ -65,12 +77,8 @@ export function cancelTitleFit(el: HTMLElement | undefined): void {
 // so they must not share a cache entry.
 export function fitText(el: HTMLElement, namespace: string): void {
   const start = performance.now();
-  const text = el.textContent ?? '';
-  // fonts.ready also resolves after a failed download. Check the title's own
-  // glyphs because Ubuntu's Latin and Cyrillic subsets load independently.
   const isCard = namespace === 'card-title';
-  const font = isCard ? (document.fonts?.check('bold 16px Ubuntu', text) === false ? '-fallback' : '-ubuntu') : '';
-  const key = `${namespace}${font}:${text}`;
+  const key = `${isCard ? cardTitleNamespace() : namespace}:${el.textContent ?? ''}`;
 
   const cached = getCachedFontSize(key);
   if (cached !== undefined) {

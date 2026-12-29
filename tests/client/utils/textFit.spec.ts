@@ -26,28 +26,29 @@ describe('fitText', () => {
     }
   });
 
-  it('keeps card title sizes separate when Ubuntu fails and then loads again', () => {
-    let loaded = true;
+  it('refits when the Cyrillic subset fails even if the browser reports the font available', () => {
+    const cyrillic = {family: 'Ubuntu', status: 'loaded'};
+    const faces = [cyrillic, {family: 'Ubuntu', status: 'loaded'}];
     const fonts = Object.getOwnPropertyDescriptor(document, 'fonts');
-    Object.defineProperty(document, 'fonts', {configurable: true, value: {check: () => loaded}});
+    Object.defineProperty(document, 'fonts', {configurable: true, value: Object.assign(faces, {check: () => true})});
     const style = document.createElement('style');
     style.textContent = '.test-card-title { font-size: 11px; }';
     const title = document.createElement('div');
     title.className = 'test-card-title';
-    title.textContent = 'A wide translated title';
+    title.textContent = 'Карточка с длинным названием';
     Object.defineProperties(title, {
       clientWidth: {value: 240},
-      scrollWidth: {get: () => loaded || title.style.fontSize === '10px' ? 240 : 258},
+      scrollWidth: {get: () => cyrillic.status === 'loaded' || title.style.fontSize === '10px' ? 240 : 258},
     });
     document.head.appendChild(style);
     document.body.appendChild(title);
     try {
       fitText(title, 'card-title');
       expect(getComputedStyle(title).fontSize).eq('11px');
-      loaded = false;
+      cyrillic.status = 'error';
       fitText(title, 'card-title');
       expect(getComputedStyle(title).fontSize).eq('10px');
-      loaded = true;
+      cyrillic.status = 'loaded';
       fitText(title, 'card-title');
       expect(getComputedStyle(title).fontSize).eq('11px');
     } finally {

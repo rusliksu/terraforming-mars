@@ -2,6 +2,33 @@ import {expect} from 'chai';
 import {fitText} from '@/client/utils/textFit';
 
 describe('fitText', () => {
+  it('fits a wrapped Assembler name independently of an identical single-line title', () => {
+    const style = document.createElement('style');
+    style.textContent = '.test-assembled-title { font-size: 15px; }';
+    const card = document.createElement('div');
+    const title = document.createElement('div');
+    title.className = 'test-assembled-title';
+    title.textContent = 'Разрушенная биржа облаков';
+    Object.defineProperties(title, {
+      clientWidth: {value: 240},
+      clientHeight: {value: 27},
+      scrollHeight: {get: () => card.classList.contains('card-assembled-localized') && title.style.fontSize !== '13px' ? 30 : 27},
+    });
+    document.head.appendChild(style);
+    card.appendChild(title);
+    document.body.appendChild(card);
+    try {
+      fitText(title, 'card-title');
+      expect(getComputedStyle(title).fontSize).eq('15px');
+      card.classList.add('card-assembled-localized');
+      fitText(title, 'card-title');
+      expect(title.style.fontSize).eq('13px');
+    } finally {
+      card.remove();
+      style.remove();
+    }
+  });
+
   it('does not cache the default size of a card mounted in a hidden tab', () => {
     const style = document.createElement('style');
     style.textContent = '.hidden-title { font-size: 16px; }';

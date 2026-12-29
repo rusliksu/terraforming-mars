@@ -1,5 +1,6 @@
 <template>
-  <div class="card-corporation-logo">
+  <!-- A wordmark can be split across multiple elements. Translate its name as one unit. -->
+  <div class="card-corporation-logo" role="img" translate="no" :aria-label="$t(cardName)" :title="$t(cardName)">
     <template v-if="logos[title] === 'bespoke'">
       <template v-if="title === CardName.AERON_GENOMICS">
         <div class="card-aeron-genomics-logo">

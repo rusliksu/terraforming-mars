@@ -5,10 +5,10 @@
         <div><CardCost :amount="cost" :newCost="reducedCost" :titanium="isInfrastructure" /></div>
         <div v-if="showPlayerCube" :class="playerCubeClass"></div>
         <CardHelp v-if="helpText !== undefined" :name="card.name" :helpText="helpText" :hovering="hovering" />
-        <CardAssembledInfo v-if="card.assembled !== undefined" :info="card.assembled" :title="card.combinedDisplayName ?? card.name" :hovering="hovering" />
+        <CardAssembledInfo v-if="card.assembled !== undefined" :info="card.assembled" :title="cardDisplayTitle ?? card.name" :hovering="hovering" />
         <CardTags :tags="tags" />
       </div>
-      <CardTitle :title="card.name" :type="cardType" :displayTitle="card.combinedDisplayName ?? cardMetadata.displayName" :tags="tags" />
+      <CardTitle :title="card.name" :type="cardType" :displayTitle="cardDisplayTitle" :tags="tags" />
       <CardContent
         :metadata="cardMetadata"
         :requirements="cardRequirements"
@@ -48,6 +48,7 @@ import {getPreferences} from '@/client/utils/PreferencesManager';
 import {CardResource} from '@/common/CardResource';
 import {getCard} from '@/client/cards/ClientCardManifest';
 import {buildClientCardFromCustom} from '@/client/cards/CustomCardAdapter';
+import {translateAssembledText, translateAssembledTitle} from '@/client/cards/AssembledCardText';
 import {ClientCard} from '@/common/cards/ClientCard';
 import {Color} from '@/common/Color';
 import {CardRequirementDescriptor} from '@/common/cards/CardRequirementDescriptor';
@@ -161,6 +162,9 @@ export default defineComponent({
     cardClasses(): string {
       const classes = [];
       classes.push('card-' + this.card.name.toLowerCase().replaceAll(' ', '-'));
+      if (this.isAssembled && this.cardDisplayTitle !== this.card.combinedDisplayName) {
+        classes.push('card-assembled-localized');
+      }
 
       if (this.card.isDisabled) {
         classes.push('card-unavailable');
@@ -182,8 +186,19 @@ export default defineComponent({
       }
       return classes.join(' ');
     },
+    isAssembled(): boolean {
+      return this.card.customCard?.module === 'assembler';
+    },
+    cardDisplayTitle(): string | undefined {
+      const title = this.card.combinedDisplayName ?? this.cardMetadata.displayName;
+      return this.isAssembled && title !== undefined ? translateAssembledTitle(title) : title;
+    },
     cardMetadata(): CardMetadata {
-      return this.cardInstance.metadata;
+      const metadata = this.cardInstance.metadata;
+      if (this.isAssembled && typeof metadata.description === 'string') {
+        return {...metadata, description: translateAssembledText(metadata.description)};
+      }
+      return metadata;
     },
     cardRequirements(): ReadonlyArray<CardRequirementDescriptor> | undefined {
       return this.cardInstance.requirements;

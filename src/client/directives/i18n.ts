@@ -58,6 +58,11 @@ export function setTranslationsForTest(translations: {[key: string]: string} | u
   translated = undefined;
 }
 
+/** Look up an exact key when a dynamically composed label has several possible forms. */
+export function findTranslation(key: string): string | undefined {
+  return getPreferences().lang === 'en' ? undefined : window._translations?.[key];
+}
+
 export function translateText(englishText: string): string {
   const lang = getPreferences().lang;
   const translations: {[key: string]: string} | undefined = window._translations;
@@ -146,8 +151,11 @@ function translateChildren(node: Node, params: string[] | undefined) {
         text.data = translatedText;
       }
     } else {
-      if (child.nodeType === Node.ELEMENT_NODE && (child as HTMLElement).getAttribute('tm-has-i18n') === 'true') {
-        continue;
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        const element = child as Element;
+        if (element.getAttribute('tm-has-i18n') === 'true' || element.getAttribute('translate') === 'no') {
+          continue;
+        }
       }
       translateChildren(child, params);
     }

@@ -37,5 +37,11 @@
     "Effect: When you play a card with at least 2 tags. including this, add 1 science resource here.":
     "Эффект: Разыгрывая карты с как минимум 2 метками, включая эту, добавьте ресурс науки на эту карту",
     "Effect: When you pay for a standard project, science resources here may be used as 2 M€ each.":
-    "Эффект: Оплачивая стандартные проекты, можете тратить ресурсы науки с этой карты по цене 2 M€ каждый"
+    "Эффект: Оплачивая стандартные проекты, можете тратить ресурсы науки с этой карты по цене 2 M€ каждый",
+
+    "Palladin Shipping": "Перевозки «Палладин»",
+    "Sagitta Frontier Services": "Службы освоения «Сагитта»",
+    "Effect: When you play a card with EXACTLY 1 TAG, you gain 1 M€.": "Эффект: Разыгрывая карту ровно с 1 меткой, получите 1 M€.",
+    "EcoTec": "ЭкоТек",
+    "Spire": "Спайр"
 }

@@ -18,7 +18,32 @@
   }
 }
 
+// Generated names can be longer in translation. The workshop has no language wrapper.
+.card-container.card-assembled-localized .card-title > .card-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+  line-height: 1.05;
+}
+
 .language-ru {
+  .card-container .card-content {
+    .card-project-requirements .card-requirements {
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .card-corporation-box .card-corporation-label {
+      left: 50%;
+      transform: translateX(-50%);
+      width: max-content;
+      min-width: 100px;
+      padding-inline: 8px;
+      white-space: nowrap;
+    }
+  }
+
   .card-ghg-producing-bacteria .card-title > .card-title {
     letter-spacing: -0.35px;
   }

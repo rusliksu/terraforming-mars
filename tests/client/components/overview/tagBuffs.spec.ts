@@ -58,7 +58,7 @@ describe('tagBuffs', () => {
   }
 
   it('leaves permanent and temporary fleet grants out of trade effects', () => {
-    const {player, view} = model([{name: CardName.SKY_DOCKS}, {name: CardName.SPACE_PORT}, {name: CardName.SPACE_PIRATES}]);
+    const {player, view} = model([{name: CardName.SKY_DOCKS}, {name: CardName.SPACE_PORT}, {name: CardName.SPACE_PIRATES}, {name: CardName.COLONIAL_ONE}]);
     expect(buildTagBuffs(player, view)[SpecialTags.FLEET_COUNT]).eq(undefined);
   });
 

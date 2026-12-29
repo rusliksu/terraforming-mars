@@ -103,7 +103,7 @@
           <div class="text-overview" v-i18n>[ toggle cards filters ]</div>
         </div>
         <div v-for="card in getCardsByType(thisPlayer.tableau, [CardType.CORPORATION])" :key="card.name" class="cardbox">
-          <Card :card="card" :actionUsed="isCardActivated(card, thisPlayer)" />
+          <Card :card="card" played :actionUsed="isCardActivated(card, thisPlayer)" />
         </div>
         <div v-for="card in getCardsByType(thisPlayer.tableau, [CardType.CEO])" :key="card.name" class="cardbox">
           <Card :card="card" :actionUsed="isCardActivated(card, thisPlayer)" />

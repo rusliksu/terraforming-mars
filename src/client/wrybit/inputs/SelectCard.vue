@@ -17,7 +17,7 @@
       </h3>
       <label v-for="card in group.cards" :key="card.name" :data-card-name="card.name" :class="['cardbox', visibilityClass(card), pickClass(card), {'cardbox--unaffordable': cannotAfford}]" @click="keepCurrentPick(card)">
         <input v-if="!card.isDisabled" type="checkbox" v-model="selected" :value="card" :disabled="binding.selectionFull && !proposed(card)">
-        <Card :card="card" :robotCard="binding.robotCard(card)">
+        <Card :card="card" :played="binding.playerinput.selectBlueCardAction" :robotCard="binding.robotCard(card)">
           <span v-if="currentPicks.has(card.name) && !proposed(card)" class="current-pick-tab" :role="card.isDisabled ? 'button' : undefined" :tabindex="card.isDisabled ? 0 : undefined"
             :aria-label="card.isDisabled ? $t('Keep current pick') : undefined" @keydown.enter.prevent="keepCurrentPick(card)" @keydown.space.prevent="keepCurrentPick(card)">
             {{ (binding.count === 0 ? '✓ ' : '') + $t(binding.count === 0 ? 'Your pick – can be changed' : 'Previous pick') }}
@@ -25,7 +25,7 @@
         </Card>
       </label>
     </template>
-    <CardListSection v-for="section in sections.trailing" :key="section.title" :data-trailing-section="section.title" v-bind="section" :visibility="visibilityOf" />
+    <CardListSection v-for="section in sections.trailing" :key="section.title" :data-trailing-section="section.title" v-bind="section" :played="binding.playerinput.selectBlueCardAction" :visibility="visibilityOf" />
     <div v-if="binding.warning !== undefined" class="card-warning">{{ $t(binding.warning) }}</div>
     <WarningsComponent :warnings="binding.warnings" />
     <TabPanelFooterSlot>

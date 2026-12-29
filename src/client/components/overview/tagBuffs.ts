@@ -181,7 +181,7 @@ function rebateText(resources: ReadonlyArray<{resource: Resource; amount: number
 
 /*
  * Active card effects per tag or counter: tag-play triggers, discounts, rebates,
- * protection, substitutions and sources of extra trade fleets.
+ * protection, substitutions and trade modifiers.
  */
 export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBuffMap {
   const map: Record<string, Array<TagBuff>> = {};

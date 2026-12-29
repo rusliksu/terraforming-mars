@@ -5,7 +5,7 @@
          Used by the players' card view (OtherPlayer.vue) and the "All cards" tab (HandCardsPanel.vue);
          the latter shows the active cards in their own section above and leaves them out here. -->
     <div v-for="card in cardsOf([CardType.CORPORATION])" :key="card.name" class="cardbox" :class="visibilityClass(card)">
-      <Card :card="card" :actionUsed="isCardActivated(card, player)" :cubeColor="player.color" />
+      <Card :card="card" played :actionUsed="isCardActivated(card, player)" :cubeColor="player.color" />
     </div>
     <div v-for="card in cardsOf([CardType.CEO])" :key="card.name" class="cardbox" :class="visibilityClass(card)">
       <Card :card="card" :actionUsed="isCardActivated(card, player)" :cubeColor="player.color" />

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 100">
+  <title>Tempest Inc.</title>
+  <defs>
+    <linearGradient id="storm" x2=".35" y2="1">
+      <stop stop-color="#14bdd3"/>
+      <stop offset=".44" stop-color="#007da2"/>
+      <stop offset="1" stop-color="#102448"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#storm)" d="M7 64C-3 40 14 9 57 3 35 13 26 26 24 39 36 18 65 9 96 24 69 22 52 33 43 50ZM94 36c10 24-7 55-50 61 22-10 31-23 33-36-12 21-41 30-72 15 27 2 44-9 53-26Z"/>
+  <path fill="#102448" d="M14 54c2-20 23-38 49-41C43 23 32 37 31 48Zm73-8C85 66 64 84 38 87 58 77 69 63 70 52Z"/>
+  <path fill="#ffb51f" stroke="#142c47" stroke-width="2.5" stroke-linejoin="round" d="M68 20 31 54h14L33 81l38-37H56Z"/>
+  <g fill="#0b2947" transform="translate(114 21) skewX(-12)">
+    <!-- TEMPEST -->
+    <path d="M0 0h32v10H21v29H10V10H0Zm36 0h30v9H47v6h16v9H47v6h19v9H36Zm35 39V0h13l9 18 9-18h13v39h-11V16l-8 16h-6l-8-16v23Z"/>
+    <path fill-rule="evenodd" d="M121 39V0h26l8 8v12l-8 8h-15v11Zm11-21h9l3-3v-3l-3-3h-9Z"/>
+    <path d="M160 0h30v9h-19v6h16v9h-16v6h19v9h-30Zm45 0h23v9h-20l-2 2v2l2 2h13l7 7v10l-7 7h-27v-9h21l2-2v-2l-2-2h-13l-7-7V9Zm27 0h31v10h-10v29h-11V10h-10Z" transform="translate(10 0) scale(.93 1)"/>
+  </g>
+  <path fill="#007c97" d="M107 68h142l-3 6H103Zm-6 11h142l-2 3H99Z"/>
+  <path fill="#0b2947" transform="translate(259 68) skewX(-12)" d="M0 0h5v15H0Zm12 15V0h5l8 8V0h5v15h-5l-8-8v8Zm41-15H41l-4 4v7l4 4h12v-4h-9l-2-2V6l2-2h9Zm6 10h5v5h-5Z"/>
+</svg>

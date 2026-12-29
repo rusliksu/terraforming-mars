@@ -21,7 +21,7 @@
     </div>
     <div class="fleet-card" :class="{'fleet-swipe': cards.length > 1}"
       @touchstart.passive="startSwipe" @touchmove="moveSwipe" @touchend.passive="endSwipe" @touchcancel="swipe = undefined">
-      <Card :key="card.name" :card="card" :autoTall="true" />
+      <Card :key="card.name" :card="card" played :autoTall="true" />
     </div>
   </div>
 </template>

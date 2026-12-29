@@ -30,6 +30,25 @@ describe('Card', () => {
     expect(wrapper.exists()).to.be.true;
   });
 
+  it('keeps the initial fleet on Colonial One only until played, even with no fighters left', async () => {
+    const card = {name: CardName.COLONIAL_ONE, resources: 0};
+    const wrapper = mount(Card, {...globalConfig, props: {card}});
+    expect(wrapper.text()).to.contain('35 M€ and 1 extra trade fleet');
+    expect(wrapper.find('.card-resource-trade-fleet').exists()).to.be.true;
+    await wrapper.setProps({played: true});
+    expect(wrapper.text()).not.to.contain('35 M€');
+    expect(wrapper.find('.card-resource-trade-fleet').exists()).to.be.false;
+    expect(wrapper.get('.card-corporation-box').text()).to.contain('Increase or decrease any colony tile track');
+    expect(wrapper.find('.card-resource-trade').exists()).to.be.true;
+    expect(wrapper.get('.card-resources-counter-number').text()).to.equal('0');
+    await wrapper.setProps({card: {...card, resources: 2}});
+    expect(wrapper.get('.card-resources-counter-number').text()).to.equal('2');
+    await wrapper.setProps({played: false});
+    expect(wrapper.text()).to.contain('35 M€ and 1 extra trade fleet');
+    expect(wrapper.find('.card-resource-trade-fleet').exists()).to.be.true;
+    wrapper.unmount();
+  });
+
   it('shows Management Crisis as a loss of one TR', () => {
     const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.MANAGEMENT_CRISIS}}});
     const icons = wrapper.get('.card-content');

@@ -15,6 +15,21 @@ describe('CardCorporationLogo', () => {
     expect(wrapper.exists()).to.be.true;
   });
 
+  for (const [cardName, selector] of [
+    [CardName.COLONIAL_ONE, '.card-colonial-one-logo'],
+    [CardName.TEMPEST_INC, '.card-tempest-inc-logo'],
+    [CardName.MARS_COALITION, '.card-mars-coalition-logo'],
+  ] as const) {
+    it(`keeps an accessible name on the ${cardName} image logo`, () => {
+      const wrapper = shallowMount(CardCorporationLogo, {...globalConfig, props: {cardName}});
+      expect(wrapper.get(selector).text()).to.equal('');
+      const logo = wrapper.get('[role="img"]');
+      expect(logo.attributes('aria-label')).to.equal(cardName);
+      expect(logo.attributes('title')).to.equal(cardName);
+      wrapper.unmount();
+    });
+  }
+
   it('renders the Nereid Biosystems bespoke logo, with BIO/SYSTEMS colored separately', () => {
     const wrapper = shallowMount(CardCorporationLogo, {
       ...globalConfig,

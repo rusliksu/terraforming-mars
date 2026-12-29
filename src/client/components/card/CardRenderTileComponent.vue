@@ -151,7 +151,9 @@ const TILE_CLASSES: Record<TileType, Classes> = {
     tile: 'card-tile-neural-instance',
   },
   [TileType.GARBAGE_DUMP]: {},
-  [TileType.PUMPING_HUB]: {},
+  [TileType.PUMPING_HUB]: {
+    symbol: 'card-tile-symbol-pumping-hub',
+  },
   [TileType.INVAK_CITY]: {}, // This isn't shown on a card
   [TileType.ANIMAL_DOME]: {
     tile: 'card-tile-animal-dome',

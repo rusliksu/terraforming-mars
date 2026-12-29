@@ -418,6 +418,19 @@ input[type="radio"]:checked+.filter-div::after {
   content: "";
 }
 
+.solaris-icon:after {
+  .expansion-icon-base();
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  content: "";
+}
+
+.solaris-icon:after,
+.expansion-icon-solaris {
+  background-image: url(./assets/expansion_icons/expansion_icon_solaris.svg);
+}
+
 // Placeholder art: reuses the Community look with a silly badge.
 // Swap for a real sprite by pointing this at an expansion_icon_sillyfication.png.
 .sillyfication-icon:after {
@@ -542,20 +555,10 @@ input[type="radio"]:checked+.filter-div::after {
   background-image: url("./assets/tags/tag-none.png");
 }
 
-// High Orbit (fan): no dedicated icon art yet -- a satellite emoji placeholder, same
-// CSS-only trick used for the expansion-icon-* classes below.
 .tag-infrastructure {
-  background-image: none;
-  text-align: center;
-
-  &::before {
-    content: "🛰️";
-    font-size: 18px;
-    line-height: 30px;
-  }
+  background-image: url("./assets/tags/infrastructure.svg");
 }
 
-// Solaris (fan): no dedicated icon art yet -- a galaxy emoji placeholder, same trick.
 .tag-galactic {
   background-image: none;
   text-align: center;
@@ -1252,7 +1255,6 @@ input[type="radio"]:checked+.filter-div::after {
   venusPhase2 "☁️",
   industries "🏭",
   highOrbit "🛰️",
-  solaris "🌌",
   assembler "⚙️";
 
 each(@expansion-symbols, {

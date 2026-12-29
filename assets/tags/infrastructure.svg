@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="116" height="116" viewBox="0 0 116 116">
+  <radialGradient id="orbit" cx=".35" cy=".24" r=".78">
+    <stop stop-color="#227f99"/>
+    <stop offset=".58" stop-color="#104262"/>
+    <stop offset="1" stop-color="#071832"/>
+  </radialGradient>
+  <linearGradient id="alloy">
+    <stop stop-color="#7892a6"/>
+    <stop offset=".28" stop-color="#fff"/>
+    <stop offset=".57" stop-color="#edf6fa"/>
+    <stop offset="1" stop-color="#62829e"/>
+  </linearGradient>
+  <linearGradient id="panels" x2=".15" y2="1">
+    <stop stop-color="#fff6a6"/>
+    <stop offset=".5" stop-color="#ffbf40"/>
+    <stop offset="1" stop-color="#d16b15"/>
+  </linearGradient>
+  <circle cx="58" cy="58" r="56" fill="url(#orbit)" stroke="#061328" stroke-width="4"/>
+  <path d="M16 91Q45 78 102 87A53 53 0 0 1 16 91" fill="#227994"/>
+  <path d="M16 91Q45 78 102 87" fill="none" stroke="#8fe7fc" stroke-width="3"/>
+  <path fill="#ecffff" d="M31 30l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5zM87 64l1.5 3.5L93 69l-3.5 1L88 74l-1-4-4-1 4-1.5z"/>
+  <g transform="translate(58 58) rotate(-29) scale(.93) translate(-58 -58)" stroke="#061730" stroke-width="3" stroke-linejoin="round">
+    <path d="M32 52h52v10H32z" fill="#d5e0ec"/>
+    <path d="M19 38h20v38H19zM77 38h20v38H77z" fill="url(#panels)"/>
+    <path d="M29 39v36M87 39v36M20 51h18M20 63h18M78 51h18M78 63h18" stroke="#8a4817" stroke-width="2"/>
+    <path d="M51 29h14v55H51zM54 23h8v6h-8z" fill="url(#alloy)"/>
+    <path d="M45 42l6-6h14l6 6v30l-6 6H51l-6-6z" fill="url(#alloy)"/>
+    <path d="M46 45h24M46 69h24"/>
+    <circle cx="58" cy="57" r="8" fill="#10779a"/>
+    <path d="M54 55q2-3 6-2" stroke="#bcf4ff" stroke-width="2.5"/>
+  </g>
+  <path d="M8 50a51 51 0 0 1 100 0Q58 64 8 50" fill="#fff" opacity=".18"/>
+</svg>

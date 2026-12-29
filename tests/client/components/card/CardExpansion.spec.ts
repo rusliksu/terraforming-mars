@@ -8,6 +8,12 @@ import CardExpansion from '@/client/components/card/CardExpansion.vue';
 import {EXPANSIONS} from '@/common/cards/GameModule';
 
 describe('CardExpansion', () => {
+  async function cardStyles() {
+    const less: {render: (text: string, options: {filename: string}) => Promise<{css: string}>} = createRequire(resolve('package.json'))('less');
+    const {css} = await less.render('@import (reference) "mixins.less"; @import "cards.less";', {filename: resolve('src/styles/common.less')});
+    return parse(css);
+  }
+
   it('leaves the base game unmarked', () => {
     const wrapper = shallowMount(CardExpansion, {
       ...globalConfig,
@@ -38,10 +44,9 @@ describe('CardExpansion', () => {
   });
 
   it('renders a visible badge style for every expansion in the game', async () => {
-    const less: {render: (text: string, options: {filename: string}) => Promise<{css: string}>} = createRequire(resolve('package.json'))('less');
-    const {css} = await less.render('@import (reference) "mixins.less"; @import "cards.less";', {filename: resolve('src/styles/common.less')});
+    const styles = await cardStyles();
     const badges = new Set<string>();
-    parse(css).walkRules((rule) => {
+    styles.walkRules((rule) => {
       rule.walkDecls('content', (decl) => {
         if (decl.value !== 'none' && decl.value !== 'normal') {
           rule.selectors.forEach((selector) => badges.add(selector));
@@ -62,5 +67,26 @@ describe('CardExpansion', () => {
     expect(icons).to.have.length(EXPANSIONS.length);
     const missing = EXPANSIONS.filter((_, i) => !icons[i].classes().some((name) => badges.has('.' + name + ':after')));
     expect(missing).to.deep.eq([]);
+  });
+
+  it('distinguishes expansion badges from Galactic and Infrastructure tags', async () => {
+    const styles = await cardStyles();
+    const artwork = new Map<string, string>();
+    styles.walkRules((rule) => {
+      rule.walkDecls(/^(content|background-image)$/, (decl) => {
+        if (decl.value !== 'none' && decl.value !== '""') {
+          rule.selectors.forEach((selector) => artwork.set(selector.split(':')[0], decl.value));
+        }
+      });
+    });
+
+    for (const [module, tag] of [['solaris', 'galactic'], ['highOrbit', 'infrastructure']]) {
+      const badge = artwork.get('.' + module + '-icon');
+      const symbol = artwork.get('.tag-' + tag);
+      expect(badge, module).to.be.a('string');
+      expect(symbol, tag).to.be.a('string');
+      expect(badge, module).to.eq(artwork.get('.expansion-icon-' + module));
+      expect(badge, module).not.to.eq(symbol);
+    }
   });
 });

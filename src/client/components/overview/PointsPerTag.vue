@@ -28,9 +28,8 @@ export default defineComponent({
   computed: {
     amount(): string {
       const asterisk = this.points.asterisk ? '*' : '';
-      if (this.points.halfPoints === 2) {
-        // This string is particularly good for rendering fractions because it's using a specific fraction slash.
-        return `2⁄2${asterisk}`;
+      if (this.points.halfPoints >= 2 && this.points.points === 0) {
+        return `${this.points.halfPoints}⁄2${asterisk}`;
       }
 
       const points = this.points.points + (this.points.halfPoints / 2);
@@ -47,7 +46,7 @@ export default defineComponent({
       return `${integer || ''}${vulgarFraction}${asterisk}`;
     },
     cssClasses(): string {
-      if (this.points.halfPoints === 2) {
+      if (this.amount.length > 2) {
         return 'points-per-tag points-per-tag--XS';
       }
       return this.amount.length === 1 ?

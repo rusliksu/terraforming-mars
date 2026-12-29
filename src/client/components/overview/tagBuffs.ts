@@ -13,7 +13,7 @@ import {SpecialTags} from '@/client/cards/SpecialTags';
 import {cardDiscounts, cardRebates, hasActiveEffects} from '@/client/components/overview/discounts';
 import {InterfaceTagsType} from '@/client/components/overview/playerTagDetails';
 
-export type TagBuffKind = 'trigger' | 'discount' | 'rebate' | 'points' | 'protection' | 'substitution' | 'fleet';
+export type TagBuffKind = 'trigger' | 'discount' | 'rebate' | 'protection' | 'substitution' | 'fleet';
 
 type IconRow = {condition: Array<ItemType>; result: Array<ItemType>};
 
@@ -23,7 +23,6 @@ export type Synergy = {
   kind?: TagBuffKind | 'action';
   icons: IconRow;
   minimum?: boolean;
-  points?: string;
 };
 
 export type TagBuff = Synergy & {
@@ -106,22 +105,33 @@ function pictograms(items: Array<ItemType>) {
   });
 }
 
-function collectRules(node: ItemType, rules: Array<PrintedRule>) {
+function collectRules(node: ItemType, rules: Array<PrintedRule>, previousRow: Array<ItemType> = []) {
   if (isICardRenderEffect(node)) {
     const [condition, separator, result] = node.rows;
     const texts: Array<string> = [];
     collectEffectContent(result, texts);
-    rules.push({condition: pictograms(condition), result: pictograms(result),
-      action: isICardRenderSymbol(separator[0]) && separator[0].type === '->', text: texts.join(' ').trim()});
+    const rule = {condition: pictograms(condition), result: pictograms(result),
+      action: isICardRenderSymbol(separator[0]) && separator[0].type === '->', text: texts.join(' ').trim()};
+    // Viral Enhancers prints the alternative tags on a separate line above an empty condition.
+    if (!rule.action && !rule.condition.length && isTagPlayEffect(rule.text) && previousRow.length > 0 &&
+      previousRow.every((item) => (isICardRenderItem(item) && item.tag) || (isICardRenderSymbol(item) && item.type === '/'))) {
+      for (const item of previousRow) {
+        if (isICardRenderItem(item) && item.tag) {
+          rules.push({...rule, condition: [item]});
+        }
+      }
+    } else {
+      rules.push(rule);
+    }
   } else if (isICardRenderRoot(node) || isICardRenderCorpBoxAction(node) || isICardRenderCorpBoxEffect(node) || isICardRenderCorpBoxEffectAction(node)) {
-    for (const row of node.rows) {
+    for (const [index, row] of node.rows.entries()) {
       // Some older cards print their action inline instead of using an effect box.
       const arrow = row.findIndex((item) => isICardRenderSymbol(item) && item.type === '->');
       if (arrow >= 0) {
         rules.push({condition: pictograms(row.slice(0, arrow)), result: pictograms(row.slice(arrow + 1)), action: true, text: ''});
       }
       for (const item of row) {
-        collectRules(item, rules);
+        collectRules(item, rules, node.rows[index - 1]);
       }
     }
   }
@@ -187,14 +197,9 @@ function rebateText(resources: ReadonlyArray<{resource: Resource; amount: number
   return parts.join(' ') + conditionText;
 }
 
-function pointsBuff(source: CardName, tag: Tag, each = 1, per = 1): TagBuff {
-  const points = per > 1 ? `${each}/${per}` : String(each);
-  return {kind: 'points', source, points, text: `${points} VP per tag`, icons: {condition: [tagIcon(tag)], result: []}};
-}
-
 /*
  * Active card effects per tag or counter: tag-play triggers, discounts, rebates,
- * tag VP, protection, substitutions and sources of extra trade fleets.
+ * protection, substitutions and sources of extra trade fleets.
  */
 export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBuffMap {
   const map: Record<string, Array<TagBuff>> = {};
@@ -227,15 +232,6 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
       }
     }
 
-    const vps = definition?.victoryPoints;
-    if (vps !== undefined && typeof vps !== 'number' && vps !== 'special') {
-      if (vps.tag !== undefined && vps.nextToThis === undefined) {
-        addUnlessTrigger(vps.tag, pointsBuff(card.name, vps.tag, vps.each, vps.per));
-      }
-    }
-    if (card.name === CardName.CULTIVATION_OF_VENUS || card.name === CardName.VENERA_BASE) {
-      addUnlessTrigger(Tag.VENUS, pointsBuff(card.name, Tag.VENUS, 1, 2));
-    }
     if (card.name === CardName.PROTECTED_HABITATS) {
       for (const tag of [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]) {
         addUnlessTrigger(tag, {kind: 'protection', source: card.name, text: 'Protected', icons: {condition: [tagIcon(tag)], result: []}});

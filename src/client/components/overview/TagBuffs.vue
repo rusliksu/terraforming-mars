@@ -1,9 +1,32 @@
 <template>
-  <SynergyTooltip :enabled="buffs.length > 0" :hasBadge="hasBadge" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': buffs.length}">
+  <SynergyTooltip :enabled="enabled" :hasBadge="hasBadge || !buffs.length" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled}">
     <slot></slot>
+    <PointsPerTag v-if="score" :points="score" />
     <template #popup>
-      <span class="tag-buffs-description">{{ $t(label) }}</span>
-      <ul class="tag-buffs-list card-synergy" aria-hidden="true">
+      <section v-if="score" class="tag-score">
+        <div class="tag-score-line tag-score-heading">
+          <span>{{ $t(score.title) }}</span>
+          <b v-if="score.total !== undefined" class="card-impact-vp">{{ score.total }} {{ $t('VP') }}</b>
+        </div>
+        <template v-if="score.next !== undefined">
+          <div v-if="!score.adjacent || score.sources.length > 1" class="tag-score-line tag-score-next">
+            <span>{{ $t(score.nextLabel) }}</span>
+            <b :class="{'tag-score-loss': score.next < 0}">{{ score.next > 0 ? '+' : '' }}{{ score.next }} {{ $t('VP') }}</b>
+          </div>
+          <div v-if="score.adjacent" class="tag-score-line tag-score-next">
+            <span>{{ $t('If placed adjacent') }}</span><b>+{{ score.adjacent }} {{ $t('VP') }}</b>
+          </div>
+        </template>
+        <div v-for="(row, index) in score.sources" :key="index" class="tag-score-line tag-score-source">
+          <div>
+            <span>{{ $t(row.name) }}</span>
+            <small v-if="row.scope || row.per > 1 || row.each > 1 || row.current === undefined">{{ scoreRule(row) }}</small>
+          </div>
+          <b v-if="row.current !== undefined">{{ row.current }} {{ $t('VP') }}</b>
+        </div>
+      </section>
+      <span v-else class="tag-buffs-description">{{ $t(label) }}</span>
+      <ul v-if="sources.length" class="tag-buffs-list card-synergy" aria-hidden="true">
         <li v-for="{buff, image, key, plain} in sources" :key="key" class="tag-buffs-row" :class="{'tag-buffs-plain': plain}" data-test="tag-buffs-row">
           <span class="tag-buffs-source">{{ $t(buff.source) }}</span>
           <template v-if="!plain">
@@ -18,7 +41,6 @@
           </template>
           <CardRowData v-if="buff.icons.result.length" :rowData="buff.icons.result" />
           <span v-else-if="buff.kind === 'protection'" class="shield-icon"></span>
-          <span v-else-if="buff.points" class="card-impact-vp">{{ buff.points }} {{ $t('VP') }}</span>
         </li>
       </ul>
       <span v-for="(buff, index) in buffs" :key="index" class="tag-buffs-description">
@@ -31,8 +53,11 @@
 <script setup lang="ts">
 import {computed} from 'vue';
 import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
+import PointsPerTag from '@/client/components/overview/PointsPerTag.vue';
 import CardRowData from '@/client/components/card/CardRowData.vue';
 import {Synergy} from '@/client/components/overview/tagBuffs';
+import {TagScore} from '@/client/components/overview/tagScores';
+import {translateText} from '@/client/directives/i18n';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {PartyName} from '@/common/turmoil/PartyName';
 
@@ -40,7 +65,28 @@ const props = defineProps<{
   buffs: ReadonlyArray<Synergy>;
   label: string;
   hasBadge?: boolean;
+  score?: TagScore;
 }>();
+
+const enabled = computed(() => !!props.score || props.buffs.length > 0);
+
+function scoreRule(row: TagScore['sources'][number]): string {
+  const parts: Array<string> = [];
+  if (row.scope) {
+    parts.push(translateText(row.scope));
+  }
+  if (row.scope && row.count !== undefined) {
+    parts.push(row.remaining ? `${row.count} / ${row.count + row.remaining}` : String(row.count));
+  } else {
+    if (row.each && (!row.scope || row.current === undefined)) {
+      parts.push(`${row.each} ${translateText('VP')} / ${row.per}`);
+    }
+    if (row.remaining) {
+      parts.push(`${translateText('Still needed')} ${row.remaining}`);
+    }
+  }
+  return parts.join(' · ');
+}
 
 const parties = new Set<string>(Object.values(PartyName));
 function sourceImage(name: string) {
@@ -69,6 +115,51 @@ const sources = computed(() => {
 </script>
 
 <style scoped lang="less">
+.tag-score {
+  box-sizing: border-box;
+  width: min(250px, calc(100vw - 24px));
+  padding: 10px 12px;
+  display: grid;
+  gap: 10px;
+  font: 500 14px / 1.25 Ubuntu, sans-serif;
+  text-shadow: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
+  + .tag-buffs-list {border-top: 1px solid #394353;}
+}
+
+.tag-score-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+
+  b {flex: none; white-space: nowrap;}
+}
+
+.tag-score-heading {
+  font-size: 17px;
+  font-weight: bold;
+}
+
+.tag-score-next {
+  b {color: #78dbbb; font-size: 15px;}
+  .tag-score-loss {color: #ff9a87;}
+}
+
+.tag-score-source {
+  color: #c8dcf3;
+
+  :not(.tag-score-source) + & {
+    border-top: 1px solid #394353;
+    padding-top: 10px;
+  }
+
+  b {color: #f4ce69;}
+  small {display: block; margin-top: 3px; color: #b7c3d6; font-size: 12px;}
+}
+
 .tag-buffs-description {
   position: absolute;
   top: 0;

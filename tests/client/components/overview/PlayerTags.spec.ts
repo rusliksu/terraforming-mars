@@ -281,8 +281,28 @@ describe('PlayerTags', () => {
 
   it('nextToThis card sets asterisk on city-count tag', () => {
     const cityCount = wrapper.vm.tagsInOrder.find((t) => t.name === SpecialTags.CITY_COUNT);
-    expect(cityCount!.points).to.eq(0);
-    expect(cityCount!.asterisk).to.eq(true);
+    expect(cityCount!.score?.points).to.eq(0);
+    expect(cityCount!.score?.asterisk).to.eq(true);
+  });
+
+  it('opens the points badge without a second star and keeps other effects in the same popup', async () => {
+    const player = {...wrapper.props('player'), tags: {...wrapper.props('player').tags, [Tag.JOVIAN]: 4},
+      tableau: [{name: CardName.GANYMEDE_COLONY}, {name: CardName.WATER_IMPORT_FROM_EUROPA}],
+      victoryPointsBreakdown: {...wrapper.props('player').victoryPointsBreakdown, detailsCards: [
+        {cardName: CardName.GANYMEDE_COLONY, victoryPoint: 4}, {cardName: CardName.WATER_IMPORT_FROM_EUROPA, victoryPoint: 4},
+      ]}};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
+    const jovian = overview.get('.tag-and-discount:has(.tag-jovian)');
+    expect(jovian.get('.points-per-tag').text()).eq('2');
+    expect(jovian.find('.synergy-hint').exists()).is.false;
+    await jovian.trigger('click', {pointerType: 'touch'});
+    expect(document.querySelector('.tag-score-heading b')?.textContent).eq('8 VP');
+    expect(document.querySelector('.tag-score-next b')?.textContent).eq('+2 VP');
+    expect(document.querySelectorAll('.tag-score-source')).to.have.length(2);
+    await overview.setProps({player: {...player, tableau: [...player.tableau, {name: CardName.SATURN_SYSTEMS}]}});
+    expect(jovian.find('.synergy-hint').exists()).is.true;
+    expect(document.querySelector('.tag-buffs-source')?.textContent).eq(CardName.SATURN_SYSTEMS);
+    overview.unmount();
   });
 
   it('tag substitution - earth embassy', () => {
@@ -373,6 +393,17 @@ describe('PlayerTags', () => {
     expect(popup?.textContent).contains('Trade Fleets');
     expect(popup?.textContent).contains('Sky Docks');
     wrapper.unmount();
+  });
+
+  it('keeps unplayed trigger tags available in the compact bar', async () => {
+    const player = {...wrapper.props('player'), tableau: [{name: CardName.VIRAL_ENHANCERS}]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
+    const triggers = overview.findAll('.player-tags-secondary .tag-buffs-toggle');
+    expect(triggers).to.have.length(3);
+    await triggers[0].trigger('focus');
+    expect(document.querySelector('.tag-buffs-source')?.textContent).eq(CardName.VIRAL_ENHANCERS);
+    expect(overview.find('.tag-jovian').exists()).is.false;
+    overview.unmount();
   });
 
   it('shows tag-trigger sources under the played tag', async () => {

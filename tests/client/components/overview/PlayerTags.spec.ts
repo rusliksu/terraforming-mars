@@ -296,8 +296,9 @@ describe('PlayerTags', () => {
     expect(jovian.get('.points-per-tag').text()).eq('2');
     expect(jovian.find('.synergy-hint').exists()).is.false;
     await jovian.trigger('click', {pointerType: 'touch'});
-    expect(document.querySelector('.tag-score-heading b')?.textContent).eq('8 VP');
-    expect(document.querySelector('.tag-score-next b')?.textContent).eq('+2 VP');
+    expect(document.querySelector('.tag-score-current b')?.textContent).eq('8 VP');
+    expect(document.querySelector('.tag-score-next b')?.textContent).eq('10 VP (+2)');
+    expect(document.querySelector('.tag-score-scope')?.textContent).eq('Only cards already in play');
     expect(document.querySelectorAll('.tag-score-source')).to.have.length(2);
     await overview.setProps({player: {...player, tableau: [...player.tableau, {name: CardName.SATURN_SYSTEMS}]}});
     expect(jovian.find('.synergy-hint').exists()).is.true;

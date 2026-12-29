@@ -19,6 +19,8 @@
       <CardRenderItemComponent v-if="victoryPoints.item !== undefined" :item="victoryPoints.item" data-test="item" />
     </template>
     <div v-if="victoryPoints.asterisk === true">*</div>
+    <span v-if="current !== undefined" class="card-points-total" :class="{'card-points-loss': current < 0}"
+      :title="$t('Current card score')">{{ current }} {{ $t('VP') }}</span>
   </div>
   <div v-else :class="numberClasses">{{ totalNumber }}</div>
 </template>
@@ -36,6 +38,7 @@ import {Size} from '@/common/cards/render/Size';
 export default defineComponent({
   name: 'CardVictoryPoints',
   props: {
+    current: Number,
     victoryPoints: {
       type: [Number, Object as () => CardRenderDynamicVictoryPoints],
       default: undefined,
@@ -99,4 +102,42 @@ export default defineComponent({
 });
 
 </script>
+
+<style scoped lang="less">
+.card-points-total {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 7px);
+  transform: translateY(-50%);
+  padding: 1px 6px;
+  border: 1px solid #edc866;
+  border-radius: 6px;
+  background: #30230e;
+  color: #ffe192;
+  box-shadow: 0 1px 3px #0009;
+  font: bold 14px / 16px Ubuntu, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-shadow: none;
+  white-space: nowrap;
+}
+
+// On resource cards the expansion icons sit between the two counters.
+.card-resources-counter + .card-points .card-points-total {
+  top: -2px;
+  transform: none;
+}
+
+.card-resources-counter + .card-points-vermin .card-points-total {
+  top: -4px;
+  padding-block: 0;
+  font-size: 13px;
+  line-height: 14px;
+}
+
+.card-points-loss {
+  border-color: #fa9b7e;
+  background: #461e19;
+  color: #ffcab9;
+}
+</style>
 

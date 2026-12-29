@@ -59,10 +59,10 @@ export type TagScore = {
 
 function nextLabel(counter: Counter): string {
   switch (counter) {
-  case CITIES: return 'One more city';
-  case COLONIES: return 'One more colony of yours';
-  case Tag.EVENT: return 'One more event';
-  default: return 'One more tag';
+  case CITIES: return 'With one more city';
+  case COLONIES: return 'With one more colony of yours';
+  case Tag.EVENT: return 'With one more event';
+  default: return 'With one more tag';
   }
 }
 
@@ -125,10 +125,10 @@ export function buildTagScores(player: PublicPlayerModel, view: ViewModel, hidde
     const name = card.name;
     const definition = getCard(name);
     const vp = definition?.victoryPoints;
-    const current = values.get(name);
+    const current = card.currentVictoryPoints ?? values.get(name);
     if (name === CardName.ROOFTOP_GARDENS_OF_NOCTIS) {
       const score = add(CITIES, {name, current, each: 1, per: 1, scope: 'Your cities on Mars'}, 1, true);
-      score.nextLabel = 'One more city of yours on Mars';
+      score.nextLabel = 'With one more city of yours on Mars';
       continue;
     }
     if (name === CardName.AGRICOLA_INC) {
@@ -188,8 +188,8 @@ export function buildTagScores(player: PublicPlayerModel, view: ViewModel, hidde
   const vermin = values.get(CardName.VERMIN);
   if (vermin !== undefined && paysVerminPenalty(player, view, vermin)) {
     const score = add(CITIES, {name: CardName.VERMIN, current: vermin, each: -1, per: 1, scope: 'Your cities'}, -1, true);
-    if (score.nextLabel === 'One more city') {
-      score.nextLabel = 'One more city of yours';
+    if (score.nextLabel === 'With one more city') {
+      score.nextLabel = 'With one more city of yours';
     }
   }
   return scores;

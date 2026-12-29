@@ -18,6 +18,15 @@ describe('Player tag scoring', () => {
     return {player, view, score};
   }
 
+  it('keeps the score from played Galactic cards separate from the value of the next tag', () => {
+    const {player, view, score} = scenario([[CardName.EINSTEIN_ROSEN_GATEWAY, 6], [CardName.STELLATRON, 6]]);
+    view.game.tags = [Tag.GALACTIC];
+    player.tags[Tag.GALACTIC] = 2;
+    const galactic = score(Tag.GALACTIC)!;
+    expect(galactic).to.include({total: 12, next: 6});
+    expect(galactic.sources.map((row) => row.current)).deep.eq([6, 6]);
+  });
+
   it('sums only the variable VP from cards scoring Jovian tags', () => {
     const {player, score} = scenario([
       [CardName.GANYMEDE_COLONY, 4], [CardName.WATER_IMPORT_FROM_EUROPA, 4], [CardName.ASTEROID_MINING, 2], [CardName.SATURN_SYSTEMS, 0],

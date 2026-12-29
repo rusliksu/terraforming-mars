@@ -60,6 +60,8 @@ export interface CardModel {
     };
     name: CardName;
     resources?: number;
+    /** Visible contribution of a played card with a variable VP rule, including zero. */
+    currentVictoryPoints?: number;
     calculatedCost?: number;
     isSelfReplicatingRobotsCard?: boolean,
     discount?: Array<CardDiscount>,

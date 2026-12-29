@@ -18,7 +18,7 @@
     </div>
     <CardExpansion :expansion="cardExpansion" :isCorporation="isCorporationCard" :isResourceCard="isResourceCard" :compatibility="cardCompatibility" />
     <CardResourceCounter v-if="hasResourceType" :amount="resourceAmount" :type="resourceType" />
-    <CardVictoryPoints v-if="cardMetadata.victoryPoints !== undefined" :victoryPoints="cardMetadata.victoryPoints" />
+    <CardVictoryPoints v-if="cardMetadata.victoryPoints !== undefined" :victoryPoints="cardMetadata.victoryPoints" :current="card.currentVictoryPoints" />
     <CardExtraContent :card="card" />
     <slot></slot>
   </div>

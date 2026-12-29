@@ -23,9 +23,20 @@ describe('CardVictoryPoints', () => {
   it('straight points', async () => {
     await wrapper.setProps({
       victoryPoints: 2,
+      current: 2,
     });
     expect(wrapper.text()).to.eq('2');
     expect(wrapper.find('[data-test=item]').exists()).is.false;
+  });
+  it('shows visible totals, including zero and losses, alongside the variable rule', async () => {
+    await wrapper.setProps(prop({item: {type: CardRenderItemType.TAG, tag: Tag.GALACTIC}, points: 3, target: 1}));
+    expect(wrapper.find('.card-points-total').exists()).is.false;
+    for (const current of [6, 0, -1]) {
+      await wrapper.setProps({current});
+      expect(wrapper.get('.card-points-total').text()).eq(current + ' VP');
+      expect(wrapper.find('[data-test=item]').exists()).is.true;
+      expect(wrapper.text()).to.contain('3/');
+    }
   });
   it('renders ?', async () => {
     await wrapper.setProps(prop({}));

@@ -2,7 +2,8 @@ import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {GameModel} from '@/common/models/GameModel';
 import {Tag} from '@/common/cards/Tag';
 import {SpecialTags} from '@/client/cards/SpecialTags';
-import {getCard} from '@/client/cards/ClientCardManifest';
+import {buildTagScores, TagScore} from '@/client/components/overview/tagScores';
+import {Phase} from '@/common/Phase';
 import {CardName} from '@/common/cards/CardName';
 import {cardDiscounts, cardRebates, PublicDiscount, Rebate} from '@/client/components/overview/discounts';
 import {Resource} from '@/common/Resource';
@@ -13,10 +14,8 @@ export type TagDetail = {
   name: InterfaceTagsType;
   discount: number;
   rebate?: number;
-  points: number;
-  halfPoints: number;
+  score?: TagScore;
   count: number;
-  asterisk: boolean;
   substitution?: Tag;
 };
 
@@ -113,16 +112,20 @@ export const TAG_ORDER = ORDER;
 export const isTagInGame = isInGame;
 
 export function isVictoryPointCountHidden(player: PublicPlayerModel, view: ViewModel): boolean {
-  return view.game.gameOptions.showVP !== 'all' && player.color !== view.thisPlayer?.color;
+  const {gameOptions, phase, mode} = view.game;
+  if (phase === Phase.END || gameOptions.showVP === 'all') {
+    return false;
+  }
+  return gameOptions.showVP === 'none' || (mode !== 'solo' && player.color !== view.thisPlayer?.color);
 }
 
 export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): TagDetails {
   type TagDetails = Record<InterfaceTagsType | 'all', TagDetail>;
 
-  // Start by giving every entry a default value
+  const scores = buildTagScores(player, view, isVictoryPointCountHidden(player, view));
   const interim = ORDER.map((key) => [
     key,
-    {name: key, discount: 0, points: 0, count: getTagCount(key, player), halfPoints: 0, asterisk: false},
+    {name: key, discount: 0, count: getTagCount(key, player), score: scores.get(key)},
   ]);
   const details: TagDetails = Object.fromEntries(interim);
 
@@ -130,42 +133,12 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
   details['all'] = {
     name: 'all',
     discount: 0,
-    points: 0,
     count: 0,
-    halfPoints: 0,
-    asterisk: false,
   };
 
   const discounts = cardDiscounts(player, view);
   for (const discount of discounts) {
     details[discount.tag ?? 'all'].discount += discount.amount;
-  }
-
-  for (const card of player.tableau) {
-    // See https://github.com/terraforming-mars/terraforming-mars/issues/5236
-    if (card.name === CardName.CULTIVATION_OF_VENUS || card.name === CardName.VENERA_BASE) {
-      details[Tag.VENUS].halfPoints++;
-    } else {
-      const vps = getCard(card.name)?.victoryPoints;
-      if (vps !== undefined && typeof(vps) !== 'number' && vps !== 'special') {
-        // Special case Commercial District etc.
-        const asterisk = vps.nextToThis !== undefined;
-        if (vps.tag !== undefined) {
-          if (!asterisk) {
-            details[vps.tag].points += ((vps.each ?? 1) / (vps.per ?? 1));
-          } else {
-            details[vps.tag].asterisk = true;
-          }
-        }
-        if (vps.cities !== undefined) {
-          if (!asterisk) {
-            details['city-count'].points += ((vps.each ?? 1) / (vps.per ?? 1));
-          } else {
-            details['city-count'].asterisk = true;
-          }
-        }
-      }
-    }
   }
 
   // Tag substitutions

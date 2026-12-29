@@ -17,12 +17,11 @@
         <template v-for="(group, groupIndex) in tagColumns" :key="groupIndex">
           <div v-if="groupIndex > 0" class="players-table-tag-separator"></div>
           <TagBuffs v-for="tag in group" :key="tag" :buffs="tagBuffs[tag] ?? []" :label="tag" :hasBadge="tagDetail(tag).discount > 0 || !!tagDetail(tag).rebate"
-            :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': !tagDetail(tag).count && tagDetail(tag).discount === 0 && !tagDetail(tag).rebate && tagDetail(tag).substitution === undefined}]" :data-test="'tag-' + tag">
+            :score="tagDetail(tag).score" :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': isEmpty(tag)}]" :data-test="'tag-' + tag">
             <Tag :tag="(tag as CardTag)" size="big" type="secondary" />
             <span :class="tagCounterClasses(tag)"><span v-if="protectedTags.includes(tag)" class="players-table-protection shield-icon" :data-test="'protection-' + tag"></span>{{ tagDetail(tag).count || '·' }}<PlayerTagSubstitution v-if="tagDetail(tag).substitution !== undefined" :tag="tagDetail(tag).substitution!" :data-test="'substitution-' + tag" /></span>
             <span v-if="tagDetail(tag).discount > 0" class="players-table-discount" :data-test="'discount-' + tag" :title="$t('Discount')">-{{ tagDetail(tag).discount }}</span>
             <span v-if="tagDetail(tag).rebate" class="players-table-rebate" :data-test="'rebate-' + tag" :title="$t('Rebates after play')">+{{ tagDetail(tag).rebate }}</span>
-            <PointsPerTag :points="tagDetail(tag)" />
           </TagBuffs>
         </template>
       </template>
@@ -61,10 +60,10 @@
 
     <!-- When the wide table has to hide the tag columns, keep the played tags visible below the row.
          The old panel was dropped here because the remaining four numbers said nothing about tags. -->
-    <div v-if="!visibility.tags && tagStrip.length > 0" class="players-table-tag-strip" data-test="tags-strip">
-      <TagBuffs v-for="tag in tagStrip" :key="tag" class="players-table-tag-strip-item" :buffs="tagBuffs[tag] ?? []" :label="tag"
-        :title="tagBuffs[tag] ? undefined : $t(tag)">
-        <Tag :tag="tag" size="small" type="secondary" />
+    <div v-if="!visibility.tags && stripTags.length > 0" class="players-table-tag-strip" data-test="tags-strip">
+      <TagBuffs v-for="tag in stripTags" :key="tag" class="players-table-tag-strip-item" :buffs="tagBuffs[tag] ?? []" :label="tag"
+        :score="tagDetail(tag).score" :title="tagBuffs[tag] || tagDetail(tag).score ? undefined : $t(tag)">
+        <Tag :tag="(tag as CardTag)" size="small" type="secondary" />
         <span :class="['players-table-tag-strip-count', {'players-table-tag-strip-count--zero': tagDetail(tag).count === 0}]">{{ tagDetail(tag).count }}</span>
       </TagBuffs>
     </div>
@@ -85,10 +84,10 @@ import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {ActionLabel} from '@/client/components/overview/ActionLabel';
 import PlayerIdentity from '@/client/wrybit/visuals/overview/PlayerIdentity.vue';
 import PlayersTableGoods from '@/client/wrybit/visuals/overview/PlayersTableGoods.vue';
-import PointsPerTag from '@/client/components/overview/PointsPerTag.vue';
 import PlayerTagSubstitution from '@/client/components/overview/PlayerTagSubstitution.vue';
 import Tag from '@/client/components/Tag.vue';
 import {Tag as CardTag} from '@/common/cards/Tag';
+import {SpecialTags} from '@/client/cards/SpecialTags';
 import {PlayerGood, playerGoods} from '@/client/wrybit/visuals/overview/playerGoods';
 import {protectedTagsOf} from '@/client/wrybit/visuals/overview/protectedTags';
 import {InterfaceTagsType, TagDetail, TagDetails, handDiscountLabel, isVictoryPointCountHidden} from '@/client/wrybit/visuals/overview/playerTagDetails';
@@ -108,7 +107,6 @@ export default defineComponent({
     HandDiscount,
     TagBuffs,
     PlayersTableGoods,
-    PointsPerTag,
     PlayerTagSubstitution,
     Tag,
   },
@@ -189,6 +187,10 @@ export default defineComponent({
     tagBuffs() {
       return buildTagBuffs(this.player, this.playerView);
     },
+    stripTags(): ReadonlyArray<InterfaceTagsType> {
+      const counters = [SpecialTags.CITY_COUNT, SpecialTags.COLONY_COUNT].filter((tag) => this.tagDetail(tag).score);
+      return [...this.tagStrip, ...counters];
+    },
     actionDetails() {
       return availableActionBuffs(this.player);
     },
@@ -211,6 +213,10 @@ export default defineComponent({
     },
   },
   methods: {
+    isEmpty(tag: InterfaceTagsType): boolean {
+      const detail = this.tagDetail(tag);
+      return !detail.count && !detail.discount && !detail.rebate && !detail.substitution && !detail.score && !this.tagBuffs[tag];
+    },
     tagDetail(tag: InterfaceTagsType): TagDetail {
       // Every visible column has an entry – the columns come from the same order
       return this.tagDetails.tagsInOrder.find((detail) => detail.name === tag) as TagDetail;

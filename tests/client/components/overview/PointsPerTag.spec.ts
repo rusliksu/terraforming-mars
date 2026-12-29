@@ -10,6 +10,8 @@ describe('PointsPerTag', () => {
     {title: '1 1/3 VP', points: {points: 4/3, halfPoints: 0}, expected: '1⅓'},
     {title: 'half point special case 1', points: {points: 2, halfPoints: 1}, expected: '2½'},
     {title: 'half point special case 2', points: {points: 0, halfPoints: 2}, expected: '2⁄2'},
+    {title: 'three separate half-point sources', points: {points: 0, halfPoints: 3}, expected: '3⁄2'},
+    {title: 'whole points alongside two pairs', points: {points: 1, halfPoints: 2}, expected: '2'},
     {title: 'asterisk', points: {points: 1, halfPoints: 0, asterisk: true}, expected: '1*'},
     {title: 'asterisk - half point special case 2', points: {points: 0, halfPoints: 2, asterisk: true}, expected: '2⁄2*'},
   ] as const) {

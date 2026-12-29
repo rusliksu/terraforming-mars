@@ -25,15 +25,15 @@
         <div v-else-if="tagDetail.name === 'separator'" class="tag-separator"></div>
         <template v-else-if="tagDetail.name === 'all'"></template>
         <TagBuffs v-else class="tag-and-discount" :buffs="buffsFor(tagDetail.name)" :label="buffsLabel(tagDetail.name)"
-          :hasBadge="tagDetail.discount > 0 || !!tagDetail.rebate">
+          :score="tagDetail.score" :hasBadge="tagDetail.discount > 0 || !!tagDetail.rebate">
           <span v-if="tagDetail.rebate" class="tag-rebate" :data-test="'rebate-' + tagDetail.name"
             :title="$t('Rebates after play')">+{{ tagDetail.rebate }}</span>
           <div v-if="tagDetail.discount > 0" class="player-tag-discount">
             <PlayerTagDiscount :amount="tagDetail.discount" :hasHint="buffsFor(tagDetail.name).length > 0" :data-test="'discount-' + tagDetail.name" />
           </div>
-          <PointsPerTag :points="tagDetail" />
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
-          <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'" />
+          <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'"
+            :showWhenZero="!!tagDetail.score || buffsFor(tagDetail.name).length > 0" />
         </TagBuffs>
       </div>
     </div>
@@ -49,7 +49,6 @@ import {SpecialTags} from '@/client/cards/SpecialTags';
 import HandDiscount from '@/client/components/overview/HandDiscount.vue';
 import {getConditionalDiscounts} from '@/client/components/overview/discounts';
 import PlayerTagDiscount from '@/client/components/overview/PlayerTagDiscount.vue';
-import PointsPerTag from '@/client/components/overview/PointsPerTag.vue';
 import PlayerTagSubstitution from '@/client/components/overview/PlayerTagSubstitution.vue';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
 import {buildTagBuffs, TagBuffMap} from '@/client/components/overview/tagBuffs';
@@ -85,7 +84,6 @@ export default defineComponent({
     TagCount,
     HandDiscount,
     PlayerTagDiscount,
-    PointsPerTag,
     PlayerTagSubstitution,
     TagBuffs,
   },
@@ -131,12 +129,8 @@ export default defineComponent({
           return false;
         }
 
-        if (entry.count === 0 && entry.discount === 0 && !entry.rebate && entry.substitution === undefined && !this.buffsFor(entry.name).length) {
-          if (this.hideZeroTags || concise) {
-            return false;
-          }
-        }
-        return true;
+        return !(this.hideZeroTags || concise) || entry.count !== 0 || entry.discount > 0 || !!entry.rebate ||
+          entry.substitution !== undefined || !!entry.score || this.buffsFor(entry.name).length > 0;
       });
     },
     SpecialTags() {

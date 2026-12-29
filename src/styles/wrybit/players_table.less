@@ -673,7 +673,8 @@ each(@players, {
 }
 
 // Points per tag (PointsPerTag.vue) as a small plaque at the bottom right
-.players-table-cell .points-per-tag {
+.players-table-cell .points-per-tag,
+.players-table-tag-strip-item .points-per-tag {
   position: absolute;
   bottom: -4px;
   right: -3px;
@@ -687,6 +688,11 @@ each(@players, {
   text-align: center;
   color: #fff;
   background: #7a4a1f;
+}
+
+.players-table-tag-strip-item .points-per-tag {
+  position: static;
+  flex: none;
 }
 
 // Tag substitution (PlayerTagSubstitution.vue, e.g. Earth Embassy) as a small round badge at the bottom left

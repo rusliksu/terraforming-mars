@@ -154,6 +154,14 @@
   padding: 8px;
   display: flex;
   padding-right: 0px;
+  .synergy-toggle > .synergy-hint {
+    top: -10px;
+    right: 2px;
+    font-size: 20px;
+  }
+  .player-board-blue-action-counter > .synergy-hint {
+    right: -6px;
+  }
   .player-tags {
     display: flex;
     flex-flow: row;
@@ -177,6 +185,22 @@
           font-family: Prototype, sans-serif;
           line-height: 20px;
           text-align: center;
+          white-space: nowrap;
+          &--wide {
+            font-size: 11px;
+          }
+          &:has(.discount-mark) {
+            letter-spacing: -0.2px;
+            &.megacredits--wide {
+              font-size: 10px;
+            }
+          }
+          .discount-mark {
+            position: static;
+            font: bold 1em / 1 Arial, sans-serif;
+            vertical-align: baseline;
+            pointer-events: none;
+          }
         }
       }
     }

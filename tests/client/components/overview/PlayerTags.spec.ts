@@ -159,9 +159,10 @@ describe('PlayerTags', () => {
     const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
     try {
       const hand = overview.get('.hand-discount');
-      expect(hand.get('.megacredits').text()).eq('-2');
+      expect(hand.get('.megacredits').text()).eq('-2*');
+      expect(hand.get('.megacredits > sup.discount-mark').text()).eq('*');
       expect(hand.find('.synergy-hint').exists()).is.false;
-      expect(overview.get('[data-test="discount-space"]').element.parentElement?.querySelector('.synergy-hint')).eq(null);
+      expect(overview.get('[data-test="discount-space"]').element.closest('.tag-and-discount')?.querySelector('.synergy-hint')).eq(null);
       expect(hand.get('.tag-count-display').text()).eq('9');
       await hand.trigger('pointerenter', {pointerType: 'mouse'});
       const sources = [...document.querySelectorAll('.hand-discount-tooltip .discount-list-source')];
@@ -173,6 +174,28 @@ describe('PlayerTags', () => {
       expect(hand.find('.synergy-hint').exists()).is.true;
       await overview.setProps({player: {...player, cardDiscount: 0, tableau: []}});
       expect(overview.find('.hand-discount').exists()).is.false;
+    } finally {
+      overview.unmount();
+    }
+  });
+
+  it('keeps the tag discount as the only badge and puts the hint on the number', async () => {
+    const player = {...wrapper.props('player'), tableau: [
+      {name: CardName.EARTH_OFFICE, discount: [{tag: Tag.EARTH, amount: 3}]},
+    ]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
+    try {
+      const earth = overview.get('[data-test="discount-earth"]');
+      expect(earth.get('.megacredits').text()).eq('-3*');
+      expect(earth.get('sup.discount-mark').attributes('aria-hidden')).eq('true');
+      expect(earth.element.closest('.tag-and-discount')?.querySelector('.synergy-hint')).eq(null);
+      const hand = overview.get('.hand-discount');
+      expect(hand.find('.synergy-hint').exists()).is.true;
+      await overview.setProps({player: {...player, cardDiscount: 33}});
+      expect(hand.get('.megacredits--wide').text()).eq('-33*');
+      expect(hand.find('.synergy-hint').exists()).is.false;
+      await overview.setProps({player: {...player, tableau: []}});
+      expect(overview.find('.discount-mark, .synergy-hint').exists()).is.false;
     } finally {
       overview.unmount();
     }

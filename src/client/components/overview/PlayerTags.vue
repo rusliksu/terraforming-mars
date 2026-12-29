@@ -28,7 +28,9 @@
           :hasBadge="tagDetail.discount > 0 || !!tagDetail.rebate">
           <span v-if="tagDetail.rebate" class="tag-rebate" :data-test="'rebate-' + tagDetail.name"
             :title="$t('Rebates after play')">+{{ tagDetail.rebate }}</span>
-          <PlayerTagDiscount v-if="tagDetail.discount > 0" :color="player.color" :amount="tagDetail.discount" :data-test="'discount-' + tagDetail.name" />
+          <div v-if="tagDetail.discount > 0" class="player-tag-discount">
+            <PlayerTagDiscount :amount="tagDetail.discount" :hasHint="buffsFor(tagDetail.name).length > 0" :data-test="'discount-' + tagDetail.name" />
+          </div>
           <PointsPerTag :points="tagDetail" />
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
           <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'" />

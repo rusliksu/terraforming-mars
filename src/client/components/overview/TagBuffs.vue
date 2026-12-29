@@ -6,7 +6,7 @@
     <template #popup>
       <section v-if="score" class="tag-score">
         <div class="tag-score-heading">{{ $t(score.title) }}</div>
-        <div v-if="score.total !== undefined" class="tag-score-line tag-score-current">
+        <div v-if="score.total !== undefined && !singleTagScore" class="tag-score-line tag-score-current">
           <span>{{ $t('Total now') }}</span>
           <b class="card-impact-vp">{{ score.total }} {{ $t('VP') }}</b>
         </div>
@@ -22,9 +22,9 @@
         <div v-for="(row, index) in score.sources" :key="index" class="tag-score-line tag-score-source">
           <div>
             <span>{{ $t(row.name) }}</span>
-            <small v-if="row.scope || row.per > 1 || row.each > 1 || row.current === undefined">{{ scoreRule(row) }}</small>
+            <small v-if="row.scope || row.per > 1 || (row.each > 1 && row.count !== 1) || row.current === undefined">{{ scoreRule(row) }}</small>
           </div>
-          <b v-if="row.current !== undefined">{{ row.current }} {{ $t('VP') }}</b>
+          <b v-if="row.current !== undefined" :class="{'card-impact-vp': singleTagScore}">{{ row.current }} {{ $t('VP') }}</b>
         </div>
       </section>
       <span v-else class="tag-buffs-description">{{ $t(label) }}</span>
@@ -73,6 +73,10 @@ const props = defineProps<{
 }>();
 
 const enabled = computed(() => !!props.score || props.buffs.length > 0);
+const singleTagScore = computed(() => {
+  const rows = props.score?.sources;
+  return rows?.length === 1 && !rows[0].scope && rows[0].count === 1;
+});
 
 function scoreRule(row: TagScore['sources'][number]): string {
   const parts: Array<string> = [];

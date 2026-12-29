@@ -316,11 +316,12 @@ describe('PlayerTags', () => {
     expect(wrapper.find('[data-test="substitution-science"]').exists()).to.eq(false);
   });
 
-  it('renders Artificial Moon Galactic count and points', () => {
+  it('shows the points just once for a single Galactic tag and one scoring card', async () => {
     const player = asComplete<PublicPlayerModel>({
       ...wrapper.props('player'),
       tableau: [{name: CardName.ARTIFICIAL_MOON}],
       tags: {...wrapper.props('player').tags, [Tag.GALACTIC]: 1},
+      victoryPointsBreakdown: {detailsCards: [{cardName: CardName.ARTIFICIAL_MOON, victoryPoint: 3}]},
     });
     const playerView = wrapper.props('playerView');
     wrapper = mount(PlayerTags, {
@@ -335,9 +336,15 @@ describe('PlayerTags', () => {
       },
     });
 
-    const galactic = wrapper.findAll('.tag-and-discount').find((tag) => tag.find('.tag-galactic').exists());
-    expect(galactic?.find('.tag-count-display').text()).to.eq('1');
-    expect(galactic?.find('.points-per-tag').text()).to.eq('3');
+    const galactic = wrapper.get('.tag-and-discount:has(.tag-galactic)');
+    expect(galactic.get('.tag-count-display').text()).to.eq('1');
+    expect(galactic.get('.points-per-tag').text()).to.eq('3');
+    await galactic.trigger('click', {pointerType: 'touch'});
+    expect(document.querySelector('.tag-score-source span')?.textContent).eq(CardName.ARTIFICIAL_MOON);
+    expect(document.querySelector('.tag-score-source b')?.textContent).eq('3 VP');
+    expect(document.querySelector('.tag-score-current')).to.be.null;
+    expect(document.querySelector('.tag-score-source small')).to.be.null;
+    wrapper.unmount();
   });
 
   it('hides Galactic when the game does not include the tag', () => {

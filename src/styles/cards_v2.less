@@ -1950,6 +1950,112 @@
     }
   }
 
+  // Three badges fit between the resource counter and the points box on Synthetic Brain Cells.
+  .resource-card-icon-expansion-container:has(> .project-icon:nth-child(3)) .project-icon::after {
+    margin-inline: 1.5px;
+  }
+
+  // Keep the bottom row free for the expansion, compatibility badges and points.
+  &.card-martian-media-center\:bm,
+  &.card-eos-chasma-national-park\:bm,
+  &.card-galaxy-express,
+  &.card-livestock-giant-dome,
+  &.card-precious-metal-asteroid,
+  &.card-tharsis-pumping-hub,
+  &.card-flying-garden,
+  &.card-joint-venture {
+    .card-content {
+      > .card-rows,
+      > .bottom-padding-short,
+      > .bottom-padding-long {
+        margin-top: auto;
+      }
+      > .card-rows > .card-row {
+        margin: 2px 0;
+      }
+      > .card-description {
+        margin-top: 4px;
+      }
+    }
+  }
+
+  &.card-precious-metal-asteroid,
+  &.card-tharsis-pumping-hub {
+    .card-content {
+      .card-text-size--S {
+        font-size: 11px;
+        line-height: 12px;
+        text-transform: none;
+      }
+      .card-row:not(:has(.card-text-size--S)) {
+        zoom: 0.84;
+      }
+    }
+  }
+
+  // The production change and tile are one instruction. Show them side by side.
+  &.card-flying-garden,
+  &.card-joint-venture {
+    .card-content-wrapper > .card-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      justify-items: center;
+      > .card-requirements {
+        margin-bottom: 3px;
+      }
+      > :not(.card-rows) {
+        grid-column: 1 / -1;
+      }
+      > .card-rows {
+        margin-top: 0;
+        zoom: 0.8;
+      }
+    }
+  }
+
+  // BetterMars corporations have up to four badges in the column next to the logo.
+  &:has(> .card-corporation-expansion > .betterMars-icon:first-child) {
+    .card-corporation-expansion {
+      right: -4px;
+    }
+    .card-content-corporation {
+      > .card-description {
+        max-width: 202px;
+        text-wrap: balance;
+      }
+      > .card-rows,
+      > .bottom-padding-long {
+        margin-top: auto;
+      }
+      > .card-rows > .card-row:not(:empty) {
+        margin: 2px 0;
+      }
+      .card-corporation-box {
+        min-height: 0;
+        margin-bottom: 0;
+        > .card-row {
+          margin: 0;
+        }
+      }
+      .card-description {
+        margin-top: 4px;
+      }
+      .bottom-padding-long {
+        padding-bottom: 41px;
+      }
+      > .card-rows > .card-row:not(:has(.card-corporation-box)),
+      .card-effect-box-row {
+        zoom: 0.78;
+      }
+    }
+    &.card-planet-pr .card-content-corporation {
+      height: auto;
+      .card-corporation-box > .card-row + .card-row {
+        margin-top: 6px;
+      }
+    }
+  }
+
   &.card-vermin .card-content,
   &.card-ghg-producing-bacteria .card-content {
     .card-rows {

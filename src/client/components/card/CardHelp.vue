@@ -3,7 +3,7 @@
   <Teleport to="body">
     <PopupPanel v-if="showPopup" @close="close">
       <template #header>
-        <h2>{{ name }}</h2>
+        <h2>{{ $t(name) }}</h2>
       </template>
       <div class="card-help-text" v-html="renderedHelpText"></div>
     </PopupPanel>

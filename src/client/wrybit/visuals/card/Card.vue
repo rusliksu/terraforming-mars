@@ -6,10 +6,10 @@
     <div class="card-content-wrapper" v-i18n @mouseover="hovering = true" @mouseleave="hovering = false">
       <div v-if="!isStandardProject" class="card-cost-and-tags">
         <CardCost :amount="cost" :newCost="reducedCost" :titanium="isInfrastructure" />
-        <CardHelp v-if="hasHelpText" :name="card.name" :hovering="hovering" />
+        <CardHelp v-if="wrybitHelpText !== undefined" :name="card.name" :helpText="wrybitHelpText" :hovering="hovering" />
         <CardTags :tags="tags" />
       </div>
-      <CardTitle :title="card.name" :type="cardType" :displayTitle="card.combinedDisplayName ?? cardMetadata.displayName" :tags="tags" />
+      <CardTitle :title="card.name" :type="cardType" :displayTitle="cardDisplayTitle" :tags="tags" />
       <CardContent
         :metadata="cardMetadata"
         :requirements="cardRequirements"
@@ -45,8 +45,8 @@ export default defineComponent({
     return {cubeSpin: Math.round(Math.random() * 360)};
   },
   computed: {
-    hasHelpText(): boolean {
-      return this.helpText !== undefined || CARD_HELP_TEXT[this.card.name] !== undefined;
+    wrybitHelpText(): string | undefined {
+      return CARD_HELP_TEXT[this.card.name] ?? this.helpText;
     },
     lifeFound(): boolean {
       return hasFoundLife(this.card);

@@ -82,7 +82,7 @@
     "Increase your titanium production 1 step. Place a colony.": "Увеличьте своё производство титана на 1. Постройте колонию",
 
     "Minority Refuge": "Поселение беженцов",
-    "Decrease your M€ production 2 steps. Place a colony.": "Уменьшите свое производство M€ на 1. Постройте колонию",
+    "Decrease your M€ production 2 steps. Place a colony.": "Снизьте производство M€ на 2. Разместите колонию.",
 
     "Molecular Printing": "Молекуляная печать",
     "Gain 1 M€ for each city tile in play. Gain 1 M€ for each colony in play.": "Получите 1M€ за каждый город в игре и 1M€ за каждую колонию в игре",
@@ -131,7 +131,7 @@
     "Effect: WHEN PLAYING A CARD WITH A BASIC COST OF 20M€ OR MORE, draw a card.": "Эффект: Разыгрывая карту с базовой стоимостью 20 и больше, добирайте 1 карту",
 
     "Sub-zero Salt Fish": "Ледяная рыба",
-    "Requires -6 C. Decrease any plant production 1 step.": "Требование: температура -6 C или выше. Уменьшите любое производство растений на 1",
+    "Requires -6 C. Decrease any plant production 1 step.": "Требуется температура от −6 °C. Снизьте производство растений у любого игрока на 1.",
 
     "Titan Air-scrapping": "Очистка воздуха Титана",
 
@@ -140,7 +140,7 @@
     "Add two floaters to ANY JOVIAN CARD.": "+2 аэростата на любую карту с меткой Юпитера",
 
     "Titan Shuttles": "Челноки с Титана",
-    "Action: Add 2 floaters to ANY JOVIAN CARD, or spend any number of floaters here to gain the same number of titanium.": "Действие: Добавьте 2 аэростата на любую карту с меткой Юпитера или сбросьте N аэростатов отсюда, чтобы получить N титана",
+    "Action: Add 2 floaters to ANY JOVIAN CARD, or spend any number of floaters here to gain the same number of titanium.": "Действие: Добавьте 2 аэростата на любую карту Юпитера или потратьте любое число аэростатов с этой карты, чтобы получить столько же титана.",
 
     "Trade Envoys": "Торговый агент",
     "Effect: When you trade, you may first increase that Colony Tile track 1 step.": "Эффект: Торгуя с колонией, сначала увеличьте трек этой колонии на 1",
@@ -152,6 +152,8 @@
 
     "Warp Drive": "Варп-двигатель",
     "Effect: When you play a space card, you pay 4 M€ less for it.": "Эффект: Тратьте розыгрыш карт с меткой космоса на 4 M€ меньше",
-    "Requires 5 science tags.": "Требует 5 меток Науки"
+    "Requires 5 science tags.": "Требует 5 меток Науки",
 
+    "Action: Spend 1 titanium to add 2 floaters here.": "Действие: Потратьте 1 титан, чтобы добавить сюда 2 аэростата.",
+    "[max 4]": "[макс. 4]"
 }

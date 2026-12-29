@@ -1,25 +1,27 @@
 {
-    "Polyphemos": "",
+    "Polyphemos": "Полифем",
     "You start with 50 M€. Increase your M€ production 5 steps. Gain 5 titanium.": "Вы начинаете с 50M€. Увеличьте своё производство M€ на 5. Получите 5 титана",
-    "Effect: When you buy a card to hand, pay 5M€ instead of 3, including the starting hand.": "Эффект: Покупка карт в руку, включая стартовые, стоит не 3 MС, а 5 M€",
+    "Effect: When you buy a card to hand, pay 5M€ instead of 3, including the starting hand.": "Эффект: Платите за каждую покупаемую в руку карту 5 M€ вместо 3, в том числе в начале игры.",
 
     "STORMCRAFT INCORPORATED": "",
     "Action: Add a floater to ANY card.": "Действие: добавьте аэростат на любую карту",
     "Effect: Floaters on this card may be used as 2 heat each.": "Эффект: Аэростаты отсюда могут быть использованы как 2 тепла каждый",
 
-    "Arklight": "",
+    "Arklight": "Арклайт",
     "You start with 45 M€. Increase your M€ production 2 steps. 1 VP per 2 animals on this card.": "Вы начинаете с 45 M€. Увеличьте своё производство M€ на 2. 1 ПО за каждых 2 животных на этой карте",
     "Effect: When you play an animal or plant tag, including this, add 1 animal to this card.": "Эффект: Разыгрывая метки животных или растений, включая эту, добавляйте 1 животное на эту карту",
 
-    "Aridor": "",
+    "Aridor": "Аридор",
     "COLONY": "КОЛОНИЯ",
     "You start with 40 M€. As your first action, put an additional Colony Tile of your choice into play": "Вы начинаете с 40M€. Первым действием добавьте в игру еще один тайл колонии",
     "Effect: When you get a new type of tag in play [event cards do not count], increase your M€ production 1 step.": "Каждый раз разыгрывая метку, которую еще не разыгрывали [но не событие], увеличивайте своё производство M€ на 1",
 
-    "Poseidon": "",
+    "Poseidon": "Посейдон",
     "You start with 45 M€. As your first action, place a colony.": "Вы начинаете с 45M€. Первым действием постройте колонию",
     "Effect: When any colony is placed, including this, raise your M€ production 1 step.": "Эффект: Увеличивайте своё производство M€ на 1 каждый раз когда строится колония",
 
     "You start with 1 titanium production and 38 M€.": "Вы начинаете с 38 M€ и 1 дополнительным уровнем производства титана.",
-    "Effect: When you play an Earth tag, including this, draw a card.": "Эффект: Разыгрывая карту с меткой Земли, включая эту, берите 1 карту из колоды."
+    "Effect: When you play an Earth tag, including this, draw a card.": "Эффект: Разыгрывая карту с меткой Земли, включая эту, берите 1 карту из колоды.",
+
+    "Stormcraft Incorporated": "Штормкрафт"
 }

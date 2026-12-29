@@ -152,7 +152,7 @@
     "Increase your plant production 1 step.": "Повысьте своё производство растений на 1.",
 
     "Tardigrades": "Тихоходки",
-    "Action: Add 1 microbe to this card.": "Действие: положите жетон бактерий на эту карту.",
+    "Action: Add 1 microbe to this card.": "Действие: Добавьте сюда 1 микроб.",
     "1 VP per 4 Microbes on this card.": "1 ПО за каждые 4 жетона бактерий на этой карте.",
 
     "Virus": "Вирус",
@@ -413,7 +413,7 @@
 
     "Decomposers": "Редуценты",
     "Effect: When you play an animal, plant, or microbe tag, including this, add a microbe to this card.": "Свойство: когда вы вводите в игру символ растения, животного или бактерии на карте, включая этот, положите жетон бактерий на эту карту.",
-    "1 VP per 3 microbes on this card.": "1 ПО за каждые 3 жетона бактерий на этой карте",
+    "1 VP per 3 microbes on this card.": "1 ПО за каждых 3 микробов на этой карте.",
     "Requires 3% oxygen.": "Уровень кислорода должен быть 3%",
 
     "Fusion Power": "Термоядерная энергия",
@@ -700,5 +700,10 @@
     "Raise Venus 2 steps. Gain 4 M€ per colony you have.": "Повысьте шкалу Венеры на 2 шага. Получите 4 M€ за каждую свою колонию.",
 
     "Soil Studies": "Исследование почвы",
-    "Requires that temperature is -4 C or lower. Gain 1 plant per Venus tag, plant tag, and colony you have.": "Требование: температура должна быть –4 °C или ниже. Получите 1 растение за каждую вашу метку Венеры, метку растений и за каждую вашу колонию."
+    "Requires that temperature is -4 C or lower. Gain 1 plant per Venus tag, plant tag, and colony you have.": "Требование: температура должна быть –4 °C или ниже. Получите 1 растение за каждую вашу метку Венеры, метку растений и за каждую вашу колонию.",
+
+    "Mineral Deposit (6 MC test)": "Залежи минералов (тест за 6 M€)",
+    "Gain 5 steel. Test variant of Mineral Deposit.": "Получите 5 стали. Тестовый вариант карты «Залежи минералов».",
+    "Quantum Research": "Квантовые исследования",
+    "Effect: When you buy a card to hand, you pay 1 M€ less for it.": "Эффект: Покупая карту в руку, платите за неё на 1 M€ меньше."
 }

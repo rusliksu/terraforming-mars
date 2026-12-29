@@ -16,6 +16,7 @@ import CardCorporationLogo from '@/client/components/card/CardCorporationLogo.vu
 import {CardName} from '@/common/cards/CardName';
 import {Tag} from '@/common/cards/Tag';
 import {cancelTitleFit, fitTextWhenReady} from '@/client/utils/textFit';
+import {translateTextWithParams} from '@/client/directives/i18n';
 
 type Refs = {
   // Only rendered for non-corporation cards (corporations show a logo instead).
@@ -132,6 +133,10 @@ export default defineComponent({
     // card name> Copy") without touching `title` itself, which stays the real CardName --
     // CardCorporationLogo and other consumers below still need the exact name.
     displayTitleWithoutSuffix(): string {
+      if (this.title === CardName.DEIMOS_DOUBLE_DOWN_COPY && this.displayTitle?.endsWith(' Copy')) {
+        const source = this.displayTitle.slice(0, -' Copy'.length).split(':')[0];
+        return translateTextWithParams('${0} Copy', [source]);
+      }
       return (this.displayTitle ?? this.title).split(':')[0];
     },
   },

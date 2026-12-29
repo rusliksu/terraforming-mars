@@ -27,9 +27,9 @@
     "Static Harvesting": "Сбор статики",
     "Requires 3 or fewer ocean tiles. Increase your energy production 1 step. Gain 1 M€ per building tag you have.": "Требует не более 3 выложенных тайлов океана. Увеличьте ваше производство энергии на 1 шаг. Получите 1 М€ за каждую вашу метку здания.",
 
-    "Pharmacy Union": "",
-    "You start with 54 M€. Draw a Science card.": "Вы начинаете с 54М€. доберите карту с меткой Науки.",
-    "Effect: When ANY microbe tag is played, add a disease here and lose 4 M€ or as much as possible. When you play a science tag, remove a disease here and gain 1 TR OR if there are no diseases here, you MAY put this card face down in your EVENTS PILE to gain 3 TR.": "Эффект: Когда разыгрывается любая метка Микроб, добавьте сюда болезнь. Когда вы разыгрываете метку Науки удалите болезнь отсюда и получите 1 РТ ИЛИ если на этой карте нет болезней можете однократно получить 3 РТ",
+    "Pharmacy Union": "Фармацевтический союз",
+    "You start with 54 M€. Draw a Science card.": "Вы начинаете с 54 M€. Возьмите карту с меткой науки.",
+    "Effect: When ANY microbe tag is played, add a disease here and lose 4 M€ or as much as possible. When you play a science tag, remove a disease here and gain 1 TR OR if there are no diseases here, you MAY put this card face down in your EVENTS PILE to gain 3 TR.": "Эффект: Когда любой игрок разыгрывает метку микробов, добавьте сюда болезнь и потеряйте 4 M€ или всё, что есть. Разыграв метку науки, уберите отсюда болезнь и получите 1 РТ. Если болезней нет, можете положить эту карту в стопку событий лицом вниз и получить 3 РТ.",
     "You start with 54 M€ . When this corporation is revealed, draw a Science card.": "Вы начинаете с 54М€. Когда корпорация входит в игру доберите карту с меткой Науки",
     "Effect: When ANY microbe tag is played, add a disease here and lose 4 M€. When you play a science tag, remove a disease here and gain 1 TR OR if there are no diseases here, you may turn this card face down to gain 3 TR": "Эффект: Когда разыгрывается любая метка Микроб, добавьте сюда болезнь. Когда вы разыгрываете метку Науки удалите болезнь отсюда и получите 1 РТ ИЛИ если на этой карте нет болезней можете однократно получить 3 РТ",
 
@@ -144,32 +144,32 @@
     "Action: Spend 1 M€ to add 1 asteroid to ANY card OR spend 1 asteroid here to increase M€ production 1 step OR gain 2 titanium.": "Действие: Потратьте 1 М€, чтобы добавить 1 астероид на любую карту или потратьте 1 астероид отсюда, чтобы увеличить на 1 производство М€ или получить 2 титана",
     "Add 2 asteroids to this card.": "Добавьте 2 астероида на эту карту",
 
-    "Splice": "",
+    "Splice": "Сплайс",
     "You start with 44 M€. As your first action, reveal cards until you have revealed a microbe tag. Take it and discard the rest.": "Вы начинаете с 44 М€. Первым действием доберите карту с меткой бактерии",
     "Effect: When a microbe tag is played, incl. this, THAT PLAYER gains 2 M€, or adds a microbe to THAT card, and you gain 2 M€.": "Каждый игрок разыгрывающий карту с меткой бактерии (вкл. эту) получает 2 M€ или добавляет на ТУ карту бактерию, а вы получаете 2 M€",
 
-    "Recyclon": "",
-    "You start with 38 M€ and 1 steel production.": "Вы начинаете c 38 М€ и 1 дополнительным уровнем производства стали",
+    "Recyclon": "Рисайклон",
+    "You start with 38 M€ and 1 steel production.": "Вы начинаете с 38 M€ и производством стали 1.",
     "Effect: When you play a building tag, including this, gain 1 microbe to this card, or remove 2 microbes here and raise your plant production 1 step.": "Когда вы разыгрываете метку строителя, включая эту, добавьте сюда 1 бактерию, или удалите отсюда 2 бактерии, чтобы повысить ваше производство растений на 1",
 
-    "Philares": "",
-    "You start with 47 M€. As your first action, place a greenery tile and raise the oxygen 1 step.": "Вы начинаете c 47 М€. Первым действием разместите тайл озеленения и повысьте уровень кислорода на 1",
+    "Philares": "Филарес",
+    "You start with 47 M€. As your first action, place a greenery tile and raise the oxygen 1 step.": "Вы начинаете с 47 M€. Первым действием разместите жетон озеленения и повысьте уровень кислорода на 1.",
     "Effect: Each new adjacency between your tile and an opponent's tile gives you a standard resource of your choice [regardless of who just placed a tile].": "Каждое новое соседство вашего тайла с тайлом другого игрока даёт вам стандартный ресурс на ваш выбор вне зависимости от того кто разметил тайл",
 
-    "Mons Insurance": "",
-    "You start with 48 M€. Increase your M€ production 4 steps. ALL OPPONENTS DECREASE THEIR M€ production 2 STEPS. THIS DOES NOT TRIGGER THE EFFECT BELOW.": "Вы начинаете c 48 М€. Увеличьте ваш доход на 4. Все противники уменьшают свой доход на 2, но это уменьшение не включает эффект с этой карты",
+    "Mons Insurance": "Страховая компания «Монс»",
+    "You start with 48 M€. Increase your M€ production 4 steps. ALL OPPONENTS DECREASE THEIR M€ production 2 STEPS. THIS DOES NOT TRIGGER THE EFFECT BELOW.": "Вы начинаете с 48 M€. Повысьте производство M€ на 4. Все соперники снижают своё производство M€ на 2. Эффект ниже при этом не срабатывает.",
     "Effect: When a player causes another player to decrease production or lose resources, pay 3M€ to the victim, or as much as possible.": "Когда один из игроков заставляет другого игрока потерять производство или ресурсы, заплатите жертве 3 М€ или столько сколько у вас есть",
 
-    "Factorum": "",
-    "You start with 37 M€. Increase your steel production 1 step.": "Вы начинаете c 37 М€ и 1 дополнительным уровнем производства стали",
+    "Factorum": "Факторум",
+    "You start with 37 M€. Increase your steel production 1 step.": "Вы начинаете с 37 M€. Повысьте производство стали на 1.",
     "Action: Increase your energy production 1 step IF YOU HAVE NO ENERGY RESOURCES, or spend 3M€ to draw a building card.": "Действие: Увеличьте ваше производство энергии, если у вас нет ресурсов-энергии или потратьте 3 M€, чтобы добрать карту с меткой строителя",
 
-    "Arcadian Communities": "",
-    "You start with 40 M€ and 10 steel. AS YOUR FIRST ACTION, PLACE A COMMUNITY [PLAYER MARKER] ON A NON-RESERVED AREA.": "Вы начинаете c 40 М€ и 10 стали. Первым действием разместите СООБЩЕСТВО [свой кубик] на незарезервированном месте на карте",
-    "ACTION: PLACE A COMMUNITY (PLAYER MARKER) ON A NON-RESERVED AREA ADJACENT TO ONE OF YOUR TILES OR MARKED AREAS.": "Действие: Разместите СООБЩЕСТВО [свой кубик] на незарезервированном месте по соседству c другим вашим тайлом или СООБЩЕСТОВОМ",
+    "Arcadian Communities": "Аркадские общины",
+    "You start with 40 M€ and 10 steel. AS YOUR FIRST ACTION, PLACE A COMMUNITY [PLAYER MARKER] ON A NON-RESERVED AREA.": "Вы начинаете с 40 M€ и 10 единицами стали. Первым действием разместите общину (свой кубик) на незарезервированном участке.",
+    "ACTION: PLACE A COMMUNITY (PLAYER MARKER) ON A NON-RESERVED AREA ADJACENT TO ONE OF YOUR TILES OR MARKED AREAS.": "Действие: Разместите общину (свой кубик) на незарезервированном участке рядом со своим жетоном или отмеченным вами участком.",
     "EFFECT: MARKED AREAS ARE RESERVED FOR YOU. WHEN YOU PLACE A TILE THERE, GAIN 3 M€.": "Эффект: Никто кроме вас не может размещать тайлы на места с вашими СООБЩЕСВАМИ. Когда вы размещаете тайл в таком месте получайте 3 M€",
 
-    "AstroDrill": "",
+    "AstroDrill": "Астродрилл",
     "You start with 38 M€ and 3 asteroid resources.": "Вы начинаете c 38 М€ и 3 астероидами",
     "Action: Add an asteroid resource to ANY card OR gain any standard resource, OR remove an asteroid resource from this card to gain 3 titanium.": "Действие: Добавьте астероид на ЛЮБУЮ карту или получите любой стандартный ресурс. ИЛИ удалите отсюда астероид и получите 3 титана",
 
@@ -219,5 +219,26 @@
     "NOTE: If you cannot afford a second standard project, spend 10 M€ instead, or as much as possible.": "ПРИМЕЧАНИЕ: Если вы не можете позволить себе второй стандартный проект, заплатите вместо этого 10 М€, или столько, сколько сможете.",
 
     "Sterling Vents": "Термальные Шахты",
-    "Decrease heat production 2 steps. Increase energy production 2 steps.": "Уменьшите ваше производство тепла на 2. Увеличьте ваше производство энергии на 2."
+    "Decrease heat production 2 steps. Increase energy production 2 steps.": "Уменьшите ваше производство тепла на 2. Увеличьте ваше производство энергии на 2.",
+
+    "Requires 2 science tags.": "Требуются 2 метки науки.",
+    "Deimos Down:promo": "Падение Деймоса (промо)",
+    "Great Dam:promo": "Великая плотина (промо)",
+    "Magnetic Field Generators:promo": "Генераторы магнитного поля (промо)",
+    "max 5": "макс. 5",
+    "Copy": "Копировать",
+    "Shipment to Earth": "Поставка на Землю",
+    "Lose 3 plants and 3 steel. Raise TR 3 steps. Gain 2 M€ per Earth tag.": "Потеряйте 3 растения и 3 стали. Повысьте РТ на 3. Получите по 2 M€ за каждую метку Земли.",
+    "pay": "заплатите",
+    "Tycho Magnetics": "Тихо Магнетикс",
+    "Kuiper Cooperative": "Кооператив Койпера",
+    "Standard Project": "Стандартный проект",
+    "Head Start": "Фора",
+    "GAIN 2 STEEL.": "Получите 2 стали.",
+    "GAIN 2 M€ PER PROJECT CARD YOU HAVE IN HAND.": "Получите по 2 M€ за каждую карту проекта на руке.",
+    "IMMEDIATELY TAKE 2 ACTIONS.": "Немедленно выполните 2 действия.",
+    "Effect: When you play a plant tag, including this, gain 3 heat.": "Эффект: Разыгрывая метку растений, включая эту, получите 3 тепла.",
+    "Boom Town": "Быстрорастущий город",
+    "Place a city tile on an area with a STEEL OR TITANIUM PLACEMENT BONUS. Increase your titanium production 2 steps.": "Разместите город на участке с бонусом стали или титана за размещение. Повысьте производство титана на 2.",
+    "Effect: Your titanium is worth 1 M€ less.": "Эффект: Ваш титан стоит на 1 M€ меньше."
 }

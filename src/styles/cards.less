@@ -418,19 +418,6 @@ input[type="radio"]:checked+.filter-div::after {
   content: "";
 }
 
-.solaris-icon:after {
-  .expansion-icon-base();
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  content: "";
-}
-
-.solaris-icon:after,
-.expansion-icon-solaris {
-  background-image: url(./assets/expansion_icons/expansion_icon_solaris.svg);
-}
-
 // Placeholder art: reuses the Community look with a silly badge.
 // Swap for a real sprite by pointing this at an expansion_icon_sillyfication.png.
 .sillyfication-icon:after {
@@ -470,6 +457,76 @@ input[type="radio"]:checked+.filter-div::after {
   font-size: 12px;
   line-height: 16px;
   content: "✎";
+}
+
+.conglomerates-icon:after,
+.corporateBetterments-icon:after,
+.idesOfMars-icon:after,
+.robAntilles-icon:after,
+.moreParties-icon:after,
+.venusPhase2-icon:after,
+.highOrbit-icon:after,
+.assembler-icon:after,
+.industries-icon:after {
+  .expansion-icon-base();
+  background: white;
+  color: @grey_900;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+// Use the same symbol on the card, in the catalogue and in game setup.
+.expansion-icon-conglomerates::before,
+.conglomerates-icon:after {
+  content: "🤝";
+}
+
+.expansion-icon-corporateBetterments::before,
+.corporateBetterments-icon:after {
+  content: "🏢";
+}
+
+.expansion-icon-idesOfMars::before,
+.idesOfMars-icon:after {
+  content: "🗡️";
+}
+
+.expansion-icon-robAntilles::before,
+.robAntilles-icon:after {
+  content: "📺";
+}
+
+// More Parties is a compatibility badge on cards from other sets.
+.expansion-icon-moreParties::before,
+.moreParties-icon:after {
+  content: "🗳️";
+}
+
+.expansion-icon-venusPhase2::before,
+.venusPhase2-icon:after {
+  content: "☁️";
+}
+
+.expansion-icon-highOrbit::before,
+.highOrbit-icon:after {
+  content: "🛰️";
+}
+
+.expansion-icon-assembler::before,
+.assembler-icon:after {
+  content: "⚙️";
+}
+
+.expansion-icon-industries::before,
+.industries-icon:after {
+  content: "🏭";
+}
+
+.solaris-icon:after {
+  .expansion-icon-base();
+  background-image: url(./assets/expansion_icons/expansion_icon_solaris.svg);
+  background-size: contain;
+  content: "";
 }
 
 .extras-icon:after {
@@ -560,14 +617,7 @@ input[type="radio"]:checked+.filter-div::after {
 }
 
 .tag-galactic {
-  background-image: none;
-  text-align: center;
-
-  &::before {
-    content: "🌌";
-    font-size: 18px;
-    line-height: 30px;
-  }
+  background-image: url("./assets/tags/galactic.svg");
 }
 
 .tag-asterisk {
@@ -1244,43 +1294,34 @@ input[type="radio"]:checked+.filter-div::after {
   }
 }
 
-// Use the same module ID and symbol for the card badge and the setup and catalogue icons.
-@expansion-symbols:
-  conglomerates "🤝",
-  corporateBetterments "🏢",
-  idesOfMars "🗡️",
-  robAntilles "📺",
-  // More Parties is a compatibility badge on cards from other sets.
-  moreParties "🗳️",
-  venusPhase2 "☁️",
-  industries "🏭",
-  highOrbit "🛰️",
-  assembler "⚙️";
+.expansion-emoji-icon() {
+  background-image: none;
+  text-align: center;
 
-each(@expansion-symbols, {
-  @module: extract(@value, 1);
-  @symbol: extract(@value, 2);
-
-  .@{module}-icon:after {
-    .expansion-icon-base();
-    background: white;
-    color: @grey_900;
-    font-size: 12px;
-    line-height: 16px;
-    content: @symbol;
+  &::before {
+    font-size: 18px;
+    line-height: 1.35;
   }
+}
 
-  .expansion-icon-@{module} {
-    background-image: none;
-    text-align: center;
+.expansion-icon-conglomerates,
+.expansion-icon-corporateBetterments,
+.expansion-icon-idesOfMars,
+.expansion-icon-robAntilles,
+.expansion-icon-moreParties,
+.expansion-icon-venusPhase2,
+.expansion-icon-industries,
+.expansion-icon-highOrbit {
+  .expansion-emoji-icon();
+}
 
-    &::before {
-      content: @symbol;
-      font-size: 18px;
-      line-height: 1.35;
-    }
-  }
-});
+.expansion-icon-solaris {
+  background-image: url(./assets/expansion_icons/expansion_icon_solaris.svg);
+}
+
+.expansion-icon-assembler {
+  .expansion-emoji-icon();
+}
 
 .expansion-icon-extras {
   background-image: url(./assets/expansion_icons/expansion_icon_extras.png);

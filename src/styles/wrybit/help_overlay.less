@@ -867,6 +867,13 @@
     column-gap: 8px;
     padding: 14px;
 
+    // Keep tag names and their expansion badges together on narrow screens.
+    @media (max-width: 440px) {
+      &:has(.resource-tag) {
+        grid-template-columns: 1fr;
+      }
+    }
+
     > div:has(.help-icon-label) {
       gap: 8px;
       font-size: 14px;

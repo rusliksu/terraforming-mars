@@ -11,12 +11,13 @@ describe('HelpIconology', () => {
     expect(wrapper.exists()).to.be.true;
   });
 
-  it('lists the remaining fan expansion tags (Crime, Infrastructure, Galactic)', () => {
+  it('pairs Crime, Infrastructure and Galactic with their expansion badges', () => {
     const wrapper = shallowMount(HelpIconology, {
       ...globalConfig,
     });
-    for (const tagClass of ['tag-crime', 'tag-infrastructure', 'tag-galactic']) {
-      expect(wrapper.find(`.${tagClass}`).exists(), tagClass).to.be.true;
+    for (const [tag, module] of [['crime', 'underworld'], ['infrastructure', 'highOrbit'], ['galactic', 'solaris']]) {
+      const badge = wrapper.get(`.tag-${tag} + .help-icon-label + .expansion-icon`);
+      expect(badge.classes(), tag).to.include(`expansion-icon-${module}`);
     }
   });
 

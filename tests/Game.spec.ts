@@ -69,6 +69,94 @@ import {SpaceType} from '../src/common/boards/SpaceType';
 import {DEFAULT_EXPANSIONS} from '@/common/cards/GameModule';
 
 describe('Game', () => {
+  it('resumes the initial purchase at each pending colony and corporation choice', () => {
+    const player = TestPlayer.BLUE.newPlayer();
+    const saves: Array<SerializedGame> = [];
+    const saveGame = async (game: IGame) => {
+      saves.push(JSON.parse(JSON.stringify(game.serialize())));
+      game.lastSaveId++;
+    };
+    const game = Game.newInstance('game-purchase', [player], player, 'spectatorid', {
+      expansions: {...DEFAULT_EXPANSIONS, colonies: true, rebalanced: true},
+      customCorporationsList: [CardName.ECOLINE_REBALANCED, CardName.HELION],
+      undoStepOption: false,
+    }, 0, saveGame);
+    const projects = [player.dealtProjectCards[0].name, player.dealtProjectCards[9].name];
+    const colonyName = game.colonies[0].name;
+    const restart = () => Game.deserialize(saves[saves.length - 1], {saveGame, resumeSavedAction: true});
+
+    const before = saves.length;
+    expect(() => player.process({type: 'initialCards', responses: []})).to.throw('Incorrect options');
+    expect(saves).has.length(before);
+    player.lastTurnNoticeKey = 'prior-notice';
+    player.process({type: 'initialCards', responses: [
+      {type: 'card', cards: [CardName.ECOLINE_REBALANCED]},
+      {type: 'card', cards: projects},
+    ]});
+    expect(player.getWaitingFor()?.type).eq('colony');
+    const paid = saves[saves.length - 1];
+    expect(paid.players[0].lastTurnNoticeKey).eq('prior-notice');
+    expect(JSON.stringify(paid.initialResearch)).not.to.include('prior-notice');
+    paid.players[0].lastTurnNoticeKey = 'current-notice';
+    paid.undoCount = 1;
+    const selectingColony = restart();
+    const buyer = selectingColony.players[0];
+    expect(saves).has.length(before + 1);
+    expect(selectingColony.lastSaveId).eq(paid.lastSaveId + 1);
+    expect(selectingColony.undoCount).eq(1);
+    expect(buyer.lastTurnNoticeKey).eq('current-notice');
+    expect(selectingColony.gameLog).deep.eq(paid.gameLog);
+    expect(buyer.getWaitingFor()?.type).eq('colony');
+    expect(buyer.cardsInHand.map(toName)).deep.eq(projects);
+    expect(buyer.megaCredits).eq(31);
+    expect(buyer.production.megacredits).eq(-2);
+
+    buyer.process({type: 'colony', colonyName});
+    const selectingBonus = restart();
+    const owner = selectingBonus.players[0];
+    expect(selectingBonus.colonies.map(toName)).not.include(colonyName);
+    expect(owner.getWaitingFor()?.type).eq('or');
+    expect(owner.megaCredits).eq(31);
+    owner.process({type: 'or', index: 0, response: {type: 'option'}});
+    expect(saves[saves.length - 1].initialResearch).is.undefined;
+    const started = restart();
+    expect(started.phase).eq(Phase.ACTION);
+    expect(started.players[0].cardsInHand.map(toName)).deep.eq(projects);
+    expect(started.players[0].megaCredits).eq(33);
+    expect(started.players[0].production.plants).eq(3);
+    expect(started.colonies).has.length(game.colonies.length - 1);
+  });
+
+  it('keeps a confirmed initial purchase while another player is still choosing', () => {
+    const first = TestPlayer.BLUE.newPlayer();
+    const second = TestPlayer.RED.newPlayer();
+    const saves: Array<SerializedGame> = [];
+    Game.newInstance('game-picks', [first, second], first, 'spectatorid', {
+      turnBasedGame: true,
+      expansions: {...DEFAULT_EXPANSIONS, prelude: true},
+      twoCorpsVariant: true,
+    }, 0, async (game) => {
+      saves.push(JSON.parse(JSON.stringify(game.serialize())));
+    });
+    const corporation = second.dealtCorporationCards[0].name;
+    const preludes = second.dealtPreludeCards.slice(0, 2).map(toName);
+    const project = second.dealtProjectCards[0].name;
+    second.process({type: 'initialCards', responses: [
+      {type: 'card', cards: [corporation]},
+      {type: 'card', cards: preludes},
+      {type: 'card', cards: [project]},
+    ]});
+
+    const [waiting, buyer] = Game.deserialize(saves[saves.length - 1], {simulation: true}).players;
+    expect(buyer.getWaitingFor()).is.undefined;
+    expect(buyer.pickedCorporationCard?.name).eq(corporation);
+    expect(buyer.preludeCardsInHand.map(toName)).deep.eq(preludes);
+    expect(buyer.cardsInHand.map(toName)).deep.eq([project]);
+    expect(waiting.getWaitingFor()).instanceOf(SelectInitialCards);
+    expect(waiting.dealtPreludeCards.map(toName)).deep.eq(first.dealtPreludeCards.map(toName));
+    expect(waiting.dealtProjectCards.map(toName)).deep.eq(first.dealtProjectCards.map(toName));
+  });
+
   for (const count of [1, 2]) {
     it(`restores the first action after automatic corporation setup for ${count} beginner(s)`, () => {
       const players = [TestPlayer.BLUE, TestPlayer.RED].slice(0, count).map((factory) => factory.newPlayer({beginner: true}));

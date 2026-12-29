@@ -52,7 +52,7 @@ export class SelectInitialCards extends OptionsInput<undefined> {
     );
 
     // Give each player Merger in this variant
-    if (game.gameOptions.twoCorpsVariant) {
+    if (game.gameOptions.twoCorpsVariant && !player.dealtPreludeCards.some((card) => card.name === CardName.MERGER)) {
       player.dealtPreludeCards.push(new Merger());
     }
 

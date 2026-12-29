@@ -1,4 +1,5 @@
 import {AssembledCardDefinition} from './assembler/AssembledCardDefinition';
+import {InputResponse} from '@/common/inputs/InputResponse';
 import {registerAssembledCard, upgradeAssembledCard} from './assembler/AssembledCardRegistry';
 import {AssemblerExpansion} from './assembler/AssemblerExpansion';
 import * as constants from '../common/constants';
@@ -267,6 +268,7 @@ export class Game implements IGame, Logger {
   private passedPlayers = new Set<PlayerId>();
   private researchedPlayers = new Set<PlayerId>();
   public additionalResearch: AdditionalResearch | undefined;
+  private initialResearch: SerializedGame['initialResearch'];
   /** The first player of this generation. */
   public first: IPlayer;
 
@@ -757,6 +759,9 @@ export class Game implements IGame, Logger {
     if (this.additionalResearch !== undefined) {
       result.additionalResearch = this.additionalResearch;
     }
+    if (this.initialResearch !== undefined && this.generation === 1 && this.phase === Phase.RESEARCH && this.additionalResearch === undefined) {
+      result.initialResearch = this.initialResearch;
+    }
     if (this.aresData !== undefined) {
       result.aresData = this.aresData;
     }
@@ -969,15 +974,45 @@ export class Game implements IGame, Logger {
     player.pickedCorporationCard = corporationCard;
     // Timer could be previously enabled, enabling twice is reentrant safe
     player.timer.enable();
-    const players = this.playersInGenerationOrder;
-    if (players.every((p) => p.pickedCorporationCard !== undefined)) {
-      for (const p of players) {
-        // This if clause is necessary because `every` above doesn't help.
-        if (p.pickedCorporationCard) {
-          p.playCorporationCard(p.pickedCorporationCard);
+    if (this.players.every((p) => p.pickedCorporationCard !== undefined)) {
+      // The starting hands are final, but no corporation has charged for them yet.
+      if (this.initialResearch === 'choosing') {
+        const beforePlay = this.serialize();
+        // The current save owns the log and the players' contact and notification state.
+        beforePlay.gameLog = [];
+        for (const p of beforePlay.players) {
+          delete p.user;
+          delete p.telegramID;
+          delete p.lastNoticeMessageId;
+          delete p.lastTurnNoticeKey;
+          delete p.lastTurnReminderNoticeKey;
         }
+        this.initialResearch = {beforePlay: structuredClone(beforePlay), answers: []};
+      }
+      this.playPickedCorporations();
+    }
+  }
+
+  private playPickedCorporations(): void {
+    for (const player of this.playersInGenerationOrder) {
+      if (player.pickedCorporationCard !== undefined) {
+        player.playCorporationCard(player.pickedCorporationCard);
       }
     }
+  }
+
+  public saveInitialChoice(playerId: PlayerId, input: InputResponse): void {
+    const setup = this.initialResearch;
+    if (setup === undefined) {
+      return;
+    }
+    if (input.type !== 'initialCards') {
+      if (setup === 'choosing') {
+        return;
+      }
+      this.initialResearch = {...setup, answers: [...setup.answers, {playerId, input: structuredClone(input)}]};
+    }
+    this.save();
   }
 
   private selectInitialCards(player: IPlayer): PlayerInput {
@@ -1025,16 +1060,21 @@ export class Game implements IGame, Logger {
 
   public gotoInitialResearchPhase(): void {
     this.phase = Phase.RESEARCH;
-
     this.save();
+    if (this.players.length === 1 && this.gameOptions.expansions.colonies) {
+      this.players[0].production.add(Resource.MEGACREDITS, -2, {log: true});
+    }
+    this.offerStartingHands();
+  }
 
+  private offerStartingHands(): void {
+    this.initialResearch = 'choosing';
     for (const player of this.players) {
       if (player.pickedCorporationCard === undefined && player.dealtCorporationCards.length > 0) {
         player.setWaitingFor(this.selectInitialCards(player));
       }
     }
     if (this.players.length === 1 && this.gameOptions.expansions.colonies) {
-      this.players[0].production.add(Resource.MEGACREDITS, -2, {log: true});
       this.defer(new RemoveColonyFromGame(this.players[0]));
     }
   }
@@ -1454,6 +1494,7 @@ export class Game implements IGame, Logger {
       this.activePlayer.takeAction();
       return;
     }
+    this.initialResearch = undefined;
     this.phase = Phase.ACTION;
     this.passedPlayers.clear();
     this.potentiallyChangeFirstPlayer();
@@ -2452,6 +2493,30 @@ export class Game implements IGame, Logger {
     environment?: EngineRuntime;
     resumeSavedAction?: boolean;
   } = {}): Game {
+    if (typeof d.initialResearch === 'object' && !options.viewOnly) {
+      // Deferred callbacks cannot be serialized. Recreate them from the unpaid hands
+      // in simulation mode, then advance only through answers the server accepted.
+      const {beforePlay, answers} = d.initialResearch;
+      const game = Game.deserialize({
+        ...beforePlay, id: d.id, spectatorId: d.spectatorId, botPlayerIds: d.botPlayerIds,
+        surrenderedPlayerIds: d.surrenderedPlayerIds, undoCount: d.undoCount, aiDecisionCount: d.aiDecisionCount,
+      }, {...options, viewOnly: true});
+      game.offerStartingHands();
+      game.playPickedCorporations();
+      for (const {playerId, input} of answers) {
+        game.getPlayerById(playerId).process(structuredClone(input));
+      }
+      game.initialResearch = d.initialResearch;
+      game.lastSaveId = d.lastSaveId + (options.resumeSavedAction ? 1 : 0);
+      game.shadowInputSeq = d.shadowInputSeq;
+      game.gameAge = d.gameAge;
+      game.gameLog = d.gameLog.slice();
+      for (const player of d.players) {
+        Player.restoreSession(game.getPlayerById(player.id), player);
+      }
+      game.simulationMode = options.simulation === true;
+      return game;
+    }
     if (options.viewOnly) {
       d = structuredClone(d);
     }
@@ -2594,6 +2659,7 @@ export class Game implements IGame, Logger {
     game.verminInEffect = d.verminInEffect;
     game.exploitationOfVenusInEffect = d.exploitationOfVenusInEffect;
     game.additionalResearch = d.additionalResearch;
+    game.initialResearch = d.initialResearch;
     if (options.viewOnly) {
       return game;
     }
@@ -2619,6 +2685,11 @@ export class Game implements IGame, Logger {
         case 4:
           newCEOsDraft(game).restoreDraft();
         }
+      } else if (game.initialResearch === 'choosing') {
+        if (options.resumeSavedAction) {
+          game.lastSaveId++;
+        }
+        game.offerStartingHands();
       } else {
         game.gotoInitialResearchPhase();
       }

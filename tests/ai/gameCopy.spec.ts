@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {CardName} from '@/common/cards/CardName';
 import {testGame} from '../TestGame';
 import {hideUnknownCards, snapshotOf} from '../../src/server/ai/gameCopy';
 import {rememberPassedCards} from '../../src/server/ai/draftMemory';
@@ -10,6 +11,29 @@ const HIDDEN = ['cardsInHand', 'draftedCards', 'draftHand', 'dealtProjectCards']
 type SerializedGame = {players: Array<SerializedPlayer>, projectDeck: {drawPile: Array<string>}};
 
 describe('AI game copy', () => {
+  it('keeps the deck hidden when a pending corporation choice is restored again', () => {
+    const [game, first, second] = testGame(2, {
+      skipInitialCardSelection: false,
+      startingCorporations: 1,
+      expansions: {rebalanced: true},
+      customCorporationsList: [CardName.ECOLINE_REBALANCED, CardName.HELION_REBALANCED],
+    });
+    for (const player of [first, second]) {
+      player.process({type: 'initialCards', responses: [
+        {type: 'card', cards: [player.dealtCorporationCards[0].name]},
+        {type: 'card', cards: [player.dealtProjectCards[0].name]},
+      ]});
+    }
+    const viewer = first.getWaitingFor() ? first : second;
+    expect(viewer.getWaitingFor()?.type).eq('or');
+    const live = game.serialize();
+    const view = JSON.parse(snapshotOf(game, viewer));
+    const restored = Game.deserialize(view, {simulation: true}).serialize();
+    expect(restored.projectDeck.drawPile).not.deep.eq(live.projectDeck.drawPile);
+    expect(restored.projectDeck.drawPile).deep.eq(view.projectDeck.drawPile);
+    expect(game.serialize().projectDeck.drawPile).deep.eq(live.projectDeck.drawPile);
+  });
+
   it('hides the opponent hand and the draw pile order, but keeps the own hand', () => {
     const [game, player, opponent] = testGame(2);
     player.cardsInHand.push(...game.projectDeck.drawN(game, 5));

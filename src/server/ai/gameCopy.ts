@@ -25,12 +25,23 @@ export type GameSnapshot = string;
  */
 export function snapshotOf(game: IGame, viewer?: IPlayer): GameSnapshot {
   // The game log is most of the serialized game and no copy needs it: dropped to keep copies cheap
-  const exact = JSON.stringify({...game.serialize(), gameLog: []});
+  const snapshot = {...game.serialize(), gameLog: []};
   if (viewer === undefined) {
-    return exact;
+    return JSON.stringify(snapshot);
   }
-  return withCopy(exact, (copy) => {
-    hideUnknownCards(copy, viewer.id, Math.random, tuningOf(viewer).draftMemory > 0);
+  const useDraftMemory = tuningOf(viewer).draftMemory > 0;
+  const setup = snapshot.initialResearch;
+  if (typeof setup === 'object') {
+    // Restoring this copy replays the corporation effects. Mask the source of the
+    // replay so it cannot bring back the opponent's real hand or the draw order.
+    const opening = Game.deserialize(setup.beforePlay, {viewOnly: true});
+    hideUnknownCards(opening, viewer.id, Math.random, useDraftMemory);
+    snapshot.initialResearch = {...setup, beforePlay: opening.serialize()};
+  }
+  return withCopy(JSON.stringify(snapshot), (copy) => {
+    if (typeof setup !== 'object') {
+      hideUnknownCards(copy, viewer.id, Math.random, useDraftMemory);
+    }
     return JSON.stringify(copy.serialize());
   });
 }

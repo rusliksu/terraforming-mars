@@ -2424,7 +2424,10 @@ export class Player implements IPlayer {
       accepted = true;
       game.turnUndo = undefined;
       waitingForCb();
-      const notifier = this.game.engine?.notifier;
+      if (game.generation === 1 && game.phase === Phase.RESEARCH && game.additionalResearch === undefined) {
+        game.saveInitialChoice(this.id, input);
+      }
+      const notifier = game.simulationMode ? undefined : game.engine?.notifier;
       if (this.waitingFor === undefined || (draftPick && notifier === undefined)) {
         if (notifier !== undefined) {
           notifier.inputProcessed?.(this);
@@ -2636,7 +2639,7 @@ export class Player implements IPlayer {
     if (this.aiLevel !== undefined) {
       notifyAiPlayerWaiting(this);
     }
-    const notifier = this.game.engine?.notifier;
+    const notifier = this.game.simulationMode ? undefined : this.game.engine?.notifier;
     if (notifier !== undefined) {
       notifier.waitingFor?.(this, input);
       return;
@@ -2842,6 +2845,15 @@ export class Player implements IPlayer {
     return result;
   }
 
+  public static restoreSession(player: IPlayer, d: SerializedPlayer, restoreTimerClock?: boolean): void {
+    player.user = d.user === undefined ? undefined : toAuthUserId(d.user);
+    player.telegramID = d.telegramID ?? '';
+    player.lastNoticeMessageId = d.lastNoticeMessageId ?? -1;
+    player.lastTurnNoticeKey = d.lastTurnNoticeKey ?? '';
+    player.lastTurnReminderNoticeKey = d.lastTurnReminderNoticeKey ?? '';
+    player.timer = Timer.deserialize(d.timer, restoreTimerClock);
+  }
+
   public static deserialize(d: SerializedPlayer, options: {restoreTimerClock?: boolean, helperOwner?: IPlayer} = {}): Player {
     const player = new Player(d.name, d.color, d.beginner, Number(d.handicap), d.id, normalizePreludeHandicap(d.preludeHandicap), options.helperOwner);
     player.aiLevel = isAiLevel(d.aiLevel) ? d.aiLevel : undefined;
@@ -2903,11 +2915,6 @@ export class Player implements IPlayer {
     player.colonies.usedTradeFleets = d.tradesThisGeneration;
     player.turmoilPolicyActionUsed = d.turmoilPolicyActionUsed;
     player.politicalAgendasActionUsedCount = d.politicalAgendasActionUsedCount;
-    player.user = d.user === undefined ? undefined : toAuthUserId(d.user);
-    player.telegramID = d.telegramID ?? '';
-    player.lastNoticeMessageId = d.lastNoticeMessageId ?? -1;
-    player.lastTurnNoticeKey = d.lastTurnNoticeKey ?? '';
-    player.lastTurnReminderNoticeKey = d.lastTurnReminderNoticeKey ?? '';
 
     // Rebuild removed from play cards (Playwrights, Odyssey)
     player.removedFromPlayCards = restoreDynamicCards(d.removedFromPlayCards, d.projectCardStates?.removedFromPlayCards);
@@ -2939,7 +2946,7 @@ export class Player implements IPlayer {
     player.administrativeDelayActiveGeneration = d.administrativeDelayActiveGeneration;
     player.oneActionPerTurnActiveGeneration = d.oneActionPerTurnActiveGeneration;
 
-    player.timer = Timer.deserialize(d.timer, options.restoreTimerClock);
+    Player.restoreSession(player, d, options.restoreTimerClock);
     // Older saved games only have afterFirstAction, which is false for a player who has a corporation but hasn't acted yet.
     if (d.timer.afterFirstAction !== undefined && (player.pickedCorporationCard !== undefined || player.playedCards.corporations().length > 0)) {
       player.timer.enable();

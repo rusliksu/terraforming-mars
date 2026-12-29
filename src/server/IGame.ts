@@ -1,4 +1,5 @@
 import {AssembledCardDefinition} from './assembler/AssembledCardDefinition';
+import {InputResponse} from '@/common/inputs/InputResponse';
 import {MarsBoard} from './boards/MarsBoard';
 import {GlobalParametersConfig} from '../common/GlobalParameterConfig';
 import {CardName} from '../common/cards/CardName';
@@ -237,6 +238,7 @@ export interface IGame extends Logger {
 
   /** Initiates the first research phase, which is when a player chooses their starting hand, corps and preludes. */
   gotoInitialResearchPhase(): void;
+  saveInitialChoice(playerId: PlayerId, input: InputResponse): void;
   gotoResearchPhase(): void;
   additionalResearch: AdditionalResearch | undefined;
   requestAdditionalResearch(): void;

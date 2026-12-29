@@ -1,4 +1,5 @@
 import {AssembledCardDefinition} from './assembler/AssembledCardDefinition';
+import {InputResponse} from '@/common/inputs/InputResponse';
 import {Phase} from '../common/Phase';
 import {SerializedRandom} from '../common/utils/Random';
 import {SerializedClaimedMilestone} from './milestones/ClaimedMilestone';
@@ -35,6 +36,11 @@ export type AdditionalResearch = {
 
 export type SerializedGame = {
     additionalResearch?: AdditionalResearch;
+    /** Setup effects run once. Pending corporation choices resume from the unpaid hands. */
+    initialResearch?: 'choosing' | {
+      beforePlay: SerializedGame;
+      answers: ReadonlyArray<{playerId: PlayerId, input: InputResponse}>;
+    };
     activePlayer: PlayerId;
     aresData?: AresData;
     awards: Array<AwardName>;

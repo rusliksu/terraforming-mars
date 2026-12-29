@@ -24,6 +24,26 @@ import {testGame} from '../../TestGame';
 import {hasRevealedHiddenInformation} from '../../../src/server/game/hasRevealedHiddenInformation';
 
 describe('ActionReplay', () => {
+  it('only applies the solo colony production penalty once when undoing the initial purchase', () => {
+    const [game, player] = testGame(1, {
+      expansions: {colonies: true},
+      customCorporationsList: [CardName.ECOLINE, CardName.HELION],
+      skipInitialCardSelection: false,
+      undoStepOption: true,
+    });
+    const input: InputResponse = {type: 'initialCards', responses: [
+      {type: 'card', cards: [CardName.ECOLINE]},
+      {type: 'card', cards: []},
+    ]};
+    const entry = prepareActionReplayEntry(game, player.id, input);
+    player.process(input);
+    recordAcceptedActionReplayEntry(game, entry!);
+
+    const restored = stepBackActionInput(game, player.id).players[0];
+    expect(restored.getWaitingFor()?.type).eq('initialCards');
+    expect(restored.production.megacredits).eq(-2);
+  });
+
   it('keeps the root snapshot unchanged after live state mutates', () => {
     const [rawGame, player, otherPlayer] = testGame(2, {skipInitialCardSelection: true});
     const game = rawGame as Game;

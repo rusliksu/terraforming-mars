@@ -106,22 +106,33 @@ function pictograms(items: Array<ItemType>) {
   });
 }
 
-function collectRules(node: ItemType, rules: Array<PrintedRule>) {
+function collectRules(node: ItemType, rules: Array<PrintedRule>, previousRow: Array<ItemType> = []) {
   if (isICardRenderEffect(node)) {
     const [condition, separator, result] = node.rows;
     const texts: Array<string> = [];
     collectEffectContent(result, texts);
-    rules.push({condition: pictograms(condition), result: pictograms(result),
-      action: isICardRenderSymbol(separator[0]) && separator[0].type === '->', text: texts.join(' ').trim()});
+    const rule = {condition: pictograms(condition), result: pictograms(result),
+      action: isICardRenderSymbol(separator[0]) && separator[0].type === '->', text: texts.join(' ').trim()};
+    // Viral Enhancers prints the alternative tags on a separate line above an empty condition.
+    if (!rule.action && !rule.condition.length && isTagPlayEffect(rule.text) && previousRow.length > 0 &&
+      previousRow.every((item) => (isICardRenderItem(item) && item.tag) || (isICardRenderSymbol(item) && item.type === '/'))) {
+      for (const item of previousRow) {
+        if (isICardRenderItem(item) && item.tag) {
+          rules.push({...rule, condition: [item]});
+        }
+      }
+    } else {
+      rules.push(rule);
+    }
   } else if (isICardRenderRoot(node) || isICardRenderCorpBoxAction(node) || isICardRenderCorpBoxEffect(node) || isICardRenderCorpBoxEffectAction(node)) {
-    for (const row of node.rows) {
+    for (const [index, row] of node.rows.entries()) {
       // Some older cards print their action inline instead of using an effect box.
       const arrow = row.findIndex((item) => isICardRenderSymbol(item) && item.type === '->');
       if (arrow >= 0) {
         rules.push({condition: pictograms(row.slice(0, arrow)), result: pictograms(row.slice(arrow + 1)), action: true, text: ''});
       }
       for (const item of row) {
-        collectRules(item, rules);
+        collectRules(item, rules, node.rows[index - 1]);
       }
     }
   }

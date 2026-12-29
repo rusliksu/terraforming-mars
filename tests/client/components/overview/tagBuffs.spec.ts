@@ -42,6 +42,21 @@ describe('tagBuffs', () => {
     expect(buff?.text).contains('When you play a science tag');
   });
 
+  for (const name of [CardName.VIRAL_ENHANCERS, CardName.VIRAL_ENHANCERS_REBALANCED]) {
+    it(`shows ${name} once on each of its three trigger tags`, () => {
+      const {player, view} = model([{name}]);
+      const buffs = buildTagBuffs(player, view);
+      expect(Object.keys(buffs)).to.have.members([Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]);
+      for (const tag of [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]) {
+        const rows = buffs[tag]!;
+        expect(rows).to.have.length(1);
+        expect(rows[0]).to.include({source: name, kind: 'trigger'});
+        expect(rows[0].icons.condition[0]).to.include({tag});
+        expect(rows[0].text).to.contain('gain 1 plant');
+      }
+    });
+  }
+
   it('collects permanent trade fleet sources under the fleet counter', () => {
     const {player, view} = model([{name: CardName.SKY_DOCKS}, {name: CardName.SPACE_PORT}, {name: CardName.SPACE_PIRATES}]);
     const fleet = buildTagBuffs(player, view)[SpecialTags.FLEET_COUNT] ?? [];

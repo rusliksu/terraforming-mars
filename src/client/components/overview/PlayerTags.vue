@@ -131,7 +131,7 @@ export default defineComponent({
           return false;
         }
 
-        if (entry.count === 0 && entry.discount === 0 && !entry.rebate && entry.substitution === undefined) {
+        if (entry.count === 0 && entry.discount === 0 && !entry.rebate && entry.substitution === undefined && !this.buffsFor(entry.name).length) {
           if (this.hideZeroTags || concise) {
             return false;
           }

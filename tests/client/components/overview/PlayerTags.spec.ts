@@ -375,6 +375,17 @@ describe('PlayerTags', () => {
     wrapper.unmount();
   });
 
+  it('keeps unplayed trigger tags available in the compact bar', async () => {
+    const player = {...wrapper.props('player'), tableau: [{name: CardName.VIRAL_ENHANCERS}]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
+    const triggers = overview.findAll('.player-tags-secondary .tag-buffs-toggle');
+    expect(triggers).to.have.length(3);
+    await triggers[0].trigger('focus');
+    expect(document.querySelector('.tag-buffs-source')?.textContent).eq(CardName.VIRAL_ENHANCERS);
+    expect(overview.find('.tag-jovian').exists()).is.false;
+    overview.unmount();
+  });
+
   it('shows tag-trigger sources under the played tag', async () => {
     const basePlayer: PublicPlayerModel = wrapper.props('player');
     const baseView: ViewModel = wrapper.props('playerView');

@@ -69,7 +69,7 @@ describe('CardExpansion', () => {
     expect(missing).to.deep.eq([]);
   });
 
-  it('uses the same expansion artwork on cards and in setup, with distinct SVGs for game tags', async () => {
+  it('uses the Galactic spiral for Solaris on cards and in setup, and keeps High Orbit distinct from Infrastructure', async () => {
     const styles = await cardStyles();
     const artwork = new Map<string, string>();
     styles.walkRules((rule) => {
@@ -80,14 +80,14 @@ describe('CardExpansion', () => {
       });
     });
 
-    for (const [module, tag] of [['solaris', 'galactic'], ['highOrbit', 'infrastructure']]) {
+    for (const module of ['solaris', 'highOrbit']) {
       const badge = artwork.get('.' + module + '-icon');
-      const symbol = artwork.get('.tag-' + tag);
       expect(badge, module).to.be.a('string');
-      expect(symbol, tag).to.include('/tags/' + tag + '.svg');
       expect(badge, module).to.eq(artwork.get('.expansion-icon-' + module));
-      expect(badge, module).not.to.eq(symbol);
     }
-    expect(artwork.get('.solaris-icon')).to.include('/expansion_icons/expansion_icon_solaris.svg');
+    expect(artwork.get('.tag-galactic')).to.include('/tags/galactic.svg');
+    expect(artwork.get('.solaris-icon')).to.eq(artwork.get('.tag-galactic'));
+    expect(artwork.get('.tag-infrastructure')).to.include('/tags/infrastructure.svg');
+    expect(artwork.get('.highOrbit-icon')).not.to.eq(artwork.get('.tag-infrastructure'));
   });
 });

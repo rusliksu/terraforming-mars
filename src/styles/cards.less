@@ -524,7 +524,6 @@ input[type="radio"]:checked+.filter-div::after {
 
 .solaris-icon:after {
   .expansion-icon-base();
-  background-image: url(./assets/expansion_icons/expansion_icon_solaris.svg);
   background-size: contain;
   content: "";
 }
@@ -616,6 +615,8 @@ input[type="radio"]:checked+.filter-div::after {
   background-image: url("./assets/tags/infrastructure.svg");
 }
 
+.solaris-icon:after,
+.expansion-icon-solaris,
 .tag-galactic {
   background-image: url("./assets/tags/galactic.svg");
 }
@@ -1294,16 +1295,6 @@ input[type="radio"]:checked+.filter-div::after {
   }
 }
 
-.expansion-emoji-icon() {
-  background-image: none;
-  text-align: center;
-
-  &::before {
-    font-size: 18px;
-    line-height: 1.35;
-  }
-}
-
 .expansion-icon-conglomerates,
 .expansion-icon-corporateBetterments,
 .expansion-icon-idesOfMars,
@@ -1311,16 +1302,15 @@ input[type="radio"]:checked+.filter-div::after {
 .expansion-icon-moreParties,
 .expansion-icon-venusPhase2,
 .expansion-icon-industries,
-.expansion-icon-highOrbit {
-  .expansion-emoji-icon();
-}
-
-.expansion-icon-solaris {
-  background-image: url(./assets/expansion_icons/expansion_icon_solaris.svg);
-}
-
+.expansion-icon-highOrbit,
 .expansion-icon-assembler {
-  .expansion-emoji-icon();
+  background-image: none;
+  text-align: center;
+
+  &::before {
+    font-size: 18px;
+    line-height: 1.35;
+  }
 }
 
 .expansion-icon-extras {

@@ -3104,7 +3104,7 @@
     "src/server/routes/ContentType.ts": "f9ea59a432b8f7fa8e9a64eba5dbf08010f65160cd414391d12cae11dbcc8449",
     "src/server/routes/EndGameLog.ts": "5634f7eb28992ff37301d5fdb9a8f5f6c4b0c1830e10f68d65429dc7f7efa76f",
     "src/server/routes/Game.ts": "60b6da275cda214ad52a7d7c02e764481473d653c5958d04c271bc3f5bb1c9ab",
-    "src/server/routes/GameLogs.ts": "1237e1e838c82e7da5e21ad2c34ef094f8a511a322c0c03048e63dc459489b03",
+    "src/server/routes/GameLogs.ts": "50539010e2b349b352e8c80633947104370d47724abb5ea22a7ef4f499156b27",
     "src/server/routes/GamesOverview.ts": "7d9101c1dbb9a572de7251e4526e46470db2272d51bbffddcde79a8aa7c0eb01",
     "src/server/routes/Handler.ts": "37799dbc09979db65c2fafd8992a18298514dd120ca4a211dd2368ac58252b10",
     "src/server/routes/IHandler.ts": "749546062260837b3c275ca54ce9771e9b3bee19e1f9b4bc28f902a0d039f1eb",

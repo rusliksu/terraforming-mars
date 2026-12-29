@@ -505,6 +505,13 @@ input[type="radio"]:checked+.filter-div::after {
   content: "🏭";
 }
 
+.solaris-icon:after {
+  .expansion-icon-base();
+  background-image: url(./assets/expansion_icons/expansion_icon_solaris.svg);
+  background-size: contain;
+  content: "";
+}
+
 .extras-icon:after {
   .expansion-icon-base();
   background-image: url(./assets/expansion_icons/expansion_icon_extras.png);
@@ -601,16 +608,8 @@ input[type="radio"]:checked+.filter-div::after {
   }
 }
 
-// Solaris (fan): no dedicated icon art yet -- a galaxy emoji placeholder, same trick.
 .tag-galactic {
-  background-image: none;
-  text-align: center;
-
-  &::before {
-    content: "🌌";
-    font-size: 18px;
-    line-height: 30px;
-  }
+  background-image: url("./assets/tags/galactic.svg");
 }
 
 .tag-asterisk {
@@ -1383,16 +1382,8 @@ input[type="radio"]:checked+.filter-div::after {
   }
 }
 
-// Solaris: a galaxy emoji, same CSS-only trick as above.
 .expansion-icon-solaris {
-  background-image: none;
-  text-align: center;
-
-  &::before {
-    content: "🌌";
-    font-size: 18px;
-    line-height: 1.35;
-  }
+  background-image: url(./assets/expansion_icons/expansion_icon_solaris.svg);
 }
 
 // Assembler: a gear emoji, same CSS-only trick as above.

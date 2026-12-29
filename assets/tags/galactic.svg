@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="sky" cx="38%" cy="28%" r="72%">
+      <stop stop-color="#404a9d"/>
+      <stop offset=".55" stop-color="#201951"/>
+      <stop offset="1" stop-color="#090e29"/>
+    </radialGradient>
+    <linearGradient id="arm" x2="1" y2=".35">
+      <stop stop-color="#6168ff"/>
+      <stop offset=".46" stop-color="#77eaff"/>
+      <stop offset=".81" stop-color="#e6fcff"/>
+      <stop offset="1" stop-color="#a19aff"/>
+    </linearGradient>
+    <radialGradient id="core">
+      <stop stop-color="#fff"/>
+      <stop offset=".37" stop-color="#fffce1"/>
+      <stop offset=".61" stop-color="#ffc883"/>
+      <stop offset="1" stop-color="#f586e5" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#sky)"/>
+  <g transform="rotate(-32 32 32)">
+    <path fill="#9875ff" d="M3 32C4 15 37 10 54 20 34 14 10 22 3 32Zm58 0C60 49 27 54 10 44 30 50 54 42 61 32Z"/>
+    <path id="spiral" fill="url(#arm)" d="M39 34C25 44 4 43 4 34 4 25 27 16 46 21 29 20 11 28 12 33 12 38 24 36 29 32Z"/>
+    <use href="#spiral" transform="rotate(180 32 32)"/>
+    <ellipse cx="32" cy="32" rx="15" ry="9" fill="url(#core)"/>
+    <ellipse cx="32" cy="32" rx="6" ry="3.3" fill="#ffffec"/>
+  </g>
+  <path fill="#fff" d="m19 8 1.4 5.2L26 15l-5.6 1.6L19 22l-1.6-5.4L12 15l5.4-1.8Zm28 32 1 4 4 1-4 1-1 4-1-4-4-1 4-1Z"/>
+  <g fill="#b3ecff">
+    <circle cx="32" cy="8" r="1.5"/>
+    <circle cx="9" cy="28" r="1.4"/>
+    <circle cx="54" cy="35" r="1.5"/>
+    <circle cx="32" cy="55" r="1.5"/>
+  </g>
+</svg>

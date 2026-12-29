@@ -23,7 +23,7 @@ export class Insurance extends Card implements IProjectCard {
         cardNumber: 'T28',
         renderData: CardRenderer.builder((b) => {
           b.effect('Increase your M€ production 1 step for every step your Terraform Rating is below 20.', (eb) => {
-            eb.tr(1).startEffect.production((pb) => pb.megacredits(1));
+            eb.text('20 −').tr(1).startEffect.production((pb) => pb.megacredits(1));
           });
         }),
         description: 'Requires that Reds are ruling or that you have 2 delegates there.',

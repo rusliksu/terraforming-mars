@@ -33,12 +33,12 @@ export class HypersonicFighters extends ActionCard implements IProjectCard {
       metadata: {
         cardNumber: 'So45',
         renderData: CardRenderer.builder((b) => {
-          b.megacredits(1).arrow().resource(CardResource.FIGHTER, 1).br;
-          b.or().steel(1).arrow().resource(CardResource.FIGHTER, 2).br;
-          b.or().titanium(1).arrow().resource(CardResource.FIGHTER, 3).br;
+          b.megacredits(1).arrow().resource(CardResource.FIGHTER, {amount: 1, digit: true}).br;
+          b.or().steel(1).arrow().resource(CardResource.FIGHTER, {amount: 2, digit: true}).br;
+          b.or().titanium(1).arrow().resource(CardResource.FIGHTER, {amount: 3, digit: true}).br;
           b.plainText(
             'Action: Spend 1 M€ to add 1 fighter, or 1 steel to add 2 fighters, or 1 titanium to add 3 fighters, to this card.',
-            true);
+            true).br;
           b.vpText('1 VP for every 3 fighters on this card.');
         }),
         description: 'Requires 2% oxygen.',

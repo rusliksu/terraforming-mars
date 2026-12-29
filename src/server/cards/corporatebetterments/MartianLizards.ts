@@ -39,8 +39,9 @@ export class MartianLizards extends ActionCard implements IProjectCard {
         cardNumber: 'CB55',
         renderData: CardRenderer.builder((b) => {
           b.action('Spend 1 heat to add 1 animal to this card, or spend 6 heat to add 2 animals to this card.', (eb) => {
-            eb.heat(1).startAction.resource(CardResource.ANIMAL).asterix();
+            eb.heat(1).startAction.resource(CardResource.ANIMAL);
           }).br;
+          b.or().heat(6, {digit: true}).arrow().resource(CardResource.ANIMAL, 2).br;
           b.vpText('1 VP for every 2 animals on this card.');
         }),
         description: 'Requires -2°C or warmer.',

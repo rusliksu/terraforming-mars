@@ -27,13 +27,13 @@ export class Freighter extends SilverCard implements IProjectCard, IActionCard {
         cardNumber: 'HO07',
         renderData: CardRenderer.builder((b) => {
           b.action('Lower any colony tile track 1 step. If this card has no ore on it, add 1 ore to it.', (eb) => {
-            eb.empty().startAction.colonyTile().text('−1').plus().resource(CardResource.ORE).asterix();
+            eb.empty().startAction.colonyTile().nbsp.text('−1').plus().resource(CardResource.ORE).asterix();
           });
           b.br;
           b.or();
           b.br;
           b.action('Remove 1 ore from this card to raise any colony tile track 1 step.', (eb) => {
-            eb.resource(CardResource.ORE).startAction.colonyTile().text('+1');
+            eb.resource(CardResource.ORE).startAction.colonyTile().nbsp.text('+1');
           });
         }),
       },

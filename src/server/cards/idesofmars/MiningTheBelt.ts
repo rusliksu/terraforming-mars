@@ -20,8 +20,8 @@ export class MiningTheBelt extends Card implements IProjectCard {
         cardNumber: 'I59',
         renderData: CardRenderer.builder((b) => {
           b.minus().cards(1).br;
-          b.tag(Tag.BUILDING).arrow().steel(1).br;
-          b.tag(Tag.SPACE).arrow().titanium(1);
+          b.tag(Tag.BUILDING).colon().production((pb) => pb.steel(1)).br;
+          b.tag(Tag.SPACE).colon().production((pb) => pb.titanium(1));
         }),
         description: 'Discard a card. If you discard a card with a building tag, increase your steel production 1 step. ' +
           'If you discard a card with a space tag, increase your titanium production 1 step.',

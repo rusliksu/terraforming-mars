@@ -31,7 +31,8 @@ export class RoadPiracy extends Card implements IProjectCard {
           '(Resources may be stolen from more than 1 opponent.)',
         cardNumber: 'M54',
         renderData: CardRenderer.builder((b) => {
-          b.text('STEAL').steel(6, {all}).slash().titanium(4, {all, digit}).asterix();
+          b.text('STEAL').br;
+          b.steel(6, {all, digit}).or().titanium(4, {all, digit}).asterix();
         }),
       },
     });

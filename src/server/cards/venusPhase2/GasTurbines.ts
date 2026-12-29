@@ -19,7 +19,7 @@ export class GasTurbines extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'V75',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.energy(1)).nbsp.venus(1).asterix();
+          b.production((pb) => pb.energy(1)).slash().text('10%').venus(1);
         }),
         description: 'Increase your energy production 1 step for every 10% of Venus reached.',
       },

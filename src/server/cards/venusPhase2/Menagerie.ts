@@ -28,8 +28,10 @@ export class Menagerie extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'V66',
         renderData: CardRenderer.builder((b) => {
-          b.tile(TileType.MENAGERIE, true, false).asterix();
-          b.br;
+          b.effect(undefined, (eb) => {
+            eb.tile(TileType.MENAGERIE, true).startEffect.production((pb) => pb.megacredits(1))
+              .nbsp.resource(CardResource.ANIMAL).slash().greenery({withO2: false}).asterix();
+          }).br;
           b.plainText('Increase your M€ production and add 1 animal to any card for each greenery tile adjacent to Menagerie. Adjacency bonus: 1 animal to any card.', true);
         }),
         description: 'Requires -10 C or warmer.',

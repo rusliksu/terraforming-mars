@@ -20,8 +20,8 @@ export class SteelMarketMonopolists extends MarketCard {
           description: 'Requires the mining rate to be 3 or higher.',
           cardNumber: 'M28',
           renderData: CardRenderer.builder((b) => {
-            b.megacredits(1, {text: '3x'}).arrow().text('x').steel(2).asterix().nbsp.or().br;
-            b.text('X').steel(1).arrow().text('x').megacredits(3).asterix().br;
+            b.megacredits(3).arrow().steel(2).nbsp.text('×1–3').br;
+            b.or().steel(1).arrow().megacredits(3).nbsp.text('×1–3').br;
 
             b.plainText('Action: Spend 3X M€ to gain 2X steel (max 9 M€), or spend X steel to gain 3X M€ (max 3 steel).', /* parens */ true);
           }),

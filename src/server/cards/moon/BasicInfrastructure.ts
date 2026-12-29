@@ -2,6 +2,7 @@ import {CardName} from '../../../common/cards/CardName';
 import {Tag} from '../../../common/cards/Tag';
 import {PreludeCard} from '../prelude/PreludeCard';
 import {CardRenderer} from '../render/CardRenderer';
+import {AltSecondaryTag} from '@/common/cards/render/AltSecondaryTag';
 
 export class BasicInfrastructure extends PreludeCard {
   constructor() {
@@ -18,7 +19,7 @@ export class BasicInfrastructure extends PreludeCard {
         description: 'Place a road tile on The Moon and raise the logistic rate 1 step. Gain 1 trade fleet.',
         cardNumber: 'MP3',
         renderData: CardRenderer.builder((b) => {
-          b.moonRoad().tradeFleet();
+          b.moonRoad({secondaryTag: AltSecondaryTag.MOON_LOGISTIC_RATE}).tradeFleet();
         }),
       },
     });

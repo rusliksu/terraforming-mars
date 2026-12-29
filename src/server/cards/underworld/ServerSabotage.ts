@@ -23,7 +23,8 @@ export class ServerSabotage extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'U047',
         renderData: CardRenderer.builder((b) => {
-          b.corruption(1).cards(1).text('ALL').undergroundResources(1, {cancelled});
+          b.corruption(1).cards(1).br;
+          b.text('All on the board').undergroundResources(1, {cancelled});
         }),
         description: 'Gain 1 corruption. Draw a card. Remove all underground resources from the board.',
       },

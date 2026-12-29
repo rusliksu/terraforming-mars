@@ -20,8 +20,8 @@ export class TitaniumMarketMonopolists extends MarketCard {
           description: 'Requires the mining rate to be 3 or higher.',
           cardNumber: 'M29',
           renderData: CardRenderer.builder((b) => {
-            b.megacredits(1, {text: '2x'}).arrow().text('X').titanium(1).asterix().nbsp.or().br;
-            b.text('X').titanium(1).arrow().text('X').megacredits(4).asterix().br;
+            b.megacredits(2).arrow().titanium(1).nbsp.text('×1–4').br;
+            b.or().titanium(1).arrow().megacredits(4).nbsp.text('×1–4').br;
 
             b.plainText('Action: Spend 2X M€ to gain X titanium [max 8 M€], or spend X titanium to gain 4X M€ [max 4 titanium].', /* parens */ true);
           }),

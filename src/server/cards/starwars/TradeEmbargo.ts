@@ -5,7 +5,6 @@ import {Tag} from '../../../common/cards/Tag';
 import {IPlayer} from '../../IPlayer';
 import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
-import {Size} from '../../../common/cards/render/Size';
 
 export class TradeEmbargo extends Card implements IProjectCard {
   constructor() {
@@ -18,7 +17,8 @@ export class TradeEmbargo extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'SW01',
         renderData: CardRenderer.builder((b) => {
-          b.text('Nobody may trade for the rest of this generation.', {size: Size.LARGE});
+          b.trade({all: true, cancelled: true}).br;
+          b.plainText('Nobody may trade for the rest of this generation.');
         }),
       },
     });

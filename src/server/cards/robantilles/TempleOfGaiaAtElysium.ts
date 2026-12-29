@@ -7,7 +7,9 @@ import {IPlayer} from '../../IPlayer';
 import {Resource} from '../../../common/Resource';
 import {PartyName} from '../../../common/turmoil/PartyName';
 import {CardRenderer} from '../render/CardRenderer';
-import * as DynamicVictoryPoints from '../render/DynamicVictoryPoints';
+import {CardRenderItem} from '../render/CardRenderItem';
+import {CardRenderItemType} from '../../../common/cards/render/CardRenderItemType';
+import {Size} from '../../../common/cards/render/Size';
 
 export class TempleOfGaiaAtElysium extends Card implements IProjectCard {
   constructor() {
@@ -23,12 +25,14 @@ export class TempleOfGaiaAtElysium extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'H31',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.plants(1)).slash().greenery().br;
+          b.production((pb) => pb.plants(1)).slash().greenery({withO2: false}).br;
           b.vpText('1 VP for every 3 greenery tiles you own.');
         }),
-        // No dedicated "greeneries" VP icon helper exists (unlike DynamicVictoryPoints.cities),
-        // so this uses a generic questionmark placeholder icon, same as RedCity.ts.
-        victoryPoints: DynamicVictoryPoints.questionmark(1, 3),
+        victoryPoints: {
+          item: new CardRenderItem(CardRenderItemType.GREENERY, 1, {size: Size.SMALL}),
+          points: 1,
+          target: 3,
+        },
         description: 'Requires that the Greens are ruling or that you have 2 delegates there. ' +
           'Increase your plant production 1 step for each greenery tile you own.',
       },

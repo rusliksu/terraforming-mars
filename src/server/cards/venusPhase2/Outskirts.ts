@@ -23,7 +23,9 @@ export class Outskirts extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'V68',
         renderData: CardRenderer.builder((b) => {
-          b.city().asterix();
+          b.effect(undefined, (eb) => {
+            eb.city().asterix().startEffect.production((pb) => pb.minus().energy(1, {all: true})).nbsp.production((pb) => pb.megacredits(2));
+          });
         }),
         description: 'Requires 13% oxygen or more. Place a City tile adjacent to at least 1 other city tile. ' +
           'Decrease the energy production of the adjacent city\'s owner 1 step. Increase your M€ production 2 steps.',

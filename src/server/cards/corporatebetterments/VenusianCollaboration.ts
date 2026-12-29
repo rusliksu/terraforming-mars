@@ -7,7 +7,6 @@ import {IPlayer} from '../../IPlayer';
 import {Resource} from '../../../common/Resource';
 import {CardResource} from '../../../common/CardResource';
 import {CardRenderer} from '../render/CardRenderer';
-import {Size} from '../../../common/cards/render/Size';
 
 export class VenusianCollaboration extends Card implements IProjectCard {
   constructor() {
@@ -26,7 +25,8 @@ export class VenusianCollaboration extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'B14',
         renderData: CardRenderer.builder((b) => {
-          b.text('1 TR and 1 heat production step for every 10% of Venus.', {size: Size.SMALL}).br;
+          b.tr(1).production((pb) => pb.heat(1)).slash().text('10%').venus(1).br;
+          b.plainText('1 TR and 1 heat production step for every 10% of Venus.').br;
           b.resource(CardResource.FLOATER, 3).asterix();
         }),
         description: 'Requires that you have at least 1 floater.',

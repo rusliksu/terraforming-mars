@@ -21,7 +21,7 @@ export class GreeneryEmbellishment extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'B13',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.megacredits(2)).nbsp.city().slash().greenery();
+          b.production((pb) => pb.megacredits(2)).slash().city({all: true, touchesNext: true}).greenery({withO2: false, any: true});
         }),
         description: 'Requires that you have 5 plant tags. Increase your M€ production 2 steps ' +
           'for each city in play ADJACENT TO AT LEAST ONE greenery.',

@@ -38,7 +38,7 @@ export class PleistoceneMegafauna extends ActionCard implements IProjectCard, IA
           b.action('Add an animal to this card.', (eb) => {
             eb.empty().startAction.resource(CardResource.ANIMAL);
           }).br;
-          b.production((pb) => pb.minus().plants(1, {all})).br;
+          b.production((pb) => pb.minus().plants(1).minus().plants(1, {all})).br;
           b.vpText('1 VP for every animal on this card.');
         }),
         description: 'Requires 5 science tags. Decrease one opponent\'s plant production 1 step and your own plant production 1 step.',

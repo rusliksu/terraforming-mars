@@ -25,7 +25,8 @@ export class XenonMine extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'V86',
         renderData: CardRenderer.builder((b) => {
-          b.tile(TileType.VENUS_GAS_MINE, true).venus(1).nbsp.production((pb) => pb.heat(3).megacredits(2));
+          b.tile(TileType.VENUS_GAS_MINE, true).venus(1).br;
+          b.production((pb) => pb.heat(3).megacredits(2));
         }),
         description: 'Place a Gas Mine on Venus and raise Venus 1 step. Increase your heat production 3 steps and your M€ production 2 steps.',
       },

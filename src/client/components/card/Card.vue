@@ -4,7 +4,7 @@
       <div v-if="!isStandardProject" class="card-cost-and-tags">
         <div><CardCost :amount="cost" :newCost="reducedCost" :titanium="isInfrastructure" /></div>
         <div v-if="showPlayerCube" :class="playerCubeClass"></div>
-        <CardHelp v-if="helpText !== undefined" :name="card.name" :helpText="helpText" :hovering="hovering" />
+        <CardHelp v-if="helpText !== undefined" :name="card.name" :helpText="helpText" :hovering="hovering" :showRules="compactMetadata !== undefined" />
         <CardAssembledInfo v-if="card.assembled !== undefined" :info="card.assembled" :title="cardDisplayTitle ?? card.name" :hovering="hovering" />
         <CardTags :tags="tags" />
       </div>
@@ -47,6 +47,7 @@ import {Tag} from '@/common/cards/Tag';
 import {getPreferences} from '@/client/utils/PreferencesManager';
 import {CardResource} from '@/common/CardResource';
 import {getCard} from '@/client/cards/ClientCardManifest';
+import {compactFanCard} from '@/client/cards/FanCardText';
 import {buildClientCardFromCustom} from '@/client/cards/CustomCardAdapter';
 import {translateAssembledText, translateAssembledTitle} from '@/client/cards/AssembledCardText';
 import {ClientCard} from '@/common/cards/ClientCard';
@@ -162,6 +163,9 @@ export default defineComponent({
     cardClasses(): string {
       const classes = [];
       classes.push('card-' + this.card.name.toLowerCase().replaceAll(' ', '-'));
+      if (this.compactMetadata !== undefined) {
+        classes.push('has-compact-rules');
+      }
       if (this.isAssembled && this.cardDisplayTitle !== this.card.combinedDisplayName) {
         classes.push('card-assembled-localized');
       }
@@ -193,8 +197,13 @@ export default defineComponent({
       const title = this.card.combinedDisplayName ?? this.cardMetadata.displayName;
       return this.isAssembled && title !== undefined ? translateAssembledTitle(title) : title;
     },
+    compactMetadata(): CardMetadata | undefined {
+      // Other locales still use the translated text from the original card.
+      const {lang} = getPreferences();
+      return lang === 'en' || lang === 'ru' ? compactFanCard(this.cardInstance) : undefined;
+    },
     cardMetadata(): CardMetadata {
-      const metadata = this.cardInstance.metadata;
+      const metadata = this.compactMetadata ?? this.cardInstance.metadata;
       if (this.isAssembled && typeof metadata.description === 'string') {
         return {...metadata, description: translateAssembledText(metadata.description)};
       }
@@ -237,7 +246,7 @@ export default defineComponent({
       return '';
     },
     helpText(): string | undefined {
-      return this.cardInstance.metadata.helpText;
+      return this.cardMetadata.helpText;
     },
     showPlayerCube(): boolean {
       return false;

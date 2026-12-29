@@ -6,7 +6,7 @@
     <div class="card-content-wrapper" v-i18n @mouseover="hovering = true" @mouseleave="hovering = false">
       <div v-if="!isStandardProject" class="card-cost-and-tags">
         <CardCost :amount="cost" :newCost="reducedCost" :titanium="isInfrastructure" />
-        <CardHelp v-if="wrybitHelpText !== undefined" :name="card.name" :helpText="wrybitHelpText" :hovering="hovering" />
+        <CardHelp v-if="wrybitHelpText !== undefined" :name="card.name" :helpText="wrybitHelpText" :hovering="hovering" :showRules="compactMetadata !== undefined" />
         <CardTags :tags="tags" />
       </div>
       <CardTitle :title="card.name" :type="cardType" :displayTitle="cardDisplayTitle" :tags="tags" />

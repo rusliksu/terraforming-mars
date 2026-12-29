@@ -22,14 +22,9 @@ export class WaterRetainers extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'I56',
         renderData: CardRenderer.builder((b) => {
-          b.effect('Cards and actions that place a greenery tile cost 2 M€ less.', (eb) => {
-            eb.greenery().startEffect.megacredits(-2);
-          });
-          b.br;
-          b.effect('Cards and actions that place an ocean tile cost 3 M€ less.', (eb) => {
-            eb.oceans(1).startEffect.megacredits(-3);
-          });
-          b.br;
+          b.greenery().colon().megacredits(-2).nbsp.oceans(1).colon().megacredits(-3).br;
+          b.plainText('Effect: Cards and actions that place a greenery tile cost 2 M€ less.', true).br;
+          b.plainText('Effect: Cards and actions that place an ocean tile cost 3 M€ less.', true).br;
           b.production((pb) => pb.plants(1));
         }),
         description: 'Increase your plant production 1 step.',

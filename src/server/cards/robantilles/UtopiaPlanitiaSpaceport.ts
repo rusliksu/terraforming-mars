@@ -55,7 +55,7 @@ export class UtopiaPlanitiaSpaceport extends Card implements IProjectCard, IActi
             eb.tag(Tag.SPACE).cards(1, {secondaryTag: Tag.EVENT, size: Size.SMALL}).startEffect.cards(1, {size: Size.SMALL});
           }).br;
           b.action('Play the Space Event placed here again, paying 8 M€ less. Increase your TR 1 step for each VP on it, then remove it from the game.', (ab) => {
-            ab.empty().startAction.megacredits(-8);
+            ab.empty().startAction.megacredits(-8).nbsp.tr(1).slash().vpIcon();
           });
         }),
         description: 'Requires that Unity is ruling or that you have 2 delegates there. You can only have ' +

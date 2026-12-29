@@ -3,6 +3,7 @@ import {CardType} from '../../../common/cards/CardType';
 import {Tag} from '../../../common/cards/Tag';
 import {CardRenderer} from '../render/CardRenderer';
 import {Card} from '../Card';
+import {AltSecondaryTag} from '@/common/cards/render/AltSecondaryTag';
 
 
 export class Habitat14 extends Card {
@@ -26,7 +27,7 @@ export class Habitat14 extends Card {
           b.production((pb) => {
             pb.energy(-1).minus().megacredits(1);
           }).br;
-          b.titanium(-1).nbsp.moonHabitat();
+          b.titanium(-1).nbsp.moonHabitat({secondaryTag: AltSecondaryTag.MOON_HABITAT_RATE});
         }),
       },
     });

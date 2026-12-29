@@ -39,8 +39,9 @@ export class AutoFactory extends SilverActionCard implements IProjectCard {
       metadata: {
         cardNumber: 'HO05',
         renderData: CardRenderer.builder((b) => {
-          b.resource(CardResource.ORE, 1).arrow().titanium(1).nbsp.or().br;
-          b.resource(CardResource.ORE, 1).arrow().steel(2).br;
+          b.arrow().resource(CardResource.ORE, 1).br;
+          b.or().resource(CardResource.ORE, 1).arrow().titanium(1).br;
+          b.or().resource(CardResource.ORE, 1).arrow().steel(2).br;
           b.plainText(
             'Action: Add 1 ore to this card, or spend 1 ore from this card to gain 1 titanium or 2 steel.',
             /* parens */ true);

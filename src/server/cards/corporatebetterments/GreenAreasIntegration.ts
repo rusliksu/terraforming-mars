@@ -23,7 +23,7 @@ export class GreenAreasIntegration extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'B20',
         renderData: CardRenderer.builder((b) => {
-          b.minus().plants(3).arrow().tr(1).asterix();
+          b.plants(PLANTS_PER_CONVERSION, {digit: true}).arrow().tr(1).nbsp.text(`×0–${MAX_CONVERSIONS}`);
         }),
         description: 'Spend 3 plants to increase your TR 1 step. You may do this up to 5 times.',
       },

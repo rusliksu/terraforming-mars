@@ -6,6 +6,7 @@ import {CardType} from '../../../common/cards/CardType';
 import {CardResource} from '../../../common/CardResource';
 import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
+import {Size} from '../../../common/cards/render/Size';
 
 export class VenusAircraftHaven extends ActionCard implements IProjectCard, IActionCard {
   constructor() {
@@ -42,10 +43,10 @@ export class VenusAircraftHaven extends ActionCard implements IProjectCard, IAct
       metadata: {
         cardNumber: 'V77',
         renderData: CardRenderer.builder((b) => {
+          b.arrow(Size.SMALL).resource(CardResource.FLOATER).or(Size.MEDIUM)
+            .resource(CardResource.FLOATER, {amount: 3, digit: true}).arrow(Size.SMALL).venus(1).br;
+          b.plainText('Action: Add 1 floater to this card, OR remove 3 floaters from this card to raise Venus 1 step.', true).br;
           b.resource(CardResource.FLOATER, 2).br;
-          b.action('Add 1 floater to this card, OR remove 3 floaters from this card to raise Venus 1 step.', (eb) => {
-            eb.empty().startAction.resource(CardResource.FLOATER, 1);
-          }).br;
           b.vpText('1 VP per 3 floaters on this card.');
         }),
         description: 'Requires Venus 6% or more. Add 2 floaters to this card.',

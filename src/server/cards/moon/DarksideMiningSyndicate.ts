@@ -22,8 +22,8 @@ export class DarksideMiningSyndicate extends Card implements IProjectCard {
         '1 step if the mining rate is at least 2. And then raise the mining rate 1 step.',
         cardNumber: 'M66',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.titanium(2)).or().br;
-          b.moonMiningRate({amount: 2}).colon().production((pb) => pb.titanium(1)).br;
+          b.text('0–1').moonMiningRate().colon().production((pb) => pb.titanium(2)).br;
+          b.text('2+').moonMiningRate().colon().production((pb) => pb.titanium(1)).br;
           b.moonMiningRate().br;
         }),
       },

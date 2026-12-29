@@ -8,6 +8,7 @@ import {IPlayer} from '../../IPlayer';
 import {TileType} from '../../../common/TileType';
 import {MoonExpansion} from '../../moon/MoonExpansion';
 import {moonHabitatTile} from '../render/DynamicVictoryPoints';
+import {AltSecondaryTag} from '@/common/cards/render/AltSecondaryTag';
 
 /**
  * Sideralis (Solaris, fan): "an off-world City" is interpreted as a Moon habitat tile --
@@ -36,8 +37,8 @@ export class Sideralis extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'SOL11',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.titanium(1).megacredits(4)).br;
-          b.moonHabitat().br;
+          b.production((pb) => pb.titanium(1).megacredits(4)).nbsp;
+          b.moonHabitat({secondaryTag: AltSecondaryTag.MOON_HABITAT_RATE}).br;
           b.vpText('1 VP for each off-world City (habitat tile) you own.');
         }),
         description: 'Requires that you own an off-world City (a habitat tile on The Moon). Increase your titanium production 1 step and your M€ production 4 steps. Place a habitat tile on The Moon and raise the habitat rate 1 step.',

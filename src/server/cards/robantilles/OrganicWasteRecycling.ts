@@ -9,7 +9,7 @@ import {SelectCard} from '../../inputs/SelectCard';
 import {OrOptions} from '../../inputs/OrOptions';
 import {CardRenderer} from '../render/CardRenderer';
 import {Size} from '../../../common/cards/render/Size';
-import {uppercase} from '../Options';
+import {CardResource} from '../../../common/CardResource';
 import {SerializedCard} from '../../SerializedCard';
 import {deserializeProjectCard} from '../cardSerialization';
 import {VenusPhase2Expansion} from '../../venusPhase2/VenusPhase2Expansion';
@@ -28,10 +28,10 @@ export class OrganicWasteRecycling extends Card implements IProjectCard {
         cardNumber: 'H44',
         renderData: CardRenderer.builder((b) => {
           b.action('Place a Microbe or Plant card here and add resources to it, or add resources to a card here, equal to the number of cities you own.', (eb) => {
-            eb.city().startAction.cards(1).asterix();
+            eb.tag(Tag.MICROBE).or(Size.SMALL).tag(Tag.PLANT).startAction.resource(CardResource.RESOURCE_CUBE).slash().city();
           }).br;
-          b.text('EFFECT: A CARD HERE MAY BE PLAYED AS IF FROM HAND WITH ITS COST REDUCED BY THE NUMBER OF RESOURCES ON IT.', {size: Size.TINY, uppercase});
-          b.br;
+          b.megacredits(-1).slash().resource(CardResource.RESOURCE_CUBE).br;
+          b.description('EFFECT: A CARD HERE MAY BE PLAYED AS IF FROM HAND WITH ITS COST REDUCED BY THE NUMBER OF RESOURCES ON IT.').br;
           b.vpText('1 VP per 2 Microbe tags you have.');
         }),
       },

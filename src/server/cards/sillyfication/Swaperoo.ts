@@ -19,7 +19,7 @@ export class Swaperoo extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'X36',
         renderData: CardRenderer.builder((b) => {
-          b.minus().steel(1).nbsp.plus().titanium(1, {all}).asterix();
+          b.minus().text('X').steel(1).nbsp.plus().text('X').titanium(1, {all});
         }),
         description: 'Give any number of your steel to any player and take an equal number of that player\'s titanium.',
       },

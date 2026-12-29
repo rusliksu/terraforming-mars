@@ -18,7 +18,7 @@ export class GlobalAudit extends Card implements IProjectCard {
         cardNumber: 'U025',
         renderData: CardRenderer.builder((b) => {
           b.text('Min.').tag(Tag.CRIME).colon().tr(1).br;
-          b.text('0').tag(Tag.CRIME).colon().tr(1);
+          b.text('0').tag(Tag.CRIME).colon().plus().tr(1);
         }),
         description: 'Every player with the lowest number of crime tags INCLUDING EVENTS gains 1 TR, if possible. ' +
           'Players with 0 crime tags gain 1 additional TR.',

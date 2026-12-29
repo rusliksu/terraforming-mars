@@ -34,8 +34,8 @@ export class FlyingGarden extends Card implements IProjectCard {
           }).br;
           b.greenery({withO2: false}).asterix();
         }),
-        description: 'Requires that Spome are ruling or that you have 2 delegates there, and that an off-world ' +
-          'city tile exists. Place a greenery tile (do not raise oxygen). ' +
+        description: 'Requires an off-world city. Spome must be ruling or have 2 of your delegates. ' +
+          'Place a greenery tile on any available land space on Mars without raising oxygen. ' +
           'Decrease your energy production 1 step and increase your plant production 1 step.',
       },
     });

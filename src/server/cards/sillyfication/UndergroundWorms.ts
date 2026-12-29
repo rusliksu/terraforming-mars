@@ -31,7 +31,7 @@ export class UndergroundWorms extends ActionCard implements IProjectCard {
         cardNumber: 'T02',
         renderData: CardRenderer.builder((b) => {
           b.effect('When you excavate a space, add a microbe to this card.', (eb) => {
-            eb.empty().startEffect.resource(CardResource.MICROBE);
+            eb.excavate(1).startEffect.resource(CardResource.MICROBE);
           }).br;
           b.action('Remove 2 microbes to excavate a space.', (eb) => {
             eb.resource(CardResource.MICROBE, {amount: 2}).startAction.excavate(1);

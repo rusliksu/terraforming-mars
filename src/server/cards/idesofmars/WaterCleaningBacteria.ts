@@ -34,14 +34,10 @@ export class WaterCleaningBacteria extends ActionCard implements IActionCard, IP
       metadata: {
         cardNumber: 'I52',
         renderData: CardRenderer.builder((b) => {
-          b.effect('When any ocean tile is placed, add 3 microbes to this card.', (eb) => {
-            eb.oceans(1, {all}).startEffect.resource(CardResource.MICROBE, 3);
-          });
-          b.br;
-          b.action('Remove 8 microbes here to place an ocean tile.', (eb) => {
-            eb.resource(CardResource.MICROBE, {amount: 8, digit: true}).startAction.oceans(1);
-          });
-          b.br;
+          b.oceans(1, {all}).colon().resource(CardResource.MICROBE, {amount: 3, digit: true}).nbsp;
+          b.resource(CardResource.MICROBE, {amount: 8, digit: true}).arrow().oceans(1).br;
+          b.plainText('Effect: When any ocean tile is placed, add 3 microbes to this card.', true).br;
+          b.plainText('Action: Remove 8 microbes here to place an ocean tile.', true).br;
           b.production((pb) => pb.energy(1));
         }),
         description: 'Requires -18 C or warmer. Increase your energy production 1 step.',

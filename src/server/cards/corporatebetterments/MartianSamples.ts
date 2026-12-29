@@ -12,8 +12,7 @@ import {SelectSpace} from '../../inputs/SelectSpace';
 import {GainResourcesDeferred} from '../../deferredActions/GainResourcesDeferred';
 import {LogHelper} from '../../LogHelper';
 import {CardRenderer} from '../render/CardRenderer';
-import {Size} from '../../../common/cards/render/Size';
-import {max, uppercase} from '../Options';
+import {max} from '../Options';
 
 const MESSAGES = ['Select first area to claim', 'Select second area to claim', 'Select third area to claim'];
 
@@ -39,9 +38,9 @@ export class MartianSamples extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'CB46',
         renderData: CardRenderer.builder((b) => {
-          b.text('Place your markers on 3 non-reserved areas. Only you may place tiles there.', {size: Size.SMALL, uppercase}).br;
+          b.plainText('Place your markers on 3 non-reserved areas. Only you may place tiles there.').br;
           b.effect('When you place a tile on one of these areas, gain 2 M€.', (eb) => {
-            eb.startEffect.megacredits(2);
+            eb.emptyTile().asterix().startEffect.megacredits(2);
           });
         }),
         description: 'Requires 4% oxygen or lower.',

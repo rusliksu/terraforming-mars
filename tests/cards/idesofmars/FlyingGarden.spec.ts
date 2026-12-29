@@ -40,14 +40,18 @@ describe('FlyingGarden', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('places a greenery adjacent to the off-world city without raising oxygen, and adjusts production', () => {
+  it('offers every available land space on Mars, leaves oxygen unchanged and adjusts production', () => {
     player.megaCredits = 20;
     player.production.add(Resource.ENERGY, 1);
     setRulingParty(game, PartyName.SPOME);
-    game.simpleAddTile(player, game.board.getSpaceOrThrow(SpaceName.GANYMEDE_COLONY), {tileType: TileType.CITY});
+    const city = game.board.getSpaceOrThrow(SpaceName.GANYMEDE_COLONY);
+    game.simpleAddTile(player, city, {tileType: TileType.CITY});
 
     const oxygenBefore = game.getOxygenLevel();
+    const land = game.board.getAvailableSpacesOnLand(player);
     const selectSpace = cast(card.play(player), SelectSpace);
+    expect(selectSpace.spaces).to.have.members(land);
+    expect(selectSpace.spaces).not.to.include(city);
     selectSpace.cb(selectSpace.spaces[0]);
 
     expect(game.getOxygenLevel()).to.eq(oxygenBefore);

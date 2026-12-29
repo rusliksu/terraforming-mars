@@ -24,12 +24,12 @@ export class OrcTurbines extends Card implements IActionCard, IProjectCard {
         cardNumber: 'H05',
         renderData: CardRenderer.builder((b) => {
           b.action('Spend 2 heat to gain 1 energy. Do this up to 5 times.', (eb) => {
-            eb.heat(2).startAction.energy(1);
+            eb.heat(HEAT_PER_CONVERSION).startAction.energy(1).nbsp.text(`×1–${MAX_CONVERSIONS_PER_USE}`);
           });
           b.br;
           b.effect('Every time you decrease your Energy production, you may decrease your Heat ' +
             'production by 2 instead.', (eb) => {
-            eb.minus().energy(1).startEffect.minus().heat(2);
+            eb.production((pb) => pb.minus().energy(1)).startEffect.production((pb) => pb.minus().heat(2));
           });
         }),
       },

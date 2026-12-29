@@ -4,6 +4,7 @@ import {ColonyTradeContextModel, TradeFleetModel} from '@/common/models/ColonyTr
 import {Tag} from '@/common/cards/Tag';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {buildTagScores, TagScore} from '@/client/components/overview/tagScores';
+import {fleetActions, FleetAction} from '@/client/components/overview/tradeFleetActions';
 import {Phase} from '@/common/Phase';
 import {CardName} from '@/common/cards/CardName';
 import {cardDiscounts, cardRebates, PublicDiscount, Rebate} from '@/client/components/overview/discounts';
@@ -11,7 +12,11 @@ import {Resource} from '@/common/Resource';
 import {sum} from '@/common/utils/utils';
 
 export type InterfaceTagsType = Tag | SpecialTags | 'separator' | 'all';
-export type TradeFleetDetails = TradeFleetModel & Partial<Pick<ColonyTradeContextModel, 'payments' | 'alternativePayments'>>;
+export type TradeFleetDetails = TradeFleetModel & {
+  payments?: ColonyTradeContextModel['payments'];
+  actions?: ReadonlyArray<FleetAction>;
+  showPoints?: boolean;
+};
 export type TagDetail = {
   name: InterfaceTagsType;
   discount: number;
@@ -125,20 +130,24 @@ export function isVictoryPointCountHidden(player: PublicPlayerModel, view: ViewM
 export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): TagDetails {
   type TagDetails = Record<InterfaceTagsType | 'all', TagDetail>;
 
-  const scores = buildTagScores(player, view, isVictoryPointCountHidden(player, view));
+  const hidden = isVictoryPointCountHidden(player, view);
+  const scores = buildTagScores(player, view, hidden);
   const interim = ORDER.map((key) => [
     key,
     {name: key, discount: 0, count: getTagCount(key, player), score: scores.get(key)},
   ]);
   const details: TagDetails = Object.fromEntries(interim);
 
-  const trading = view.thisPlayer?.color === player.color ? view.thisPlayer?.colonyTradeContext : undefined;
-  if (player.tradeFleet || trading?.alternativePayments?.length) {
+  const owner = view.thisPlayer?.color === player.color ? view.thisPlayer : undefined;
+  const trading = owner?.colonyTradeContext;
+  const actions = owner && trading ? fleetActions(owner, trading) : undefined;
+  if (player.tradeFleet || actions?.length) {
     details[SpecialTags.FLEET_COUNT].fleet = {
       effects: [],
       ...player.tradeFleet,
       payments: trading?.payments,
-      alternativePayments: trading?.alternativePayments,
+      actions,
+      showPoints: !hidden,
     };
   }
 

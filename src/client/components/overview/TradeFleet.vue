@@ -1,5 +1,6 @@
 <template>
-  <SynergyTooltip :enabled="true" :hasBadge="true" popupClass="tag-buffs-popup" class="tag-buffs-toggle">
+  <SynergyTooltip :enabled="true" :hasBadge="true" popupClass="tag-buffs-popup" class="tag-buffs-toggle"
+    :interactiveLabel="$t('Trade Fleet')" :detail="cards[current]?.name" @close="selected = undefined">
     <slot></slot>
     <span class="fleet-marker" :class="'fleet-' + marker.kind" aria-hidden="true">
       <svg v-if="marker.kind === 'blocked'" viewBox="0 0 16 16" fill="currentColor">
@@ -10,21 +11,24 @@
         <circle cx="8" cy="8" r="6.5" />
         <path d="M8 3.5V8l3 2" stroke-linecap="round" />
       </svg>
+      <img v-else-if="marker.kind === 'floater'" src="/assets/resources/floater.png" alt="">
       <svg v-else-if="marker.kind === 'alternative'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M1 5h13l-3.5-3.5M15 11H2l3.5 3.5" stroke-linejoin="round" />
       </svg>
       <template v-else>{{ marker.text }}</template>
     </span>
-    <template #popup>
-      <section class="fleet-details">
-        <div v-if="fleet.blockedBy" class="fleet-alert fleet-blocked">
+    <template #popup="{contentWidth}">
+      <FleetCardPreview v-if="cards.length" :cards="cards" :index="current" :showPoints="fleet.showPoints" :style="{zoom: Math.min(1, contentWidth / 280)}"
+        @select="cardIndex = $event" @back="back" />
+      <section v-show="!cards.length" class="fleet-details" :style="{zoom: Math.min(1, contentWidth / 268)}">
+        <button v-if="fleet.blockedBy" type="button" class="fleet-alert fleet-blocked" @click="inspect(fleet.blockedBy, $event)">
           <b>{{ $t(fleet.blockedBy) }}</b>
           <span>{{ $t('Trading is blocked until the end of this generation.') }}</span>
-        </div>
-        <div v-if="fleet.huanNextGeneration" class="fleet-alert fleet-next">
+        </button>
+        <button v-if="fleet.huanNextGeneration" type="button" class="fleet-alert fleet-next" @click="inspect(CardName.HUAN, $event)">
           <b>{{ $t(CardName.HUAN) }}</b>
           <span>{{ $t('Trading will be blocked next generation.') }}</span>
-        </div>
+        </button>
         <div v-if="fees.length" class="fleet-fees">
           <b>{{ $t('Trade cost') }}</b>
           <div>
@@ -38,24 +42,33 @@
           </div>
         </div>
         <b v-else-if="!fleet.blockedBy && !fleet.huanNextGeneration">{{ $t('Trade Fleet') }}</b>
-        <div v-for="payment in fleet.alternativePayments" :key="payment.source" class="fleet-alternative">
-          <img v-if="paymentIcons[payment.source]" :src="'/assets/resources/' + paymentIcons[payment.source]" alt="">
-          <span>{{ $t(typeof payment.title === 'string' ? payment.title : {...payment.title}) }}</span>
-        </div>
-        <div v-for="effect in fleet.effects" :key="effect.source + effect.kind" class="fleet-effect">
-          <div>
+        <button v-for="action in fleet.actions" :key="action.card.name" type="button" class="fleet-alternative"
+          :class="{'fleet-ready': action.ready}" @click="inspect(action.card.name, $event)">
+          <span v-if="action.icon" class="fleet-resource">
+            <img :src="'/assets/resources/' + action.icon" alt="">
+            <strong v-if="action.count !== undefined">{{ action.count }}</strong>
+          </span>
+          <span>
+            <b v-if="action.card.name !== CardName.COLLEGIUM_COPERNICUS || !action.ready">{{ $t(action.card.name) }}</b>
+            <span v-if="action.status" class="fleet-status">{{ $t(typeof action.status === 'string' ? action.status : {...action.status}) }}</span>
+            <small v-if="action.otherAction">{{ action.ready ? $t('or') + ' ' : '' }}{{ $t(action.otherAction) }}</small>
+          </span>
+        </button>
+        <button v-for="effect in fleet.effects" :key="effect.source + effect.kind" type="button" class="fleet-effect" @click="inspect(effect.source, $event)">
+          <span>
             {{ $t(effect.source) }}
             <small>{{ $t(labels[effect.kind]) }}</small>
-          </div>
+          </span>
           <strong :class="'fleet-' + effect.kind">{{ format(effect.kind, effect.amount) }}</strong>
-        </div>
+        </button>
       </section>
     </template>
   </SynergyTooltip>
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue';
+import {computed, nextTick, ref} from 'vue';
+import FleetCardPreview from '@/client/components/overview/FleetCardPreview.vue';
 import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
 import {TradeFleetDetails} from '@/client/components/overview/playerTagDetails';
 import {CardName} from '@/common/cards/CardName';
@@ -73,12 +86,30 @@ const icons = {
   titanium: {file: 'titanium.png', label: 'Titanium'},
   megacredits: {file: 'megacredit.png', label: 'Megacredits'},
 };
-const paymentIcons: Partial<Record<CardName, string>> = {
-  [CardName.DELTA_WORKS]: 'steel.png',
-  [CardName.COLLEGIUM_COPERNICUS]: 'data.png',
-  [CardName.TITAN_FLOATING_LAUNCHPAD]: 'floater.png',
-  [CardName.HECATE_SPEDITIONS]: 'supply-chain.png',
-};
+const selected = ref<CardName>();
+const cardIndex = ref(0);
+let sourceButton: HTMLElement | undefined;
+const cards = computed(() => {
+  const name = selected.value;
+  if (!name) {
+    return [];
+  }
+  const action = props.fleet.actions?.find((item) => item.card.name === name);
+  return action ? [action.card, ...(action.floaterTargets ?? [])] : [{name}];
+});
+const current = computed(() => cardIndex.value < cards.value.length ? cardIndex.value : 0);
+
+function inspect(name: CardName, event: MouseEvent) {
+  sourceButton = event.currentTarget as HTMLElement;
+  cardIndex.value = 0;
+  selected.value = name;
+}
+
+async function back() {
+  selected.value = undefined;
+  await nextTick();
+  sourceButton?.focus({preventScroll: true});
+}
 
 function format(kind: Kind, amount: number, compact = false): string {
   const sign = kind === 'track' ? '↑' : kind === 'income' ? '+' : '−';
@@ -87,8 +118,8 @@ function format(kind: Kind, amount: number, compact = false): string {
 }
 
 const fees = computed(() => {
-  const {blockedBy, effects, payments, alternativePayments} = props.fleet;
-  if (blockedBy || !payments || (!effects.length && !alternativePayments?.length)) {
+  const {blockedBy, effects, payments, actions} = props.fleet;
+  if (blockedBy || !payments || (!effects.length && !actions?.length)) {
     return [];
   }
   return [...payments].sort((a, b) => Number(b.resource === 'megacredits') - Number(a.resource === 'megacredits'));
@@ -106,7 +137,10 @@ const marker = computed(() => {
       return {kind, text: format(kind, amount, true)};
     }
   }
-  return {kind: 'alternative'};
+  if (props.fleet.actions?.some((action) => action.card.name === CardName.TITAN_FLOATING_LAUNCHPAD && (action.ready || action.otherAction))) {
+    return {kind: 'floater'};
+  }
+  return props.fleet.actions?.some((action) => action.ready) ? {kind: 'alternative'} : {kind: 'inactive', text: '−'};
 });
 </script>
 
@@ -135,6 +169,12 @@ const marker = computed(() => {
     background: #ffd471;
   }
   &.fleet-track {color: #092b48; background: #95d6ff;}
+  &.fleet-inactive {background: #526074; color: white; border-radius: 50%;}
+  &.fleet-floater {
+    padding: 0;
+    background: transparent;
+    img {width: 19px; height: 19px;}
+  }
   &.fleet-blocked {color: white; background: #ca353e; border: 1px solid #ffc8bf;}
   &.fleet-next, &.fleet-blocked {padding: 0; border-radius: 50%;}
   svg {width: 14px; height: 14px;}
@@ -142,11 +182,8 @@ const marker = computed(() => {
 
 .fleet-details {
   box-sizing: border-box;
-  width: min(244px, calc(100vw - 24px));
-  max-width: 100%;
-  padding: 11px 13px;
+  width: 268px;
   display: grid;
-  gap: 10px;
   font: 500 14px / 1.25 Ubuntu, sans-serif;
   color: #eef0f5;
   text-shadow: none;
@@ -154,7 +191,36 @@ const marker = computed(() => {
   overflow-wrap: anywhere;
 
   b {display: block; font-size: 16px;}
-  > * + * {border-top: 1px solid #394353; padding-top: 9px;}
+  > * {padding: 10px 13px;}
+  button {
+    position: relative;
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 44px;
+    padding-right: 28px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+
+    &:hover, &:focus-visible {background: #253244;}
+    &:focus-visible {outline: 2px solid #95d6ff; outline-offset: -2px;}
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: calc(50% - 4px);
+      right: 12px;
+      width: 7px;
+      height: 7px;
+      border-top: 2px solid #9aadc6;
+      border-right: 2px solid #9aadc6;
+      transform: rotate(45deg);
+    }
+  }
+  > * + button, > * + .fleet-fees {border-top: 1px solid #394353;}
 }
 
 .fleet-alert {
@@ -174,9 +240,31 @@ const marker = computed(() => {
 .fleet-details .fleet-alternative {
   display: flex;
   align-items: center;
-  gap: 9px;
-  color: #89edc4;
-  img {width: 23px; height: 23px;}
+  gap: 10px;
+
+  b {font-size: 14px;}
+  small, .fleet-status {display: block; margin-top: 3px; font-size: 13px;}
+  small {color: #a7d9ff;}
+  .fleet-status {color: #b7c3d6;}
+  &.fleet-ready .fleet-status {color: #89edc4;}
+}
+
+.fleet-resource {
+  position: relative;
+  flex: none;
+
+  img {display: block; width: 26px; height: 26px;}
+  strong {
+    position: absolute;
+    bottom: -5px;
+    right: -5px;
+    min-width: 14px;
+    background: #101621;
+    text-align: center;
+    border: 1px solid #7e8ba0;
+    border-radius: 6px;
+    font-size: 12px;
+  }
 }
 
 .fleet-effect {

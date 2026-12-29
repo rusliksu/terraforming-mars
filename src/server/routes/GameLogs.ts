@@ -9,8 +9,43 @@ import {LogMessageDataType} from '../../common/logs/LogMessageDataType';
 import {aiPlayerOfLine, isSharedAiLine, spoilsOpenChoice} from '../aiFeedback/aiLogLines';
 import {AiFeedbackStore} from '../aiFeedback/AiFeedbackStore';
 import {AI_FEEDBACK_EMOJI} from '../../common/ai/AiFeedback';
+import {Color} from '@/common/Color';
 
 export class GameLogs {
+  /** Combines the public price and the buyer's private selection without changing the saved log. */
+  private purchaseForBuyer(summary: LogMessage, selection: LogMessage, color: Color): LogMessage | undefined {
+    const [buyer, action, count, price] = summary.data;
+    if (summary.playerId !== undefined || summary.canceled !== selection.canceled || summary.actionId !== selection.actionId ||
+      buyer?.type !== LogMessageDataType.PLAYER || buyer.value !== color || action?.value !== 'bought') {
+      return undefined;
+    }
+
+    const [first, second] = selection.data;
+    if (summary.message === '${0} ${1} ${2} card(s)' && count?.value === '0' &&
+      selection.message === 'You skipped ${0}' && first?.type === LogMessageDataType.CARDS) {
+      return {...selection, actionStart: summary.actionStart, message: '${0} skipped ${1}', data: [buyer, first]};
+    }
+    if (summary.message !== '${0} ${1} ${2} card(s) for ${3}:r:mc:' || price?.type !== LogMessageDataType.RAW_STRING) {
+      return undefined;
+    }
+
+    const cost: LogMessageData = {type: LogMessageDataType.MARKDOWN, value: price.value + ':r:mc:'};
+    if (selection.message === '${0} bought ${1}' && first?.value === 'You' &&
+      second?.type === LogMessageDataType.CARDS && second.value.length === Number(count?.value)) {
+      return {...selection, actionStart: summary.actionStart, message: '${0} bought ${1} for ${2}', data: [buyer, second, cost]};
+    }
+    if (selection.message === 'You bought ${0} skipping ${1}' && first?.type === LogMessageDataType.CARDS &&
+      first.value.length === Number(count?.value) && second?.type === LogMessageDataType.CARDS) {
+      return {
+        ...selection,
+        actionStart: summary.actionStart,
+        message: '${0} bought ${1} for ${2}, skipping ${3}',
+        data: [buyer, first, cost, second],
+      };
+    }
+    return undefined;
+  }
+
   private normalizeCorporationSelection(message: LogMessage): LogMessage {
     const [selected, offered] = message.data;
     if (message.message !== 'You selected ${0} from ${1}' || message.data.length !== 2 ||
@@ -133,10 +168,28 @@ export class GameLogs {
       }
       return this.forReader(game, result, playerId);
     };
-    if (generation === null) {
-      return game.gameLog.filter(messagesForPlayer).slice(-this.getRecentLogLimit(limit)).map(labelOwner);
+    const source = generation === null ? game.gameLog : this.getLogsForGeneration(game.gameLog, Number(generation));
+    const reader = game.players.find((player) => player.id === playerId);
+    const max = generation === null ? this.getRecentLogLimit(limit) : source.length;
+    const visible: Array<LogMessage> = [];
+    // Count displayed entries, including a complete purchase at the edge of the recent view.
+    for (let index = source.length - 1; index >= 0 && visible.length < max; index--) {
+      const message = source[index];
+      if (!messagesForPlayer(message)) {
+        continue;
+      }
+      const previous = source[index - 1];
+      if (reader !== undefined && message.playerId === reader.id && index > 0 && messagesForPlayer(previous)) {
+        const purchase = this.purchaseForBuyer(previous, message, reader.color);
+        if (purchase !== undefined) {
+          visible.push(purchase);
+          index--;
+          continue;
+        }
+      }
+      visible.push(message);
     }
-    return this.getLogsForGeneration(game.gameLog, Number(generation)).filter(messagesForPlayer).map(labelOwner);
+    return visible.reverse().map(labelOwner);
   }
 
   /**

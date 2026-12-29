@@ -1822,43 +1822,6 @@
   &.card-ghg-producing-bacteria .card-title > .card-title {
     margin-top: -4px;
   }
-  // Keep the score and counters outside the scrolling description on compact cards.
-  &:has(> .card-points .card-points-total):not(.card-auto-tall, .card-hover-tall:hover) .card-content-wrapper {
-    @score-height: 52px;
-    padding-bottom: @score-height;
-    > .card-content {
-      height: calc(var(--card-content-height, 226px) - @score-height);
-    }
-    .bottom-padding-long {
-      padding-bottom: 0;
-    }
-  }
-  // Leave the bottom row free for the animal count, current VP and printed rule.
-  &:is(.card-birds, .card-fish):has(.card-points-total) .card-content-wrapper .card-content {
-    .card-rows, .card-row {
-      margin-block: 0;
-    }
-    .card-requirements + .card-rows {
-      margin-top: 6px;
-    }
-    .card-rows + .card-rows, .card-row + .card-row, .card-description {
-      margin-top: 3px;
-    }
-    .card-production-box {
-      zoom: 0.86;
-    }
-  }
-  &.card-fish:has(.card-points-total) .card-content-wrapper .card-content {
-    .card-description {
-      font-size: 10px;
-      line-height: 11px;
-    }
-    > .card-description {
-      width: 100%;
-      text-align: center;
-      align-self: center;
-    }
-  }
   // Keep the last line above the counters even with the longer Russian descriptions.
   &.card-vermin .card-content-wrapper .card-content {
     padding-top: 7px;

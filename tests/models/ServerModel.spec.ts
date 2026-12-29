@@ -14,7 +14,6 @@ import {MicroMills} from '../../src/server/cards/base/MicroMills';
 import {EarthCatapult} from '../../src/server/cards/base/EarthCatapult';
 import {Rogers} from '../../src/server/cards/ceos/Rogers';
 import {OrOptions} from '../../src/server/inputs/OrOptions';
-import {SelectCard} from '../../src/server/inputs/SelectCard';
 import {SelectOption} from '../../src/server/inputs/SelectOption';
 import {Builder} from '../../src/server/milestones/Builder';
 import {GeneralistConglomerates} from '../../src/server/milestones/conglomerates/GeneralistConglomerates';
@@ -24,12 +23,6 @@ import {CuttingEdgeTechnologyRebalanced} from '../../src/server/cards/rebalanced
 import {Xavier} from '../../src/server/cards/ceos/Xavier';
 import {AdhaiHighOrbitConstructions} from '../../src/server/cards/pathfinders/AdhaiHighOrbitConstructions';
 import {Birds} from '../../src/server/cards/base/Birds';
-import {Fish} from '../../src/server/cards/base/Fish';
-import {Vermin} from '../../src/server/cards/promo/Vermin';
-import {PublicRelations} from '../../src/server/cards/idesofmars/PublicRelations';
-import {addCity} from '../TestingUtils';
-import {EinsteinRosenGateway} from '../../src/server/cards/solaris/EinsteinRosenGateway';
-import {Stellatron} from '../../src/server/cards/solaris/Stellatron';
 import {Asteroid} from '../../src/server/cards/base/Asteroid';
 import {ICard} from '../../src/server/cards/ICard';
 import {SpaceType} from '../../src/common/boards/SpaceType';
@@ -38,66 +31,6 @@ import {Timer} from '../../src/common/Timer';
 import {FakeClock} from '../common/FakeClock';
 
 describe('ServerModel', () => {
-  it('shows the current contribution of each variable card only to viewers who can see VP', () => {
-    const [game, player] = testGame(2, {showVP: 'yours', expansions: {solaris: true, colonies: true, venus: true}});
-    const gateway = new EinsteinRosenGateway();
-    player.playedCards.push(new EarthCatapult(), gateway);
-    expect(Server.getPlayer(player, 'self').tableau.map((c) => c.currentVictoryPoints)).deep.eq([undefined, 3]);
-    player.playedCards.push(new Asteroid(), new Stellatron());
-    player.cardsInHand.push(new EinsteinRosenGateway());
-    const view = Server.getPlayerModel(player);
-    expect(view.thisPlayer.tableau.map((c) => c.currentVictoryPoints)).deep.eq([undefined, 6, undefined, 6]);
-    expect(view.cardsInHand[0].currentVictoryPoints).is.undefined;
-    for (const viewer of ['opponent', 'spectator'] as const) {
-      expect(Server.getPlayer(player, viewer).tableau.every((c) => c.currentVictoryPoints === undefined)).is.true;
-    }
-    game.phase = Phase.END;
-    expect(Server.getPlayer(player, 'spectator').tableau[1].currentVictoryPoints).eq(6);
-  });
-
-  it('shows the actual Vermin penalty after applying Public Relations', () => {
-    const [, player] = testGame(2, {showVP: 'all'});
-    const vermin = new Vermin();
-    player.playedCards.push(vermin);
-    addCity(player);
-    player.addResourceTo(vermin, 9);
-    expect(Server.getPlayer(player, 'self').tableau[0].currentVictoryPoints).eq(-1);
-    player.playedCards.push(new PublicRelations());
-    expect(Server.getPlayer(player, 'self').tableau[0].currentVictoryPoints).eq(0);
-  });
-
-  it('matches scores by card when the blue action prompt has a different order than the tableau', () => {
-    const [, player] = testGame(2, {showVP: 'all'});
-    const empty = new Birds();
-    const full = new Fish();
-    full.resourceCount = 3;
-    player.playedCards.push(empty, full);
-    player.setWaitingFor(new OrOptions(
-      new SelectCard<ICard>('Action', 'Use', [full, empty], {selectBlueCardAction: true}),
-      new SelectCard('Other cards', 'Select', [empty], {played: false})));
-    const view = Server.getPlayerModel(player);
-    expect(view.thisPlayer.tableau.map((c) => c.currentVictoryPoints)).deep.eq([0, 3]);
-    const prompt = view.waitingFor;
-    if (prompt?.type !== 'or' || prompt.options[0].type !== 'card' || prompt.options[1].type !== 'card') {
-      throw new Error('Expected two card prompts');
-    }
-    expect(prompt.options[0].cards.map((c) => c.currentVictoryPoints)).deep.eq([3, 0]);
-    expect(prompt.options[1].cards[0].currentVictoryPoints).is.undefined;
-  });
-
-  it('omits VP from the blue action prompt when the owner cannot see scores', () => {
-    const [, player] = testGame(2, {showVP: 'none'});
-    const birds = new Birds();
-    player.playedCards.push(birds);
-    player.setWaitingFor(new SelectCard('Action', 'Use', [birds], {selectBlueCardAction: true}));
-    const view = Server.getPlayerModel(player);
-    expect(view.thisPlayer.tableau[0].currentVictoryPoints).is.undefined;
-    if (view.waitingFor?.type !== 'card') {
-      throw new Error('Expected a card prompt');
-    }
-    expect(view.waitingFor.cards[0].currentVictoryPoints).is.undefined;
-  });
-
   it('lists playable actions only for the owner and removes used actions', () => {
     const [, player] = testGame(2);
     const birds = new Birds();

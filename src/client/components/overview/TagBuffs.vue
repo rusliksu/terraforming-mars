@@ -10,13 +10,15 @@
           <span>{{ $t('Total now') }}</span>
           <b class="card-impact-vp">{{ score.total }} {{ $t('VP') }}</b>
         </div>
-        <div v-for="forecast in forecasts" :key="forecast.label" class="tag-score-line tag-score-next">
-          <span>{{ $t(forecast.label) }}</span>
-          <b :class="{'tag-score-loss': forecast.delta < 0, 'tag-score-unchanged': forecast.delta === 0}">
-            {{ forecast.total }} {{ $t('VP') }}<template v-if="forecast.delta"> ({{ forecast.delta > 0 ? '+' : '' }}{{ forecast.delta }})</template>
-          </b>
-        </div>
-        <small v-if="forecasts.length" class="tag-score-scope">{{ $t('Only cards already in play') }}</small>
+        <template v-if="score.nextLabel && score.next !== undefined">
+          <div v-if="!score.adjacent || score.sources.length > 1" class="tag-score-line tag-score-next">
+            <span>{{ $t(score.nextLabel) }}</span>
+            <b :class="{'tag-score-loss': score.next < 0}">{{ score.next > 0 ? '+' : '' }}{{ score.next }} {{ $t('VP') }}</b>
+          </div>
+          <div v-if="score.adjacent" class="tag-score-line tag-score-next">
+            <span>{{ $t('If placed adjacent') }}</span><b>+{{ score.adjacent }} {{ $t('VP') }}</b>
+          </div>
+        </template>
         <div v-for="(row, index) in score.sources" :key="index" class="tag-score-line tag-score-source">
           <div>
             <span>{{ $t(row.name) }}</span>
@@ -72,28 +74,12 @@ const props = defineProps<{
 
 const enabled = computed(() => !!props.score || props.buffs.length > 0);
 
-const forecasts = computed(() => {
-  const score = props.score;
-  if (score?.total === undefined || score.next === undefined) {
-    return [];
-  }
-  const rows = [];
-  if (!score.adjacent || score.sources.length > 1) {
-    rows.push({label: score.nextLabel, total: score.total + score.next, delta: score.next});
-  }
-  if (score.adjacent) {
-    const delta = score.next + score.adjacent;
-    rows.push({label: 'If placed adjacent', total: score.total + delta, delta});
-  }
-  return rows;
-});
-
 function scoreRule(row: TagScore['sources'][number]): string {
   const parts: Array<string> = [];
   if (row.scope) {
     parts.push(translateText(row.scope));
   }
-  if (row.per === 1 && row.count !== undefined && row.count * row.each === row.current) {
+  if (!row.scope && row.per === 1 && row.count !== undefined && row.count * row.each === row.current) {
     parts.push(`${row.count} × ${row.each} ${translateText('VP')}`);
   } else if (row.scope && row.count !== undefined) {
     parts.push(row.remaining ? `${row.count} / ${row.count + row.remaining}` : String(row.count));
@@ -166,16 +152,9 @@ const sources = computed(() => {
 
 .tag-score-current {font-size: 16px;}
 
-.tag-score-scope {
-  margin-top: -6px;
-  color: #b7c3d6;
-  font-size: 12px;
-}
-
 .tag-score-next {
   b {color: #78dbbb; font-size: 15px;}
   .tag-score-loss {color: #ff9a87;}
-  .tag-score-unchanged {color: #c8dcf3;}
 }
 
 .tag-score-source {

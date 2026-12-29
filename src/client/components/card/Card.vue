@@ -19,7 +19,6 @@
     <CardResourceCounter v-if="hasResourceType" :amount="resourceAmount" :type="resourceType" />
     <CardVictoryPoints
       v-if="cardMetadata.victoryPoints !== undefined"
-      :current="card.currentVictoryPoints"
       :victoryPoints="cardMetadata.victoryPoints" />
     <CardExtraContent :card="card" />
     <slot></slot>

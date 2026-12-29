@@ -204,25 +204,7 @@ export class Server {
       players: players,
       autopass: player.autopass,
     };
-    if (rv.waitingFor && thisPlayer.victoryPointsBreakdown.detailsCards.length > 0) {
-      Server.addActionCardPoints(rv.waitingFor, thisPlayer.tableau);
-    }
     return rv;
-  }
-
-  private static addActionCardPoints(input: PlayerInputModel, tableau: ReadonlyArray<CardModel>): void {
-    if (input.type === 'or' || input.type === 'and') {
-      for (const option of input.options) {
-        Server.addActionCardPoints(option, tableau);
-      }
-    } else if (input.type === 'card' && input.selectBlueCardAction) {
-      for (const card of input.cards) {
-        const played = tableau.find((c) => c.name === card.name);
-        if (played?.currentVictoryPoints !== undefined) {
-          card.currentVictoryPoints = played.currentVictoryPoints;
-        }
-      }
-    }
   }
 
   public static getSpectatorModel(game: IGame): SpectatorModel {
@@ -358,7 +340,6 @@ export class Server {
     const game = player.game;
     const useHandicap = game.players.some((p) => p.handicap !== 0);
     const availableActions = player.getPlayableActionCards();
-    const tableau = player.tableau.asArray();
     const model: PublicPlayerModel = {
       actionsTakenThisRound: player.actionsTakenThisRound,
       actionsTakenThisGame: player.actionsTakenThisGame,
@@ -396,7 +377,7 @@ export class Server {
       plantProduction: player.production.plants,
       protectedResources: Server.getResourceProtections(player),
       protectedProduction: Server.getProductionProtections(player),
-      tableau: cardsToModel(player, tableau, {showResources: true}),
+      tableau: cardsToModel(player, player.tableau.asArray(), {showResources: true}),
       selfReplicatingRobotsCards: Server.getSelfReplicatingRobotsTargetCards(player),
       steel: player.steel,
       steelProduction: player.production.steel,
@@ -441,13 +422,6 @@ export class Server {
 
     if (Server.isVictoryPointsVisible(game, resolvedViewer)) {
       model.victoryPointsBreakdown = player.getVictoryPoints();
-      // Reuse the final, adjusted score and never expose it outside the VP visibility check.
-      const points = new Map(model.victoryPointsBreakdown.detailsCards.map((row) => [row.cardName, row.victoryPoint]));
-      for (const [index, card] of tableau.entries()) {
-        if (typeof card.metadata.victoryPoints === 'object' && points.has(card.name)) {
-          model.tableau[index].currentVictoryPoints = points.get(card.name);
-        }
-      }
       model.victoryPointsByGeneration = player.victoryPointsByGeneration;
       model.globalParameterSteps = player.globalParameterSteps;
     } else {

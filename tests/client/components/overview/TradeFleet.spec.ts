@@ -186,7 +186,9 @@ describe('TradeFleet', () => {
     expect(action(CardName.TRADE_AGREEMENTS).ready).eq(false);
     expect(action(CardName.EINSTEIN_ROSEN_GATEWAY).ready).eq(true);
     own.tradeFleet = {blockedBy: CardName.HUAN, effects: []};
-    expect(action(CardName.EINSTEIN_ROSEN_GATEWAY)).includes({ready: false, status: 'Trade blocked, but the game still lists this action'});
+    expect(action(CardName.EINSTEIN_ROSEN_GATEWAY)).includes({ready: false, status: undefined});
+    own.availableBlueCardActions = [];
+    expect(action(CardName.EINSTEIN_ROSEN_GATEWAY)).includes({ready: false, status: undefined});
     own.tradeFleet = {blockedBy: CardName.TRADE_EMBARGO, effects: []};
     expect(action(CardName.EINSTEIN_ROSEN_GATEWAY)).includes({ready: false, status: undefined});
   });

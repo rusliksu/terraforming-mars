@@ -45,13 +45,21 @@ export class Colonies {
     this.player = player;
   }
 
+  /** Restrictions that apply even to trades that do not require a fleet. */
+  public getTradeBlocker(): CardName.HUAN | CardName.TRADE_EMBARGO | undefined {
+    if (this.usedTradeFleets >= HUAN_BLOCKED_FLEETS) {
+      return CardName.HUAN;
+    }
+    return this.player.game.tradeEmbargo ? CardName.TRADE_EMBARGO : undefined;
+  }
+
   /**
    * Returns `true` if this player can execute a trade.
    */
   public canTrade() {
-    return ColoniesHandler.tradeableColonies(this.player.game).length > 0 &&
+    return this.getTradeBlocker() === undefined &&
       this.getFleetSize() > this.usedTradeFleets &&
-      this.player.game.tradeEmbargo !== true;
+      ColoniesHandler.tradeableColonies(this.player.game).length > 0;
   }
 
   public coloniesTradeAction(): AndOptions | undefined {
@@ -158,8 +166,7 @@ export class Colonies {
   }
 
   public getTradeFleetModel(): TradeFleetModel | undefined {
-    const blockedBy = this.usedTradeFleets >= HUAN_BLOCKED_FLEETS ? CardName.HUAN :
-      this.player.game.tradeEmbargo ? CardName.TRADE_EMBARGO : undefined;
+    const blockedBy = this.getTradeBlocker();
     const huanNextGeneration = this.nextGenerationTradeAccess() === 'blocked';
     const effects: Array<TradeFleetModel['effects'][number]> = [];
     if (this.tradeDiscount || this.tradeOffset) {

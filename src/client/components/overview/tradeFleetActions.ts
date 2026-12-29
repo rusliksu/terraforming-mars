@@ -102,9 +102,7 @@ export function fleetActions(player: PublicPlayerModel, context: ColonyTradeCont
       otherAction = undefined;
     } else if (player.tradeFleet?.blockedBy) {
       ready = false;
-      // The gateway currently checks for Trade Embargo but ignores Huan's fleet block.
-      status = name === CardName.EINSTEIN_ROSEN_GATEWAY && canAct && player.tradeFleet.blockedBy === CardName.HUAN ?
-        'Trade blocked, but the game still lists this action' : undefined;
+      status = undefined;
     } else if (!context.tradeAvailable && name !== CardName.EINSTEIN_ROSEN_GATEWAY) {
       ready = false;
       status = player.tradesThisGeneration >= player.fleetSize ? 'No fleets available' : 'No colonies available for trade';

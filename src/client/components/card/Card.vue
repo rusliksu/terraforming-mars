@@ -198,7 +198,9 @@ export default defineComponent({
       return this.isAssembled && title !== undefined ? translateAssembledTitle(title) : title;
     },
     compactMetadata(): CardMetadata | undefined {
-      return compactFanCard(this.cardInstance);
+      // Other locales still use the translated text from the original card.
+      const {lang} = getPreferences();
+      return lang === 'en' || lang === 'ru' ? compactFanCard(this.cardInstance) : undefined;
     },
     cardMetadata(): CardMetadata {
       const metadata = this.compactMetadata ?? this.cardInstance.metadata;

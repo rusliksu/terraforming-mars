@@ -10,7 +10,6 @@ import {PlayerInput} from '../../PlayerInput';
 import {Resource} from '../../../common/Resource';
 import {SelectCard} from '../../inputs/SelectCard';
 import {CardRenderer} from '../render/CardRenderer';
-import {Size} from '../../../common/cards/render/Size';
 
 export class Mothership extends Card implements IProjectCard, IActionCard {
   constructor() {
@@ -33,7 +32,6 @@ export class Mothership extends Card implements IProjectCard, IActionCard {
           b.action('Spend 1 energy to add 1 fighter resource each to up to 2 different fighter-capable cards (including this one).', (ab) => {
             ab.energy(1).startAction.resource(CardResource.FIGHTER, {amount: 1, digit: true}).slash().cards(1);
           }).br;
-          b.text('Up to 2 different cards.', {size: Size.SMALL}).br;
           b.vpText('1 VP for every 3 fighters on this card.');
         }),
         description: 'Requires 3 Space tags.',

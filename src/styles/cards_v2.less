@@ -1830,6 +1830,12 @@
     }
   }
   &.has-compact-rules {
+    // Match the standard help affordance without hiding rules from keyboard or touch users.
+    @media (hover: hover) and (pointer: fine) {
+      &:not(:hover) .card-rules-button:not(:focus-visible) {
+        opacity: 0;
+      }
+    }
     // Leave the header free for prelude labels and corporation logos.
     &:has(.prelude-label, .corporation-label) .card-cost-and-tags {
       position: static;
@@ -1846,8 +1852,22 @@
       right: 4px;
       transform: none;
     }
-    .card-content-corporation .bottom-padding-long {
-      padding-bottom: 5px;
+    .card-content .card-text-size--XS {
+      font-size: 11px;
+      line-height: 12px;
+      text-wrap: balance;
+    }
+    .card-content.card-content-corporation {
+      > .bottom-padding-long {
+        padding-bottom: 40px;
+      }
+      .card-corporation-box {
+        min-height: 0;
+        padding: 18px 4px 6px;
+      }
+      > .card-rows > .card-row {
+        margin: 1px 0;
+      }
     }
     .card-content:not(.card-content-corporation) {
       > .card-requirements {
@@ -1861,20 +1881,72 @@
       > .card-rows + .card-rows {
         margin-top: 4px;
       }
-      > .card-rows:has(.card-x) + .card-rows {
+      > .card-rows:has(.card-x) + .card-rows,
+      > .card-rows:has(.card-x) + .card-description {
         margin-top: 18px;
       }
-      &:has(> .card-rows > .card-row:nth-child(2)) > .card-rows > .card-row {
-        margin: 1px 0;
-      }
-      > .card-description,
-      .card-effect-box .card-description {
+      > .card-requirements + .card-rows {
         margin-top: 4px;
       }
-      .card-text-size--XS {
-        font-size: 11px;
-        line-height: 12px;
+      > .card-rows > .card-row {
+        margin: 1px 0;
       }
+      .card-description {
+        margin-top: 6px;
+        text-wrap: balance;
+      }
+      .card-row > .card-item-container:only-child > .card-text-size--XS {
+        margin-top: 6px;
+      }
+    }
+    &.card-utopia-planitia-spaceport .card-content .card-description {
+      margin-top: 4px;
+    }
+    // Reserve room above resource counters and victory points. Only the symbols shrink.
+    .compact-icons(@scale) {
+      .card-effect-box-row,
+      .card-row:not(:has(.card-effect-box, .card-description, .card-text-size--XS, .card-text-size--S)) {
+        zoom: @scale;
+      }
+    }
+    &.card-luna-mining-hub,
+    &.card-lunar-security-stations,
+    &.card-space-wargames,
+    &.card-private-military-contractor,
+    &.card-space-privateers,
+    &.card-monopoly,
+    &.card-investigative-journalism,
+    &.card-horses,
+    &.card-necrotic-bloom,
+    &.card-evergreen-forest,
+    &.card-moon-cow,
+    &.card-underground-worms,
+    &.card-slow-growth-plantation,
+    &.card-water-cleaning-bacteria,
+    &.card-water-retainers,
+    &.card-prehistoric-beasts,
+    &.card-sedimentary-rocks,
+    &.card-ecoplants,
+    &.card-venus-aircraft-haven,
+    &.card-alpha-regio-incubators,
+    &.card-company-nationalization {
+      .compact-icons(0.84);
+    }
+    &.card-fungal-frenzy,
+    &.card-floating-rig,
+    &.card-pleistocene-megafauna,
+    &.card-cloud-city,
+    &.card-organic-waste-recycling {
+      .compact-icons(0.78);
+    }
+    &.card-thiolava-vents,
+    &.card-utopia-planitia-spaceport {
+      .compact-icons(0.72);
+    }
+    .card-content .card-corruption-shield {
+      width: 32px;
+      height: 32px;
+      background-size: contain;
     }
   }
 

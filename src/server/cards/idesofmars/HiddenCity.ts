@@ -40,11 +40,8 @@ export class HiddenCity extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'IM133',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.minus().energy(1).megacredits(2));
-          b.br;
-          b.effect('At the end of the game, after the final greenery placement, place a City tile on Mars.', (eb) => {
-            eb.empty().startEffect.city().asterix();
-          });
+          b.production((pb) => pb.minus().energy(1).megacredits(2)).nbsp.city().asterix().br;
+          b.plainText('Effect: At the end of the game, after the final greenery placement, place a City tile on Mars.', true);
         }),
         description: 'Requires 2 Mars tags. Decrease your energy production 1 step and increase ' +
           'your M€ production 2 steps. If no areas are available, place it on the outside of the map.',

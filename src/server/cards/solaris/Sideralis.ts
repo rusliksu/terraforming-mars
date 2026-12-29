@@ -37,7 +37,7 @@ export class Sideralis extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'SOL11',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.titanium(1).megacredits(4)).br;
+          b.production((pb) => pb.titanium(1).megacredits(4)).nbsp;
           b.moonHabitat({secondaryTag: AltSecondaryTag.MOON_HABITAT_RATE}).br;
           b.vpText('1 VP for each off-world City (habitat tile) you own.');
         }),

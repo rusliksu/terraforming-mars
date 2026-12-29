@@ -36,9 +36,9 @@ export class SpacePrivateers extends Card implements IProjectCard, IActionCard {
             'Steal up to 1 M€ per fighter here, from EACH OTHER player. ' +
             // 'For each corruption spent to block this, remove 1 fighter from here.',
             'For each player that blocks this, remove 1 fighter from here.',
-            (ab) => ab.empty().startAction.text('STEAL').megacredits(1, {all}).asterix().slash().resource(CardResource.FIGHTER)).br;
-          b.corruptionShield().text(':').minus().resource(CardResource.FIGHTER).br;
-          b.plainText('DO NOT USE FOR SOLO').br;
+            (ab) => ab.empty().startAction.megacredits(1, {all}).slash().resource(CardResource.FIGHTER)
+              .nbsp.corruptionShield().colon().minus().resource(CardResource.FIGHTER)).br;
+          b.plainText('DO NOT USE FOR SOLO');
         }),
         description: 'Requires 3 corruption.',
       },

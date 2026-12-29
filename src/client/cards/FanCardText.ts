@@ -8,7 +8,7 @@ import {
 } from '@/common/cards/render/Types';
 import {fanCardCaptions} from './FanCardCaptions';
 
-/** Keeps the full rules in the manifest for search and provides them on the card's help button. */
+/** The card face explains the icons. Keep the original text for search and the optional rules dialog. */
 export function compactFanCard(card: ClientCard): CardMetadata | undefined {
   const face = fanCardCaptions[card.module]?.[card.name];
   const metadata = card.metadata;
@@ -16,7 +16,7 @@ export function compactFanCard(card: ClientCard): CardMetadata | undefined {
     return undefined;
   }
 
-  const {action, effect, points, details, completeDescription} = face;
+  const {action, effect, points, notes, completeDescription} = face;
   const rules = new Set<string>();
   const description = metadata.description;
   const fullDescription = typeof description === 'string' ? description : description?.text;
@@ -24,33 +24,29 @@ export function compactFanCard(card: ClientCard): CardMetadata | undefined {
     rules.add(fullDescription);
   }
 
-  function remember(text: string) {
+  function caption(text: string, scoring = false): string {
     const rule = text.trim();
-    if (fullDescription && (completeDescription || fullDescription.includes(rule))) {
-      return;
-    }
-    if (rule) {
+    if (rule && !(fullDescription && (completeDescription || fullDescription.includes(rule)))) {
       rules.add(rule);
     }
-  }
 
-  // Abilities occur both inside effect boxes and as standalone captions under alternative actions.
-  function caption(text: string): string {
+    // Some cards have several different effects or use standalone text below an icon row.
+    const note = notes?.[text];
+    if (note) {
+      return note;
+    }
     if (text.startsWith('Action: ')) {
-      remember(text);
-      return action ?? text;
+      return action || text;
     }
     if (text.startsWith('Effect: ')) {
-      remember(text);
-      return effect ?? text;
+      return effect || text;
     }
-    return text;
+    return (scoring && points) || text;
   }
 
   function shorten(item: ItemType): ItemType {
     if (typeof item === 'string') {
-      remember(item);
-      return details ? undefined : item;
+      return caption(item);
     }
     if (isICardRenderCorpBoxEffect(item) || isICardRenderCorpBoxAction(item) || isICardRenderCorpBoxEffectAction(item)) {
       const box = {...item, rows: item.rows.map((row) => row.map(shorten))};
@@ -65,26 +61,25 @@ export function compactFanCard(card: ClientCard): CardMetadata | undefined {
       }
     }
     if (isICardRenderItem(item) && item.type === CardRenderItemType.TEXT && item.text) {
-      // CardRenderer.vpText and plainText are separate from the icon labels in a row.
-      const scoring = item.isUppercase && item.size === Size.TINY && /\bVPs?\b/i.test(item.text) && metadata.victoryPoints !== undefined;
+      const scoring = item.isUppercase && item.size === Size.TINY && /\bVPs?\b/i.test(item.text);
       if (!item.isBold || ((item.size === Size.TINY || item.size === Size.SMALL) && item.text.includes(' '))) {
-        remember(item.text);
+        const text = caption(item.text, scoring);
+        if (text !== item.text) {
+          const label = {...item, text};
+          return label;
+        }
       }
-      if ((scoring && points) || (!item.isBold && details)) {
-        return undefined;
-      }
-      const text = caption(item.text);
-      if (text === item.text) {
-        return item;
-      }
-      const label = {...item, text};
-      return text === '' ? undefined : label;
     }
     return item;
   }
 
-  const rows = metadata.renderData.rows.map((row) => row.map(shorten).filter((item) => item !== undefined));
-  const renderData: ICardRenderRoot = {is: 'root', rows: rows.filter((row) => row.length > 0)};
+  // A few cards repeat the yellow requirement bar as a separate line of text.
+  const rows = metadata.renderData.rows.map((row) => row.map(shorten)).filter((row) => {
+    const [item] = row;
+    return !face.repeatedRequirement || row.length !== 1 || !isICardRenderItem(item) ||
+      item.type !== CardRenderItemType.TEXT || item.text !== face.repeatedRequirement;
+  });
+  const renderData: ICardRenderRoot = {is: 'root', rows};
   if (metadata.helpText) {
     rules.add(metadata.helpText);
   }

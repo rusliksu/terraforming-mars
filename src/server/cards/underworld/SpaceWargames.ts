@@ -45,7 +45,7 @@ export class SpaceWargames extends ActionCard implements IProjectCard {
           b.titanium(1).arrow().resource(CardResource.FIGHTER, 2).br;
           b.or().resource(CardResource.FIGHTER, {amount: 6, digit}).arrow().firstPlayer().br;
 
-          b.plainText('Action: Spend 1 titanium to put 2 fighters on this card, or spend 6 fighter resource on this card to take first player next generation.', /* parens */ true);
+          b.plainText('Action: Spend 1 titanium to put 2 fighters on this card, or spend 6 fighter resource on this card to take first player next generation.', /* parens */ true).br;
           b.vpText(' 1 VP for each Jovian tag you have.').br;
           b.resource(CardResource.FIGHTER, {amount: 4, digit});
         }),

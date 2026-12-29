@@ -8,14 +8,40 @@ import {SearchIndex} from '@/client/components/cardlist/SearchIndex';
 import {setTranslationsForTest} from '@/client/directives/i18n';
 import {PreferencesManager} from '@/client/utils/PreferencesManager';
 import WrybitCard from '@/client/wrybit/visuals/card/Card.vue';
+import {CardMetadata} from '@/common/cards/CardMetadata';
 import {CardName} from '@/common/cards/CardName';
 import {GameModule} from '@/common/cards/GameModule';
+import {
+  isICardRenderCorpBoxAction, isICardRenderCorpBoxEffect, isICardRenderCorpBoxEffectAction,
+  isICardRenderEffect, isICardRenderItem, isICardRenderRoot, ItemType,
+} from '@/common/cards/render/Types';
+import captionsRu from '@/locales/ru/fan_card_captions.json';
 import solaris from '@/locales/ru/solaris_cards.json';
 import ides from '@/locales/ru/ides_of_mars_cards.json';
 import help from '@/locales/ru/help.json';
 import ui from '@/locales/ru/ui.json';
 import {useFakeLocalStorage} from '../FakeLocalStorage';
 import {globalConfig} from '../getLocalVue';
+
+// Only inspect printed text. The popup must not satisfy the card face assertions.
+function printedText(metadata: CardMetadata): string {
+  const {description, renderData} = metadata;
+  const text = [typeof description === 'string' ? description : description?.text];
+  function collect(item: ItemType) {
+    if (typeof item === 'string') {
+      text.push(item);
+    } else if (isICardRenderItem(item)) {
+      text.push(item.text);
+    } else if (isICardRenderRoot(item) || isICardRenderEffect(item) || isICardRenderCorpBoxAction(item) ||
+      isICardRenderCorpBoxEffect(item) || isICardRenderCorpBoxEffectAction(item)) {
+      item.rows.forEach((row) => row.forEach(collect));
+    }
+  }
+  if (renderData) {
+    collect(renderData);
+  }
+  return text.filter(Boolean).join(' ');
+}
 
 describe('Fan card captions', () => {
   useFakeLocalStorage();
@@ -32,7 +58,7 @@ describe('Fan card captions', () => {
   for (const component of [Card, WrybitCard]) {
     it(`shows both fighter thresholds and opens the complete Russian rules in ${component.name}`, async () => {
       PreferencesManager.INSTANCE.set('lang', 'ru');
-      setTranslationsForTest({...solaris, ...ides, ...help, ...ui});
+      setTranslationsForTest({...solaris, ...ides, ...help, ...ui, ...captionsRu});
       const wrapper = mount(component, {...globalConfig, attachTo: document.body, props: {card: {name: CardName.ACE_VETERAN_SQUAD}}});
       try {
         const rows = wrapper.findAll('.card-effect-box-row');
@@ -42,7 +68,13 @@ describe('Fan card captions', () => {
           expect(row.find('.tag-space').exists()).is.true;
           expect(row.find('.card-resource-fighter').exists()).is.true;
         }
-        expect(wrapper.find('.card-description').exists()).is.false;
+        const face = wrapper.get('.card-content');
+        const explanation = face.get('.card-description');
+        expect(explanation.text()).contains('Действие: добавьте на карту 1 истребитель, а при 5 и более метках космоса — 2.');
+        expect(face.findAll('.card-description')).to.have.lengthOf(1);
+        expect(rows[1].element.compareDocumentPosition(explanation.element) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.ok;
+        expect(face.text()).contains('1 ПО за каждые 2 истребителя на карте.');
+        expect(document.querySelector('.card-help-text')).eq(null);
         expect(wrapper.get('.card-points').text()).eq('1/2');
         expect(wrapper.find('.card-points .card-resource-fighter').exists()).is.true;
         const button = wrapper.get('button.card-rules-button');
@@ -88,14 +120,39 @@ describe('Fan card captions', () => {
     expect(compactFanCard({...ace, module: 'pathfinders'})).is.undefined;
   });
 
-  it('keeps the scoring badge and readable rules for every compact card', () => {
+  it('keeps short, self-contained rules in their native format', () => {
+    const card = getCardOrThrow(CardName.RESEARCH_GRANT);
+    expect(compactFanCard(card)).is.undefined;
+    expect(printedText(card.metadata)).contains('Gain 8 M€.');
+  });
+
+  it('uses the original card text outside the caption locales', () => {
+    PreferencesManager.INSTANCE.set('lang', 'untranslated');
+    const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.ACE_VETERAN_SQUAD}}});
+    expect(wrapper.get('.card-content').text()).contains('If you have 5 or more Space tags');
+    expect(wrapper.find('button.card-rules-button').exists()).is.false;
+    wrapper.unmount();
+  });
+
+  it('keeps the explanations, scoring text and badge on every compact card', () => {
     for (const [module, captions] of Object.entries(fanCardCaptions)) {
       for (const name of Object.keys(captions) as Array<CardName>) {
         const card = getCardOrThrow(name);
         expect(card.module, name).eq(module);
         const face = compactFanCard(card);
-        expect(face?.helpText?.trim(), name).to.be.a('string').and.not.empty;
-        expect(face?.victoryPoints, name).deep.eq(card.metadata.victoryPoints);
+        if (!face) {
+          throw new Error(`Missing compact face for ${name}`);
+        }
+        expect(face.helpText?.trim(), name).to.be.a('string').and.not.empty;
+        expect(face.victoryPoints, name).deep.eq(card.metadata.victoryPoints);
+        const original = printedText(card.metadata);
+        const printed = printedText(face);
+        expect(printed, name).to.match(/[a-z]{2,}.*[a-z]{2,}/i);
+        for (const kind of [/\bAction:/i, /\bEffect:/i, /\bVPs?\b/i]) {
+          if (kind.test(original)) {
+            expect(printed, name).to.match(kind);
+          }
+        }
       }
     }
   });
@@ -107,6 +164,8 @@ describe('Fan card captions', () => {
     const rows = wrapper.findAll('.card-effect-box-row');
     expect(rows.map((row) => row.get('.card-text-size--M').text())).deep.eq(['1–3', '0']);
     expect(rows.map((row) => row.get('.card-res-amount').text())).deep.eq(['1', '2']);
+    expect(wrapper.get('.card-content').text()).contains('With 1–3 cards in hand');
+    expect(wrapper.get('.card-content').text()).contains('1 VP per 2 budget resources here.');
     const helpText = compactFanCard(card)?.helpText;
     expect(helpText).contains('more than 3 cards in hand');
     expect(helpText).contains('1 VP for every 2 Budget resources');
@@ -117,19 +176,21 @@ describe('Fan card captions', () => {
     const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.DEVELOPMENT_MANAGER}}});
     const rows = wrapper.findAll('.card-effect-box-row');
     expect(rows.map((row) => row.get('.card-text-size--M').text())).deep.eq(['2+', '2+']);
+    expect(wrapper.get('.card-content').text()).contains('raise a production at least 2 steps');
+    expect(wrapper.get('.card-content').text()).contains('advance at least 2 steps');
     const rules = compactFanCard(getCardOrThrow(CardName.DEVELOPMENT_MANAGER))?.helpText;
     expect(rules).contains('increase a production 2 or more steps');
     expect(rules).contains('advance 2 or more steps on the Delta Project track');
     wrapper.unmount();
   });
 
-  it('keeps timing and hand size on the face while showing data scoring only once', () => {
+  it('prints timing, hand size and data scoring next to the badge', () => {
     const card = getCardOrThrow(CardName.RESEARCH_DEVELOPMENT_HUB);
     const wrapper = mount(Card, {...globalConfig, props: {card: {name: card.name}}});
     const body = wrapper.get('.card-content').text();
     expect(body).contains('end of production');
-    expect(body).contains('per opponent with 7+ cards in hand');
-    expect(body).not.contains('1 VP for every 3');
+    expect(body).contains('per opponent with at least 7 cards in hand');
+    expect(body).contains('1 VP per 3 data on this card.');
     expect(wrapper.get('.card-points').text()).eq('1/3');
     expect(compactFanCard(card)?.helpText).contains('1 VP for every 3 data resources on this card.');
     wrapper.unmount();
@@ -163,7 +224,7 @@ describe('Fan card captions', () => {
     const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.TEMPLE_OF_GAIA_AT_ELYSIUM}}});
     expect(wrapper.get('.card-points').text()).eq('1/3');
     expect(wrapper.find('.card-points .greenery-tile').exists()).is.true;
-    expect(wrapper.get('.card-content').text()).contains('Count your own greeneries.');
+    expect(wrapper.get('.card-content').text()).contains('1 VP per 3 greeneries you own.');
     wrapper.unmount();
   });
 
@@ -176,11 +237,25 @@ describe('Fan card captions', () => {
     expect(rules(CardName.TRADE_AGREEMENTS)?.match(/Action:/g)).to.have.lengthOf(1);
   });
 
+  it('links the loot to the borrowed action and prints the scoring penalty on Patent Theft', () => {
+    const card = getCardOrThrow(CardName.PATENT_THEFT);
+    const wrapper = mount(Card, {...globalConfig, props: {card: {name: card.name}}});
+    const text = wrapper.get('.card-content').text();
+    expect(text).contains('Use an action on an opponent’s active card and add 1 loot here.');
+    expect(text).contains('−1 VP per 2 loot here.');
+    expect(text).not.contains('Adds a Loot resource to this card.');
+    expect(compactFanCard(card)?.helpText).contains('Adds a Loot resource to this card.');
+    wrapper.unmount();
+  });
+
   it('keeps exceptions to normal placement and scoring on the face', () => {
     const trees = mount(Card, {...globalConfig, props: {card: {name: CardName.SYNTHETIC_GARGANTUA_TREES}}});
-    expect(trees.get('.card-content').text()).contains('Do not raise oxygen.');
+    expect(trees.get('.card-content').text()).contains('without raising oxygen.');
     const hub = mount(Card, {...globalConfig, props: {card: {name: CardName.LUNA_MINING_HUB}}});
-    expect(hub.get('.card-content').text()).contains('ADJACENT TO THIS TILE');
+    expect(hub.get('.card-content').text()).contains('2 VP per adjacent mine.');
+    expect(hub.find('.card-requirements').exists()).is.true;
+    expect(hub.get('.card-content').text()).not.contains('Requires a mining rate');
+    expect(compactFanCard(getCardOrThrow(CardName.LUNA_MINING_HUB))?.helpText).contains('Requires a mining rate');
     trees.unmount();
     hub.unmount();
   });

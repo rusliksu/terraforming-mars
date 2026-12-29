@@ -31,6 +31,15 @@ import {Timer} from '../../src/common/Timer';
 import {FakeClock} from '../common/FakeClock';
 
 describe('ServerModel', () => {
+  it('exposes the current generation’s resource removal block to all players', () => {
+    const [game, player, opponent] = testGame(2);
+    game.resourceRemovalBlockedThisGeneration = true;
+    expect(Server.getPlayerModel(player).game.resourceRemovalBlockedThisGeneration).is.true;
+    expect(Server.getPlayerModel(opponent).game.resourceRemovalBlockedThisGeneration).is.true;
+    game.resourceRemovalBlockedThisGeneration = false;
+    expect(Server.getGameModel(game).resourceRemovalBlockedThisGeneration).is.not.true;
+  });
+
   it('lists playable actions only for the owner and removes used actions', () => {
     const [, player] = testGame(2);
     const birds = new Birds();

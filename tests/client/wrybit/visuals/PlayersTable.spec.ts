@@ -10,6 +10,24 @@ import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
 
 describe('Wrybit player table with our public data', () => {
+  it('keeps one shield per protected tag when columns collapse into the tag strip', async () => {
+    const player = fakePublicPlayerModel({tableau: [{name: CardName.PROTECTED_HABITATS}]});
+    const playerView = fakeViewModel({players: [player]});
+    const row = {player, playerIndex: 0, actionLabel: 'active' as const, firstForGen: true};
+    const wrapper = mount(PlayersTable, {...globalConfig, props: {playerView, rows: [row], readOnly: true}});
+    try {
+      expect(wrapper.findAll('.players-table-cell--tag .shield-icon')).to.have.length(3);
+      await wrapper.setData({availableWidth: 480});
+      const strip = wrapper.get('[data-test="tags-strip"]');
+      expect(strip.findAll('.shield-icon')).to.have.length(3);
+      for (const tag of [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]) {
+        expect(strip.find(`[data-test="protection-${tag}"]`).exists()).is.true;
+      }
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('renders seven Conglomerates goods, Galactic, server discounts and hidden VP, then updates rows', async () => {
     const player = fakePublicPlayerModel({name: 'Synthetic public player', color: 'turquoise', isBotControlled: true,
       conglomeratesData: {coordination: 5}, tags: {[Tag.GALACTIC]: 2}, victoryPointsBreakdown: {total: 42},

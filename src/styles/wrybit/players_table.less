@@ -616,17 +616,9 @@ each(@players, {
   font-weight: bold;
 }
 
-// Protected (resources, plant tags with Protected Habitats): surface stays as it is, only a green shield
-// before the number. One style for both places so protection looks the same everywhere
 // Protected stock: slightly lighter surface so the box stands out from its neighbours without shouting
 .players-table-goods.players-table-protected {
   background: #ffffff21;
-}
-
-.players-table-counter.players-table-protected {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
 
 // Green shield with gradient (light from the top left like the player cubes): the shield graphic only serves
@@ -647,9 +639,16 @@ each(@players, {
   }
 }
 
-.players-table-counter .players-table-protection {
-  width: 15px;
-  height: 15px;
+.players-table-cell--tag .tag-protection {
+  inset: calc(50% - 12px) auto auto calc(50% - 22px);
+  width: 20px;
+  height: 20px;
+}
+
+.players-table-tag-strip-item .tag-protection {
+  inset: calc(50% - 1px) auto auto -4px;
+  width: 14px;
+  height: 14px;
 }
 
 .players-table-row--me .players-table-protection {

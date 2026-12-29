@@ -1,7 +1,8 @@
 <template>
   <TradeFleet v-if="fleet" :fleet="fleet"><slot></slot></TradeFleet>
-  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !buffs.length" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled}">
+  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !needsHint" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled}">
     <slot></slot>
+    <span v-if="protectedTag" class="tag-protection shield-icon" :data-test="'protection-' + label" role="img" :aria-label="$t('protected')"></span>
     <PointsPerTag v-if="score" :points="score" />
     <template #popup>
       <section v-if="score" class="tag-score">
@@ -29,7 +30,10 @@
       <span v-else class="tag-buffs-description">{{ $t(label) }}</span>
       <ul v-if="sources.length" class="tag-buffs-list card-synergy" aria-hidden="true">
         <li v-for="{buff, image, key, plain} in sources" :key="key" class="tag-buffs-row" :class="{'tag-buffs-plain': plain}" data-test="tag-buffs-row">
-          <span class="tag-buffs-source">{{ $t(buff.source) }}</span>
+          <span class="tag-buffs-source">
+            <span>{{ $t(buff.source) }}</span>
+            <small v-if="buff.duration">{{ $t(buff.duration) }}</small>
+          </span>
           <template v-if="!plain">
             <div class="tag-buffs-condition">
               <img v-if="image" :src="image" alt="">
@@ -45,6 +49,7 @@
       </ul>
       <span v-for="(buff, index) in buffs" :key="index" class="tag-buffs-description">
         {{ $t(buff.source) }} {{ buff.text ? $t(buff.text) : '' }}
+        <template v-if="buff.duration"> {{ $t(buff.duration) }}</template>
       </span>
     </template>
   </SynergyTooltip>
@@ -71,6 +76,8 @@ const props = defineProps<{
   fleet?: TradeFleetDetails;
 }>();
 
+const protectedTag = computed(() => props.buffs.some((buff) => buff.kind === 'protection'));
+const needsHint = computed(() => props.buffs.some((buff) => buff.kind !== 'protection'));
 const enabled = computed(() => !!props.score || props.buffs.length > 0);
 
 function scoreRule(row: TagScore['sources'][number]): string {
@@ -118,6 +125,20 @@ const sources = computed(() => {
 </script>
 
 <style scoped lang="less">
+.tag-protection {
+  position: absolute;
+  z-index: 10;
+  background-size: contain;
+  filter: invert(1) drop-shadow(0 1px 1px #000) drop-shadow(0 0 1px #000);
+  pointer-events: none;
+}
+
+.tag-and-discount .tag-protection {
+  inset: 17px auto auto -5px;
+  width: 20px;
+  height: 20px;
+}
+
 .tag-score {
   box-sizing: border-box;
   width: min(250px, calc(100vw - 24px));
@@ -202,6 +223,13 @@ const sources = computed(() => {
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
+
+    small {
+      display: block;
+      margin-top: 3px;
+      color: #eef0f5;
+      font-weight: normal;
+    }
   }
 
   + .tag-buffs-row {border-top: 1px solid #394353;}

@@ -145,6 +145,7 @@ export class Server {
       passedPlayers: game.getPassedPlayers(),
       pathfinders: createPathfindersModel(game),
       phase: game.phase,
+      resourceRemovalBlockedThisGeneration: game.resourceRemovalBlockedThisGeneration || undefined,
       spaces: this.getSpaces(game.board, game.gagarinBase, game.stJosephCathedrals, game.nomadSpace),
       spectatorId: game.spectatorId,
       step: game.lastSaveId,

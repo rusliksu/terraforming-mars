@@ -25,7 +25,7 @@ const props = defineProps<{
 const open = ref<false | 'hover' | 'tap'>(false);
 const toggle = ref<HTMLElement>();
 const popup = ref<HTMLElement>();
-const position = ref({left: '0px', top: '0px', maxHeight: ''});
+const position = ref({left: '0px', top: '0px', maxHeight: '', maxWidth: ''});
 const tooltipId = useId();
 let touchDown = false;
 
@@ -47,23 +47,32 @@ async function show(event: Event): Promise<void> {
     event.stopPropagation();
   }
   const anchor = toggle.value.getBoundingClientRect();
+  // On a pinch-zoomed board only part of the layout viewport is on screen.
+  const viewport = window.visualViewport;
+  const x = viewport?.offsetLeft ?? 0;
+  const y = viewport?.offsetTop ?? 0;
+  const width = viewport?.width ?? window.innerWidth;
+  const height = viewport?.height ?? window.innerHeight;
+  const gap = 10;
+  const maxWidth = Math.max(0, width - gap * 2) + 'px';
+  position.value = {left: '0px', top: '0px', maxHeight: '', maxWidth};
   open.value = touch ? 'tap' : 'hover';
   await nextTick();
   if (!popup.value) {
     return;
   }
-  const gap = 10;
-  const below = window.innerHeight - anchor.bottom - gap;
-  const above = anchor.top - gap;
-  const {width} = popup.value.getBoundingClientRect();
-  const height = popup.value.scrollHeight + 2;
+  const below = y + height - anchor.bottom - gap;
+  const above = anchor.top - y - gap;
+  const popupWidth = popup.value.getBoundingClientRect().width;
+  const popupHeight = popup.value.scrollHeight + 2;
   // Give lower rows room above the trigger, away from the sticky mobile navigation.
   const up = above > below;
-  const left = Math.min(anchor.left + (anchor.width - width) / 2, window.innerWidth - width - gap);
-  const top = up ? anchor.top - height : anchor.bottom;
+  const left = Math.min(anchor.left + (anchor.width - popupWidth) / 2, x + width - popupWidth - gap);
+  const top = up ? anchor.top - popupHeight : anchor.bottom;
   position.value = {
-    left: Math.max(gap, left) + 'px',
-    top: Math.max(gap, top) + 'px',
+    left: Math.max(x + gap, left) + 'px',
+    top: Math.max(y + gap, top) + 'px',
+    maxWidth,
     maxHeight: Math.max(0, up ? above : below) + 'px',
   };
 }
@@ -106,7 +115,11 @@ watch(open, (visible, _, onCleanup) => {
       window.addEventListener('pointermove', onPointerMove, true);
     }
     window.addEventListener('resize', hide);
+    window.visualViewport?.addEventListener('resize', hide);
+    window.visualViewport?.addEventListener('scroll', hide);
     onCleanup(() => {
+      window.visualViewport?.removeEventListener('resize', hide);
+      window.visualViewport?.removeEventListener('scroll', hide);
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('scroll', hide, true);
       window.removeEventListener('pointerdown', hide, true);

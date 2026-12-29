@@ -1,5 +1,6 @@
 <template>
-  <SynergyTooltip :enabled="enabled" :hasBadge="hasBadge || !buffs.length" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled}">
+  <TradeFleet v-if="fleet" :fleet="fleet"><slot></slot></TradeFleet>
+  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !buffs.length" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled}">
     <slot></slot>
     <PointsPerTag v-if="score" :points="score" />
     <template #popup>
@@ -36,7 +37,6 @@
               <CardRowData v-if="buff.icons.condition.length" :rowData="buff.icons.condition" />
             </div>
             <span v-if="buff.kind === 'action'" class="card-red-arrow"></span>
-            <span v-else-if="buff.kind === 'fleet'" class="tag-buffs-separator">+</span>
             <span v-else class="tag-buffs-separator">{{ buff.kind === 'substitution' ? '→' : '∶' }}</span>
           </template>
           <CardRowData v-if="buff.icons.result.length" :rowData="buff.icons.result" />
@@ -54,6 +54,8 @@
 import {computed} from 'vue';
 import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
 import PointsPerTag from '@/client/components/overview/PointsPerTag.vue';
+import TradeFleet from '@/client/components/overview/TradeFleet.vue';
+import {TradeFleetDetails} from '@/client/components/overview/playerTagDetails';
 import CardRowData from '@/client/components/card/CardRowData.vue';
 import {Synergy} from '@/client/components/overview/tagBuffs';
 import {TagScore} from '@/client/components/overview/tagScores';
@@ -66,6 +68,7 @@ const props = defineProps<{
   label: string;
   hasBadge?: boolean;
   score?: TagScore;
+  fleet?: TradeFleetDetails;
 }>();
 
 const enabled = computed(() => !!props.score || props.buffs.length > 0);
@@ -118,6 +121,7 @@ const sources = computed(() => {
 .tag-score {
   box-sizing: border-box;
   width: min(250px, calc(100vw - 24px));
+  max-width: 100%;
   padding: 10px 12px;
   display: grid;
   gap: 10px;

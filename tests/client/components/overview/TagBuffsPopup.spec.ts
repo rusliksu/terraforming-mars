@@ -1,6 +1,7 @@
 import {mount} from '@vue/test-utils';
 import {expect} from 'chai';
 import {nextTick} from 'vue';
+import {vi} from 'vitest';
 import {globalConfig} from '../getLocalVue';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
 import {buildTagBuffs} from '@/client/components/overview/tagBuffs';
@@ -146,6 +147,29 @@ describe('TagBuffs', () => {
       expect(parseFloat(popup!.style.top)).lessThan(top);
     } finally {
       wrapper.unmount();
+    }
+  });
+
+  it('fits a tapped tooltip inside the visible part of a zoomed board', async () => {
+    const viewport = Object.assign(new EventTarget(), {offsetLeft: 800, offsetTop: 1200, width: 195, height: 422});
+    vi.stubGlobal('visualViewport', viewport);
+    const wrapper = mount(TagBuffs, {...globalConfig, props: {buffs, label: 'Science'}});
+    try {
+      Object.defineProperty(wrapper.element, 'getBoundingClientRect', {
+        value: () => ({top: 1250, bottom: 1290, left: 960, width: 40}),
+      });
+      await wrapper.trigger('click', {pointerType: 'touch'});
+      await nextTick();
+      const popup = document.querySelector<HTMLElement>('.tag-buffs-popup')!;
+      expect(popup.style.maxWidth).eq('175px');
+      expect(popup.style.top).eq('1290px');
+      expect(popup.style.maxHeight).eq('322px');
+      viewport.dispatchEvent(new Event('resize'));
+      await nextTick();
+      expect(document.querySelector('.tag-buffs-popup')).eq(null);
+    } finally {
+      wrapper.unmount();
+      vi.unstubAllGlobals();
     }
   });
 

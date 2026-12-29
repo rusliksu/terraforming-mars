@@ -19,8 +19,11 @@ import {TradeWithHecateSpeditions} from '../cards/underworld/HecateSpeditions';
 import {TradeWithSteel} from '../cards/delta/DeltaWorks';
 import {ColonyName} from '../../../src/common/colonies/ColonyName';
 import {Resource} from '../../common/Resource';
-import {ColonyTradeContextModel} from '@/common/models/ColonyTradeContextModel';
+import {AlternativeTradePayment, ColonyTradeContextModel, TradeFleetModel} from '@/common/models/ColonyTradeContextModel';
 import {ColonyBenefit} from '@/common/colonies/ColonyBenefit';
+
+// Existing saves mark Huan's blockade with a used fleet count above the fleet limit.
+const HUAN_BLOCKED_FLEETS = 50;
 
 export class Colonies {
   private player: IPlayer;
@@ -78,7 +81,9 @@ export class Colonies {
     const player = this.player;
     const game = player.game;
     const handlers = this.getTradeHandlers();
+    const tradeAvailable = game.gameOptions.expansions.colonies && this.canTrade();
     let additionalPaymentMechanism = false;
+    const alternativePayments: Array<AlternativeTradePayment> = [];
     const payments: Array<ColonyTradeContextModel['payments'][number]> = [];
     for (const {handler, cardName} of handlers) {
       if (handler instanceof TradeWithEnergy || handler instanceof TradeWithTitanium || handler instanceof TradeWithMegacredits) {
@@ -90,7 +95,12 @@ export class Colonies {
         if (available && !stockAvailable) {
           additionalPaymentMechanism = true;
         }
-      } else if (handler.canUse() || (cardName !== undefined && player.tableau.has(cardName))) {
+      } else if (handler.canUse()) {
+        if (tradeAvailable && cardName !== undefined) {
+          alternativePayments.push({source: cardName, title: handler.optionText()});
+        }
+        additionalPaymentMechanism = true;
+      } else if (cardName !== undefined && player.playedCards.has(cardName)) {
         additionalPaymentMechanism = true;
       }
     }
@@ -116,26 +126,71 @@ export class Colonies {
         });
       }
     }
-    const raider = game.syndicatePirateRaider;
-    const huanRaid = raider !== undefined && game.getPlayerById(raider).tableau.has(CardName.HUAN);
-    const nextGenerationTradeAccess = raider === undefined || (raider === player.id && huanRaid) ? 'normal' :
-      huanRaid ? 'blocked' : 'unknown';
     const passedPlayers = game.getPassedPlayers();
     return {
       version: 1,
       remainingActionsThisTurn: Math.max(0, player.availableActionsThisRound - player.actionsTakenThisRound),
       allOpponentsPassed: game.gameMode === 'solo' || passedPlayers.length === game.players.length - 1 && !passedPlayers.includes(player.color),
-      tradeAvailable: game.gameOptions.expansions.colonies && this.canTrade(),
+      tradeAvailable,
       tradeOffset: this.tradeOffset,
       tradeBonusMC: this.getFixedTradeBonusMC(),
       payments,
+      alternativePayments: alternativePayments.length ? alternativePayments : undefined,
       stockColonies,
       ordinaryProduction: !player.tableau.has(CardName.SUPERCAPACITORS) &&
         !player.tableau.some((card) => card.onProductionPhase !== undefined),
       additionalPaymentMechanism,
-      nextGenerationTradeAccess,
+      nextGenerationTradeAccess: this.nextGenerationTradeAccess(),
       gameCanContinue: !game.gameIsOver(),
     };
+  }
+
+  private nextGenerationTradeAccess(): ColonyTradeContextModel['nextGenerationTradeAccess'] {
+    const game = this.player.game;
+    const raider = game.syndicatePirateRaider;
+    if (raider === undefined) {
+      return 'normal';
+    }
+    if (!game.getPlayerById(raider).playedCards.has(CardName.HUAN)) {
+      return 'unknown';
+    }
+    return raider === this.player.id ? 'normal' : 'blocked';
+  }
+
+  public getTradeFleetModel(): TradeFleetModel | undefined {
+    const blockedBy = this.usedTradeFleets >= HUAN_BLOCKED_FLEETS ? CardName.HUAN :
+      this.player.game.tradeEmbargo ? CardName.TRADE_EMBARGO : undefined;
+    const huanNextGeneration = this.nextGenerationTradeAccess() === 'blocked';
+    const effects: Array<TradeFleetModel['effects'][number]> = [];
+    if (this.tradeDiscount || this.tradeOffset) {
+      for (const card of this.player.playedCards) {
+        const colonies = card.behavior?.colonies;
+        if (colonies?.tradeDiscount && !card.isDisabled) {
+          effects.push({source: card.name, kind: 'discount', amount: colonies.tradeDiscount});
+        }
+        if (colonies?.tradeOffset && !card.isDisabled) {
+          effects.push({source: card.name, kind: 'track', amount: colonies.tradeOffset});
+        }
+      }
+    }
+    if (this.player.playedCards.has(CardName.ADHAI_HIGH_ORBIT_CONSTRUCTIONS)) {
+      const saved = MC_TRADE_COST - this.tradeDiscount - new TradeWithMegacredits(this.player).tradeCost;
+      if (saved > 0) {
+        effects.push({source: CardName.ADHAI_HIGH_ORBIT_CONSTRUCTIONS, kind: 'cashDiscount', amount: saved});
+      }
+    }
+    const bonus = this.getFixedTradeBonusMC();
+    if (bonus > 0) {
+      effects.push({source: CardName.VENUS_TRADE_HUB, kind: 'income', amount: bonus});
+    }
+    // Comsat pays separately through onTradeByAnyPlayer.
+    if (this.player.playedCards.has(CardName.COMSAT)) {
+      effects.push({source: CardName.COMSAT, kind: 'income', amount: 1});
+    }
+    if (!blockedBy && !huanNextGeneration && effects.length === 0) {
+      return undefined;
+    }
+    return {blockedBy, huanNextGeneration, effects};
   }
 
   /** Calculates the player's fixed cash reward after an ordinary trade. */
@@ -261,8 +316,7 @@ export class Colonies {
       // but free up all colonies (don't leave their trade fleets stuck there)
       if (this.player.tableau.has(CardName.HUAN)) {
         for (const player of this.player.opponents) {
-          // Magic number high enough to disable other players' trading
-          player.colonies.usedTradeFleets = 50;
+          player.colonies.usedTradeFleets = HUAN_BLOCKED_FLEETS;
         }
       }
       this.usedTradeFleets = 0;

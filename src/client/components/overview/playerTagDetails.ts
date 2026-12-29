@@ -1,5 +1,6 @@
 import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {GameModel} from '@/common/models/GameModel';
+import {ColonyTradeContextModel, TradeFleetModel} from '@/common/models/ColonyTradeContextModel';
 import {Tag} from '@/common/cards/Tag';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {buildTagScores, TagScore} from '@/client/components/overview/tagScores';
@@ -10,11 +11,13 @@ import {Resource} from '@/common/Resource';
 import {sum} from '@/common/utils/utils';
 
 export type InterfaceTagsType = Tag | SpecialTags | 'separator' | 'all';
+export type TradeFleetDetails = TradeFleetModel & Partial<Pick<ColonyTradeContextModel, 'payments' | 'alternativePayments'>>;
 export type TagDetail = {
   name: InterfaceTagsType;
   discount: number;
   rebate?: number;
   score?: TagScore;
+  fleet?: TradeFleetDetails;
   count: number;
   substitution?: Tag;
 };
@@ -128,6 +131,16 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
     {name: key, discount: 0, count: getTagCount(key, player), score: scores.get(key)},
   ]);
   const details: TagDetails = Object.fromEntries(interim);
+
+  const trading = view.thisPlayer?.color === player.color ? view.thisPlayer?.colonyTradeContext : undefined;
+  if (player.tradeFleet || trading?.alternativePayments?.length) {
+    details[SpecialTags.FLEET_COUNT].fleet = {
+      effects: [],
+      ...player.tradeFleet,
+      payments: trading?.payments,
+      alternativePayments: trading?.alternativePayments,
+    };
+  }
 
   // Initialize all's card discount.
   details['all'] = {

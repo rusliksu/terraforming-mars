@@ -443,8 +443,11 @@ export class Server {
     model.deltaProject = player.deltaProjectData;
     model.epsilonDample = player.epsilonDampleData;
 
-    if (resolvedViewer === 'self' && game.gameOptions.expansions.colonies) {
-      model.colonyTradeContext = player.colonies.getTradeContext();
+    if (game.gameOptions.expansions.colonies) {
+      model.tradeFleet = player.colonies.getTradeFleetModel();
+      if (resolvedViewer === 'self') {
+        model.colonyTradeContext = player.colonies.getTradeContext();
+      }
     }
 
     if (resolvedViewer === 'self') {

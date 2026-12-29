@@ -5,6 +5,17 @@ import {TradeWithEnergy} from '@/server/player/Colonies';
 import {Ceres} from '@/server/colonies/Ceres';
 import {Luna} from '@/server/colonies/Luna';
 import {Huan} from '@/server/cards/ceos/Huan';
+import {SkyDocks} from '@/server/cards/colonies/SkyDocks';
+import {CryoSleep} from '@/server/cards/colonies/CryoSleep';
+import {RimFreighters} from '@/server/cards/colonies/RimFreighters';
+import {TradeEnvoys} from '@/server/cards/colonies/TradeEnvoys';
+import {TitanFloatingLaunchPad} from '@/server/cards/colonies/TitanFloatingLaunchPad';
+import {CollegiumCopernicus} from '@/server/cards/pathfinders/CollegiumCopernicus';
+import {HecateSpeditions} from '@/server/cards/underworld/HecateSpeditions';
+import {VenusTradeHub} from '@/server/cards/prelude2/VenusTradeHub';
+import {Comsat} from '@/server/cards/highOrbit/Comsat';
+import {AdhaiHighOrbitConstructions} from '@/server/cards/pathfinders/AdhaiHighOrbitConstructions';
+import {ColoniesHandler} from '@/server/colonies/ColoniesHandler';
 import {DarksideSmugglersUnion} from '@/server/cards/moon/DarksideSmugglersUnion';
 import {DeltaWorks} from '@/server/cards/delta/DeltaWorks';
 import {CardName} from '@/common/cards/CardName';
@@ -16,7 +27,7 @@ import {cast} from '@/common/utils/utils';
 
 describe('Own-player colony trade context', () => {
   function setup() {
-    const [game, player, opponent] = testGame(3, {coloniesExtension: true, ceoExtension: true});
+    const [game, player, opponent] = testGame(3, {expansions: {colonies: true, ceo: true}});
     while (game.deferredActions.pop() !== undefined) { /* Clear colony setup. */ }
     const ceres = new Ceres();
     ceres.trackPosition = 3;
@@ -92,13 +103,120 @@ describe('Own-player colony trade context', () => {
     expect(Server.getPlayerModel(steelPlayer).thisPlayer.colonyTradeContext?.additionalPaymentMechanism).eq(true);
   });
 
-  it('reports known next-generation Huan restrictions from the game state', () => {
-    const {player, opponent} = setup();
+  it('offers only usable card payments to the owner, using the trade prompt’s own prices', () => {
+    const {game, player, opponent} = setup();
+    const launchPad = new TitanFloatingLaunchPad();
+    const collegium = new CollegiumCopernicus();
+    const hecate = new HecateSpeditions();
+    player.playedCards.push(new DarksideSmugglersUnion(), launchPad, collegium, hecate, new DeltaWorks());
+    const options = () => Server.getPlayerModel(player).thisPlayer.colonyTradeContext?.alternativePayments;
+    expect(options()?.map((payment) => payment.source)).deep.eq([CardName.DARKSIDE_SMUGGLERS_UNION]);
+    player.actionsThisGeneration.add(CardName.DARKSIDE_SMUGGLERS_UNION);
+    player.colonies.tradeDiscount = 1;
+    launchPad.resourceCount = 1;
+    collegium.resourceCount = 2;
+    hecate.resourceCount = 2;
+    player.steel = 2;
+    const choices = options();
+    expect(choices?.map((payment) => payment.source)).deep.eq([
+      launchPad.name, collegium.name, hecate.name, CardName.DELTA_WORKS,
+    ]);
+    const fees = cast(player.colonies.coloniesTradeAction()!.options[0], OrOptions);
+    expect(choices?.map((payment) => payment.title)).deep.eq(fees.options.map((option) => option.title));
+    const otherView = Server.getPlayerModel(opponent).players.find((row) => row.color === player.color);
+    expect(otherView?.colonyTradeContext).eq(undefined);
+    expect(otherView?.tradeFleet).eq(undefined);
+    player.actionsThisGeneration.add(launchPad.name);
+    player.actionsThisGeneration.add(collegium.name);
+    expect(options()?.map((payment) => payment.source)).deep.eq([hecate.name, CardName.DELTA_WORKS]);
+    game.tradeEmbargo = true;
+    expect(options()).eq(undefined);
+  });
+
+  it('shares trade modifiers without exposing payment options or announcing fleet grants', () => {
+    const {game, player, opponent} = setup();
+    const docks = new SkyDocks();
+    docks.play(player);
+    player.playedCards.push(docks);
+    const plain = Server.getPlayerModel(player).thisPlayer;
+    expect(plain.fleetSize).eq(2);
+    expect(plain.tradeFleet).eq(undefined);
+    for (const card of [new CryoSleep(), new RimFreighters(), new TradeEnvoys(), new VenusTradeHub()]) {
+      card.play(player);
+      player.playedCards.push(card);
+    }
+    const own = Server.getPlayerModel(player).thisPlayer;
+    expect(own.colonyTradeContext?.payments.map((payment) => payment.amount)).deep.eq([1, 1, 7]);
+    expect(own.tradeFleet?.effects).deep.eq([
+      {source: CardName.CRYO_SLEEP, kind: 'discount', amount: 1},
+      {source: CardName.RIM_FREIGHTERS, kind: 'discount', amount: 1},
+      {source: CardName.TRADE_ENVOYS, kind: 'track', amount: 1},
+      {source: CardName.VENUS_TRADE_HUB, kind: 'income', amount: 3},
+    ]);
+    for (const view of [Server.getPlayerModel(opponent), Server.getSpectatorModel(game)]) {
+      const row = view.players.find((row) => row.color === player.color);
+      expect(row?.tradeFleet).deep.eq(own.tradeFleet);
+      expect(row?.tradeFleet).not.to.have.property('payments');
+      expect(row?.colonyTradeContext).eq(undefined);
+    }
+  });
+
+  it('matches the combined cash income from Venus Trade Hub and Comsat', () => {
+    const {player, ceres} = setup();
+    player.playedCards.push(new VenusTradeHub(), new Comsat());
+    const effects = player.colonies.getTradeFleetModel()!.effects;
+    expect(effects.map((effect) => effect.source)).deep.eq([CardName.VENUS_TRADE_HUB, CardName.COMSAT]);
+    const before = player.megaCredits;
+    ceres.trade(player);
+    expect(effects.reduce((total, effect) => total + effect.amount, 0)).eq(player.megaCredits - before);
+  });
+
+  it('shows only the actual extra cash discount from Adhai, capped at the trade fee', () => {
+    const {player} = setup();
+    const adhai = new AdhaiHighOrbitConstructions();
+    player.playedCards.push(adhai);
+    adhai.resourceCount = 1;
+    expect(player.colonies.getTradeFleetModel()).eq(undefined);
+    adhai.resourceCount = 5;
+    expect(player.colonies.getTradeFleetModel()?.effects).deep.eq([
+      {source: adhai.name, kind: 'cashDiscount', amount: 2},
+    ]);
+    player.colonies.tradeDiscount = 1;
+    adhai.resourceCount = 20;
+    expect(player.colonies.getTradeFleetModel()?.effects[0].amount).eq(8);
+  });
+
+  it('distinguishes a spent fleet, an embargo and ordinary pirate raids from Huan', () => {
+    const {game, player, opponent} = setup();
+    player.colonies.usedTradeFleets = 1;
+    expect(player.colonies.getTradeFleetModel()).eq(undefined);
+    game.syndicatePirateRaider = opponent.id;
+    expect(player.colonies.getTradeContext().nextGenerationTradeAccess).eq('unknown');
+    expect(player.colonies.getTradeFleetModel()).eq(undefined);
+    game.tradeEmbargo = true;
+    expect(player.colonies.getTradeFleetModel()?.blockedBy).eq(CardName.TRADE_EMBARGO);
+  });
+
+  it('shows the upcoming and current Huan blockade only to affected rows, then clears it', () => {
+    const {game, player, opponent} = setup();
     const huan = new Huan();
     opponent.playedCards.push(huan);
     huan.action(opponent);
     expect(Server.getPlayerModel(player).thisPlayer.colonyTradeContext?.nextGenerationTradeAccess).eq('blocked');
     expect(Server.getPlayerModel(opponent).thisPlayer.colonyTradeContext?.nextGenerationTradeAccess).eq('normal');
+    const row = () => Server.getSpectatorModel(game).players.find((row) => row.color === player.color);
+    expect(row()?.tradeFleet?.huanNextGeneration).eq(true);
+    expect(row()?.tradeFleet?.blockedBy).eq(undefined);
+    expect(opponent.colonies.getTradeFleetModel()).eq(undefined);
+    for (const p of game.players) {
+      p.colonies.returnTradeFleets();
+    }
+    ColoniesHandler.endGeneration(game);
+    expect(row()?.tradeFleet?.blockedBy).eq(CardName.HUAN);
+    expect(row()?.tradeFleet?.huanNextGeneration).eq(false);
+    expect(opponent.colonies.getTradeFleetModel()).eq(undefined);
+    player.colonies.returnTradeFleets();
+    expect(row()?.tradeFleet).eq(undefined);
   });
 
   it('preserves activation tracks and earlier choices across deferred Naomi prompts', () => {

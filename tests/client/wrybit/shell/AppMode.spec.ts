@@ -23,6 +23,22 @@ describe('Wrybit App mode', () => {
     PreferencesManager.resetForTest();
   });
 
+  it('applies the saved language on a Wrybit reload before opening settings', () => {
+    storage.setItem('lang', 'ru');
+    sessionStorage.setItem('experimental_layout', '1');
+    PreferencesManager.resetForTest();
+    const target = document.createElement('div');
+    target.id = 'ts-preferences-target';
+    document.body.appendChild(target);
+    const wrapper = shallowMount(App, {...globalConfig, attachTo: target});
+    try {
+      expect(wrapper.element.closest('.language-ru')).eq(target);
+    } finally {
+      wrapper.unmount();
+      target.remove();
+    }
+  });
+
   it('opts in at the App boundary and returns without discarding the visible form', async () => {
     const Form = defineComponent({
       data: () => ({card: 'fixture-card-a', payment: 7}),

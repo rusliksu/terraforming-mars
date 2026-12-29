@@ -38,6 +38,23 @@ class TextFitMetrics {
 
 export const textFitMetrics = new TextFitMetrics();
 
+// A card can mount inside a hidden hand or player panel. Wait for its first
+// layout rather than saving the default font size for a zero-width box.
+const hiddenTitles = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver((entries, observer) => {
+  for (const {target, contentRect} of entries) {
+    if (contentRect.width > 0 && target instanceof HTMLElement) {
+      observer.unobserve(target);
+      fitTextWhenReady(target, 'card-title');
+    }
+  }
+});
+
+export function cancelTitleFit(el: HTMLElement | undefined): void {
+  if (el !== undefined) {
+    hiddenTitles?.unobserve(el);
+  }
+}
+
 // Shrinks `el`'s font until its text no longer overflows its box. Records the
 // time spent so it can be aggregated by the caller. The fitted size is
 // cached (keyed on the rendered text) so subsequent visits apply it without
@@ -48,12 +65,23 @@ export const textFitMetrics = new TextFitMetrics();
 // so they must not share a cache entry.
 export function fitText(el: HTMLElement, namespace: string): void {
   const start = performance.now();
-  const key = `${namespace}:${el.textContent ?? ''}`;
+  const text = el.textContent ?? '';
+  // fonts.ready also resolves after a failed download. Check the title's own
+  // glyphs because Ubuntu's Latin and Cyrillic subsets load independently.
+  const isCard = namespace === 'card-title';
+  const font = isCard ? (document.fonts?.check('bold 16px Ubuntu', text) === false ? '-fallback' : '-ubuntu') : '';
+  const key = `${namespace}${font}:${text}`;
 
   const cached = getCachedFontSize(key);
   if (cached !== undefined) {
     el.style.fontSize = `${cached}px`;
   } else {
+    if (isCard && el.clientWidth === 0) {
+      if (el.isConnected) {
+        hiddenTitles?.observe(el);
+      }
+      return;
+    }
     // Start from the stylesheet size so repeated fits don't ratchet downward, and
     // so each context shrinks from its own default (16px for card titles, 15px
     // for milestone/award names).

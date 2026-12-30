@@ -51,6 +51,9 @@ describe('Wrybit player table with our public data', () => {
       expect(cellIndex('[data-test="vp"]')).lessThan(cellIndex('[data-test="tr"]'));
       expect(cellIndex('[data-test="tr"]')).lessThan(cellIndex('[data-test="played-cards"]'));
       expect(cellIndex('[data-test="played-cards"]')).lessThan(cells.findIndex((cell) => cell.classes().includes('players-table-cell--tag')));
+      expect(wrapper.findAll('.played-card-tile').map((tile) => tile.text())).deep.eq(['1', '0', '0']);
+      expect(wrapper.get('[data-test="played-cards"]').text()).eq('2');
+      expect(wrapper.find('.played-cards-count').exists()).is.false;
       expect(wrapper.get('[data-test="tag-power"] .players-table-discount').text()).eq('-3');
       expect(wrapper.get('[data-test="discount-all"]').text()).eq('*');
       expect(wrapper.find('.hand-discount .synergy-hint').exists()).is.false;

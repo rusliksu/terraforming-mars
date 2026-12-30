@@ -1,9 +1,10 @@
-import {shallowMount} from '@vue/test-utils';
+import {mount, shallowMount} from '@vue/test-utils';
 import {globalConfig} from '../getLocalVue';
 import {expect} from 'chai';
 import {CardName} from '@/common/cards/CardName';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
 import PlayerInfo from '@/client/components/overview/PlayerInfo.vue';
+import PlayedCardCounts from '@/client/components/overview/PlayedCardCounts.vue';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {RecursivePartial} from '@/common/utils/utils';
 import {fakeGameModel, fakePlayerViewModel, fakePublicPlayerModel, fakeTimerModel} from '../testHelpers';
@@ -40,6 +41,7 @@ describe('PlayerInfo', () => {
       ...globalConfig,
       global: {
         ...globalConfig.global,
+        stubs: {PlayedCardCounts: false, SynergyTooltip: false},
         mocks: {
           getVisibilityState: () => false,
           setVisibilityState: () => {},
@@ -53,11 +55,41 @@ describe('PlayerInfo', () => {
         actionLabel: 'none',
       },
     });
-    const test = playerInfo.find('div[class*="played-cards-count"]');
-    expect(test.text()).to.eq('3');
+    expect(playerInfo.get('.played-cards-count').text()).eq('3');
+    expect(playerInfo.get('[data-test="played-active"]').text()).eq('1');
+    expect(playerInfo.get('[data-test="played-automated"]').text()).eq('2');
+    expect(playerInfo.get('[data-test="played-event"]').text()).eq('0');
     const actions = playerInfo.getComponent(TagBuffs).props('buffs');
     expect(actions).has.length(1);
     expect(actions[0]).deep.include({source: CardName.BIRDS, kind: 'action', text: 'Action: Add an animal to this card.'});
+  });
+
+  it('counts preludes with their table filters and explains the rest of the tableau on focus', async () => {
+    const {tableau} = fakePublicPlayerModel({tableau: [
+      {name: CardName.HELION}, {name: CardName.ASIMOV},
+      {name: CardName.ALBEDO_PLANTS}, {name: CardName.FOCUSED_ORGANIZATION}, {name: CardName.ALLIED_BANK},
+      {name: CardName.BIRDS}, {name: CardName.MICRO_MILLS}, {name: CardName.ASTEROID},
+    ]});
+    const counts = mount(PlayedCardCounts, {...globalConfig, props: {cards: tableau}});
+    try {
+      expect(counts.findAll('.played-card-tile').map((tile) => tile.text())).deep.eq(['3', '2', '1']);
+      expect(counts.get('.played-cards-count').text()).eq('8');
+      expect(counts.find('.synergy-hint').exists()).is.false;
+      await counts.trigger('focus');
+      const popup = document.querySelector('.played-card-popup')!;
+      expect(popup.textContent).contains('Corporations').contains('CEOs').contains('Preludes');
+      expect(Array.from(popup.querySelectorAll('b'), (node) => node.textContent)).deep.eq(['3', '2', '1', '1', '1', '8']);
+
+      await counts.setProps({cards: []});
+      expect(counts.findAll('.played-card-tile').map((tile) => tile.text())).deep.eq(['0', '0', '0']);
+      expect(counts.get('.played-cards-count').text()).eq('0');
+      expect(popup.querySelectorAll('b')).has.length(4);
+      expect(popup.querySelector('small')).eq(null);
+      await counts.trigger('keydown', {key: 'Escape'});
+      expect(document.querySelector('.played-card-popup')).eq(null);
+    } finally {
+      counts.unmount();
+    }
   });
 
   it('does not show spectator hand control to a spectator', () => {

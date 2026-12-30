@@ -23,10 +23,10 @@
       </div>
       <PlayerResources :conglomeratesExpansion="playerView.game.gameOptions.expansions.conglomerates" :player="player" />
       <div class="player-played-cards">
+        <PlayedCardCounts :cards="player.tableau" />
         <!-- No click handler of its own: the click bubbles up to the bar; button stays for keyboard use -->
         <button type="button" class="btn btn-tiny btn-rounded played-cards-button">
           <span>{{ $t(wrybitButtonLabel()) }}</span>
-          <span class="played-cards-count">{{ numberOfPlayedCards }}</span>
         </button>
       </div>
       <TagBuffs class="tag-display player-board-blue-action-counter" :buffs="actionDetails"

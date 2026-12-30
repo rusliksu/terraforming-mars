@@ -52,9 +52,9 @@
           <span class="players-table-counter" data-test="tr">{{ player.terraformRating }}</span>
         </div>
         <div class="players-table-cell players-table-cell--score">
-          <div class="tag-count tag-cards tag-type-main tooltip tooltip-bottom" :data-tooltip="$t('Played cards')"></div>
+          <PlayedCardCounts :cards="player.tableau" compact />
           <!-- No own click handler: the click bubbles up to the row; the button stays for keyboard use -->
-          <button type="button" class="players-table-played" :aria-label="$t('Played cards')" data-test="played-cards">{{ player.tableau.length }}</button>
+          <button type="button" class="players-table-played" :aria-label="$t('Played Cards') + ' ' + player.tableau.length" data-test="played-cards">{{ player.tableau.length }}</button>
         </div>
       </template>
     </template>
@@ -97,6 +97,7 @@ import {togglePlayerCards} from '@/client/wrybit/visuals/common/playerCardsToggl
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
 import {availableActionBuffs, buildTagBuffs} from '@/client/components/overview/tagBuffs';
 import HandDiscount from '@/client/components/overview/HandDiscount.vue';
+import PlayedCardCounts from '@/client/components/overview/PlayedCardCounts.vue';
 import {vueRoot} from '@/client/components/vueRoot';
 
 export default defineComponent({
@@ -106,6 +107,7 @@ export default defineComponent({
   components: {
     PlayerIdentity,
     HandDiscount,
+    PlayedCardCounts,
     TagBuffs,
     PlayersTableGoods,
     PlayerTagSubstitution,

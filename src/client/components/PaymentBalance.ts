@@ -18,6 +18,19 @@ export type PaymentBalance = {
 
 export type BalanceRow = {unit: SpendableResource, items: ReadonlyArray<PaymentBalance>};
 
+/** Group repeated payouts from a single source the same way in the price and the balance. */
+export function rebatesByResource(card: CardModel): Map<Resource, Map<string, number>> {
+  const rebates = new Map<Resource, Map<string, number>>();
+  for (const {source, resources} of card.playCost?.rebates ?? []) {
+    for (const {resource, amount} of resources) {
+      const sources = rebates.get(resource) ?? new Map<string, number>();
+      sources.set(source, (sources.get(source) ?? 0) + amount);
+      rebates.set(resource, sources);
+    }
+  }
+  return rebates;
+}
+
 /** Collects stock changes and rebates for the selected project, including non-payment resources. */
 export function projectBalanceChanges(card: CardModel, stock: Units): Array<ProjectBalanceChange> {
   const changes: Array<ProjectBalanceChange> = [];
@@ -28,8 +41,8 @@ export function projectBalanceChanges(card: CardModel, stock: Units): Array<Proj
   for (const {resource, amount, source} of card.stockChanges ?? []) {
     add(resource, amount, source);
   }
-  for (const {source, resources} of card.playCost?.rebates ?? []) {
-    for (const {resource, amount} of resources) {
+  for (const [resource, sources] of rebatesByResource(card)) {
+    for (const [source, amount] of sources) {
       add(resource, amount, source);
     }
   }

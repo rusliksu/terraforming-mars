@@ -1,7 +1,6 @@
 <template>
-  <div v-if="impact?.length || card.playCost" class="card-impact-frame" role="status">
-    <ProjectCostPreview v-if="card.playCost && card.calculatedCost !== undefined" :preview="card.playCost"
-      :cost="card.calculatedCost" :reds="card.additionalProjectCosts?.redsCost" />
+  <div v-if="impact?.length || price" class="card-impact-frame" role="status">
+    <ProjectCostPreview v-if="price" v-bind="price" />
     <strong v-if="impact?.length" class="card-impact-heading">{{ $t('Card impact') }}</strong>
     <div v-if="impact?.length" class="card-impact">
       <div v-for="(line, index) in impact" :key="index" class="card-impact-line">
@@ -32,6 +31,7 @@
 <script setup lang="ts">
 import {computed} from 'vue';
 import {CardModel} from '@/common/models/CardModel';
+import {rebatesByResource} from '@/client/components/PaymentBalance';
 import ProjectCostPreview from '@/client/components/cardImpact/ProjectCostPreview.vue';
 import {CardImpactAmount, CardImpactResource} from '@/common/models/CardImpact';
 import CardImpactBasis from '@/client/components/cardImpact/CardImpactBasis.vue';
@@ -39,6 +39,18 @@ import {impactIconClass} from '@/client/components/cardImpact/cardImpactIcons';
 
 const props = defineProps<{card: CardModel}>();
 const impact = computed(() => props.card.impact);
+const price = computed(() => {
+  const {calculatedCost: cost, playCost, additionalProjectCosts} = props.card;
+  if (!playCost || cost === undefined) {
+    return undefined;
+  }
+  const reds = additionalProjectCosts?.redsCost;
+  const rebates = rebatesByResource(props.card).get('megacredits');
+  if (!playCost.changes.length && !reds && !rebates) {
+    return undefined;
+  }
+  return {base: playCost.base, changes: playCost.changes, cost, reds, rebates};
+});
 
 const signed = (amount: number) => (amount < 0 ? '−' : '+') + Math.abs(amount);
 const iconClass = (resource: CardImpactResource) => impactIconClass(resource);

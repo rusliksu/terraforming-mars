@@ -41,7 +41,7 @@
           <div v-for="({unit, items}, index) in binding.balanceRows" :key="unit" class="payments_rest"
             :class="{'payments_rest--extra': hasCurrencyChoice && index >= visibleUnits.length}" :style="{gridRow: index + 2}">
             <PaymentRemainder v-for="balance in items" :key="balance.unit" :balance="balance"
-              :class="{'payments_rest--empty': balance.remaining === 0}" :description="binding.descriptions[balance.unit]" />
+              :class="{'payments_rest--empty': balance.remaining === 0 && !balance.changes.length}" :description="binding.descriptions[balance.unit]" />
           </div>
 
           <!-- Total: only whether the split fits (green), falls short (red) or overpays (yellow) – the amounts are in the rows -->

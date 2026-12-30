@@ -46,7 +46,7 @@
           <td v-if="project" class="project-payment-rest">
             <span class="project-payment-label" v-i18n>Left over</span>
             <PaymentRemainder v-for="balance in items" :key="balance.unit" :balance="balance"
-              :class="{'is-empty': balance.remaining === 0, 'is-negative': balance.remaining < 0}" :description="descriptions[balance.unit]" />
+              :class="{'is-empty': balance.remaining === 0 && !balance.changes.length, 'is-negative': balance.remaining < 0}" :description="descriptions[balance.unit]" />
           </td>
         </tr>
         <tr v-if="!project || !balanceRows.length" :class="totalSpentClass()">
@@ -78,7 +78,7 @@ import {getPreferences} from '@/client/utils/PreferencesManager';
 import AppButton from '@/client/components/common/AppButton.vue';
 import PaymentUnitComponent from '@/client/components/PaymentUnit.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
-import {paymentBalanceRows, ProjectGain} from '@/client/components/PaymentBalance';
+import {paymentBalanceRows, ProjectBalanceChange} from '@/client/components/PaymentBalance';
 import PaymentRemainder from '@/client/components/PaymentRemainder.vue';
 import {computeDefaultPayment} from '@/client/components/PaymentDefaults';
 import {sum} from '@/common/utils/utils';
@@ -151,7 +151,7 @@ export default defineComponent({
   },
   props: {
     project: Boolean,
-    gains: Array as PropType<ReadonlyArray<ProjectGain>>,
+    balanceChanges: Array as PropType<ReadonlyArray<ProjectBalanceChange>>,
     cost: {
       type: Number,
       required: true,
@@ -192,7 +192,7 @@ export default defineComponent({
       return this.order.filter((unit) => this.ledger[unit]?.available > 0);
     },
     balanceRows() {
-      return paymentBalanceRows(this.availableUnits, this.ledger, this.payment, this.gains);
+      return paymentBalanceRows(this.availableUnits, this.ledger, this.payment, this.balanceChanges);
     },
     presentationBinding(): PaymentFormBinding {
       const pending = this.pendingOverpayment;

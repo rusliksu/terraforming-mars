@@ -44,7 +44,7 @@
       :cost="cost"
       :order="order"
       :ledger="ledger"
-      :gains="gains"
+      :balanceChanges="balanceChanges"
       :showsave="showsave"
       :buttonLabel="playerinput.buttonLabel"
       :itemName="cardName"
@@ -71,7 +71,7 @@ import WarningsComponent from '@/client/components/WarningsComponent.vue';
 import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
 import PaymentForm from '@/client/components/PaymentForm.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
-import {projectGains} from '@/client/components/PaymentBalance';
+import {projectBalanceChanges} from '@/client/components/PaymentBalance';
 import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
 import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
 import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
@@ -145,8 +145,8 @@ export default defineComponent({
     ledger(): Ledger {
       return this.buildLedger(this.order, this.reserveUnits);
     },
-    gains() {
-      return this.isProjectCard && this.card ? projectGains(this.card, this.playerView.thisPlayer) : [];
+    balanceChanges() {
+      return this.isProjectCard && this.card ? projectBalanceChanges(this.card, this.playerView.thisPlayer) : [];
     },
     tags(): ReadonlyArray<Tag> {
       return this.card !== undefined ? (getClientCard(this.card)?.tags ?? []) : [];

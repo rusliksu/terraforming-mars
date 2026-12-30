@@ -13,7 +13,7 @@ describe('permanent payment controller presentation', () => {
     const wrapper = mount(PaymentForm, {...globalConfig, props: {
       project: true, cost: 14, order: ['titanium', 'megacredits'],
       ledger: {...newDefaultLedger(), titanium: {available: 2, rate: 3}, megacredits: {available: 30, rate: 1}},
-      gains: [
+      balanceChanges: [
         {unit: 'titanium', stock: 2, amount: 2, source: 'Asteroid'},
         {unit: 'megacredits', stock: 30, amount: 3, source: 'Optimal Aerobraking'},
         {unit: 'heat', stock: 5, amount: 3, source: 'Optimal Aerobraking'},
@@ -41,7 +41,7 @@ describe('permanent payment controller presentation', () => {
     const wrapper = mount(PaymentForm, {...globalConfig, props: {
       project: true, cost: 14, order: ['titanium', 'megacredits'],
       ledger: {...newDefaultLedger(), titanium: {available: 5, rate: 3}},
-      gains: [
+      balanceChanges: [
         {unit: 'titanium', stock: 5, amount: 2, source: 'Asteroid'},
         {unit: 'megacredits', stock: 0, amount: 3, source: 'Optimal Aerobraking'},
         {unit: 'heat', stock: 5, amount: 3, source: 'Optimal Aerobraking'},

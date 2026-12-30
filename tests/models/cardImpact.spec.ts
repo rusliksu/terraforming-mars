@@ -8,7 +8,7 @@ import {Tag} from '../../src/common/cards/Tag';
 import {IGame} from '../../src/server/IGame';
 import {TestPlayer} from '../TestPlayer';
 import {testGame} from '../TestGame';
-import {addCity, runAllActions, setOxygenLevel, setTemperature} from '../TestingUtils';
+import {addCity, maxOutOceans, runAllActions, setOxygenLevel, setTemperature} from '@tests/TestingUtils';
 import {Insects} from '../../src/server/cards/base/Insects';
 import {PowerGrid} from '../../src/server/cards/base/PowerGrid';
 import {Worms} from '../../src/server/cards/base/Worms';
@@ -31,6 +31,14 @@ import {ProtectedHabitats} from '../../src/server/cards/base/ProtectedHabitats';
 import {Virus} from '../../src/server/cards/base/Virus';
 import {Birds} from '../../src/server/cards/base/Birds';
 import {Greenhouses} from '@/server/cards/base/Greenhouses';
+import {Moss} from '@/server/cards/base/Moss';
+import {NitrophilicMoss} from '@/server/cards/base/NitrophilicMoss';
+import {Potatoes} from '@/server/cards/promo/Potatoes';
+import {Microbitic} from '@/server/cards/sillyfication/Microbitic';
+import {GuerillaEcologists} from '@/server/cards/underworld/GuerillaEcologists';
+import {ViralEnhancers} from '@/server/cards/base/ViralEnhancers';
+import {Manutech} from '@/server/cards/venusNext/Manutech';
+import {ImportedGHG} from '@/server/cards/base/ImportedGHG';
 import {OptimalAerobraking} from '@/server/cards/base/OptimalAerobraking';
 import {Payment} from '@/common/inputs/Payment';
 import {cardsToModel} from '@/server/models/ModelUtils';
@@ -57,12 +65,12 @@ describe('cardImpact', () => {
     const asteroid = new Asteroid();
     const choice = new SelectProjectCardToPlay(player, [asteroid, new DeimosDown()], {enabled: [true, false]}).andThen(() => undefined);
     const [card, disabled] = choice.toModel(player).cards;
-    expect(card.stockGains).deep.eq({titanium: 2});
+    expect(card.stockChanges).deep.eq([{source: asteroid.name, resource: 'titanium', amount: 2}]);
     expect(card.playCost?.rebates).deep.eq([{source: aerobraking.name, resources: [
       {resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3},
     ]}]);
-    expect(disabled.stockGains).eq(undefined);
-    expect(cardsToModel(player, [asteroid], {showCalculatedCost: true})[0].stockGains).eq(undefined);
+    expect(disabled.stockChanges).eq(undefined);
+    expect(cardsToModel(player, [asteroid], {showCalculatedCost: true})[0].stockChanges).eq(undefined);
     expect([player.megaCredits, player.titanium, player.heat]).deep.eq([44, 0, 5]);
     choice.process({type: 'projectCard', card: asteroid.name, payment: Payment.of({megacredits: 14})});
     runAllActions(game);
@@ -75,7 +83,43 @@ describe('cardImpact', () => {
     opponent.megaCredits = 10;
     const cards = [new Greenhouses(), new Mine(), new MartianRails(), new HiredRaiders()];
     const models = new SelectProjectCardToPlay(player, cards).toModel(player).cards;
-    expect(models.map((card) => card.stockGains)).deep.eq([{plants: 2}, undefined, undefined, undefined]);
+    expect(models.map((card) => card.stockChanges)).deep.eq([
+      [{source: cards[0].name, resource: 'plants', amount: 2}], undefined, undefined, undefined,
+    ]);
+  });
+
+  it('deducts plants consumed during play even when Viral Enhancers pays the last plant', () => {
+    maxOutOceans(player, 3);
+    player.megaCredits = 20;
+    player.plants = 1;
+    player.playedCards.push(new ViralEnhancers());
+    const moss = new NitrophilicMoss();
+    const choice = new SelectProjectCardToPlay(player, [moss]).andThen(() => undefined);
+    const [model] = choice.toModel(player).cards;
+    expect(model.stockChanges).deep.eq([{source: moss.name, resource: 'plants', amount: -2}]);
+    expect(model.playCost?.rebates[0].resources).deep.eq([{resource: 'plants', amount: 1}]);
+    choice.process({type: 'projectCard', card: moss.name, payment: Payment.of({megacredits: 8})});
+    runAllActions(game);
+    expect(player.plants).eq(0);
+    const others = [new Moss(), new Potatoes(), new Microbitic(), new GuerillaEcologists()];
+    const models = new SelectProjectCardToPlay(player, others).toModel(player).cards;
+    expect(models.map((card) => card.stockChanges?.[0].amount)).deep.eq([-1, -2, -2, -4]);
+  });
+
+  it('counts immediate Manutech stock once, including track bonuses but excluding optional production', () => {
+    const manutech = new Manutech();
+    player.playedCards.push(manutech);
+    const gas = new ImportedGHG();
+    setTemperature(game, -26);
+    const cards = [gas, new Asteroid(), new Insulation(), new RoboticWorkforce()];
+    const models = new SelectProjectCardToPlay(player, cards).toModel(player).cards;
+    expect(models[0].stockChanges).deep.eq([
+      {source: gas.name, resource: 'heat', amount: 3},
+      {source: manutech.name, resource: 'heat', amount: 1},
+    ]);
+    expect(models[1].stockChanges).deep.include({source: manutech.name, resource: 'heat', amount: 1});
+    expect(models[2].stockChanges).eq(undefined);
+    expect(models[3].stockChanges).eq(undefined);
   });
 
   it('counts wild tags into "per tag" production and matches the real play', () => {

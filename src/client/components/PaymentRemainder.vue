@@ -1,18 +1,20 @@
 <template>
-  <SynergyTooltip :enabled="balance.gains.length > 0" hasBadge verticalAnchor="[data-payment-balances]" popupClass="payment-balance-popup"
-    class="payment-remainder" :class="{'payment-remainder--gain': balance.gains.length}">
+  <SynergyTooltip :enabled="balance.changes.length > 0" hasBadge verticalAnchor="[data-payment-balances]" popupClass="payment-balance-popup"
+    class="payment-remainder" :class="{'payment-remainder--changed': balance.changes.length, 'payment-loss': lost > gained}">
     <span :data-test="'rest-' + balance.unit">{{ balance.remaining }}</span>
     <i class="resource-icon payments-type-smallicon" :class="iconClass(balance.unit)" :aria-label="$t(description)"></i>
     <template #popup>
       <div class="payment-breakdown">
-        <div v-for="({source, amount}, index) in balance.gains" :key="index" class="payment-source">
+        <div v-for="({source, amount}, index) in balance.changes" :key="index" class="payment-source">
           <span>{{ $t(source) }}</span>
-          <b>+{{ amount }}</b>
+          <b :class="{'payment-loss': amount < 0}">{{ amount < 0 ? '−' : '+' }}{{ Math.abs(amount) }}</b>
         </div>
         <div class="payment-equation">
           {{ balance.available }}
           <template v-if="balance.paid">− {{ balance.paid }}</template>
-          + {{ gained }} = <b>{{ balance.remaining }}</b>
+          <template v-if="gained">+ {{ gained }}</template>
+          <template v-if="lost">− {{ lost }}</template>
+          = <b :class="{'payment-loss': lost > gained}">{{ balance.remaining }}</b>
           <i class="resource-icon" :class="iconClass(balance.unit)" :aria-label="$t(description)"></i>
         </div>
       </div>
@@ -28,7 +30,8 @@ import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
 import {sum} from '@/common/utils/utils';
 
 const props = defineProps<{balance: PaymentBalance, description: string}>();
-const gained = computed(() => sum(props.balance.gains.map((gain) => gain.amount)));
+const gained = computed(() => sum(props.balance.changes.map(({amount}) => Math.max(0, amount))));
+const lost = computed(() => sum(props.balance.changes.map(({amount}) => Math.max(0, -amount))));
 </script>
 
 <style scoped lang="less">
@@ -40,7 +43,7 @@ const gained = computed(() => sum(props.balance.gains.map((gain) => gain.amount)
   white-space: nowrap;
 }
 
-.payment-remainder--gain {
+.payment-remainder--changed {
   color: #94ebbb;
 
   > span {
@@ -55,8 +58,10 @@ const gained = computed(() => sum(props.balance.gains.map((gain) => gain.amount)
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
 
-  b {color: #94ebbb;}
+  b:not(.payment-loss) {color: #94ebbb;}
 }
+
+.payment-loss {color: #ffba97;}
 
 .payment-source {
   display: flex;

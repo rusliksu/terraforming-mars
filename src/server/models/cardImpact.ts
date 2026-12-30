@@ -5,6 +5,7 @@ import {Tag} from '../../common/cards/Tag';
 import {Phase} from '../../common/Phase';
 import {Units} from '../../common/Units';
 import {ALL_RESOURCES} from '@/common/Resource';
+import {ProjectStockChange} from '@/common/models/CardModel';
 import {GlobalParameterTracks} from '../boards/GlobalParameterTracks';
 import {IPlayer} from '../IPlayer';
 import {IProjectCard} from '../cards/IProjectCard';
@@ -89,26 +90,60 @@ function canPreviewCount(player: IPlayer, count: Countable): count is Exclude<Co
   return typeof count !== 'number' && count.nextToThis === undefined && (count.moon === undefined || player.game.moonData !== undefined);
 }
 
-/** Returns the project's immediate stock gains that are known before choosing a payment. */
-export function projectStockGains(player: IPlayer, card: IProjectCard): Partial<Units> | undefined {
+// These projects spend plants in bespokePlay because played-card effects can cover the cost.
+// The payment ledger does not reserve those plants.
+const PLANTS_SPENT_ON_PLAY: Partial<Record<CardName, number>> = {
+  [CardName.MOSS]: 1,
+  [CardName.NITROPHILIC_MOSS]: 2,
+  [CardName.POTATOES]: 2,
+  [CardName.MICROBITIC]: 2,
+  [CardName.GUERILLA_ECOLOGISTS]: 4,
+};
+
+/** Returns the stock changes known before choosing a payment, without running any play hooks. */
+export function projectStockChanges(player: IPlayer, card: IProjectCard, impact: ReadonlyArray<CardImpactLine> = []): Array<ProjectStockChange> {
+  const changes: Array<ProjectStockChange> = [];
+  const plants = PLANTS_SPENT_ON_PLAY[card.name];
+  if (plants) {
+    changes.push({source: card.name, resource: 'plants', amount: -plants});
+  }
   const behavior = card.behavior;
-  if (!behavior?.stock || behavior.spend || behavior.removeResourcesFromAnyCard) {
-    return undefined;
+  const manutech = player.tableau.has(CardName.MANUTECH);
+  if ((!behavior?.stock && !manutech) || behavior?.spend || behavior?.removeResourcesFromAnyCard) {
+    return changes;
   }
   const counter = new Counter(player, card);
-  const gains: Partial<Units> = {};
-  for (const resource of ALL_RESOURCES) {
-    const value = behavior.stock[resource];
-    if (value === undefined || (typeof value !== 'number' &&
-        (!canPreviewCount(player, value) || value.floaters || value.resourcesHere))) {
-      continue;
+  function collect(source: CardName, units?: Partial<CountableUnits>) {
+    if (!units) {
+      return;
     }
-    const amount = counter.count(value);
-    if (amount > 0) {
-      gains[resource] = amount;
+    for (const resource of ALL_RESOURCES) {
+      const value = units[resource];
+      if (value === undefined || (typeof value !== 'number' &&
+          (!canPreviewCount(player, value) || value.floaters || value.resourcesHere))) {
+        continue;
+      }
+      const amount = counter.count(value);
+      if (amount > 0) {
+        changes.push({source, resource, amount});
+      }
     }
   }
-  return Object.keys(gains).length ? gains : undefined;
+  collect(card.name, behavior?.stock);
+  if (manutech) {
+    collect(CardName.MANUTECH, behavior?.production);
+    for (const {basis, gains} of impact) {
+      if (basis.type !== 'trackBonus' && basis.type !== 'threshold') {
+        continue;
+      }
+      for (const {resource, production, amount} of gains) {
+        if (production && amount > 0 && (resource === 'heat' || resource === 'plants')) {
+          changes.push({source: CardName.MANUTECH, resource, amount});
+        }
+      }
+    }
+  }
+  return changes;
 }
 
 function behaviorImpact(player: IPlayer, card: ICard, behavior: Behavior, action: boolean): Array<CardImpactLine> {

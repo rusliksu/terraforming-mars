@@ -102,7 +102,7 @@ describe('SelectProjectCardToPlay', () => {
   it('adds project gains and each rebate to the right stock without offering them for payment', async () => {
     const wrapper = setupCardForPurchase(CardName.ASTEROID, 14, {megacredits: 44, titanium: 0, heat: 5}, {
       cards: [{
-        name: CardName.ASTEROID, calculatedCost: 14, stockGains: {titanium: 2},
+        name: CardName.ASTEROID, calculatedCost: 14, stockChanges: [{source: CardName.ASTEROID, resource: 'titanium', amount: 2}],
         playCost: {base: 14, changes: [], rebates: [
           {source: CardName.OPTIMAL_AEROBRAKING, resources: [{resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3}]},
           {source: CardName.MEDIA_GROUP, resources: [{resource: 'megacredits', amount: 3}]},
@@ -123,11 +123,27 @@ describe('SelectProjectCardToPlay', () => {
 
   it('shows stock gains on a free project with no payment options', async () => {
     const wrapper = setupCardForPurchase(CardName.INVESTMENT_LOAN, 0, {megacredits: 0}, {
-      cards: [{name: CardName.INVESTMENT_LOAN, calculatedCost: 0, stockGains: {megacredits: 10}}],
+      cards: [{name: CardName.INVESTMENT_LOAN, calculatedCost: 0,
+        stockChanges: [{source: CardName.INVESTMENT_LOAN, resource: 'megacredits', amount: 10}]}],
     });
     await wrapper.vm.$nextTick();
     expect(wrapper.get('[data-test=rest-megacredits]').text()).eq('10');
     expect(wrapper.find('[data-test=megacredits]').exists()).is.false;
+  });
+
+  it('shows the remaining plants after the project consumes a rebate', async () => {
+    const wrapper = setupCardForPurchase(CardName.NITROPHILIC_MOSS, 8, {megacredits: 20, plants: 1}, {
+      cards: [{
+        name: CardName.NITROPHILIC_MOSS, calculatedCost: 8,
+        stockChanges: [{source: CardName.NITROPHILIC_MOSS, resource: 'plants', amount: -2}],
+        playCost: {base: 8, changes: [], rebates: [
+          {source: CardName.VIRAL_ENHANCERS, resources: [{resource: 'plants', amount: 1}]},
+        ]},
+      }],
+    });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('[data-test=rest-plants]').text()).eq('0');
+    expect(wrapper.find('[data-test=plants]').exists()).is.false;
   });
 
   it('using heat', async () => {

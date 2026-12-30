@@ -2,59 +2,56 @@ import {Ledger} from '@/client/components/PaymentLedger';
 import {Payment} from '@/common/inputs/Payment';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import {CardModel} from '@/common/models/CardModel';
-import {ALL_RESOURCES, Resource} from '@/common/Resource';
+import {Resource} from '@/common/Resource';
 import {Units} from '@/common/Units';
 
-type Gain = {source: string, amount: number};
-export type ProjectGain = Gain & {unit: Resource, stock: number};
+type StockChange = {source: string, amount: number};
+export type ProjectBalanceChange = StockChange & {unit: Resource, stock: number};
 
 export type PaymentBalance = {
   unit: SpendableResource;
   available: number;
   paid: number;
-  gains: Array<Gain>;
+  changes: Array<StockChange>;
   remaining: number;
 };
 
 export type BalanceRow = {unit: SpendableResource, items: ReadonlyArray<PaymentBalance>};
 
-/** Collects immediate gains and rebates for the selected project, including non-payment resources. */
-export function projectGains(card: CardModel, stock: Units): Array<ProjectGain> {
-  const gains: Array<ProjectGain> = [];
+/** Collects stock changes and rebates for the selected project, including non-payment resources. */
+export function projectBalanceChanges(card: CardModel, stock: Units): Array<ProjectBalanceChange> {
+  const changes: Array<ProjectBalanceChange> = [];
   function add(unit: Resource, amount: number, source: string) {
     const available = Math.max(0, stock[unit] - (card.reserveUnits?.[unit] ?? 0));
-    gains.push({unit, amount, source, stock: available});
+    changes.push({unit, amount, source, stock: available});
   }
-  for (const unit of ALL_RESOURCES) {
-    const amount = card.stockGains?.[unit];
-    if (amount) {
-      add(unit, amount, card.name);
-    }
+  for (const {resource, amount, source} of card.stockChanges ?? []) {
+    add(resource, amount, source);
   }
   for (const {source, resources} of card.playCost?.rebates ?? []) {
     for (const {resource, amount} of resources) {
       add(resource, amount, source);
     }
   }
-  return gains;
+  return changes;
 }
 
 /** Aligns each payment with its balance and groups additional resources together. */
 export function paymentBalanceRows(units: ReadonlyArray<SpendableResource>, ledger: Ledger, payment: Payment,
-  gains: ReadonlyArray<ProjectGain> = []): Array<BalanceRow> {
+  changes: ReadonlyArray<ProjectBalanceChange> = []): Array<BalanceRow> {
   const balances: Array<PaymentBalance> = units.map((unit) => {
     const available = ledger[unit].available;
     const paid = payment[unit];
-    return {unit, available, paid, gains: [], remaining: available - paid};
+    return {unit, available, paid, changes: [], remaining: available - paid};
   });
-  for (const {unit, stock, source, amount} of gains) {
+  for (const {unit, stock, source, amount} of changes) {
     let balance = balances.find((row) => row.unit === unit);
     if (!balance) {
-      balance = {unit, available: stock, paid: 0, gains: [], remaining: stock};
+      balance = {unit, available: stock, paid: 0, changes: [], remaining: stock};
       balances.push(balance);
     }
     if (balance.paid <= balance.available) {
-      balance.gains.push({source, amount});
+      balance.changes.push({source, amount});
       balance.remaining += amount;
     }
   }

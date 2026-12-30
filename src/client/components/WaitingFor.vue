@@ -554,7 +554,7 @@ export default defineComponent({
           return;
         }
         navigator.serviceWorker.ready.then((registration) => {
-          registration.showNotification(notificationTitle, notificationOptions);
+          return registration.showNotification(notificationTitle, notificationOptions);
         }).catch((err) => {
           // avoid promise going uncaught
           console.warn('Failed to display notification with serviceWorker', err);

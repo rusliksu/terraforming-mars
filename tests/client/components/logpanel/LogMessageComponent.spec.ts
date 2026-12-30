@@ -171,6 +171,19 @@ describe('LogMessageComponent', () => {
     expect(icon.attributes('aria-label')).is.eq('greenery');
   });
 
+  it('shows the victory point badge for a Titania reward without changing the saved log', () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} gained ${1} VP', [
+      {type: LogMessageDataType.PLAYER, value: 'blue'},
+      {type: LogMessageDataType.RAW_STRING, value: '2'},
+    ]);
+    const wrapper = mount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+
+    expect(wrapper.get('.markdown-icon-vp').attributes('aria-label')).eq('victory point');
+    expect(wrapper.text()).contains('gained 2');
+    expect(wrapper.text()).not.to.contain('VP');
+    expect(message.message).eq('${0} gained ${1} VP');
+  });
+
   it('renders global-parameter icons in a message', () => {
     const message = new LogMessage(
       LogMessageType.DEFAULT,

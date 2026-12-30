@@ -81,6 +81,12 @@ import {AI_RATING_CHOICES} from '@/client/components/logpanel/aiAnalysis/aiRatin
 
 // Keep stored log entries intact, including old games with plain-text counts.
 function withLogIcons({message, data}: Message): Message {
+  if (message === '${0} gained ${1} VP') {
+    return {
+      message: '${0} gained ${1}${2}',
+      data: [...data, {type: LogMessageDataType.MARKDOWN, value: ':i:vp:'}],
+    };
+  }
   if (message === '${0} ${1} ${2} card(s)' || message === '${0} ${1} ${2} card(s) for ${3}:r:mc:') {
     return {message: message.replace(' card(s)', ':i:card:'), data};
   }

@@ -119,7 +119,7 @@ describe('WaitingFor', () => {
         },
       },
       props: {
-        playerView: playerView as PlayerViewModel,
+        playerView: {...playerView, requestId: 'request-42'} as PlayerViewModel,
         waitingfor: {
           type: 'option',
           title: 'test',
@@ -134,10 +134,10 @@ describe('WaitingFor', () => {
       return Promise.resolve() as Promise<unknown>;
     }) as typeof wrapper.vm.fetchPlayerInput;
 
-    (wrapper.vm as any).onsave({type: 'option'});
+    wrapper.vm.onsave({type: 'option'});
 
     expect(requests).has.length(1);
-    expect(JSON.parse(requests[0].body)).deep.include({promptId: 'prompt-42'});
+    expect(JSON.parse(requests[0].body)).deep.include({promptId: 'prompt-42', requestId: 'request-42'});
   });
 
   it('shows "not your turn" when waitingfor is undefined', () => {

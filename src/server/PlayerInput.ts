@@ -1,3 +1,4 @@
+import {InputError} from '@/server/inputs/InputError';
 import {ICard} from './cards/ICard';
 import {Message} from '../common/logs/Message';
 import {PlayerInputType} from '../common/input/PlayerInputType';
@@ -100,7 +101,7 @@ export abstract class BasePlayerInput<T> implements PlayerInput {
 export function getCardFromPlayerInput<T extends ICard>(cards: ReadonlyArray<T>, cardName: string): {card: T, idx: number} {
   const idx = cards.findIndex((card) => card.name === cardName);
   if (idx === -1) {
-    throw new Error(`Card ${cardName} not found`);
+    throw new InputError(`Card ${cardName} not found`);
   }
   const card = cards[idx];
   return {card, idx};

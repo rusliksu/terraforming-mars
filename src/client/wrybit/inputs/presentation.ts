@@ -33,7 +33,7 @@ export type CardSelectionBinding = {
   selectionFull: boolean;
   count: number;
   canSave: boolean;
-  optionalMany: boolean;
+  showSkip: boolean;
   showSelectAll: boolean;
   allSelected: boolean;
   buttonLabel: string | Message;
@@ -43,6 +43,7 @@ export type CardSelectionBinding = {
   robotCard(card: CardModel): CardModel | undefined;
   select(cards: Array<CardModel>): void;
   toggleAll(): void;
+  skip(): void;
   save(): void;
 };
 

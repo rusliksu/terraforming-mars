@@ -2103,8 +2103,8 @@
 
     .card-content-wrapper > .card-content:not(.card-content-corporation) {
       display: grid;
-      grid-template-columns: 82px 120px;
-      column-gap: 18px;
+      grid-template-columns: max-content max-content;
+      column-gap: 10px;
       grid-template-rows: 28px 54px 54px auto 48px;
       justify-content: center;
       justify-items: center;
@@ -2116,14 +2116,10 @@
       }
       > .card-rows {
         margin-top: 0;
-        zoom: 0.58;
-        align-items: flex-end;
-        justify-self: end;
+        align-self: center;
 
         & + .card-rows {
           zoom: 0.9;
-          align-items: flex-start;
-          justify-self: start;
         }
       }
       // Keep the city and the greenery edge to edge in both layouts.

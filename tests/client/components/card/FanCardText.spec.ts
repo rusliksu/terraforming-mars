@@ -56,6 +56,14 @@ describe('Fan card captions', () => {
   });
 
   for (const component of [Card, WrybitCard]) {
+    it(`shows both Flying Garden production changes in one row in ${component.name}`, () => {
+      const wrapper = mount(component, {...globalConfig, props: {card: {name: CardName.FLYING_GARDEN}}});
+      const box = wrapper.get('.card-production-box');
+      expect(box.findAll('.card-production-box-row')).to.have.lengthOf(1);
+      expect(box.find('.card-resource-energy').exists()).is.true;
+      expect(box.find('.card-resource-plant').exists()).is.true;
+    });
+
     it(`shows both fighter thresholds and opens the complete Russian rules in ${component.name}`, async () => {
       PreferencesManager.INSTANCE.set('lang', 'ru');
       setTranslationsForTest({...solaris, ...ides, ...help, ...ui, ...captionsRu});

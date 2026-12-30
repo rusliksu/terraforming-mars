@@ -1,6 +1,6 @@
 <template>
-  <SynergyTooltip :enabled="enabled" :hasBadge="hasBadge" popupClass="hand-discount-tooltip" :class="{'player-tag-discount': !compact, 'hand-discount': enabled}">
-    <PlayerTagDiscount v-if="!compact && hasBadge" :amount="amount" :hasHint="hasExtraDiscounts" />
+  <SynergyTooltip :enabled="enabled" :hasBadge="hasBadge || !conditional.length" popupClass="hand-discount-tooltip" :class="{'player-tag-discount': !compact, 'hand-discount': enabled}">
+    <PlayerTagDiscount v-if="!compact && hasBadge" :amount="amount" :hasHint="conditional.length > 0" />
     <slot></slot>
     <template #popup>
       <DiscountList :sources="sources" :discounts="conditional" :rebates="rebates" />
@@ -24,7 +24,6 @@ const props = defineProps<{
 }>();
 
 const enabled = computed(() => Boolean(props.sources?.length || props.conditional.length || props.rebates?.length));
-const hasExtraDiscounts = computed(() => props.conditional.length > 0 || props.sources?.some((discount) => discount.tag !== undefined));
 const hasBadge = computed(() => {
   if (props.compact) {
     return props.amount > 0 || props.conditional.length > 0;

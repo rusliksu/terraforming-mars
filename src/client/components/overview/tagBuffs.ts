@@ -19,7 +19,9 @@ type IconRow = {condition: Array<ItemType>; result: Array<ItemType>};
 export type Synergy = {
   source: string;
   text?: string;
+  duration?: string;
   kind?: TagBuffKind | 'action';
+  hasAmountBadge?: boolean;
   icons: IconRow;
   minimum?: boolean;
 };
@@ -30,6 +32,10 @@ export type TagBuff = Synergy & {
 };
 
 export type TagBuffMap = Partial<Record<InterfaceTagsType, ReadonlyArray<TagBuff>>>;
+
+export function needsTagHint(buff: Synergy): boolean {
+  return buff.kind !== 'protection' && buff.kind !== 'discount' && !buff.hasAmountBadge;
+}
 
 type PrintedRule = IconRow & {action: boolean; text: string};
 const printedRules = new Map<CardName, Array<PrintedRule>>();
@@ -191,11 +197,19 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
       list.push(buff);
     }
   };
-  const hasTrigger = (key: string, source: string): boolean =>
-    (map[key] ?? []).some((entry) => entry.kind === 'trigger' && entry.source === source);
   const addUnlessTrigger = (key: string, buff: TagBuff): void => {
-    if (!hasTrigger(key, buff.source)) {
+    const printed = map[key]?.find((entry) => entry.kind === 'trigger' && entry.source === buff.source);
+    if (!printed) {
       add(key, buff);
+    } else if (buff.kind === 'discount' || buff.hasAmountBadge) {
+      // Keep the printed icons when the same payment is already shown on the tag.
+      printed.hasAmountBadge = true;
+    }
+  };
+  const protect = (source: string, ...tags: Array<Tag>) => {
+    const duration = source === CardName.ANTI_FRAUD_INVESTIGATION ? 'Until the end of this generation' : undefined;
+    for (const tag of tags) {
+      add(tag, {kind: 'protection', source, text: 'protected', duration, icons: {condition: [tagIcon(tag)], result: []}});
     }
   };
 
@@ -213,10 +227,12 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
       }
     }
 
-    if (card.name === CardName.PROTECTED_HABITATS) {
-      for (const tag of [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]) {
-        addUnlessTrigger(tag, {kind: 'protection', source: card.name, text: 'Protected', icons: {condition: [tagIcon(tag)], result: []}});
-      }
+    if (card.name === CardName.PROTECTED_HABITATS || card.name === CardName.PROTECTED_HABITATS_BETTER_MARS) {
+      protect(card.name, Tag.PLANT, Tag.MICROBE, Tag.ANIMAL);
+    } else if (card.name === CardName.ASTEROID_DEFLECTION_SYSTEM) {
+      protect(card.name, Tag.PLANT);
+    } else if (card.name === CardName.MARTIAN_RANGERS) {
+      protect(card.name, Tag.ANIMAL);
     }
     if (card.name === CardName.EARTH_EMBASSY) {
       for (const tag of [Tag.MOON, Tag.EARTH]) {
@@ -228,6 +244,14 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
       addUnlessTrigger(Tag.SCIENCE, {kind: 'substitution', source: card.name, text: 'Mars tags count as Science tags',
         icons: {condition: [tagIcon(Tag.MARS)], result: [tagIcon(Tag.SCIENCE)]}});
     }
+  }
+
+  // Hollandia can protect a player's plants without a protection card.
+  if (player.protectedResources?.plants === 'on' && !map[Tag.PLANT]?.some((buff) => buff.kind === 'protection')) {
+    protect('Deflection zone', Tag.PLANT);
+  }
+  if (view.game.resourceRemovalBlockedThisGeneration) {
+    protect(CardName.ANTI_FRAUD_INVESTIGATION, Tag.MICROBE, Tag.ANIMAL);
   }
 
   for (const {tag, source, amount} of cardDiscounts(player, view)) {
@@ -243,6 +267,7 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
     for (const tag of tags) {
       addUnlessTrigger(tag, {
         kind: 'rebate',
+        hasAmountBadge: rebate.tag !== undefined && rebate.resources.every((entry) => entry.resource === Resource.MEGACREDITS),
         icons: {condition: tags.map(tagIcon), result: rebate.resources.map(stockIcon)},
         source: rebate.source,
         text: rebateText(rebate.resources, rebate.condition),

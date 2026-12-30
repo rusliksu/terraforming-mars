@@ -45,4 +45,6 @@ export type Space = {
 
   /** This tile's co-owner. Used for The Moon's Hostile Takeover card. */
   coOwner?: IPlayer;
+  /** The off-world city adjacent to this extra space, including on the Venus surface. */
+  gardenCityId?: SpaceId;
 }

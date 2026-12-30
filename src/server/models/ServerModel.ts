@@ -601,6 +601,20 @@ export class Server {
       if (space.coOwner !== undefined) {
         model.coOwner = space.coOwner.color;
       }
+      if (Board.isCitySpace(space)) {
+        const garden = board.getAdjacentSpaces(space).find((adjacent) => adjacent.gardenCityId === space.id);
+        if (garden?.tile !== undefined) {
+          model.flyingGarden = {
+            id: garden.id,
+            spaceType: garden.spaceType,
+            x: garden.x,
+            y: garden.y,
+            bonus: garden.bonus,
+            tileType: garden.tile.tileType,
+            color: this.getColor(garden),
+          };
+        }
+      }
 
       return model;
     });

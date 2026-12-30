@@ -4,6 +4,7 @@ import {Card} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
 import {CardName} from '../../../common/cards/CardName';
 import {IPlayer} from '../../IPlayer';
+import {Board} from '../../boards/Board';
 import {Resource} from '../../../common/Resource';
 import {CardRenderer} from '../render/CardRenderer';
 
@@ -31,10 +32,10 @@ export class GreeneryEmbellishment extends Card implements IProjectCard {
 
   public override bespokePlay(player: IPlayer) {
     const board = player.game.board;
-    const greeneries = board.getGreeneries();
-    const count = board.getCities().filter(
-      (citySpace) => board.getAdjacentSpaces(citySpace).some((adjacent) => greeneries.includes(adjacent)),
-    ).length;
+    // A Flying Garden may have its only neighbor on the Venus board.
+    const count = new Set(board.getGreeneries().flatMap(
+      (greenery) => board.getAdjacentSpaces(greenery).filter(Board.isCitySpace),
+    )).size;
 
     if (count > 0) {
       player.production.add(Resource.MEGACREDITS, count * 2, {log: true});

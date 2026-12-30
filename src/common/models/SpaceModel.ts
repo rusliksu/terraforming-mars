@@ -24,6 +24,8 @@ export type SpaceModel = {
   cathedral?: true; // Absent or true
   nomads?: true; // Absent or true
   coOwner?: Color;
+  /** A separate, selectable colony attached to this off-world city. */
+  flyingGarden?: SpaceModel;
 
   undergroundResource?: UndergroundResourceToken;
   excavator?: Color;

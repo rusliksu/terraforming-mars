@@ -27,4 +27,5 @@ export interface SerializedSpace {
   undergroundResources?: UndergroundResourceToken;
   excavator?: PlayerId;
   coOwner?: PlayerId;
+  gardenCityId?: SpaceId;
 }

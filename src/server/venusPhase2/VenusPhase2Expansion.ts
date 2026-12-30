@@ -174,6 +174,13 @@ export class VenusPhase2Expansion {
           continue;
         }
         const type = space.tile.tileType;
+        if (Board.isCitySpace(space)) {
+          for (const neighbor of venusSurface.getAdjacentSpaces(space)) {
+            if (Board.isGreenerySpace(neighbor)) {
+              builder.setVictoryPoints('city', 1);
+            }
+          }
+        }
         if (type !== TileType.VENUS_GAS_MINE && type !== TileType.VENUS_CLOUD_CITY) {
           continue;
         }

@@ -24,6 +24,8 @@ export const OUTER_GROUPS: ReadonlyArray<OuterGroup> = [
     {id: SpaceName.DAWN_CITY, name: 'Dawn City', short: 'Dawn City'},
     {id: SpaceName.STRATOPOLIS, name: 'Stratopolis', short: 'Stratopolis'},
     {id: SpaceName.VENERA_BASE, name: 'Venera Base', short: 'Venera'},
+    {id: SpaceName.CLOUD_CITY_RA, name: 'Cloud City', short: 'Cloud City'},
+    {id: SpaceName.TROPOSPHERIC_CITY, name: 'Tropospheric City', short: 'Tropospheric City'},
   ]},
   {corner: 'bottom-right', title: 'Moon', spaces: [
     {id: SpaceName.LUNA_METROPOLIS, name: 'Luna Metropolis', short: 'Metropolis'},

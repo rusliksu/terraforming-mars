@@ -27,6 +27,13 @@
       <div v-if="space.excavator !== undefined" class="underground-excavator" :class="'underground-excavator--' + space.excavator"></div>
       <div v-if="space.spaceType === SpaceType.DEFLECTION_ZONE" class="board-space-type-deflection-zone"></div>
     </template>
+    <BoardSpace
+      v-if="space.flyingGarden && tileView === 'show'"
+      class="board-flying-garden"
+      :space="space.flyingGarden"
+      :tileView="tileView"
+      :title="$t('Flying Garden')"
+    />
     <div class="board-log-highlight" :data_log_highlight_id="space.id"></div>
   </div>
 </template>

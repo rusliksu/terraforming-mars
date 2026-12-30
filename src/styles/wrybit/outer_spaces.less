@@ -30,6 +30,18 @@
     align-items: flex-end;
   }
 
+  // The two Rob Antilles cities can bring the Venus column to six spaces.
+  .board-outer-group--top-right:has(> .board-space:nth-of-type(5)) {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    justify-items: end;
+    // Close to the equator only one hex fits between the temperature track and the edge.
+    .board-outer-group__title,
+    > .board-space:nth-of-type(n + 5) {
+      grid-column: 1 / -1;
+    }
+  }
+
   .board-outer-group__title {
     display: block;
     font-family: Prototype, sans-serif;

@@ -33,6 +33,7 @@ import {INVALID_RUN_ID} from '../../src/common/app/AppErrorId';
 import {runId} from '../../src/server/utils/server-ids';
 import {statusCode} from '@/common/http/statusCode';
 import {SelectCard} from '@/server/inputs/SelectCard';
+import {Server} from '@/server/models/ServerModel';
 import {Sponsors} from '@/server/cards/base/Sponsors';
 import {PowerPlant} from '@/server/cards/base/PowerPlant';
 
@@ -68,7 +69,7 @@ function newBotManager(options: {startError?: Error} = {}) {
   return {manager, starts};
 }
 import {FakeClock} from '../common/FakeClock';
-import {INVALID_REQUEST_ID, RESPONDING_TOO_QUICKLY} from '@/common/app/AppErrorId';
+import {INVALID_REQUEST_ID, STALE_PROMPT, RESPONDING_TOO_QUICKLY} from '@/common/app/AppErrorId';
 
 describe('PlayerInput', () => {
   let scaffolding: RouteTestScaffolding;
@@ -906,6 +907,50 @@ describe('PlayerInput', () => {
     expect(entry.decisionState.runId).eq(undefined);
   });
 
+  it('keeps the current card prompt after stale input and accepts a retry without reporting to Sentry', async () => {
+    const [game, player] = testGame(2);
+    await scaffolding.ctx.gameLoader.add(game);
+    const captures: Array<unknown> = [];
+    const handler = new PlayerInput((error) => captures.push(error));
+    const selected: Array<CardName> = [];
+    const prompt = new SelectCard('Choose', 'Save', [new Sponsors()]).andThen((cards) => {
+      selected.push(cards[0].name);
+      return undefined;
+    });
+    player.setWaitingFor(prompt);
+    const requestId = player.requestId;
+    const promptId = Server.getWaitingForPromptId(player);
+    expect(promptId).to.be.a('string');
+    expect(requestId).to.be.a('string');
+
+    async function submit(card: CardName, id = promptId) {
+      const request = new MockRequest();
+      const response = new MockResponse();
+      scaffolding.req = request;
+      scaffolding.url = '/player/input?id=' + player.id;
+      const post = scaffolding.post(handler, response);
+      await Promise.resolve();
+      request.emitString(JSON.stringify({type: 'card', cards: [card], promptId: id, requestId}));
+      request.emitter.emit('end');
+      await post;
+      return response;
+    }
+
+    const stale = await submit(CardName.SPONSORS, 'earlier');
+    expect(stale.statusCode).eq(statusCode.badRequest);
+    expect(JSON.parse(stale.content).id).eq(STALE_PROMPT);
+    const missing = await submit(CardName.WAVE_POWER);
+    expect(missing.statusCode).eq(statusCode.badRequest);
+    expect(JSON.parse(missing.content).message).contains('Card Wave Power not found');
+    expect(player.getWaitingFor()).eq(prompt);
+    expect(player.requestId).eq(requestId);
+    expect(Server.getWaitingForPromptId(player)).eq(promptId);
+    expect(selected).is.empty;
+    expect(captures).is.empty;
+
+    expect((await submit(CardName.SPONSORS)).statusCode).eq(statusCode.ok);
+    expect(selected).deep.eq([CardName.SPONSORS]);
+  });
 
   it('rejects a response to an earlier input', async () => {
     const player = TestPlayer.BLUE.newPlayer({beginner: true});

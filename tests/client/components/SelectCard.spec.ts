@@ -2,6 +2,7 @@ import {mount, shallowMount} from '@vue/test-utils';
 import {afterEach, vi} from 'vitest';
 import {expect} from 'chai';
 import {globalConfig} from './getLocalVue';
+import PlayerInputFactory from '@/client/components/PlayerInputFactory.vue';
 import SelectCard from '@/client/components/SelectCard.vue';
 import Card from '@/client/components/card/Card.vue';
 import {CardName} from '@/common/cards/CardName';
@@ -13,6 +14,74 @@ describe('SelectCard', () => {
   afterEach(() => {
     sessionStorage.clear();
     CardOrderStorage.updateCardOrder('p-blue-id', {});
+  });
+
+  function choice(min: number, max: number): SelectCardModel {
+    return {type: 'card', title: 'Choose', buttonLabel: 'Save', cards: [{name: CardName.WAVE_POWER}],
+      min, max, showOnlyInLearnerMode: false, selectBlueCardAction: false, showOwner: false, showSelectAll: false};
+  }
+
+  function mountChoice(min = 1, max = 1) {
+    const input = choice(min, max);
+    const save = vi.fn();
+    const wrapper = mount(SelectCard, {...globalConfig, props: {playerView: fakePlayerViewModel(), playerinput: input, onsave: save, showsave: true}});
+    return {wrapper, save, input};
+  }
+
+  it('keeps an equivalent offer but rejects a replaced pick at both save entry points', async () => {
+    const {wrapper, save, input} = mountChoice();
+    await wrapper.get('input').setValue(true);
+    await wrapper.setProps({playerinput: {...input, cards: [{name: CardName.WAVE_POWER}]}});
+    expect(wrapper.vm.getData()).deep.eq([CardName.WAVE_POWER]);
+    await wrapper.setProps({playerinput: {...input, cards: [{name: CardName.SPONSORS}]}});
+    const respond = vi.fn();
+    expect(wrapper.vm.saveData(undefined, respond)).eq('invalid');
+    expect(respond.mock.calls).is.empty;
+    expect(wrapper.vm.canSave()).is.false;
+    expect(wrapper.vm.getData()).deep.eq([]);
+    await wrapper.get('input').setValue(true);
+    await wrapper.get('[data-hotkey="confirm"]').trigger('click');
+    expect(save.mock.calls).deep.eq([[{type: 'card', cards: [CardName.SPONSORS]}]]);
+    wrapper.unmount();
+  });
+
+  it('blocks stale nested saves and accepts a deliberate empty selection', async () => {
+    const input = choice(0, 1);
+    const save = vi.fn();
+    const wrapper = mount(PlayerInputFactory, {...globalConfig, props: {playerView: fakePlayerViewModel(), playerinput: input, onsave: save, showsave: false}});
+    await wrapper.get('input').setValue(true);
+    await wrapper.setProps({playerinput: {...input, cards: [{name: CardName.SPONSORS}]}});
+    expect(await wrapper.vm.saveData()).eq('invalid');
+    expect(save.mock.calls).is.empty;
+    await wrapper.get('input').setValue(true);
+    await wrapper.get('input').setValue(false);
+    expect(await wrapper.vm.saveData()).eq('saved');
+    expect(save.mock.calls).deep.eq([[{type: 'card', cards: []}]]);
+    wrapper.unmount();
+  });
+
+  it('rejects duplicate and disabled picks even on direct submission', async () => {
+    const {wrapper, save, input} = mountChoice(1, 2);
+    await wrapper.setData({cards: [input.cards[0], input.cards[0]]});
+    expect(wrapper.vm.saveData()).eq('invalid');
+    await wrapper.setProps({playerinput: {...input, cards: [{name: CardName.WAVE_POWER, isDisabled: true}]}});
+    expect(wrapper.vm.getData()).deep.eq([]);
+    await wrapper.setData({cards: input.cards});
+    expect(wrapper.vm.saveData()).eq('invalid');
+    expect(save.mock.calls).is.empty;
+    wrapper.unmount();
+  });
+
+  it('requires explicit skip when an optional pick disappears', async () => {
+    const {wrapper, save, input} = mountChoice(0, 2);
+    expect(wrapper.vm.canSave()).is.true;
+    await wrapper.get('input').setValue(true);
+    await wrapper.setProps({playerinput: {...input, cards: [{name: CardName.SPONSORS}]}});
+    expect(wrapper.vm.saveData()).eq('invalid');
+    expect(save.mock.calls).is.empty;
+    await wrapper.get('[data-hotkey="cancel"]').trigger('click');
+    expect(save.mock.calls).deep.eq([[{type: 'card', cards: []}]]);
+    wrapper.unmount();
   });
 
   it('mounts without errors', () => {

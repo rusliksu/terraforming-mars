@@ -223,12 +223,13 @@ export default defineComponent({
       if (trySubmitGameShellInput(this.playerView as PlayerViewModel, out)) {
         return;
       }
+      const requestId = 'requestId' in this.playerView ? this.playerView.requestId : this.requestId;
       this.fetchPlayerInput(
         paths.PLAYER_INPUT + '?id=' + this.playerView.id,
         {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({runId: this.playerView.runId, promptId: this.waitingfor?.promptId, requestId: this.requestId, ...out}),
+          body: JSON.stringify({runId: this.playerView.runId, promptId: this.waitingfor?.promptId, requestId, ...out}),
         });
     },
     stepBack() {

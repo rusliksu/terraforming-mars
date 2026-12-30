@@ -15,6 +15,25 @@ import {handCardFilter, resetCardFilterState} from '@/client/wrybit/visuals/card
 describe('card selection presentation', () => {
   afterEach(() => resetCardFilterState());
 
+  it('blocks stale confirmation and submits a fresh pick through the Wrybit footer', async () => {
+    const input: SelectCardModel = {type: 'card', title: 'Choose', buttonLabel: 'Save', cards: [{name: CardName.WAVE_POWER}],
+      min: 0, max: 1, showOnlyInLearnerMode: false, selectBlueCardAction: false, showOwner: false, showSelectAll: false};
+    const save = vi.fn();
+    const wrapper = mount(SelectCard, {...globalConfig, props: {playerView: fakePlayerViewModel(), playerinput: input, onsave: save, showsave: true},
+      global: {...globalConfig.global, provide: {[INPUT_PRESENTATIONS as symbol]: computed(() => ({card: markRaw(SourceSelectCard)}))}}});
+    try {
+      await wrapper.get('input[type=checkbox]').setValue(true);
+      await wrapper.setProps({playerinput: {...input, cards: [{name: CardName.SPONSORS}]}});
+      await wrapper.get('[data-hotkey="confirm"]').trigger('click');
+      expect(save.mock.calls).is.empty;
+      await wrapper.get('input[type=checkbox]').setValue(true);
+      await wrapper.get('[data-hotkey="confirm"]').trigger('click');
+      expect(save.mock.calls).deep.eq([[{type: 'card', cards: [CardName.SPONSORS]}]]);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('keeps maximum picks editable after a fresh equal DTO and through classic return', async () => {
     const cards = [{name: CardName.ANTS}, {name: CardName.BIRDS}, {name: CardName.ASTEROID}];
     const input: SelectCardModel = {type: 'card', title: 'Sell patents', buttonLabel: 'Sell', cards,

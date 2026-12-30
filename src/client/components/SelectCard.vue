@@ -34,8 +34,8 @@
     <WarningsComponent :warnings="warnings" />
     <div v-if="showsave === true" class="nofloat select-card-actions">
       <AppButton v-if="showSelectAll" @click="toggleSelectAll" type="submit" :title="allSelected ? $t('Deselect All') : $t('Select All')" />
-      <AppButton :disabled="!canSave() || (isOptionalToManyCards && cardsSelected() === 0)" type="submit" hotkey="confirm" @click="saveData()" :title="buttonLabel()" />
-      <AppButton :disabled="isOptionalToManyCards && cardsSelected() > 0" v-if="isOptionalToManyCards" hotkey="cancel" @click="saveData()" type="submit" :title="$t('Skip this action')" />
+      <AppButton :disabled="!canSave() || (showSkip && cardsSelected() === 0)" type="submit" hotkey="confirm" @click="saveData()" :title="buttonLabel()" />
+      <AppButton v-if="showSkip" :disabled="cardsSelected() > 0" hotkey="cancel" @click="skip()" type="submit" :title="$t('Skip this action')" />
     </div>
   </div>
 </template>
@@ -73,6 +73,7 @@ type Owner = {
 type WidgetDataModel = {
   // The selected items
   cards: Array<CardModel>;
+  selectionExpired: boolean;
   warning: string | Message | undefined;
   warnings: ReadonlyArray<Warning> | undefined;
   owners: Map<CardName, Owner>,
@@ -109,6 +110,7 @@ export default defineComponent({
   data(): WidgetDataModel {
     return {
       cards: [],
+      selectionExpired: false,
       warning: undefined,
       owners: new Map(),
       warnings: undefined,
@@ -124,12 +126,24 @@ export default defineComponent({
     draftStep: {
       immediate: true,
       handler(step: string | undefined) {
+        const hadSelection = this.cards.length > 0;
         if (step !== undefined) {
           this.cards = restoreDraftSelection(this.playerView, step, this.playerinput);
         } else if (this.cards.length > 0) {
           this.cards = [];
         }
+        this.selectionExpired = hadSelection && this.cards.length === 0;
       },
+    },
+    selectableCards(available: Array<CardModel>) {
+      if (this.cards.length === 0) {
+        return;
+      }
+      const current = this.cards.map(({name}) => available.find((card) => card.name === name))
+        .filter((card) => card !== undefined);
+      // Losing the last pick must not turn a pending confirmation into a skip.
+      this.selectionExpired = current.length === 0;
+      this.cards = current;
     },
     cards() {
       if (this.draftStep !== undefined) {
@@ -154,16 +168,20 @@ export default defineComponent({
     },
 
     canSave() {
-      const len = this.getData().length;
-      if (len < this.playerinput.min) {
-        return false;
-      }
-      if (len > this.playerinput.max) {
-        return false;
-      }
-      return true;
+      const names = this.getData();
+      return !this.selectionExpired && names.length >= this.playerinput.min && names.length <= this.playerinput.max &&
+        new Set(names).size === names.length && names.every((name) => this.selectableCards.some((card) => card.name === name));
     },
-    saveData(_attempt?: SaveAttempt, respond?: (response: SelectCardResponse) => void) {
+    skip() {
+      if (this.cards.length === 0 && this.playerinput.min === 0) {
+        this.selectionExpired = false;
+        this.saveData();
+      }
+    },
+    saveData(_attempt?: SaveAttempt, respond?: (response: SelectCardResponse) => void): 'invalid' | void {
+      if (!this.canSave()) {
+        return 'invalid';
+      }
       const reply = respond ?? this.onsave;
       reply({type: 'card', cards: this.getData()});
     },
@@ -208,11 +226,7 @@ export default defineComponent({
       return this.playerView.thisPlayer.selfReplicatingRobotsCards?.find((r) => r.name === card.name);
     },
     toggleSelectAll() {
-      if (this.allSelected) {
-        this.cards = [];
-      } else {
-        this.cards = this.selectableCards.slice();
-      }
+      this.selection = this.allSelected ? [] : this.selectableCards.slice();
     },
     proposed(card: CardModel): boolean {
       return this.cards.some((selected) => selected.name === card.name);
@@ -225,7 +239,7 @@ export default defineComponent({
     },
     keepCurrentPick(card: CardModel) {
       if (card.isDisabled && this.currentPicks.has(card.name)) {
-        this.cards = [];
+        this.selection = [];
       }
     },
   },
@@ -255,6 +269,7 @@ export default defineComponent({
         return this.cards;
       },
       set(cards: Array<CardModel>) {
+        this.selectionExpired = false;
         this.cards = this.singlePick ? cards.slice(-1) : cards;
       },
     },
@@ -318,22 +333,20 @@ export default defineComponent({
       return {
         playerView: this.playerView, playerinput: this.playerinput, showtitle: this.showtitle, showsave: this.showsave,
         orderedCards, selected: this.cards, count: this.cardsSelected(),
-        optionalMany: this.isOptionalToManyCards, showSelectAll: this.showSelectAll, allSelected: this.allSelected,
+        showSkip: this.showSkip, showSelectAll: this.showSelectAll, allSelected: this.allSelected,
         buttonLabel: this.buttonLabel(), warning: this.warning, warnings: this.warnings,
         owner: (card) => this.getOwner(card), robotCard: (card) => this.robotCard(card),
         canSave: this.canSave(), selectionFull: this.selectionFull, select: (cards) => {
           this.selection = cards;
         },
-        toggleAll: () => this.toggleSelectAll(), save: () => this.saveData(),
+        toggleAll: () => this.toggleSelectAll(), save: () => this.saveData(), skip: () => this.skip(),
       };
     },
-    isOptionalToManyCards(): boolean {
-      return this.playerinput.max !== undefined &&
-             this.playerinput.max > 1 &&
-             this.playerinput.min === 0;
+    showSkip(): boolean {
+      return this.playerinput.min === 0 && (this.playerinput.max > 1 || this.selectionExpired);
     },
     selectableCards(): Array<CardModel> {
-      return this.playerinput.cards.filter((card) => !card.isDisabled);
+      return (this.playerinput.cards ?? []).filter((card) => !card.isDisabled);
     },
     showSelectAll(): boolean {
       return this.playerinput.showSelectAll === true &&

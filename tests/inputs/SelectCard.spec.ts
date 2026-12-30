@@ -1,3 +1,4 @@
+import {InputError} from '@/server/inputs/InputError';
 import {expect} from 'chai';
 import {SelectCard} from '../../src/server/inputs/SelectCard';
 import {AquiferPumping} from '../../src/server/cards/base/AquiferPumping';
@@ -65,7 +66,15 @@ describe('SelectCard', () => {
       .andThen(cb);
 
     expect(() => selectCards.process({type: 'card', cards: [CardName.DIRECTED_IMPACTORS]}))
-      .to.throw(Error, /Card Directed Impactors not found/);
+      .to.throw(InputError, /Card Directed Impactors not found/);
+  });
+
+  it('propagates unexpected callback errors unchanged', () => {
+    const failure = new Error('callback failed');
+    const input = new SelectCard('Select card', 'Save', [aquiferPumping]).andThen(() => {
+      throw failure;
+    });
+    expect(() => input.process({type: 'card', cards: [CardName.AQUIFER_PUMPING]})).to.throw(failure);
   });
 
   it('Throws error when selected card was not enabled', () => {

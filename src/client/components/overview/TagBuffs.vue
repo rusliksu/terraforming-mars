@@ -1,7 +1,8 @@
 <template>
   <TradeFleet v-if="fleet" :fleet="fleet"><slot></slot></TradeFleet>
-  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !buffs.length" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled}">
+  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !needsHint" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled}">
     <slot></slot>
+    <span v-if="protectedTag" class="tag-protection shield-icon" :data-test="'protection-' + label" role="img" :aria-label="$t('protected')"></span>
     <PointsPerTag v-if="score" :points="score" />
     <template #popup>
       <section v-if="score" class="tag-score">
@@ -29,22 +30,28 @@
       <span v-else class="tag-buffs-description">{{ $t(label) }}</span>
       <ul v-if="sources.length" class="tag-buffs-list card-synergy" aria-hidden="true">
         <li v-for="{buff, image, key, plain} in sources" :key="key" class="tag-buffs-row" :class="{'tag-buffs-plain': plain}" data-test="tag-buffs-row">
-          <span class="tag-buffs-source">{{ $t(buff.source) }}</span>
-          <template v-if="!plain">
-            <div class="tag-buffs-condition">
-              <img v-if="image" :src="image" alt="">
-              <span v-if="buff.minimum">≥</span>
-              <CardRowData v-if="buff.icons.condition.length" :rowData="buff.icons.condition" />
-            </div>
-            <span v-if="buff.kind === 'action'" class="card-red-arrow"></span>
-            <span v-else class="tag-buffs-separator">{{ buff.kind === 'substitution' ? '→' : '∶' }}</span>
-          </template>
-          <CardRowData v-if="buff.icons.result.length" :rowData="buff.icons.result" />
-          <span v-else-if="buff.kind === 'protection'" class="shield-icon"></span>
+          <span class="tag-buffs-source">
+            <span>{{ $t(buff.source) }}</span>
+            <small v-if="buff.duration">{{ $t(buff.duration) }}</small>
+          </span>
+          <div class="tag-buffs-icons">
+            <template v-if="!plain">
+              <div class="tag-buffs-condition">
+                <img v-if="image" :src="image" alt="">
+                <span v-if="buff.minimum">≥</span>
+                <CardRowData v-if="buff.icons.condition.length" :rowData="buff.icons.condition" />
+              </div>
+              <span v-if="buff.kind === 'action'" class="card-red-arrow"></span>
+              <span v-else class="tag-buffs-separator">{{ buff.kind === 'substitution' ? '→' : '∶' }}</span>
+            </template>
+            <CardRowData v-if="buff.icons.result.length" :rowData="buff.icons.result" />
+            <span v-else-if="buff.kind === 'protection'" class="shield-icon"></span>
+          </div>
         </li>
       </ul>
       <span v-for="(buff, index) in buffs" :key="index" class="tag-buffs-description">
         {{ $t(buff.source) }} {{ buff.text ? $t(buff.text) : '' }}
+        <template v-if="buff.duration"> {{ $t(buff.duration) }}</template>
       </span>
     </template>
   </SynergyTooltip>
@@ -57,7 +64,7 @@ import PointsPerTag from '@/client/components/overview/PointsPerTag.vue';
 import TradeFleet from '@/client/components/overview/TradeFleet.vue';
 import {TradeFleetDetails} from '@/client/components/overview/playerTagDetails';
 import CardRowData from '@/client/components/card/CardRowData.vue';
-import {Synergy} from '@/client/components/overview/tagBuffs';
+import {needsTagHint, Synergy} from '@/client/components/overview/tagBuffs';
 import {TagScore} from '@/client/components/overview/tagScores';
 import {translateText} from '@/client/directives/i18n';
 import {ColonyName} from '@/common/colonies/ColonyName';
@@ -71,6 +78,8 @@ const props = defineProps<{
   fleet?: TradeFleetDetails;
 }>();
 
+const protectedTag = computed(() => props.buffs.some((buff) => buff.kind === 'protection'));
+const needsHint = computed(() => props.buffs.some(needsTagHint));
 const enabled = computed(() => !!props.score || props.buffs.length > 0);
 
 function scoreRule(row: TagScore['sources'][number]): string {
@@ -118,6 +127,20 @@ const sources = computed(() => {
 </script>
 
 <style scoped lang="less">
+.tag-protection {
+  position: absolute;
+  z-index: 10;
+  background-size: contain;
+  filter: invert(1) drop-shadow(0 1px 1px #000) drop-shadow(0 0 1px #000);
+  pointer-events: none;
+}
+
+.tag-and-discount .tag-protection {
+  inset: 17px auto auto -5px;
+  width: 20px;
+  height: 20px;
+}
+
 .tag-score {
   box-sizing: border-box;
   width: min(250px, calc(100vw - 24px));
@@ -175,8 +198,6 @@ const sources = computed(() => {
 }
 
 .tag-buffs-list {
-  display: grid;
-  grid-template-columns: auto auto auto;
   padding: 3px 10px;
   margin: 0;
   list-style: none;
@@ -185,45 +206,49 @@ const sources = computed(() => {
 }
 
 .tag-buffs-row {
-  display: grid;
-  grid-template-columns: subgrid;
-  grid-column: 1 / -1;
-  place-items: center start;
-  gap: 5px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
   padding: 7px 0;
   margin: 0;
 
   .tag-buffs-source {
-    grid-column: 1 / -1;
-    justify-self: center;
     max-width: 240px;
     color: #b7dafb;
     font: 600 14px / 1.2 Ubuntu, sans-serif;
     text-align: center;
     white-space: normal;
     overflow-wrap: anywhere;
+
+    small {
+      display: block;
+      margin-top: 3px;
+      color: #eef0f5;
+      font-weight: normal;
+    }
   }
 
   + .tag-buffs-row {border-top: 1px solid #394353;}
 
-  :deep(.card-row), .tag-buffs-condition {
+  .tag-buffs-icons, :deep(.card-row), .tag-buffs-condition {
     display: flex;
     align-items: center;
   }
 
+  .tag-buffs-icons {gap: 5px;}
   :deep(.card-item-container) {margin: 0;}
   :deep(.card-resource-tag) {filter: none;}
   :deep(.card-minus), :deep(.card-plus) {filter: invert(1);}
   :deep(.card-no-tags) {color: #171c25;}
 
-  .tag-buffs-condition {justify-self: end;}
-  .tag-buffs-separator {color: #b7c3d6; font-size: 22px; justify-self: center;}
+  .tag-buffs-separator {color: #b7c3d6; font-size: 22px;}
   .shield-icon {position: static;}
   img {width: 30px; height: 30px; background-size: contain; object-fit: contain;}
 }
 
 .tag-buffs-plain {
-  display: flex;
+  flex-direction: row;
   justify-content: center;
 }
 

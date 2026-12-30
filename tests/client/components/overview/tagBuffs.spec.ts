@@ -62,12 +62,39 @@ describe('tagBuffs', () => {
     expect(buildTagBuffs(player, view)[SpecialTags.FLEET_COUNT]).eq(undefined);
   });
 
-  it('shows protection on the nature tags', () => {
-    const {player, view} = model([{name: CardName.PROTECTED_HABITATS}]);
-    const buffs = buildTagBuffs(player, view);
-    for (const tag of [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]) {
-      const protection = (buffs[tag] ?? []).find((entry) => entry.source === CardName.PROTECTED_HABITATS);
-      expect(protection?.kind).eq('protection');
-    }
+  function shields(player: PublicPlayerModel, view: PlayerViewModel) {
+    return Object.entries(buildTagBuffs(player, view))
+      .filter(([, buffs]) => buffs.some((buff) => buff.kind === 'protection'))
+      .map(([tag]) => tag);
+  }
+
+  for (const [name, tags] of [
+    [CardName.PROTECTED_HABITATS, [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]],
+    [CardName.PROTECTED_HABITATS_BETTER_MARS, [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]],
+    [CardName.ASTEROID_DEFLECTION_SYSTEM, [Tag.PLANT]],
+    [CardName.MARTIAN_RANGERS, [Tag.ANIMAL]],
+  ] as const) {
+    it(`marks only the resources protected by ${name}`, () => {
+      const {player, view} = model([{name}]);
+      expect(shields(player, view)).to.have.members([...tags]);
+    });
+  }
+
+  it('distinguishes full plant protection from partial, production and card-specific protection', () => {
+    const {player, view} = model([{name: CardName.BOTANICAL_EXPERIENCE}, {name: CardName.PRIVATE_SECURITY},
+      {name: CardName.PETS}, {name: CardName.BIOENGINEERING_ENCLOSURE}, {name: CardName.PROTECTED_HABITATS, isDisabled: true}]);
+    player.protectedResources = {...player.protectedResources, plants: 'half'};
+    player.protectedProduction = {...player.protectedProduction, plants: 'on'};
+    expect(shields(player, view)).deep.eq([]);
+    player.protectedResources.plants = 'on';
+    expect(shields(player, view)).deep.eq([Tag.PLANT]);
+  });
+
+  it('protects card resources only while removal is blocked for the generation', () => {
+    const {player, view} = model([]);
+    view.game.resourceRemovalBlockedThisGeneration = true;
+    expect(shields(player, view)).to.have.members([Tag.MICROBE, Tag.ANIMAL]);
+    view.game.resourceRemovalBlockedThisGeneration = false;
+    expect(shields(player, view)).deep.eq([]);
   });
 });

@@ -17,6 +17,26 @@ describe('TagBuffs', () => {
 
   const buffs = forTag(Tag.SCIENCE, [CardName.VENUSIAN_ANIMALS]);
 
+  it('uses a single shield for protection and keeps other triggers discoverable', async () => {
+    const sources = [CardName.PROTECTED_HABITATS, CardName.MARTIAN_RANGERS];
+    const wrapper = mount(TagBuffs, {...globalConfig, props: {label: Tag.ANIMAL, buffs: forTag(Tag.ANIMAL, sources)}});
+    try {
+      expect(wrapper.findAll('[data-test="protection-animal"]')).to.have.length(1);
+      expect(wrapper.find('.synergy-hint').exists()).is.false;
+      await wrapper.trigger('click', {pointerType: 'touch'});
+      const popup = document.querySelector('.tag-buffs-popup');
+      expect(popup?.textContent).contains(CardName.PROTECTED_HABITATS);
+      expect(popup?.textContent).contains(CardName.MARTIAN_RANGERS);
+      await wrapper.setProps({buffs: forTag(Tag.ANIMAL, [...sources, CardName.VIRAL_ENHANCERS])});
+      expect(wrapper.find('.synergy-hint').exists()).is.true;
+      expect(popup?.textContent).contains(CardName.VIRAL_ENHANCERS);
+      await wrapper.setProps({buffs: []});
+      expect(wrapper.find('[data-test="protection-animal"]').exists()).is.false;
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('uses the whole icon as the trigger without an extra count', async () => {
     const wrapper = mount(TagBuffs, {
       ...globalConfig,

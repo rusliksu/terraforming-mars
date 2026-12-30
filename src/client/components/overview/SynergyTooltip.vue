@@ -22,6 +22,7 @@ import {nextTick, ref, useId, watch} from 'vue';
 const props = defineProps<{
   enabled: boolean;
   hasBadge?: boolean;
+  anchorToParent?: boolean;
   popupClass: string;
   interactiveLabel?: string;
   detail?: string;
@@ -79,7 +80,7 @@ async function place() {
   if (!toggle.value || !open.value) {
     return;
   }
-  const anchor = toggle.value.getBoundingClientRect();
+  const anchor = (props.anchorToParent && toggle.value.parentElement ? toggle.value.parentElement : toggle.value).getBoundingClientRect();
   // On a pinch-zoomed board only part of the layout viewport is on screen.
   const viewport = window.visualViewport;
   const x = viewport?.offsetLeft ?? 0;

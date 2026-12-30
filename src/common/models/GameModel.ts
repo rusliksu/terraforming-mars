@@ -65,6 +65,7 @@ export type GameModel = {
   passedPlayers: ReadonlyArray<Color>;
   pathfinders: PathfindersModel | undefined;
   phase: Phase;
+  resourceRemovalBlockedThisGeneration?: boolean;
   spaces: ReadonlyArray<SpaceModel>;
   spectatorId: SpectatorId;
   step: number;

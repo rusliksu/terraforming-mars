@@ -20,7 +20,10 @@
             :score="tagDetail(tag).score" :fleet="tagDetail(tag).fleet"
             :class="['players-table-cell', 'players-table-cell--tag', {'players-table-cell--tag-empty': isEmpty(tag)}]" :data-test="'tag-' + tag">
             <Tag :tag="(tag as CardTag)" size="big" type="secondary" />
-            <span :class="tagCounterClasses(tag)"><span v-if="protectedTags.includes(tag)" class="players-table-protection shield-icon" :data-test="'protection-' + tag"></span>{{ tagDetail(tag).count || '·' }}<PlayerTagSubstitution v-if="tagDetail(tag).substitution !== undefined" :tag="tagDetail(tag).substitution!" :data-test="'substitution-' + tag" /></span>
+            <span class="players-table-counter" :class="{'players-table-counter--zero': tagDetail(tag).count === 0}">
+              {{ tagDetail(tag).count || '·' }}
+              <PlayerTagSubstitution v-if="tagDetail(tag).substitution !== undefined" :tag="tagDetail(tag).substitution!" :data-test="'substitution-' + tag" />
+            </span>
             <span v-if="tagDetail(tag).discount > 0" class="players-table-discount" :data-test="'discount-' + tag" :title="$t('Discount')">-{{ tagDetail(tag).discount }}</span>
             <span v-if="tagDetail(tag).rebate" class="players-table-rebate" :data-test="'rebate-' + tag" :title="$t('Rebates after play')">+{{ tagDetail(tag).rebate }}</span>
           </TagBuffs>
@@ -52,9 +55,9 @@
           <span class="players-table-counter" data-test="tr">{{ player.terraformRating }}</span>
         </div>
         <div class="players-table-cell players-table-cell--score">
-          <div class="tag-count tag-cards tag-type-main tooltip tooltip-bottom" :data-tooltip="$t('Played cards')"></div>
+          <PlayedCardCounts :cards="player.tableau" compact />
           <!-- No own click handler: the click bubbles up to the row; the button stays for keyboard use -->
-          <button type="button" class="players-table-played" :aria-label="$t('Played cards')" data-test="played-cards">{{ player.tableau.length }}</button>
+          <button type="button" class="players-table-played" :aria-label="$t('Played Cards') + ' ' + player.tableau.length" data-test="played-cards">{{ player.tableau.length }}</button>
         </div>
       </template>
     </template>
@@ -66,6 +69,8 @@
         :score="tagDetail(tag).score" :fleet="tagDetail(tag).fleet" :title="tagBuffs[tag] || tagDetail(tag).score || tagDetail(tag).fleet ? undefined : $t(tag)">
         <Tag :tag="(tag as CardTag)" size="small" type="secondary" />
         <span :class="['players-table-tag-strip-count', {'players-table-tag-strip-count--zero': tagDetail(tag).count === 0}]">{{ tagDetail(tag).count }}</span>
+        <span v-if="tagDetail(tag).discount > 0" class="players-table-discount" :data-test="'discount-' + tag">-{{ tagDetail(tag).discount }}</span>
+        <span v-if="tagDetail(tag).rebate" class="players-table-rebate" :data-test="'rebate-' + tag">+{{ tagDetail(tag).rebate }}</span>
       </TagBuffs>
     </div>
 
@@ -90,13 +95,13 @@ import Tag from '@/client/components/Tag.vue';
 import {Tag as CardTag} from '@/common/cards/Tag';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {PlayerGood, playerGoods} from '@/client/wrybit/visuals/overview/playerGoods';
-import {protectedTagsOf} from '@/client/wrybit/visuals/overview/protectedTags';
 import {InterfaceTagsType, TagDetail, TagDetails, handDiscountLabel, isVictoryPointCountHidden} from '@/client/wrybit/visuals/overview/playerTagDetails';
 import {DESKTOP_SECTION_ORDER, SectionVisibility, TableSection, TagColumnGroups} from '@/client/wrybit/visuals/overview/playersTableLayout';
 import {togglePlayerCards} from '@/client/wrybit/visuals/common/playerCardsToggle';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
 import {availableActionBuffs, buildTagBuffs} from '@/client/components/overview/tagBuffs';
 import HandDiscount from '@/client/components/overview/HandDiscount.vue';
+import PlayedCardCounts from '@/client/components/overview/PlayedCardCounts.vue';
 import {vueRoot} from '@/client/components/vueRoot';
 
 export default defineComponent({
@@ -106,6 +111,7 @@ export default defineComponent({
   components: {
     PlayerIdentity,
     HandDiscount,
+    PlayedCardCounts,
     TagBuffs,
     PlayersTableGoods,
     PlayerTagSubstitution,
@@ -182,9 +188,6 @@ export default defineComponent({
     goods(): Array<PlayerGood> {
       return playerGoods(this.player, this.playerView.game.gameOptions.expansions.conglomerates);
     },
-    protectedTags(): ReadonlyArray<InterfaceTagsType> {
-      return protectedTagsOf(this.player);
-    },
     tagBuffs() {
       return buildTagBuffs(this.player, this.playerView);
     },
@@ -224,15 +227,6 @@ export default defineComponent({
     tagDetail(tag: InterfaceTagsType): TagDetail {
       // Every visible column has an entry – the columns come from the same order
       return this.tagDetails.tagsInOrder.find((detail) => detail.name === tag) as TagDetail;
-    },
-    tagCounterClasses(tag: InterfaceTagsType): Array<string> {
-      const classes = ['players-table-counter'];
-      if (this.protectedTags.includes(tag)) {
-        classes.push('players-table-protected');
-      } else if (this.tagDetail(tag).count === 0) {
-        classes.push('players-table-counter--zero');
-      }
-      return classes;
     },
     toggleCards() {
       togglePlayerCards(vueRoot(this), this.playerIndex, this.playerView.players.length);

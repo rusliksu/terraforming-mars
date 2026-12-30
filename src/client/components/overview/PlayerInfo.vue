@@ -33,14 +33,7 @@
       </div>
       <PlayerResources :player="player" :conglomeratesExpansion="playerView.game.gameOptions.expansions?.conglomerates ?? false" />
       <div class="player-played-cards">
-        <div class="player-played-cards-top">
-          <div class="played-cards-elements">
-            <div class="played-cards-icon hiding-card-button active"></div>
-            <div class="played-cards-icon hiding-card-button automated"></div>
-            <div class="played-cards-icon hiding-card-button event"></div>
-            <div class="played-cards-count">{{ numberOfPlayedCards }}</div>
-          </div>
-        </div>
+        <PlayedCardCounts :cards="player.tableau" />
         <AppButton class="played-cards-button player-table-button" size="tiny" @click="togglePlayerDetails" :title="tableButtonLabel()" />
         <AppButton v-if="canViewSpectatorHand()" class="played-cards-button spectator-hand-button" size="tiny" @click="toggleSpectatorHand" :title="spectatorHandButtonLabel()" />
       </div>
@@ -63,6 +56,7 @@
 import {defineComponent} from 'vue';
 import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import PlayerResources from '@/client/components/overview/PlayerResources.vue';
+import PlayedCardCounts from '@/client/components/overview/PlayedCardCounts.vue';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
 import {availableActionBuffs} from '@/client/components/overview/tagBuffs';
 import PlayerTags from '@/client/components/overview/PlayerTags.vue';
@@ -126,6 +120,7 @@ export default defineComponent({
     DiscordLogo,
     AppButton,
     PlayerResources,
+    PlayedCardCounts,
     PlayerTags,
     TagBuffs,
     PlayerAlliedParty,
@@ -154,9 +149,6 @@ export default defineComponent({
     },
     colorClass(): string {
       return playerColorClass(this.player.color, 'bg_transparent');
-    },
-    numberOfPlayedCards(): number {
-      return this.player.tableau.length;
     },
     actionDetails() {
       return availableActionBuffs(this.player);

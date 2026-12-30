@@ -2909,7 +2909,7 @@
     "src/server/game/VictoryPointsBreakdownBuilder.ts": "e3f7fea5f6af9ac251f5cf03c1ca5ba5bb76a62b0665f14f29407a935ff2b4fc",
     "src/server/game/calculateVictoryPoints.ts": "b5166e4f1948b0e4a401b2aa0c10054bf1d03e58669317909251cdecd007acd7",
     "src/server/game/hasRevealedHiddenInformation.ts": "195fdab2854d04418c2eebfe78d277c9b39853411a1398feb1d5939e624a8c7c",
-    "src/server/game/promptFingerprint.ts": "5f0855cf73ea7b50250afd69258432f4d8836cad5604ad544a22c84fb55b2ff9",
+    "src/server/game/promptFingerprint.ts": "537757c0b1175c6bf1b16bb79e02042402be407bb7f05db4bc4314be5cbe5b6b",
     "src/server/globalInitialize.ts": "e06b46bd523da81b0daf86c2b84cc1e6c7b112a84c825fb6c7e73557b12264bd",
     "src/server/industries/DistributeIndustryResources.ts": "51d9413932b4a69dcf58f79346f39361ef2cf7172ba05bd29bb79e27cd975c29",
     "src/server/init.ts": "080487579ad2518ef745aad3873f6368ff99c83de5ebb72c0b1cedfd5d60c26a",

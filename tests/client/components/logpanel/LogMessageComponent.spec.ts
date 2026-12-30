@@ -7,6 +7,7 @@ import {LogMessage} from '@/common/logs/LogMessage';
 import {LogMessageType} from '@/common/logs/LogMessageType';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {CardName} from '@/common/cards/CardName';
+import {Tag} from '@/common/cards/Tag';
 import {PreferencesManager} from '@/client/utils/PreferencesManager';
 import {Resource} from '@/common/Resource';
 import {CardResource} from '@/common/CardResource';
@@ -182,6 +183,39 @@ describe('LogMessageComponent', () => {
     expect(wrapper.text()).contains('gained 2');
     expect(wrapper.text()).not.to.contain('VP');
     expect(message.message).eq('${0} gained ${1} VP');
+  });
+
+  for (const [card, tag] of [
+    [CardName.ARIDOR, Tag.ANIMAL],
+    [CardName.ARIDOR_REBALANCED, Tag.SCIENCE],
+  ] as const) {
+    it(`shows the ${tag} icon for ${card} without rewriting the saved log`, () => {
+      const message = new LogMessage(LogMessageType.DEFAULT, '${0} gained 1:p:mc: from ${1} for the ${2} tag', [
+        {type: LogMessageDataType.PLAYER, value: 'blue'},
+        {type: LogMessageDataType.CARD, value: card},
+        {type: LogMessageDataType.STRING, value: tag},
+      ]);
+      const wrapper = mount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+
+      const icon = wrapper.get(`.markdown-tag.tag-${tag}`);
+      expect(icon.attributes('role')).eq('img');
+      expect(icon.attributes('aria-label')).eq(tag);
+      expect(icon.attributes('title')).eq(tag);
+      expect(wrapper.text()).not.to.contain(`the ${tag} tag`);
+      expect(wrapper.find('.markdown-production .resource-icon--megacredits').exists()).is.true;
+      expect(message.message).eq('${0} gained 1:p:mc: from ${1} for the ${2} tag');
+      expect(message.data[2]).deep.eq({type: LogMessageDataType.STRING, value: tag});
+    });
+  }
+
+  it('keeps an unknown Aridor tag readable', () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} gained 1:p:mc: from ${1} for the ${2} tag', [
+      {type: LogMessageDataType.PLAYER, value: 'blue'},
+      {type: LogMessageDataType.CARD, value: CardName.ARIDOR},
+      {type: LogMessageDataType.STRING, value: 'unknown'},
+    ]);
+    const wrapper = mount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+    expect(wrapper.text()).contains('for the unknown tag');
   });
 
   it('renders global-parameter icons in a message', () => {

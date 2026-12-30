@@ -21,6 +21,7 @@ export type Synergy = {
   text?: string;
   duration?: string;
   kind?: TagBuffKind | 'action';
+  hasAmountBadge?: boolean;
   icons: IconRow;
   minimum?: boolean;
 };
@@ -31,6 +32,10 @@ export type TagBuff = Synergy & {
 };
 
 export type TagBuffMap = Partial<Record<InterfaceTagsType, ReadonlyArray<TagBuff>>>;
+
+export function needsTagHint(buff: Synergy): boolean {
+  return buff.kind !== 'protection' && buff.kind !== 'discount' && !buff.hasAmountBadge;
+}
 
 type PrintedRule = IconRow & {action: boolean; text: string};
 const printedRules = new Map<CardName, Array<PrintedRule>>();
@@ -192,11 +197,13 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
       list.push(buff);
     }
   };
-  const hasTrigger = (key: string, source: string): boolean =>
-    (map[key] ?? []).some((entry) => entry.kind === 'trigger' && entry.source === source);
   const addUnlessTrigger = (key: string, buff: TagBuff): void => {
-    if (!hasTrigger(key, buff.source)) {
+    const printed = map[key]?.find((entry) => entry.kind === 'trigger' && entry.source === buff.source);
+    if (!printed) {
       add(key, buff);
+    } else if (buff.kind === 'discount' || buff.hasAmountBadge) {
+      // Keep the printed icons when the same payment is already shown on the tag.
+      printed.hasAmountBadge = true;
     }
   };
   const protect = (source: string, ...tags: Array<Tag>) => {
@@ -260,6 +267,7 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
     for (const tag of tags) {
       addUnlessTrigger(tag, {
         kind: 'rebate',
+        hasAmountBadge: rebate.tag !== undefined && rebate.resources.every((entry) => entry.resource === Resource.MEGACREDITS),
         icons: {condition: tags.map(tagIcon), result: rebate.resources.map(stockIcon)},
         source: rebate.source,
         text: rebateText(rebate.resources, rebate.condition),

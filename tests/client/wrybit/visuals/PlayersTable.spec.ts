@@ -11,7 +11,11 @@ import {CardName} from '@/common/cards/CardName';
 
 describe('Wrybit player table with our public data', () => {
   it('keeps one shield per protected tag when columns collapse into the tag strip', async () => {
-    const player = fakePublicPlayerModel({tableau: [{name: CardName.PROTECTED_HABITATS}]});
+    const player = fakePublicPlayerModel({tableau: [
+      {name: CardName.PROTECTED_HABITATS},
+      {name: CardName.GMO_CONTRACT},
+      {name: CardName.MICROBIOTIC_OCEANIC_FAUNA, discount: [{tag: Tag.MICROBE, amount: 3}]},
+    ]});
     const playerView = fakeViewModel({players: [player]});
     const row = {player, playerIndex: 0, actionLabel: 'active' as const, firstForGen: true};
     const wrapper = mount(PlayersTable, {...globalConfig, props: {playerView, rows: [row], readOnly: true}});
@@ -20,6 +24,9 @@ describe('Wrybit player table with our public data', () => {
       await wrapper.setData({availableWidth: 480});
       const strip = wrapper.get('[data-test="tags-strip"]');
       expect(strip.findAll('.shield-icon')).to.have.length(3);
+      expect(strip.get('[data-test="discount-microbe"]').text()).eq('-3');
+      expect(strip.get('[data-test="rebate-microbe"]').text()).eq('+2');
+      expect(strip.find('.synergy-hint').exists()).is.false;
       for (const tag of [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]) {
         expect(strip.find(`[data-test="protection-${tag}"]`).exists()).is.true;
       }

@@ -69,6 +69,8 @@
         :score="tagDetail(tag).score" :fleet="tagDetail(tag).fleet" :title="tagBuffs[tag] || tagDetail(tag).score || tagDetail(tag).fleet ? undefined : $t(tag)">
         <Tag :tag="(tag as CardTag)" size="small" type="secondary" />
         <span :class="['players-table-tag-strip-count', {'players-table-tag-strip-count--zero': tagDetail(tag).count === 0}]">{{ tagDetail(tag).count }}</span>
+        <span v-if="tagDetail(tag).discount > 0" class="players-table-discount" :data-test="'discount-' + tag">-{{ tagDetail(tag).discount }}</span>
+        <span v-if="tagDetail(tag).rebate" class="players-table-rebate" :data-test="'rebate-' + tag">+{{ tagDetail(tag).rebate }}</span>
       </TagBuffs>
     </div>
 

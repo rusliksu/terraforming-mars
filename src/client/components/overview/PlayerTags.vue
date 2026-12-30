@@ -29,7 +29,7 @@
           <span v-if="tagDetail.rebate" class="tag-rebate" :data-test="'rebate-' + tagDetail.name"
             :title="$t('Rebates after play')">+{{ tagDetail.rebate }}</span>
           <div v-if="tagDetail.discount > 0" class="player-tag-discount">
-            <PlayerTagDiscount :amount="tagDetail.discount" :hasHint="buffsFor(tagDetail.name).length > 0" :data-test="'discount-' + tagDetail.name" />
+            <PlayerTagDiscount :amount="tagDetail.discount" :hasHint="buffsFor(tagDetail.name).some(needsTagHint)" :data-test="'discount-' + tagDetail.name" />
           </div>
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
           <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'"
@@ -51,7 +51,7 @@ import {getConditionalDiscounts} from '@/client/components/overview/discounts';
 import PlayerTagDiscount from '@/client/components/overview/PlayerTagDiscount.vue';
 import PlayerTagSubstitution from '@/client/components/overview/PlayerTagSubstitution.vue';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
-import {buildTagBuffs, TagBuffMap} from '@/client/components/overview/tagBuffs';
+import {buildTagBuffs, needsTagHint, TagBuffMap} from '@/client/components/overview/tagBuffs';
 import {vueRoot} from '@/client/components/vueRoot';
 import {buildTagDetails, TagDetails, TagDetail, InterfaceTagsType, isTagInGame, isVictoryPointCountHidden} from './playerTagDetails';
 
@@ -138,6 +138,7 @@ export default defineComponent({
     },
   },
   methods: {
+    needsTagHint,
     buffsFor(tag: InterfaceTagsType) {
       return this.tagBuffs[tag] ?? [];
     },
@@ -152,15 +153,20 @@ export default defineComponent({
 <style scoped lang="less">
 .tag-rebate {
   position: absolute;
-  top: -10px;
-  left: -2px;
+  top: 22px;
+  right: 6px;
   z-index: 11;
   pointer-events: none;
-  padding: 1px 3px;
+  padding: 1px 2px;
   border-radius: 5px;
   background: #a7efba;
   box-shadow: 0 1px 3px #000;
   color: #09351f;
-  font: bold 13px / 16px Prototype, sans-serif;
+  font: bold 13px / 15px Prototype, sans-serif;
+
+  .tag-and-discount:has(.points-per-tag) & {
+    top: -10px;
+    &:has(+ .player-tag-discount) {right: 26px;}
+  }
 }
 </style>

@@ -159,8 +159,8 @@ describe('PlayerTags', () => {
     const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
     try {
       const hand = overview.get('.hand-discount');
-      expect(hand.get('.megacredits').text()).eq('-2*');
-      expect(hand.get('.megacredits > sup.discount-mark').text()).eq('*');
+      expect(hand.get('.megacredits').text()).eq('-2');
+      expect(hand.find('.discount-mark').exists()).is.false;
       expect(hand.find('.synergy-hint').exists()).is.false;
       expect(overview.get('[data-test="discount-space"]').element.closest('.tag-and-discount')?.querySelector('.synergy-hint')).eq(null);
       expect(hand.get('.tag-count-display').text()).eq('9');
@@ -171,7 +171,7 @@ describe('PlayerTags', () => {
       expect(sources.find((element) => element.textContent === 'Space Station')?.closest('tr')?.textContent).contains('Space');
       await overview.setProps({player: {...player, cardDiscount: 0, tableau: [player.tableau[1]]}});
       expect(hand.find('.megacredits').exists()).is.false;
-      expect(hand.find('.synergy-hint').exists()).is.true;
+      expect(hand.find('.synergy-hint').exists()).is.false;
       await overview.setProps({player: {...player, cardDiscount: 0, tableau: []}});
       expect(overview.find('.hand-discount').exists()).is.false;
     } finally {
@@ -179,23 +179,44 @@ describe('PlayerTags', () => {
     }
   });
 
-  it('keeps the tag discount as the only badge and puts the hint on the number', async () => {
+  it('does not mark ordinary discounts on the tag or the hand as additional effects', async () => {
     const player = {...wrapper.props('player'), tableau: [
       {name: CardName.EARTH_OFFICE, discount: [{tag: Tag.EARTH, amount: 3}]},
     ]};
     const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
     try {
       const earth = overview.get('[data-test="discount-earth"]');
-      expect(earth.get('.megacredits').text()).eq('-3*');
-      expect(earth.get('sup.discount-mark').attributes('aria-hidden')).eq('true');
+      expect(earth.get('.megacredits').text()).eq('-3');
+      expect(earth.find('sup.discount-mark').exists()).is.false;
       expect(earth.element.closest('.tag-and-discount')?.querySelector('.synergy-hint')).eq(null);
       const hand = overview.get('.hand-discount');
-      expect(hand.find('.synergy-hint').exists()).is.true;
+      expect(hand.find('.synergy-hint').exists()).is.false;
       await overview.setProps({player: {...player, cardDiscount: 33}});
-      expect(hand.get('.megacredits--wide').text()).eq('-33*');
+      expect(hand.get('.megacredits--wide').text()).eq('-33');
       expect(hand.find('.synergy-hint').exists()).is.false;
       await overview.setProps({player: {...player, tableau: []}});
       expect(overview.find('.discount-mark, .synergy-hint').exists()).is.false;
+    } finally {
+      overview.unmount();
+    }
+  });
+
+  it('marks a separate trigger alongside a shield, a discount and a cash rebate only when present', async () => {
+    const tableau = [
+      {name: CardName.PROTECTED_HABITATS},
+      {name: CardName.GMO_CONTRACT},
+      {name: CardName.MICROBIOTIC_OCEANIC_FAUNA, discount: [{tag: Tag.MICROBE, amount: 3}]},
+    ];
+    const player = {...wrapper.props('player'), tableau};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player}});
+    try {
+      const discount = overview.get('[data-test="discount-microbe"]');
+      expect(discount.text()).eq('-3');
+      expect(overview.get('[data-test="rebate-microbe"]').text()).eq('+2');
+      expect(overview.find('[data-test="protection-microbe"]').exists()).is.true;
+      await overview.setProps({player: {...player, tableau: [...tableau, {name: CardName.VIRAL_ENHANCERS}]}});
+      expect(discount.text()).eq('-3*');
+      expect(discount.get('sup.discount-mark').attributes('aria-hidden')).eq('true');
     } finally {
       overview.unmount();
     }

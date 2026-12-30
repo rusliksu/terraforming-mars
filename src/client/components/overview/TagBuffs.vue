@@ -34,7 +34,7 @@
             <span>{{ $t(buff.source) }}</span>
             <small v-if="buff.duration">{{ $t(buff.duration) }}</small>
           </span>
-          <div class="tag-buffs-icons">
+          <div v-if="!buff.explainAction || buff.icons.condition.length || buff.icons.result.length" class="tag-buffs-icons">
             <template v-if="!plain">
               <div class="tag-buffs-condition">
                 <img v-if="image" :src="image" alt="">
@@ -47,6 +47,7 @@
             <CardRowData v-if="buff.icons.result.length" :rowData="buff.icons.result" />
             <span v-else-if="buff.kind === 'protection'" class="shield-icon"></span>
           </div>
+          <small v-if="buff.explainAction && buff.text" class="tag-action-text">{{ $t(buff.text) }}</small>
         </li>
       </ul>
       <span v-for="(buff, index) in buffs" :key="index" class="tag-buffs-description">
@@ -237,6 +238,13 @@ const sources = computed(() => {
   }
 
   .tag-buffs-icons {gap: 5px;}
+  .tag-action-text {
+    max-width: 242px;
+    font: 14px / 1.35 Ubuntu, sans-serif;
+    white-space: normal;
+    text-align: left;
+  }
+  :deep([class*="card-text-size--"]) {color: inherit; margin: 0 2px;}
   :deep(.card-item-container) {margin: 0;}
   :deep(.card-resource-tag) {filter: none;}
   :deep(.card-minus), :deep(.card-plus) {filter: invert(1);}

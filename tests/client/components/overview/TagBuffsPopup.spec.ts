@@ -4,7 +4,7 @@ import {nextTick} from 'vue';
 import {vi} from 'vitest';
 import {globalConfig} from '../getLocalVue';
 import TagBuffs from '@/client/components/overview/TagBuffs.vue';
-import {buildTagBuffs} from '@/client/components/overview/tagBuffs';
+import {availableActionBuffs, buildTagBuffs} from '@/client/components/overview/tagBuffs';
 import {fakePlayerViewModel, fakePublicPlayerModel} from '../testHelpers';
 import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
@@ -16,6 +16,26 @@ describe('TagBuffs', () => {
   }
 
   const buffs = forTag(Tag.SCIENCE, [CardName.VENUSIAN_ANIMALS]);
+
+  it('keeps the unit payout and the printed action for variable exchanges', async () => {
+    const availableBlueCardActions = [CardName.CERES_TECH_MARKET, CardName.PLANT_EATER, CardName.TOSCHE_STATION, CardName.SATURN_SURFING];
+    const actions = availableActionBuffs(fakePublicPlayerModel({availableBlueCardActions}));
+    expect(actions[0].icons.condition).has.length(1);
+    expect(actions[0].icons.condition[0]).deep.include({type: 'cards', amount: 1});
+    expect(actions[0].icons.result[0]).deep.include({type: 'megacredits', amount: 2});
+    expect(actions[1].icons.result[0]).deep.include({type: 'megacredits', amount: 3});
+    expect(actions[2].icons.result[0]).deep.include({type: 'text', text: 'x-1'});
+    const wrapper = mount(TagBuffs, {...globalConfig, props: {label: 'Available card actions', buffs: actions}});
+    try {
+      await wrapper.trigger('focus');
+      const rows = document.querySelectorAll('.tag-buffs-row');
+      expect(rows[0].querySelector('.tag-action-text')?.textContent).contains('2 M€ for each discarded card');
+      expect(rows[2].querySelector('.tag-action-text')?.textContent).contains('max 4');
+      expect(rows[3].querySelector('.tag-action-text')?.textContent).contains('Max 5');
+    } finally {
+      wrapper.unmount();
+    }
+  });
 
   it('uses a single shield for protection and keeps other triggers discoverable', async () => {
     const sources = [CardName.PROTECTED_HABITATS, CardName.MARTIAN_RANGERS];

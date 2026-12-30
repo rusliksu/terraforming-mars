@@ -10,19 +10,18 @@ export class WaterTreatmentComplex extends Card {
     super({
       name: CardName.WATER_TREATMENT_COMPLEX,
       type: CardType.AUTOMATED,
-      tags: [Tag.MOON],
-      cost: 12,
+      tags: [Tag.MOON, Tag.BUILDING],
+      cost: 15,
       requirements: {habitatTiles: 1, all},
-      reserveUnits: {titanium: 1},
 
       behavior: {
         moon: {habitatRate: 2},
       },
 
       metadata: {
-        description: 'Requires 1 habitat tile on The Moon. Spend 1 titanium. Raise the habitat rate 2 steps.',
+        description: 'Requires 1 habitat tile on The Moon. Raise the habitat rate 2 steps.',
         cardNumber: 'M46',
-        renderData: CardRenderer.builder((b) => b.titanium(-1).br.moonHabitatRate({amount: 2})),
+        renderData: CardRenderer.builder((b) => b.moonHabitatRate({amount: 2})),
       },
     });
   }

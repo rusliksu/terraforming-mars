@@ -1,3 +1,5 @@
+import {TileType} from '../../../src/common/TileType';
+import {SpaceType} from '../../../src/common/boards/SpaceType';
 import {expect} from 'chai';
 import {ArchitecturalContracts} from '../../../src/server/cards/corporatebetterments/ArchitecturalContracts';
 import {ImmigrantCity} from '../../../src/server/cards/base/ImmigrantCity';
@@ -38,5 +40,14 @@ describe('ArchitecturalContracts', () => {
 
   it('scores 2 VP', () => {
     expect(card.getVictoryPoints(player)).eq(2);
+  });
+  it('does not count an off-world city toward the Mars requirement', () => {
+    const space = player.game.board.spaces.find((s) => s.spaceType === SpaceType.COLONY)!;
+    space.player = player;
+    space.tile = {tileType: TileType.CITY};
+    expect(player.game.board.getCities(player)).to.have.length(1);
+    expect(card.canPlay(player)).is.false;
+    addCity(player);
+    expect(card.canPlay(player)).is.true;
   });
 });

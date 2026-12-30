@@ -1,23 +1,20 @@
+import {Tag} from '../../../common/cards/Tag';
 import {IProjectCard} from '@/server/cards/IProjectCard';
 import {Card} from '@/server/cards/Card';
 import {CardType} from '@/common/cards/CardType';
-import {CanAffordOptions, IPlayer} from '@/server/IPlayer';
+import {IPlayer} from '@/server/IPlayer';
 import {CardName} from '@/common/cards/CardName';
 import {CardRenderer} from '@/server/cards/render/CardRenderer';
-import {Resource} from '@/common/Resource';
 
-/**
- * Spends 3 different resource types at once, which the declarative `spend` behavior can't
- * express (it only supports paying with one resource type at a time) - so the cost is checked
- * and deducted imperatively, while the TR gain still goes through `behavior`.
- */
 export class AsteroidFragmentation extends Card implements IProjectCard {
   constructor() {
     super({
       type: CardType.EVENT,
       name: CardName.ASTEROID_FRAGMENTATION,
-      tags: [],
+      tags: [Tag.SPACE],
       cost: 3,
+      // Hold back the conversion inputs before paying for the event with titanium or heat.
+      reserveUnits: {heat: 6, steel: 3, titanium: 3},
 
       behavior: {
         tr: 3,
@@ -34,14 +31,7 @@ export class AsteroidFragmentation extends Card implements IProjectCard {
     });
   }
 
-  public override bespokeCanPlay(player: IPlayer, _canAffordOptions: CanAffordOptions): boolean {
-    return player.heat >= 6 && player.steel >= 3 && player.titanium >= 3;
-  }
-
-  public override bespokePlay(player: IPlayer) {
-    player.stock.deduct(Resource.HEAT, 6, {log: true});
-    player.stock.deduct(Resource.STEEL, 3, {log: true});
-    player.stock.deduct(Resource.TITANIUM, 3, {log: true});
-    return undefined;
+  public override bespokeCanPlay(player: IPlayer): boolean {
+    return player.stock.has(this.reserveUnits);
   }
 }

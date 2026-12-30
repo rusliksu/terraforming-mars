@@ -10,20 +10,19 @@ export class HypersensitiveSiliconChipFactory extends Card {
     super({
       name: CardName.HYPERSENSITIVE_SILICON_CHIP_FACTORY,
       type: CardType.AUTOMATED,
-      tags: [Tag.BUILDING],
-      cost: 11,
+      tags: [Tag.SCIENCE, Tag.BUILDING],
+      cost: 21,
+      victoryPoints: 1,
 
       behavior: {
         production: {megacredits: 4},
       },
       requirements: {miningTiles: 2, all},
-      reserveUnits: {titanium: 2},
 
       metadata: {
-        description: 'Requires 2 mining tiles on The Moon. Spend 2 titanium. Increase your M€ production 4 steps.',
+        description: 'Requires 2 mining tiles on The Moon. Increase your M€ production 4 steps.',
         cardNumber: 'M43',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-2).nbsp;
           b.production((pb) => pb.megacredits(4)).br;
         }),
       },

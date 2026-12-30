@@ -106,7 +106,7 @@ const DESCRIPTIONS: Record<SpendableResource, string> = {
   megacredits: 'M€',
   floaters: 'Floaters',
   graphene: 'Graphene',
-  lunaArchivesScience: 'Science',
+  lunaArchivesScience: 'Data',
   microbes: 'Microbes',
   plants: 'Plants',
   nereidMicrobes: 'Microbes',

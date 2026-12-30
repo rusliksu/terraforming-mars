@@ -21,13 +21,14 @@ describe('LunaTradeStation', () => {
     card = new LunaTradeStation();
   });
 
-  it('can play', () => {
+  it('can pay the printed price without reserving any metal', () => {
     player.cardsInHand = [card];
-    player.titanium = 1;
+    player.steel = 0;
+    player.titanium = 0;
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
     player.megaCredits = card.cost;
-    expect(player.getPlayableCards()).does.not.include(card);
-    player.titanium = 2;
-    expect(player.getPlayableCards()).does.include(card);
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('play', () => {
@@ -36,7 +37,7 @@ describe('LunaTradeStation', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(1);
+    expect(player.titanium).eq(3);
 
     const lunaTradeStation = moonData.moon.getSpaceOrThrow(NamedMoonSpaces.LUNA_TRADE_STATION);
     expect(lunaTradeStation.player).eq(player);

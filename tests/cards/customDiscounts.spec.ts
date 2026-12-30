@@ -18,6 +18,8 @@ const DISPLAYED: ReadonlyArray<CardName> = [
 
 // Cards with a custom getCardDiscount that the player overview intentionally does not show.
 const NOT_DISPLAYED: ReadonlyArray<CardName> = [
+  // Variable discount based on the number of lunar mines.
+  CardName.IMPROVED_MOON_CONCRETE,
   // Only discounts the card played right after it.
   CardName.INDENTURED_WORKERS,
   CardName.CONSCRIPTION,

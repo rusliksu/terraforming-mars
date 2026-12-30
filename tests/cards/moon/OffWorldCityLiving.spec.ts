@@ -44,8 +44,8 @@ describe('OffWorldCityLiving', () => {
 
     card.play(player);
 
-    expect(moonData.habitatRate).eq(1);
-    expect(player.terraformRating).eq(21);
+    expect(moonData.habitatRate).eq(0);
+    expect(player.terraformRating).eq(20);
     expect(player.production.megacredits).eq(2);
   });
 

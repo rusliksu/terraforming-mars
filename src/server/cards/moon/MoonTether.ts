@@ -12,7 +12,7 @@ export class MoonTether extends Card implements IProjectCard {
       type: CardType.ACTIVE,
       tags: [Tag.MOON, Tag.SPACE],
       cost: 18,
-      victoryPoints: 1,
+      victoryPoints: 2,
 
       requirements: {tag: Tag.SPACE, count: 6},
       cardDiscount: {amount: 2},

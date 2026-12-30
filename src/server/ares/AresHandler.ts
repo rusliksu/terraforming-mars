@@ -1,3 +1,4 @@
+import {Resource} from '../../common/Resource';
 import {CardName} from '../../common/cards/CardName';
 import {IGame} from '../IGame';
 import {SelectCard} from '../inputs/SelectCard';
@@ -61,7 +62,7 @@ export class AresHandler {
     }
 
     if (giveAresTileOwnerBonus) {
-      const ownerBonus = adjacentPlayer.tableau.has(CardName.MARKETING_EXPERTS) ? 2 : 1;
+      const ownerBonus = 1;
       adjacentPlayer.megaCredits += ownerBonus;
       player.game.log('${0} gains ${1}:r:mc: for a tile placed next to ${2}', (b) => b.player(adjacentPlayer).number(ownerBonus).tileType(tileType));
     }
@@ -69,11 +70,14 @@ export class AresHandler {
 
   /* Grants `player` the `adjacency` bonus of `adjacentSpace`, for placing a tile at `newTileSpace`. */
   private static grantPlacerBonuses(newTileSpace: Space, adjacentSpace: Space, adjacency: AdjacencyBonus, tileType: TileType, player: IPlayer): void {
+    let collected = false;
     const addResourceToCard = function(player: IPlayer, resourceType: CardResource, resourceAsText: string) {
       const availableCards = player.getResourceCards(resourceType);
       if (availableCards.length === 0) {
         return;
-      } else if (availableCards.length === 1) {
+      }
+      collected = true;
+      if (availableCards.length === 1) {
         player.addResourceTo(availableCards[0], {log: true});
       } else if (availableCards.length > 1) {
         player.defer(new SelectCard(
@@ -113,10 +117,12 @@ export class AresHandler {
           break;
 
         case SpaceBonus.MEGACREDITS:
+          collected = true;
           player.megaCredits++;
           break;
 
         case SpaceBonus.ENERGY:
+          collected = true;
           player.energy++;
           break;
 
@@ -125,10 +131,15 @@ export class AresHandler {
           break;
 
         default:
+          collected = true;
           player.game.grantSpaceBonus(player, bonus);
           break;
         }
       }
+    }
+
+    if (collected && player.tableau.has(CardName.MARKETING_EXPERTS)) {
+      player.stock.add(Resource.MEGACREDITS, 1, {log: true, from: {card: CardName.MARKETING_EXPERTS}});
     }
 
     const bonusText = Array.from(bonuses.multiplicities())

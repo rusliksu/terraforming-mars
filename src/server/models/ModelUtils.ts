@@ -175,7 +175,7 @@ export function coloniesToModel(game: IGame, colonies: Array<IColony>, showTileO
       isActive: isActive && colony.isActive && showTileOnly === false,
       name: colony.name,
       trackPosition: colony.trackPosition,
-      visitors: colony.visitors.map((visitor) => game.getPlayerById(visitor).color),
+      visitors: colony.visitors.map((visitor): Color => visitor === NEUTRAL_COLONY_OWNER ? 'neutral' : game.getPlayerById(visitor).color),
     }),
   );
 }

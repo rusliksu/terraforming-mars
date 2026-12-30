@@ -1,4 +1,5 @@
 {
+    "Effect: Cards with a city tag and the City standard project cost 3 M€ less.": "Эффект: карты с меткой города и стандартный проект «Город» стоят на 3 M€ меньше.",
     "Futuristic Centre": "Центр будущего",
     "Effect: During research phase, you pay 1 M€ less for cards you buy.": "Эффект: В фазе исследований платите за покупаемые карты на 1 M€ меньше.",
     "Architectural Contracts": "Архитектурные контракты",
@@ -126,5 +127,9 @@
     "Martian Lizards": "Марсианские ящерицы",
     "Requires -2°C or warmer.": "Требуется −2 °C или теплее.",
     "Action: Spend 1 heat to add 1 animal to this card, or spend 6 heat to add 2 animals to this card.": "Действие: Потратьте 1 тепло, чтобы добавить 1 животное на эту карту, или потратьте 6 тепла, чтобы добавить 2 животных на эту карту.",
-    "1 VP for every 2 animals on this card.": "1 ПО за каждых 2 животных на этой карте."
+    "1 VP for every 2 animals on this card.": "1 ПО за каждых 2 животных на этой карте.",
+    "Requires that you own a city on Mars.": "У вас должен быть свой город на Марсе.",
+    "Requires that you own 3 cities on Mars. Place 3 city tiles.": "У вас должно быть 3 города на Марсе. Разместите 3 жетона города.",
+    "Effect: When you place a tile on one of these areas, gain 1 standard resource of your choice.": "Эффект: размещая жетон на одной из этих клеток, получите 1 стандартный ресурс на выбор.",
+    "Gain the trade income and one colony bonus from any active colony tile, even if it is empty. Only you get these resources, and the colony track does not change.": "Выберите любой активный планшет, даже без колоний. Только вы получаете доход от торговли и один бонус колонии. Не меняйте уровень трека."
 }

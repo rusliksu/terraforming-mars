@@ -1,3 +1,4 @@
+import {PartyName} from '../../../common/turmoil/PartyName';
 import {CardName} from '../../../common/cards/CardName';
 import {CardType} from '../../../common/cards/CardType';
 import {Tag} from '../../../common/cards/Tag';
@@ -11,8 +12,8 @@ export class GeodesicTents extends Card {
       name: CardName.GEODESIC_TENTS,
       type: CardType.AUTOMATED,
       tags: [Tag.PLANT, Tag.CITY, Tag.MOON],
-      cost: 13,
-      reserveUnits: {titanium: 1},
+      cost: 12,
+      requirements: {party: PartyName.SPOME},
 
       behavior: {
         production: {energy: -1, plants: 1},
@@ -20,13 +21,14 @@ export class GeodesicTents extends Card {
       },
 
       metadata: {
-        description: 'Decrease your energy production 1 step and increase your plant production 1 step. ' +
-        'Spend 1 titanium. Place a habitat tile on The Moon and raise the habitat rate 1 step.',
+        description: 'Requires that Spome is ruling or that you have 2 delegates there. ' +
+          'Decrease your energy production 1 step and increase your plant production 1 step. ' +
+        'Place a habitat tile on The Moon and raise the habitat rate 1 step.',
         cardNumber: 'M06',
         renderData: CardRenderer.builder((b) => {
           b.production((pb) => {
             pb.energy(-1).nbsp.plus().plants(1);
-          }).nbsp.titanium(-1).br;
+          }).br;
           // TODO(kberg): secondaryTag compatible with Size.SMALL
           b.moonHabitat({secondaryTag: AltSecondaryTag.MOON_HABITAT_RATE});
         }),

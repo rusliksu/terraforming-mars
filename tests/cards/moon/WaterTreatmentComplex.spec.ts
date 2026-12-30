@@ -31,7 +31,7 @@ describe('WaterTreatmentComplex', () => {
 
     player.titanium = 0;
     space.tile = {tileType: TileType.MOON_HABITAT};
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.titanium = 1;
     space.tile = {tileType: TileType.MOON_ROAD};
@@ -45,7 +45,7 @@ describe('WaterTreatmentComplex', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(1);
     expect(moonData.habitatRate).eq(2);
     expect(player.terraformRating).eq(16);
   });

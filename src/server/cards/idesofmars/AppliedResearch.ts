@@ -20,7 +20,7 @@ export class AppliedResearch extends Card implements IProjectCard {
     super({
       type: CardType.ACTIVE,
       name: CardName.APPLIED_RESEARCH,
-      tags: [Tag.SCIENCE, Tag.SCIENCE],
+      tags: [Tag.SCIENCE],
       cost: 9,
 
       requirements: {tag: Tag.SCIENCE, count: 2},

@@ -20,15 +20,14 @@ describe('MomentumViriumHabitat', () => {
     card = new MomentumViriumHabitat();
   });
 
-  it('can play', () => {
+  it('can pay the printed price without reserving any metal', () => {
     player.cardsInHand = [card];
-    player.megaCredits = card.cost;
-
+    player.steel = 0;
     player.titanium = 0;
-    expect(player.getPlayableCards()).does.not.include(card);
-
-    player.titanium = 1;
-    expect(player.getPlayableCards()).does.include(card);
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
+    player.megaCredits = card.cost;
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('play', () => {
@@ -40,7 +39,7 @@ describe('MomentumViriumHabitat', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(1);
     expect(player.production.megacredits).eq(3);
     expect(player.production.heat).eq(2);
 

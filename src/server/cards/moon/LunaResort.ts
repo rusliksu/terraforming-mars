@@ -10,9 +10,8 @@ export class LunaResort extends Card {
     super({
       name: CardName.LUNA_RESORT,
       type: CardType.AUTOMATED,
-      tags: [Tag.MOON],
-      cost: 11,
-      reserveUnits: {titanium: 2},
+      tags: [Tag.SPACE, Tag.MOON],
+      cost: 17,
 
       behavior: {
         production: {energy: -1, megacredits: 3},
@@ -22,10 +21,10 @@ export class LunaResort extends Card {
       requirements: {habitatTiles: 2, all},
       metadata: {
         description:
-          'Requires 2 habitats on The Moon. Spend 2 titanium. Decrease your energy production 1 step and increase your M€ production 3 steps. Raise the habitat rate 1 step.',
+          'Requires 2 habitats on The Moon. Decrease your energy production 1 step and increase your M€ production 3 steps. Raise the habitat rate 1 step.',
         cardNumber: 'M21',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-2).production((pb) => {
+          b.production((pb) => {
             pb.energy(-1).nbsp.plus().megacredits(3);
           }).br;
           b.moonHabitatRate();

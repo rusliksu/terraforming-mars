@@ -439,7 +439,7 @@ export interface IPlayer {
   getStandardProjectOption(): SelectStandardProjectToPlay;
   takeAction(saveBeforeTakingAction?: boolean): void;
   /** Return possible mid-game actions like play a card and fund an award, but not play prelude card. */
-  getActions(): OrOptions;
+  getActions(outOfTurn?: boolean): OrOptions;
   process(input: InputResponse): void;
   getWaitingFor(): PlayerInput | undefined;
   setWaitingFor(input: PlayerInput, cb?: () => void): void;

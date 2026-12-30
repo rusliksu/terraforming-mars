@@ -1,3 +1,6 @@
+import {SelectColony} from '../../../src/server/inputs/SelectColony';
+import {cast} from '../../../src/common/utils/utils';
+import {runAllActions} from '../../TestingUtils';
 import {expect} from 'chai';
 import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
@@ -13,7 +16,7 @@ describe('LunarTradeFleet', () => {
   let moonData: MoonData;
 
   beforeEach(() => {
-    [game, player] = testGame(1, {expansions: {moon: true}});
+    [game, player] = testGame(1, {expansions: {moon: true, colonies: true}});
     card = new LunarTradeFleet();
     moonData = MoonExpansion.moonData(game);
   });
@@ -36,7 +39,12 @@ describe('LunarTradeFleet', () => {
 
     card.play(player);
 
-    player.production.override({megacredits: 2});
+    expect(player.production.megacredits).eq(0);
+    runAllActions(game);
+    const choice = cast(player.getWaitingFor(), SelectColony);
+    const colony = choice.colonies[0];
+    choice.cb(colony);
+    expect(colony.colonies).to.include(player.id);
     expect(moonData.logisticRate).eq(1);
     expect(player.terraformRating).eq(15);
   });

@@ -136,6 +136,7 @@ export interface ICard {
    */
   onCardsDrawn?(cardOwner: IPlayer, drawingPlayer: IPlayer, count: number): void;
   onStandardProject?(player: IPlayer, project: IStandardProjectCard): void;
+  onStandardProjectByAnyPlayer?(owner: IPlayer, project: IStandardProjectCard, activePlayer: IPlayer): void;
   onTilePlaced?(cardOwner: IPlayer, activePlayer: IPlayer, space: Space, boardType: BoardType): void;
   /**
    * Called once, on every card in every player's tableau, after the final greenery phase
@@ -373,6 +374,7 @@ export function isIActionCard(object: unknown): object is IActionCard {
 const EFFECT_HOOKS: ReadonlyArray<keyof ICard> = [
   'onCardPlayed',
   'onCardPlayedByAnyPlayer',
+  'onStandardProjectByAnyPlayer',
   'onNonCardTagAdded',
   'onNonCardTagAddedByAnyPlayer',
   'onTilePlaced',

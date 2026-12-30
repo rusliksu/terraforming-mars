@@ -20,7 +20,7 @@ describe('NanotechIndustries', () => {
   const searchForLife = new SearchForLife();
   // Olympus Conference: play a card.
   const olympusConference = new OlympusConference();
-  // Pride of the Earth Arkship: 1 VP
+  // Pride of the Earth Arkship: 2 VP per resource, so it is ineligible.
   const prideoftheEarthArkship = new PrideoftheEarthArkship();
 
   beforeEach(() => {
@@ -35,15 +35,11 @@ describe('NanotechIndustries', () => {
 
     const action = cast(player.game.deferredActions.pop()?.execute(), SelectCard<IProjectCard>);
 
-    expect(action.cards).has.members([nanotechIndustries, olympusConference, prideoftheEarthArkship]);
+    expect(action.cards).has.members([nanotechIndustries, olympusConference]);
 
     olympusConference.resourceCount = 0;
     action.cb([olympusConference]);
     expect(olympusConference.resourceCount).eq(1);
-
-    prideoftheEarthArkship.resourceCount = 0;
-    action.cb([prideoftheEarthArkship]);
-    expect(prideoftheEarthArkship.resourceCount).eq(1);
   });
 
   it('victory points', () => {

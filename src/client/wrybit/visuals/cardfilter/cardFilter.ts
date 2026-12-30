@@ -37,7 +37,7 @@ export const FILTER_TYPES: ReadonlyArray<CardType> = [
 // The event tag is left out on purpose: it is identical to the card type "Event"
 export const FILTER_TAGS: ReadonlyArray<Tag> = [
   Tag.BUILDING, Tag.SPACE, Tag.SCIENCE, Tag.POWER, Tag.EARTH, Tag.JOVIAN, Tag.VENUS, Tag.MOON, Tag.MARS,
-  Tag.PLANT, Tag.MICROBE, Tag.ANIMAL, Tag.CITY, Tag.CRIME, Tag.GALACTIC, Tag.INFRASTRUCTURE, Tag.CLONE, Tag.WILD,
+  Tag.PLANT, Tag.MICROBE, Tag.ANIMAL, Tag.CITY, Tag.CRIME, Tag.GALACTIC, Tag.RADIATION, Tag.INFRASTRUCTURE, Tag.CLONE, Tag.WILD,
 ];
 
 export function emptyCardFilter(): CardFilter {

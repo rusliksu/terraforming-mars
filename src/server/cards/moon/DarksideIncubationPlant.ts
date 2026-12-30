@@ -13,11 +13,10 @@ export class DarksideIncubationPlant extends ActionCard implements IActionCard, 
       name: CardName.DARKSIDE_INCUBATION_PLANT,
       type: CardType.ACTIVE,
       tags: [Tag.MICROBE, Tag.MOON],
-      cost: 11,
+      cost: 14,
 
       resourceType: CardResource.MICROBE,
       victoryPoints: {resourcesHere: {}, per: 2},
-      reserveUnits: {titanium: 1},
 
       action: {
         or: {
@@ -31,7 +30,7 @@ export class DarksideIncubationPlant extends ActionCard implements IActionCard, 
 
       metadata: {
         description: {
-          text: 'Spend 1 titanium. 1 VP for every 2 microbes here.',
+          text: '1 VP for every 2 microbes here.',
           align: 'left',
         },
         cardNumber: 'M45',
@@ -40,8 +39,6 @@ export class DarksideIncubationPlant extends ActionCard implements IActionCard, 
           b.resource(CardResource.MICROBE, 2).arrow().moonHabitatRate().br;
 
           b.plainText('Action: Add 1 microbe here, or spend 2 microbes to raise the habitat rate 1 step.', /* parens */ true);
-          b.br;
-          b.titanium(-1);
         }),
       },
     });

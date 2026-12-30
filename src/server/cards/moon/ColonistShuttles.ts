@@ -12,8 +12,7 @@ export class ColonistShuttles extends Card {
       name: CardName.COLONIST_SHUTTLES,
       type: CardType.AUTOMATED,
       tags: [Tag.SPACE],
-      cost: 12,
-      reserveUnits: {titanium: 1},
+      cost: 15,
 
       behavior: {
         moon: {habitatRate: 1},
@@ -21,10 +20,10 @@ export class ColonistShuttles extends Card {
       },
 
       metadata: {
-        description: 'Spend 1 titanium. Raise the habitat rate 1 step. Gain 2M€ for each habitat tile on The Moon.',
+        description: 'Raise the habitat rate 1 step. Gain 2M€ for each habitat tile on The Moon.',
         cardNumber: 'M16',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-1).moonHabitatRate().br;
+          b.moonHabitatRate().br;
           b.megacredits(2).slash().moonHabitat({size: Size.SMALL, all});
         }),
       },

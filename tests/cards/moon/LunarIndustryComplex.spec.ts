@@ -21,15 +21,14 @@ describe('LunarIndustryComplex', () => {
     moonData = MoonExpansion.moonData(game);
   });
 
-  it('can play', () => {
+  it('can pay the printed price without reserving any metal', () => {
     player.cardsInHand = [card];
+    player.steel = 0;
+    player.titanium = 0;
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
     player.megaCredits = card.cost;
-
-    player.titanium = 2;
-    expect(player.getPlayableCards()).does.include(card);
-
-    player.titanium = 1;
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('play', () => {
@@ -46,7 +45,7 @@ describe('LunarIndustryComplex', () => {
     expect(moonData.miningRate).eq(1);
     expect(player.terraformRating).eq(15);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(2);
     expect(player.production.steel).eq(1);
     expect(player.production.titanium).eq(1);
     expect(player.production.energy).eq(2);

@@ -32,7 +32,7 @@ describe('FirstManMonument', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('raises TR and sends 1 delegate to each of 2 distinct parties', () => {
+  it('scores 1 VP and sends 1 delegate to each of 2 distinct parties', () => {
     setRulingParty(game, PartyName.CENTRISTS);
     const turmoil = Turmoil.getTurmoil(game);
     const trBefore = player.terraformRating;
@@ -45,7 +45,8 @@ describe('FirstManMonument', () => {
     const secondParty = second.parties[0];
     second.cb(secondParty);
 
-    expect(player.terraformRating).to.eq(trBefore + 1);
+    expect(player.terraformRating).to.eq(trBefore);
+    expect(card.getVictoryPoints(player)).eq(1);
     expect(player.totalDelegatesPlaced).to.eq(delegatesBefore + 2);
     expect(turmoil.getPartyByName(firstParty).delegates.count(player)).to.be.greaterThan(0);
     expect(turmoil.getPartyByName(secondParty).delegates.count(player)).to.be.greaterThan(0);

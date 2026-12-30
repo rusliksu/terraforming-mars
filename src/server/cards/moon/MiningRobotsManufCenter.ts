@@ -1,3 +1,4 @@
+import {PartyName} from '../../../common/turmoil/PartyName';
 import {CardName} from '../../../common/cards/CardName';
 import {CardType} from '../../../common/cards/CardType';
 import {Tag} from '../../../common/cards/Tag';
@@ -10,18 +11,18 @@ export class MiningRobotsManufCenter extends Card {
       name: CardName.MINING_ROBOTS_MANUF_CENTER,
       type: CardType.AUTOMATED,
       tags: [Tag.SCIENCE, Tag.BUILDING],
-      cost: 12,
-      reserveUnits: {titanium: 1},
+      cost: 13,
+      requirements: {party: PartyName.TRANSHUMANISTS},
 
       behavior: {
         moon: {miningRate: 2},
       },
 
       metadata: {
-        description: 'Spend 1 titanium. Raise the mining rate 2 steps.',
+        description: 'Requires that Transhumanists are ruling or that you have 2 delegates there. ' +
+          'Raise the mining rate 2 steps.',
         cardNumber: 'M23',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-1).br;
           b.moonMiningRate({amount: 2});
         }),
       },

@@ -1,11 +1,9 @@
 import {CardName} from '../../../common/cards/CardName';
-import {IPlayer} from '../../IPlayer';
 import {CardType} from '../../../common/cards/CardType';
 import {IProjectCard} from '../IProjectCard';
 import {Tag} from '../../../common/cards/Tag';
 import {CardRenderer} from '../render/CardRenderer';
 import {Card} from '../Card';
-import {Size} from '../../../common/cards/render/Size';
 
 export class LunaProjectOffice extends Card implements IProjectCard {
   constructor() {
@@ -13,40 +11,17 @@ export class LunaProjectOffice extends Card implements IProjectCard {
       name: CardName.LUNA_PROJECT_OFFICE,
       type: CardType.AUTOMATED,
       tags: [Tag.SCIENCE],
-      cost: 4,
+      cost: 10,
+      victoryPoints: 1,
       requirements: {tag: Tag.SCIENCE, count: 2},
 
+      behavior: {drawCard: 3},
+
       metadata: {
-        description: 'Requires 2 science tags.',
+        description: 'Requires 2 science tags. Draw 3 cards.',
         cardNumber: 'M20',
-        renderData: CardRenderer.builder((b) => {
-          b.text('Research', {size: Size.SMALL}).cards(5, {digit: true}).br;
-          b.text('Next 2 generations', {size: Size.SMALL}).br;
-          b.description('Draw 5 cards during the research phase for the next 2 generations.');
-        }),
+        renderData: CardRenderer.builder((b) => b.cards(3)),
       },
     });
-  }
-
-  public data: {lastEffectiveGeneration: number} = {lastEffectiveGeneration: -1};
-
-  public override bespokePlay(player: IPlayer) {
-    this.data.lastEffectiveGeneration = player.game.generation + 2;
-    return undefined;
-  }
-
-  // Returns true when the current player has played Luna Project Office and the card is still valid
-  public static isActive(player: IPlayer): boolean {
-    const card = player.tableau.get(CardName.LUNA_PROJECT_OFFICE);
-    if (card === undefined) {
-      return false;
-    }
-
-    const lunaProjectOffice = card as LunaProjectOffice;
-    const lastGeneration = lunaProjectOffice.data?.lastEffectiveGeneration ?? -1;
-    if (lastGeneration === -1) {
-      return false;
-    }
-    return player.game.generation <= lastGeneration;
   }
 }

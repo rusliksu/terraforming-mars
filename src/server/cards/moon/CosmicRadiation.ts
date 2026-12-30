@@ -18,7 +18,7 @@ export class CosmicRadiation extends Card implements IProjectCard {
     super({
       name: CardName.COSMIC_RADIATION,
       type: CardType.EVENT,
-      tags: [Tag.MOON],
+      tags: [Tag.RADIATION, Tag.MOON],
       cost: 3,
 
       requirements: {miningRate: 4},

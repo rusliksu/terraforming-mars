@@ -31,7 +31,7 @@ describe('LunaSenate', () => {
 
     card.play(player);
 
-    expect(player.production.megacredits).eq(4);
+    expect(player.production.megacredits).eq(9);
   });
 
   it('does not count opponent wild tags', () => {
@@ -41,7 +41,7 @@ describe('LunaSenate', () => {
 
     card.play(player);
 
-    expect(player.production.megacredits).eq(3);
+    expect(player.production.megacredits).eq(8);
   });
 
   it('getVictoryPoints', () => {

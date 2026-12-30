@@ -31,7 +31,7 @@ describe('MoonTether', () => {
   it('play', () => {
     card.play(player);
 
-    expect(card.getVictoryPoints(player)).to.eq(1);
+    expect(card.getVictoryPoints(player)).to.eq(2);
     expect(card.getCardDiscount(player, card)).to.eq(2);
   });
 });

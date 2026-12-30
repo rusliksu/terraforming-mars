@@ -24,13 +24,13 @@ export class FloatingBaseOnSaturn extends Card implements IProjectCard {
         renderData: CardRenderer.builder((b) => {
           b.minus().resource(CardResource.FLOATER, {amount: 2, secondaryTag: Tag.JOVIAN});
         }),
-        description: 'Remove up to 2 floaters from a Jovian card you own.',
+        description: 'Remove 2 floaters from a Jovian card you own.',
       },
     });
   }
 
   private targets(player: IPlayer): ReadonlyArray<ICard> {
-    return player.getCardsWithResources(CardResource.FLOATER).filter((card) => card.tags.includes(Tag.JOVIAN));
+    return player.getCardsWithResources(CardResource.FLOATER).filter((card) => card.resourceCount >= 2 && card.tags.includes(Tag.JOVIAN));
   }
 
   public override bespokeCanPlay(player: IPlayer): boolean {
@@ -41,8 +41,7 @@ export class FloatingBaseOnSaturn extends Card implements IProjectCard {
     const targets = this.targets(player);
     return new SelectCard('Select a Jovian card to remove floaters from', 'Remove floaters', targets)
       .andThen(([card]) => {
-        const count = Math.min(2, card.resourceCount);
-        player.removeResourceFrom(card, count, {log: true});
+        player.removeResourceFrom(card, 2, {log: true});
         return undefined;
       });
   }

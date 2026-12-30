@@ -28,7 +28,7 @@ describe('LunaStagingStation', () => {
 
     player.titanium = 0;
     moonData.logisticRate = 2;
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.titanium = 1;
     moonData.logisticRate = 1;
@@ -42,7 +42,7 @@ describe('LunaStagingStation', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(1);
     expect(moonData.logisticRate).eq(4);
     expect(player.terraformRating).eq(16);
   });

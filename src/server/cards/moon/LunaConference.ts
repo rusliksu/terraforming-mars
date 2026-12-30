@@ -17,16 +17,15 @@ export class LunaConference extends Card implements IProjectCard {
       requirements: {party: PartyName.SCIENTISTS},
 
       behavior: {
-        stock: {megacredits: {moon: {road: {}, habitat: {}}, each: 2}},
+        drawCard: {count: {moon: {habitat: {}}}},
       },
 
       metadata: {
         description: 'Requires that Scientists are ruling or that you have 2 delegates there. ' +
-        'Gain 2 M€ per road tile on The Moon. Gain 2M€ per habitat tile on The Moon.',
+        'Draw 1 card for each habitat tile on the Moon.',
         cardNumber: 'M58',
         renderData: CardRenderer.builder((b) => {
-          b.megacredits(2).slash().moonRoad({all}).br;
-          b.megacredits(2).slash().moonHabitat({all}).br;
+          b.cards(1).slash().moonHabitat({all});
         }),
       },
     });

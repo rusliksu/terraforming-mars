@@ -1,3 +1,4 @@
+import {PartyName} from '../../../common/turmoil/PartyName';
 import {CardName} from '../../../common/cards/CardName';
 import {CardType} from '../../../common/cards/CardType';
 import {Tag} from '../../../common/cards/Tag';
@@ -14,9 +15,9 @@ export class HostileTakeover extends Card {
     super({
       name: CardName.HOSTILE_TAKEOVER,
       type: CardType.EVENT,
-      tags: [Tag.CITY, Tag.MOON],
+      tags: [Tag.MOON],
       cost: 26,
-      requirements: [{habitatRate: 2}, {miningRate: 4}],
+      requirements: {party: PartyName.BUREAUCRATS},
 
       behavior: {
         production: {megacredits: 2},
@@ -27,7 +28,7 @@ export class HostileTakeover extends Card {
         renderData: CardRenderer.builder((b) => {
           b.moonHabitat().asterix().moonMine().asterix().production((pb) => pb.megacredits(2));
         }),
-        description: 'Requires a habitat rate of 2 or higher, and a mining rate of 4 or higher. ' +
+        description: 'Requires that Bureaucrats are ruling or that you have 2 delegates there. ' +
           'Add your player marker to a habitat tile and a mining tile owned by any opponent. ' +
           'Those now also count as yours. Increase your M€ production 2 steps.',
       },

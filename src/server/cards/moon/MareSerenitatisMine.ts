@@ -17,20 +17,18 @@ export class MareSerenitatisMine extends Card {
       name: CardName.MARE_SERENITATIS_MINE,
       type: CardType.AUTOMATED,
       tags: [Tag.MOON, Tag.BUILDING],
-      cost: 21,
+      cost: 28,
 
       behavior: {
         production: {steel: 1, titanium: 1},
       },
-      reserveUnits: {steel: 1, titanium: 2},
       tr: {moonMining: 1, moonLogistic: 1},
 
       metadata: {
-        description: 'Spend 2 titanium and 1 steel. Increase your steel and titanium production 1 step. ' +
+        description: 'Increase your steel and titanium production 1 step. ' +
         'Place a mine ON THE RESERVED AREA and a road tile adjacent to it. Raise the mining rate 1 step and the logistic rate 1 step.',
         cardNumber: 'M04',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-2).steel(-1).br;
           b.production((pb) => pb.steel(1).titanium(1)).moonMine({secondaryTag: AltSecondaryTag.MOON_MINING_RATE}).asterix().moonRoad({secondaryTag: AltSecondaryTag.MOON_LOGISTIC_RATE}).asterix();
         }),
       },

@@ -1,3 +1,10 @@
+import {all} from '../Options';
+import {Resource} from '../../../common/Resource';
+import {TileType} from '../../../common/TileType';
+import {MoonExpansion} from '../../moon/MoonExpansion';
+import {IPlayer} from '../../IPlayer';
+import {Space} from '../../boards/Space';
+import {BoardType} from '../../boards/BoardType';
 import {CardName} from '../../../common/cards/CardName';
 import {CardType} from '../../../common/cards/CardType';
 import {IProjectCard} from '../IProjectCard';
@@ -11,24 +18,29 @@ export class SubterraneanHabitats extends Card implements IProjectCard {
       name: CardName.SUBTERRANEAN_HABITATS,
       type: CardType.ACTIVE,
       tags: [Tag.MOON],
-      cost: 12,
-      reserveUnits: {steel: 2},
+      cost: 17,
 
       behavior: {
         moon: {habitatRate: 1},
       },
 
       metadata: {
-        description: 'Spend 2 steel. Raise the habitat rate 1 step.',
+        description: 'Raise the habitat rate 1 step.',
         cardNumber: 'M36',
         renderData: CardRenderer.builder((b) => {
-          b.effect('When you build a habitat on THE MOON, you spend 1 titanium less.', (eb) => {
-            eb.startEffect.moonHabitat().colon().titanium(-1);
+          b.effect('Whenever any player places a habitat on the Moon, gain 1 titanium.', (eb) => {
+            eb.moonHabitat({all}).startEffect.titanium(1);
           });
           b.br;
-          b.steel(-2).moonHabitatRate();
+          b.moonHabitatRate();
         }),
       },
     });
+  }
+
+  public onTilePlaced(owner: IPlayer, _player: IPlayer, space: Space, board: BoardType) {
+    if (board === BoardType.MOON && MoonExpansion.spaceHasType(space, TileType.MOON_HABITAT)) {
+      owner.stock.add(Resource.TITANIUM, 1, {log: true});
+    }
   }
 }

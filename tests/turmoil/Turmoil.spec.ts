@@ -825,7 +825,7 @@ describe('Turmoil', () => {
 
     // Card requirements
     moonData.logisticRate = 2;
-    player.titanium = 1;
+    player.titanium = 0;
 
     turmoil.rulingParty = new Greens();
     PoliticalAgendas.setNextAgenda(turmoil, game);

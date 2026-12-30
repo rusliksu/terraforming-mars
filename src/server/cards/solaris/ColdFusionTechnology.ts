@@ -15,7 +15,7 @@ export class ColdFusionTechnology extends Card implements IProjectCard {
   constructor() {
     super({
       cost: 21,
-      tags: [Tag.SCIENCE, Tag.POWER, Tag.POWER],
+      tags: [Tag.SCIENCE, Tag.RADIATION, Tag.POWER],
       name: CardName.COLD_FUSION_TECHNOLOGY,
       type: CardType.AUTOMATED,
 

@@ -32,12 +32,12 @@ describe('LunaMiningHub', () => {
     player.titanium = 0;
     player.steel = 1;
     moonData.miningRate = 5;
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.titanium = 1;
     player.steel = 0;
     moonData.miningRate = 5;
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.titanium = 1;
     player.steel = 1;
@@ -54,7 +54,8 @@ describe('LunaMiningHub', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(2);
+    expect(player.titanium).eq(3);
+    expect(player.steel).eq(3);
     expect(player.production.steel).eq(1);
     expect(player.production.titanium).eq(1);
     expect(player.terraformRating).eq(14);
@@ -70,6 +71,17 @@ describe('LunaMiningHub', () => {
     expect(space.player).eq(player);
     expect(space.tile!.tileType).eq(TileType.LUNA_MINING_HUB);
     expect(space.tile!.card).eq(card.name);
+  });
+
+  it('grants the adjacency steel to the player placing a neighboring tile', () => {
+    const [game, owner, other] = testGame(2, {expansions: {moon: true}});
+    const moon = MoonExpansion.moonData(game).moon;
+    const hub = moon.getSpaceOrThrow('m18');
+    MoonExpansion.addTile(owner, hub.id, {tileType: TileType.LUNA_MINING_HUB});
+    const adjacent = moon.getAdjacentSpaces(hub).find((s) => s.bonus.length === 0)!;
+    MoonExpansion.addRoadTile(other, adjacent.id);
+    expect(other.steel).eq(1);
+    expect(owner.steel).eq(0);
   });
 
   it('getVictoryPoints', () => {

@@ -13,8 +13,7 @@ export class MareImbriumMine extends Card implements IProjectCard {
       name: CardName.MARE_IMBRIUM_MINE,
       type: CardType.AUTOMATED,
       tags: [Tag.MOON, Tag.BUILDING],
-      cost: 19,
-      reserveUnits: {titanium: 1},
+      cost: 22,
 
       behavior: {
         production: {steel: 1, titanium: 1},
@@ -24,10 +23,9 @@ export class MareImbriumMine extends Card implements IProjectCard {
       },
 
       metadata: {
-        description: 'Spend 1 titanium. Increase your steel production 1 step and your titanium production 1 step. Place a mine ON THE RESERVED AREA and raise the mining rate 1 step.',
+        description: 'Increase your steel production 1 step and your titanium production 1 step. Place a mine ON THE RESERVED AREA and raise the mining rate 1 step.',
         cardNumber: 'M03',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-1);
           b.production((pb) => pb.steel(1).titanium(1)).br;
           b.moonMine({secondaryTag: AltSecondaryTag.MOON_MINING_RATE}).asterix();
         }),

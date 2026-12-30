@@ -13,7 +13,7 @@ export class LunaArchives extends ActionCard implements IActionCard {
       type: CardType.ACTIVE,
       tags: [Tag.SCIENCE, Tag.MOON],
       cost: 13,
-      resourceType: CardResource.SCIENCE,
+      resourceType: CardResource.DATA,
 
       action: {
         addResources: {tag: Tag.MOON},
@@ -22,11 +22,11 @@ export class LunaArchives extends ActionCard implements IActionCard {
       metadata: {
         cardNumber: 'M69',
         renderData: CardRenderer.builder((b) => {
-          b.action('Add 1 science resource here for each Moon tag you have.',
-            (ab) => ab.empty().startAction.resource(CardResource.SCIENCE).slash().tag(Tag.MOON));
+          b.action('Add 1 data resource here for each Moon tag you have.',
+            (ab) => ab.empty().startAction.resource(CardResource.DATA).slash().tag(Tag.MOON));
           b.br;
-          b.effect('When playing a Moon tag, science resources here may be used as payment, and are worth 1M€ each.',
-            (eb) => eb.tag(Tag.MOON).startEffect.resource(CardResource.SCIENCE).equals().megacredits(1));
+          b.effect('When playing a Moon tag, data resources here may be used as payment, and are worth 1 M€ each.',
+            (eb) => eb.tag(Tag.MOON).startEffect.resource(CardResource.DATA).equals().megacredits(1));
         }),
       },
     });

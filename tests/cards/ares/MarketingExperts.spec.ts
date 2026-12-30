@@ -27,7 +27,7 @@ describe('MarketingExperts', () => {
 
   // This doesn't test anything about this card, but about the behavior this card provides, from
   // AresHandler.
-  it('Bonus in the field', () => {
+  it('does not increase a tile owner’s normal adjacency income', () => {
     // tile types in this test are irrelevant.
     player.playedCards.push(card);
 
@@ -41,7 +41,18 @@ describe('MarketingExperts', () => {
     const adjacentSpace = game.board.getAdjacentSpaces(firstSpace)[0];
     game.addTile(otherPlayer, adjacentSpace, {tileType: TileType.GREENERY});
 
-    expect(player.megaCredits).is.eq(2);
+    expect(player.megaCredits).is.eq(1);
     expect(otherPlayer.megaCredits).is.eq(0);
+  });
+  it('pays the collecting player once for each neighboring tile with a bonus', () => {
+    player.playedCards.push(card);
+    const space = game.board.getAvailableSpacesOnLand(player)[0];
+    const other = game.board.getAdjacentSpaces(space)[0];
+    other.adjacency = {bonus: [SpaceBonus.ENERGY, SpaceBonus.ENERGY]};
+    game.addTile(otherPlayer, other, {tileType: TileType.RESTRICTED_AREA});
+    game.addTile(player, space, {tileType: TileType.GREENERY});
+    expect(player.energy).eq(2);
+    expect(player.megaCredits).eq(1);
+    expect(otherPlayer.megaCredits).eq(1);
   });
 });

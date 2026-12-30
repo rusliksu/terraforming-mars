@@ -42,7 +42,7 @@ export class UtopiaPlanitiaSpaceport extends Card implements IProjectCard, IActi
     super({
       type: CardType.ACTIVE,
       name: CardName.UTOPIA_PLANITIA_SPACEPORT,
-      tags: [Tag.MARS, Tag.POWER],
+      tags: [Tag.MARS, Tag.SPACE],
       cost: 24,
       victoryPoints: 2,
 

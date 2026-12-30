@@ -1,3 +1,6 @@
+import {SelectColony} from '../../inputs/SelectColony';
+import {NEUTRAL_COLONY_OWNER} from '../../../common/Types';
+import {Tag} from '../../../common/cards/Tag';
 import {IProjectCard} from '../IProjectCard';
 import {Card} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
@@ -6,24 +9,15 @@ import {IPlayer} from '../../IPlayer';
 import {ColoniesHandler} from '../../colonies/ColoniesHandler';
 import {CardRenderer} from '../render/CardRenderer';
 
-/**
- * "Neutral" trade fleet: unlike a card that permanently grants a fleet (e.g. Ganymede Trading
- * Company's `colonies: {addTradeFleet: 1}`), this one is only lent out for the rest of the
- * generation. `this.data` marks that the fleet still needs to be taken back; onProductionPhase
- * (ICard's "reset between generations" hook) removes it exactly once, the next time production
- * runs. Reusing `player.colonies.coloniesTradeAction()` for the trade itself means the normal
- * trade-fee UI and colony.trade() bonus scaling (by colonies built there) apply unchanged --
- * the printed "collect colony bonus for each one of them" is just describing that existing rule.
- */
 export class SpacePirates extends Card implements IProjectCard {
-  /** True while the neutral trade fleet this card granted still needs to be taken back. */
+  /** Only older saves gave the player an extra personal fleet. */
   public data = false;
 
   constructor() {
     super({
       type: CardType.EVENT,
       name: CardName.SPACE_PIRATES,
-      tags: [],
+      tags: [Tag.SPACE],
       cost: 8,
 
       metadata: {
@@ -31,9 +25,8 @@ export class SpacePirates extends Card implements IProjectCard {
         renderData: CardRenderer.builder((b) => {
           b.tradeFleet().nbsp.trade();
         }),
-        description: 'Requires that the Colonies expansion is in play and at least one colony ' +
-          'is tradeable. Gain 1 trade fleet and immediately trade with a colony. ' +
-          'Remove that trade fleet at the start of the next generation.',
+        description: 'Trade for free with a neutral fleet. Take the trade income and all colony bonuses yourself. ' +
+          'Return the fleet during production.',
       },
     });
   }
@@ -46,12 +39,18 @@ export class SpacePirates extends Card implements IProjectCard {
   }
 
   public override bespokePlay(player: IPlayer) {
-    player.colonies.increaseFleetSize();
-    this.data = true;
-    return player.colonies.coloniesTradeAction();
+    return new SelectColony('Select colony to raid', 'Raid', ColoniesHandler.tradeableColonies(player.game))
+      .andThen((colony) => {
+        colony.trade(player, {selfishTrade: true, usesTradeFleet: false});
+        colony.visitors.push(NEUTRAL_COLONY_OWNER);
+        return undefined;
+      });
   }
 
   public onProductionPhase(player: IPlayer): void {
+    for (const colony of player.game.colonies) {
+      colony.visitors = colony.visitors.filter((visitor) => visitor !== NEUTRAL_COLONY_OWNER);
+    }
     if (this.data === true) {
       player.colonies.decreaseFleetSize();
       this.data = false;

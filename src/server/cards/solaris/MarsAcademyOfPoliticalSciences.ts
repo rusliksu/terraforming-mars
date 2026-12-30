@@ -14,23 +14,17 @@ export class MarsAcademyOfPoliticalSciences extends Card implements IProjectCard
     super({
       type: CardType.ACTIVE,
       name: CardName.MARS_ACADEMY_OF_POLITICAL_SCIENCES,
-      tags: [Tag.BUILDING],
+      tags: [Tag.MARS, Tag.BUILDING],
       cost: 13,
 
       requirements: {party: PartyName.CENTRISTS},
-
-      behavior: {
-        tr: 1,
-      },
 
       metadata: {
         cardNumber: 'SL39',
         renderData: CardRenderer.builder((b) => {
           b.effect(`You have +${INFLUENCE_BONUS} influence.`, (eb) => eb.startEffect.influence().influence());
-          b.tr(1);
         }),
-        description: 'Requires that Centrists are ruling or that you have 2 delegates there. Raise your TR 1 ' +
-          `step. Effect: You have ${INFLUENCE_BONUS} additional Influence.`,
+        description: 'Requires that Centrists are ruling or that you have 2 delegates there.',
       },
     });
   }

@@ -156,7 +156,10 @@ describe('Tags', () => {
     {options: {expansions: {colonies: true}}, expected: 10},
     {options: {expansions: {pathfinders: true}}, expected: 11},
     {options: {expansions: {venus: true, pathfinders: true}}, expected: 12},
-    {options: {expansions: {moon: true}}, expected: 11},
+    {options: {expansions: {moon: true}}, expected: 12},
+    // Ares supplies Mars and radiation. Radiation is shared with the Moon.
+    {options: {expansions: {ares: true}}, expected: 12},
+    {options: {expansions: {moon: true, ares: true}}, expected: 13},
   ] as const;
   for (const run of tagsInGameRuns) {
     it('tagsInGame ' + JSON.stringify(run), () => {

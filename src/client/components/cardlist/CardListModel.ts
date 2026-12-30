@@ -96,6 +96,7 @@ const TAG_ABBREVIATIONS = {
   [Tag.CRIME]: 'h',
   [Tag.INFRASTRUCTURE]: 'i',
   [Tag.GALACTIC]: 'j',
+  [Tag.RADIATION]: 'k',
 } satisfies Record<TagOption, string>;
 
 export function hashToModel(windowLocationHash: string): CardListModel {
@@ -170,6 +171,7 @@ export function hashToModel(windowLocationHash: string): CardListModel {
       clone: true,
       infrastructure: true,
       galactic: true,
+      radiation: true,
       none: true,
     },
     resources: {

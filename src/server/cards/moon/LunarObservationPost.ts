@@ -10,26 +10,23 @@ export class LunarObservationPost extends ActionCard {
     super({
       name: CardName.LUNAR_OBSERVATION_POST,
       type: CardType.ACTIVE,
-      tags: [Tag.SCIENCE, Tag.SCIENCE],
-      cost: 7,
+      tags: [Tag.SCIENCE, Tag.SPACE],
+      cost: 10,
 
       resourceType: CardResource.DATA,
       victoryPoints: {resourcesHere: {}, per: 3},
-      reserveUnits: {titanium: 1},
 
       action: {
         addResourcesToAnyCard: {type: CardResource.DATA, count: 1},
       },
 
       metadata: {
-        description: 'Spend 1 titanium. 1 VP for every 3 data resources here.',
+        description: '1 VP for every 3 data resources here.',
         cardNumber: 'M22',
         renderData: CardRenderer.builder((b) => {
           b.action('Add 1 data resource to ANY card', (ab) => {
             ab.empty().startAction.resource(CardResource.DATA).asterix();
           });
-          b.br;
-          b.titanium(-1);
         }),
       },
     });

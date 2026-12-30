@@ -35,7 +35,7 @@ describe('LunaResort', () => {
     spaces[1].tile = {tileType: TileType.MOON_HABITAT};
     player.titanium = 1;
     player.production.override({energy: 1});
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     spaces[0].tile = {tileType: TileType.MOON_HABITAT};
     spaces[1].tile = {tileType: TileType.MOON_HABITAT};
@@ -58,7 +58,7 @@ describe('LunaResort', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(1);
+    expect(player.titanium).eq(3);
     expect(player.production.energy).eq(0);
     expect(player.production.megacredits).eq(3);
     expect(player.terraformRating).eq(15);

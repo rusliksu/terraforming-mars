@@ -11,26 +11,24 @@ export class PrideoftheEarthArkship extends ActionCard implements IActionCard {
     super({
       name: CardName.PRIDE_OF_THE_EARTH_ARKSHIP,
       type: CardType.ACTIVE,
-      tags: [Tag.SCIENCE, Tag.SCIENCE, Tag.SPACE],
-      cost: 22,
+      tags: [Tag.SCIENCE, Tag.EARTH, Tag.SPACE],
+      cost: 27,
 
       resourceType: CardResource.SCIENCE,
-      victoryPoints: {resourcesHere: {}},
-      requirements: [{tag: Tag.SCIENCE}, {tag: Tag.SPACE, count: 2}],
-      reserveUnits: {titanium: 2},
+      victoryPoints: {resourcesHere: {}, each: 2},
+      requirements: {tag: Tag.SPACE, count: 3},
 
       action: {
-        addResources: {tag: Tag.SCIENCE, per: 5},
+        addResources: {tag: Tag.SCIENCE, per: 7},
       },
 
       metadata: {
-        description: 'Requires 1 science and 2 space tags. Spend 2 titanium. 1 VP per science resource here.',
+        description: 'Requires 3 space tags. 2 VP per science resource here.',
         cardNumber: 'M24',
         renderData: CardRenderer.builder((b) => {
-          b.action('Add 1 science resource here per every 5 science tags you have.', (eb) => {
-            eb.empty().startAction.resource(CardResource.SCIENCE).slash().text('5').tag(Tag.SCIENCE);
-          }).br;
-          b.titanium(-2);
+          b.action('Add 1 science resource here for every 7 science tags you have.', (eb) => {
+            eb.empty().startAction.resource(CardResource.SCIENCE).slash().text('7').tag(Tag.SCIENCE);
+          });
         }),
       },
     });

@@ -7,7 +7,6 @@ import {IPlayer} from '../../IPlayer';
 import {SelectColony} from '../../inputs/SelectColony';
 import {IColony} from '../../colonies/IColony';
 import {CardRenderer} from '../render/CardRenderer';
-import {all} from '../Options';
 
 export class SmugglingOperations extends Card implements IProjectCard {
   constructor() {
@@ -17,22 +16,25 @@ export class SmugglingOperations extends Card implements IProjectCard {
       tags: [Tag.SPACE],
       cost: 12,
 
-      requirements: {colonies: 1, all},
-
       metadata: {
         cardNumber: 'CB52',
         renderData: CardRenderer.builder((b) => b.trade().asterix().colon().colonies(1).asterix()),
-        description: 'Requires at least 1 colony in play. Get the trade bonus and the colony bonus from a colony of your choice. ' +
+        description: 'Gain the trade income and one colony bonus from any active colony tile, even if it is empty. ' +
           'Only you get these resources, and the colony track does not change.',
       },
     });
+  }
+
+  public override bespokeCanPlay(player: IPlayer): boolean {
+    return player.game.colonies.some((colony) => colony.isActive);
   }
 
   public override bespokePlay(player: IPlayer) {
     const activeColonies = player.game.colonies.filter((colony) => colony.isActive);
     return new SelectColony('Select colony to raid', 'Raid', activeColonies)
       .andThen((colony: IColony) => {
-        colony.trade(player, {selfishTrade: true, usesTradeFleet: false, decreaseTrackAfterTrade: false});
+        colony.trade(player, {selfishTrade: true, usesTradeFleet: false, decreaseTrackAfterTrade: false, giveColonyBonuses: false});
+        colony.giveColonyBonus(player);
         return undefined;
       });
   }

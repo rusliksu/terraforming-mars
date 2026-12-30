@@ -12,7 +12,7 @@ export class GeologicalSurvey extends SurveyCard {
     super({
       type: CardType.ACTIVE,
       name: CardName.GEOLOGICAL_SURVEY,
-      tags: [Tag.SCIENCE],
+      tags: [Tag.MARS, Tag.SCIENCE],
       cost: 8,
 
       requirements: {greeneries: 5, all, max},

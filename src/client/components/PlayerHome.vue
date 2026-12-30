@@ -88,33 +88,33 @@
           <DynamicTitle title="Played Cards" :color="thisPlayer.color" />
           <div class="played-cards-filters">
             <div :class="getHideButtonClass('ACTIVE')" @click.prevent="toggle('ACTIVE')">
-              <div class="played-cards-count">{{ getCardsByType(thisPlayer.tableau, [CardType.ACTIVE, CardType.PRELUDE]).filter(isActive).length.toString() }}</div>
+              <div class="played-cards-count">{{ playedCards.active.length }}</div>
               <div class="played-cards-selection" v-i18n>{{ getToggleLabel('ACTIVE') }}</div>
             </div>
             <div :class="getHideButtonClass('AUTOMATED')" @click.prevent="toggle('AUTOMATED')">
-              <div class="played-cards-count">{{ getCardsByType(thisPlayer.tableau, [CardType.AUTOMATED, CardType.PRELUDE]).filter(isNotActive).length.toString() }}</div>
+              <div class="played-cards-count">{{ playedCards.automated.length }}</div>
               <div class="played-cards-selection" v-i18n>{{ getToggleLabel('AUTOMATED') }}</div>
             </div>
             <div :class="getHideButtonClass('EVENT')" @click.prevent="toggle('EVENT')">
-              <div class="played-cards-count">{{ getCardsByType(thisPlayer.tableau, [CardType.EVENT]).length.toString() }}</div>
+              <div class="played-cards-count">{{ playedCards.events.length }}</div>
               <div class="played-cards-selection" v-i18n>{{ getToggleLabel('EVENT') }}</div>
             </div>
           </div>
           <div class="text-overview" v-i18n>[ toggle cards filters ]</div>
         </div>
-        <div v-for="card in getCardsByType(thisPlayer.tableau, [CardType.CORPORATION])" :key="card.name" class="cardbox">
+        <div v-for="card in playedCards.corporations" :key="card.name" class="cardbox">
           <Card :card="card" :actionUsed="isCardActivated(card, thisPlayer)" />
         </div>
-        <div v-for="card in getCardsByType(thisPlayer.tableau, [CardType.CEO])" :key="card.name" class="cardbox">
+        <div v-for="card in playedCards.ceos" :key="card.name" class="cardbox">
           <Card :card="card" :actionUsed="isCardActivated(card, thisPlayer)" />
         </div>
-        <div v-show="isVisible('ACTIVE')" v-for="card in sortActiveCards(getCardsByType(thisPlayer.tableau, [CardType.ACTIVE, CardType.PRELUDE]).filter(isActive))" :key="card.name" class="cardbox">
+        <div v-show="isVisible('ACTIVE')" v-for="card in sortActiveCards(playedCards.active)" :key="card.name" class="cardbox">
           <Card :card="card" :actionUsed="isCardActivated(card, thisPlayer)" />
         </div>
 
-        <StackedCards v-show="isVisible('AUTOMATED')" :cards="getCardsByType(thisPlayer.tableau, [CardType.AUTOMATED, CardType.PRELUDE]).filter(isNotActive)" />
+        <StackedCards v-show="isVisible('AUTOMATED')" :cards="playedCards.automated" />
 
-        <StackedCards v-show="isVisible('EVENT')" :cards="getCardsByType(thisPlayer.tableau, [CardType.EVENT])" />
+        <StackedCards v-show="isVisible('EVENT')" :cards="playedCards.events" />
 
       </div>
 
@@ -187,11 +187,8 @@ import {gameExpansions} from '@/client/hotkeys/hotkeyActions';
 import {getPreferences, Preferences, PreferencesManager} from '@/client/utils/PreferencesManager';
 import {GameModel} from '@/common/models/GameModel';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
-import {CardType} from '@/common/cards/CardType';
-import {getCardsByType, isCardActivated} from '@/client/utils/CardUtils';
+import {getPlayedCardGroups, isCardActivated} from '@/client/utils/CardUtils';
 import {sortActiveCards} from '@/client/utils/ActiveCardsSortingOrder';
-import {CardModel} from '@/common/models/CardModel';
-import {isActiveCard} from '@/client/cards/CardModelMetadata';
 import {Phase} from '@/common/Phase';
 import {HomeMixin} from '@/client/mixins/HomeMixin';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
@@ -288,15 +285,12 @@ export default defineComponent({
     hotkeyExpansions(): Array<string> {
       return gameExpansions(this.game.gameOptions.expansions);
     },
-    CardType(): typeof CardType {
-      return CardType;
+    playedCards() {
+      return getPlayedCardGroups(this.thisPlayer.tableau);
     },
     cardsInHandCount(): number {
       const playerView = this.playerView;
       return playerView.cardsInHand.length + playerView.preludeCardsInHand.length + playerView.ceoCardsInHand.length;
-    },
-    getCardsByType(): typeof getCardsByType {
-      return getCardsByType;
     },
     isCardActivated(): typeof isCardActivated {
       return isCardActivated;
@@ -419,12 +413,6 @@ export default defineComponent({
       case 'EVENT':
         return prefix + (this.showEventCards ? 'event' : 'event-transparent');
       }
-    },
-    isActive(cardModel: CardModel): boolean {
-      return isActiveCard(cardModel);
-    },
-    isNotActive(cardModel: CardModel): boolean {
-      return !isActiveCard(cardModel);
     },
   },
 });

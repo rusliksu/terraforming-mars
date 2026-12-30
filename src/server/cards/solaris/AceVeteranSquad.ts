@@ -26,6 +26,9 @@ export class AceVeteranSquad extends Card implements IProjectCard, IActionCard {
       resourceType: CardResource.FIGHTER,
       victoryPoints: {resourcesHere: {}, per: 2},
 
+      // EPIC F05 grants this production once, when the project enters play.
+      behavior: {production: {titanium: 1}},
+
       metadata: {
         cardNumber: 'So42',
         renderData: CardRenderer.builder((b) => {
@@ -35,7 +38,8 @@ export class AceVeteranSquad extends Card implements IProjectCard, IActionCard {
           b.action('Add 1 fighter resource to this card. If you have 5 or more Space tags, add 2 instead.', (ab) => {
             ab.text(`${SPACE_TAG_THRESHOLD}+`).tag(Tag.SPACE).startAction.resource(CardResource.FIGHTER, {amount: 2, digit: true});
           }).br;
-          b.vpText('1 VP for every 2 fighters on this card.');
+          b.production((pb) => pb.titanium(1)).br;
+          b.vpText('Increase your titanium production 1 step. 1 VP for every 2 fighters on this card.');
         }),
       },
     });

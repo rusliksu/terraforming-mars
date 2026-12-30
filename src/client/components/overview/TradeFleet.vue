@@ -1,8 +1,8 @@
 <template>
-  <SynergyTooltip :enabled="true" :hasBadge="true" popupClass="tag-buffs-popup" class="tag-buffs-toggle"
-    :interactiveLabel="$t('Trade Fleet')" :detail="cards[current]?.name" @close="selected = undefined">
+  <SynergyTooltip :enabled="true" :hasBadge="true" popupClass="tag-buffs-popup" class="tag-buffs-toggle trade-fleet"
+    :interactiveLabel="marker ? $t('Trade Fleet') : undefined" :detail="cards[current]?.name" @close="selected = undefined">
     <slot></slot>
-    <span class="fleet-marker" :class="'fleet-' + marker.kind" aria-hidden="true">
+    <span v-if="marker" class="fleet-marker" :class="'fleet-' + marker.kind" aria-hidden="true">
       <svg v-if="marker.kind === 'blocked'" viewBox="0 0 16 16" fill="currentColor">
         <path d="M4 7V5a4 4 0 0 1 8 0v2h-2V5a2 2 0 0 0-4 0v2Z" />
         <path fill-rule="evenodd" d="M2 6h12v9H2Zm5 3v3h2V9Z" />
@@ -21,15 +21,20 @@
       <FleetCardPreview v-if="cards.length" :cards="cards" :index="current" :showPoints="fleet.showPoints" :style="{zoom: Math.min(1, contentWidth / 280)}"
         @select="cardIndex = $event" @back="back" />
       <section v-show="!cards.length" class="fleet-details" :style="{zoom: Math.min(1, contentWidth / 268)}">
-        <button v-if="fleet.blockedBy" type="button" class="fleet-alert fleet-blocked" @click="inspect(fleet.blockedBy, $event)">
-          <b>{{ $t(fleet.blockedBy) }}</b>
-          <span>{{ $t('Trading is blocked until the end of this generation.') }}</span>
-        </button>
-        <button v-if="fleet.huanNextGeneration" type="button" class="fleet-alert fleet-next" @click="inspect(CardName.HUAN, $event)">
-          <b>{{ $t(CardName.HUAN) }}</b>
-          <span>{{ $t('Trading will be blocked next generation.') }}</span>
-        </button>
-        <div v-if="fees.length" class="fleet-fees">
+        <div class="fleet-usage">
+          <div class="fleet-totals">
+            <span :class="{'fleet-blocked': fleet.blockedBy}">
+              {{ $t(fleet.blockedBy ? 'Fleets blocked' : 'Fleets available') }}<strong>{{ fleet.unspent }}</strong>
+            </span>
+            <span>{{ $t('In flight') }}<strong>{{ fleet.inFlight }}</strong></span>
+          </div>
+          <div v-if="fleet.destinations.length" class="fleet-destinations">
+            <span v-for="(destination, index) in fleet.destinations" :key="index">
+              <img src="/assets/tiles/fleet.svg" alt="">{{ $t(destination) }}
+            </span>
+          </div>
+        </div>
+        <div class="fleet-fees">
           <b>{{ $t('Trade cost') }}</b>
           <div>
             <template v-for="(fee, index) in fees" :key="fee.resource">
@@ -41,7 +46,14 @@
             </template>
           </div>
         </div>
-        <b v-else-if="!fleet.blockedBy && !fleet.huanNextGeneration">{{ $t('Trade Fleet') }}</b>
+        <button v-if="fleet.blockedBy" type="button" class="fleet-alert fleet-blocked" @click="inspect(fleet.blockedBy, $event)">
+          <b>{{ $t(fleet.blockedBy) }}</b>
+          <span>{{ $t('Trading is blocked until the end of this generation.') }}</span>
+        </button>
+        <button v-if="fleet.huanNextGeneration" type="button" class="fleet-alert fleet-next" @click="inspect(CardName.HUAN, $event)">
+          <b>{{ $t(CardName.HUAN) }}</b>
+          <span>{{ $t('Trading will be blocked next generation.') }}</span>
+        </button>
         <button v-for="action in fleet.actions" :key="action.card.name" type="button" class="fleet-alternative"
           :class="{'fleet-ready': action.ready}" @click="inspect(action.card.name, $event)">
           <span v-if="action.icon" class="fleet-resource">
@@ -72,6 +84,7 @@ import FleetCardPreview from '@/client/components/overview/FleetCardPreview.vue'
 import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
 import {TradeFleetDetails} from '@/client/components/overview/playerTagDetails';
 import {CardName} from '@/common/cards/CardName';
+import {ENERGY_TRADE_COST, MC_TRADE_COST, TITANIUM_TRADE_COST} from '@/common/constants';
 
 const props = defineProps<{fleet: TradeFleetDetails}>();
 type Kind = TradeFleetDetails['effects'][number]['kind'];
@@ -117,34 +130,58 @@ function format(kind: Kind, amount: number, compact = false): string {
   return sign + amount + currency;
 }
 
+function effectTotal(kind: Kind) {
+  return props.fleet.effects.reduce((total, effect) => total + (effect.kind === kind ? effect.amount : 0), 0);
+}
+
 const fees = computed(() => {
-  const {blockedBy, effects, payments, actions} = props.fleet;
-  if (blockedBy || !payments || (!effects.length && !actions?.length)) {
-    return [];
-  }
-  return [...payments].sort((a, b) => Number(b.resource === 'megacredits') - Number(a.resource === 'megacredits'));
+  // Only the owner receives payment options. Other players see the same tariffs from public discounts.
+  const discount = effectTotal('discount');
+  const cost = (resource: keyof typeof icons, base: number) => ({
+    resource,
+    amount: props.fleet.payments?.find((payment) => payment.resource === resource)?.amount ?? Math.max(0, base - discount),
+  });
+  return [
+    cost('megacredits', MC_TRADE_COST - effectTotal('cashDiscount')),
+    cost('energy', ENERGY_TRADE_COST),
+    cost('titanium', TITANIUM_TRADE_COST),
+  ];
 });
 
 const marker = computed(() => {
-  const {blockedBy, huanNextGeneration, effects} = props.fleet;
+  const {blockedBy, huanNextGeneration, actions} = props.fleet;
   if (blockedBy || huanNextGeneration) {
     return {kind: blockedBy ? 'blocked' : 'next'};
   }
   // Lead with the discount that applies to all payment types.
   for (const kind of ['discount', 'cashDiscount', 'track', 'income'] as const) {
-    const amount = effects.reduce((total, effect) => total + (effect.kind === kind ? effect.amount : 0), 0);
+    const amount = effectTotal(kind);
     if (amount > 0) {
       return {kind, text: format(kind, amount, true)};
     }
   }
-  if (props.fleet.actions?.some((action) => action.card.name === CardName.TITAN_FLOATING_LAUNCHPAD && (action.ready || action.otherAction))) {
+  if (!actions?.length) {
+    return undefined;
+  }
+  if (actions.some((action) => action.card.name === CardName.TITAN_FLOATING_LAUNCHPAD && (action.ready || action.otherAction))) {
     return {kind: 'floater'};
   }
-  return props.fleet.actions?.some((action) => action.ready) ? {kind: 'alternative'} : {kind: 'inactive', text: '−'};
+  return actions.some((action) => action.ready) ? {kind: 'alternative'} : {kind: 'inactive', text: '−'};
 });
 </script>
 
 <style scoped lang="less">
+.trade-fleet :deep(.tag-count-display) {
+  font-size: 19px;
+  line-height: 26px;
+  white-space: nowrap;
+}
+
+.trade-fleet :deep(.players-table-counter) {
+  font-size: 15px;
+  white-space: nowrap;
+}
+
 .fleet-marker {
   position: absolute;
   z-index: 12;
@@ -221,6 +258,29 @@ const marker = computed(() => {
     }
   }
   > * + button, > * + .fleet-fees {border-top: 1px solid #394353;}
+}
+
+.fleet-totals, .fleet-destinations {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  color: #c8dcf3;
+
+  span {display: inline-flex; align-items: center; gap: 6px;}
+}
+
+.fleet-totals {
+  justify-content: space-between;
+  strong {font-size: 20px; color: #eef0f5;}
+  span:first-child strong {color: #89edc4;}
+  span.fleet-blocked strong {color: #ff9a94;}
+}
+
+.fleet-destinations {
+  margin-top: 6px;
+  font-size: 13px;
+  img {width: 18px; height: 16px;}
 }
 
 .fleet-alert {

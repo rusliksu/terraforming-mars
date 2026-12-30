@@ -386,8 +386,9 @@ describe('PlayerTags', () => {
     expect(colony).not.eq(-1);
     expect(fleet).eq(colony + 1);
     const fleetTag = tags[fleet]!;
-    expect(fleetTag.find('.tag-count-display').text()).eq('2');
-    expect(fleetTag.find('.tag-buffs-toggle, .synergy-hint, .fleet-marker').exists()).eq(false);
+    expect(fleetTag.find('.tag-count-display').text()).eq('2/2');
+    expect(fleetTag.find('.tag-buffs-toggle').exists()).eq(true);
+    expect(fleetTag.find('.synergy-hint, .fleet-marker').exists()).eq(false);
     expect(wrapper.find('[data-test="discount-all"]').exists()).eq(true);
     wrapper.unmount();
   });

@@ -387,7 +387,7 @@ describe('RoboticWorkforce', () => {
           // greenery, an ocean adjacent to a city) that this generic test's fixed board setup
           // doesn't provide, so they have no legal space to place on here. Real playability is
           // covered by their own dedicated tests.
-          if (card.name === CardName.FLYING_GARDEN || card.name === CardName.SUBURBS || card.name === CardName.HARBOR_BOREALIS) {
+          if (card.name === CardName.SUBURBS || card.name === CardName.HARBOR_BOREALIS) {
             return;
           }
           // These place a tile on the Venus Phase 2 surface board, which this generic test's

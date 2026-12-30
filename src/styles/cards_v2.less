@@ -1962,7 +1962,6 @@
   &.card-livestock-giant-dome,
   &.card-precious-metal-asteroid,
   &.card-tharsis-pumping-hub,
-  &.card-flying-garden,
   &.card-joint-venture {
     .card-content {
       > .card-rows,
@@ -1994,7 +1993,6 @@
   }
 
   // The production change and tile are one instruction. Show them side by side.
-  &.card-flying-garden,
   &.card-joint-venture {
     .card-content-wrapper > .card-content {
       display: grid;
@@ -2010,16 +2008,80 @@
     }
   }
 
-  &.card-flying-garden .card-content-wrapper > .card-content {
-    // Leave room for the overhanging Spome icon without pushing the text into the VP box.
-    > .card-requirements {
-      margin: -3px 0 6px;
-    }
-    > .card-rows {
-      align-items: flex-end;
-      & + .card-rows {
-        align-items: flex-start;
+  &.card-flying-garden.has-compact-rules {
+    border-color: #235242 #276447 #103c38 #338760;
+
+    .card-content-wrapper > .card-content:not(.card-content-corporation) {
+      display: grid;
+      grid-template-columns: 82px 120px;
+      column-gap: 18px;
+      grid-template-rows: 28px 54px 54px auto 48px;
+      justify-content: center;
+      justify-items: center;
+
+      > .card-requirements {
+        grid-column: 1 / -1;
+        width: 154px;
+        margin: -5px 0 0;
       }
+      > .card-rows {
+        margin-top: 0;
+        zoom: 0.58;
+        align-items: flex-end;
+        justify-self: end;
+
+        & + .card-rows {
+          zoom: 0.9;
+          align-items: flex-start;
+          justify-self: start;
+        }
+      }
+      // Keep the city and the greenery edge to edge in both layouts.
+      .card-row--multiple-items {
+        gap: 0;
+        .card-item-container,
+        .card-tile {
+          margin-inline: 0;
+        }
+      }
+      .card-tile--touches-next::after {
+        content: '';
+        position: absolute;
+        left: -5px;
+        top: -1px;
+        width: 19px;
+        height: 19px;
+        border-radius: 50%;
+        background: #222 url(./assets/tags/space.png) center / cover;
+        box-shadow: 0 0 0 1px #fff;
+      }
+      &::before {
+        content: '';
+        grid-area: 3 / 1 / 4 / -1;
+        width: 238px;
+        height: 48px;
+        border-block: 2px solid #276447;
+        border-radius: 50% / 10%;
+        background: #132931 url(./assets/community/flying-garden.webp) center / cover;
+        box-shadow: 0 1px 0 #fff, 0 -1px 0 #fff;
+      }
+      > .card-description {
+        grid-column: 1 / -1;
+        margin-top: -3px;
+        width: 220px;
+        text-wrap: pretty;
+      }
+      > .bottom-padding-long {
+        grid-column: 1 / -1;
+        padding-bottom: 48px;
+      }
+    }
+    .card-points {
+      width: 41px;
+      height: 41px;
+      line-height: 41px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 44% 34%, #ffe6bc 5%, #e49a52 59%, #954824 92%);
     }
   }
 

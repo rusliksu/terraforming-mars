@@ -24,7 +24,7 @@ export type SpaceCosts = {
 /**
  * A representation of any hex board. This is normally Mars (Tharsis, Hellas, Elysium) but can also be The Moon.
  *
- * It also includes additional spaces, known as Colonies, that are not adjacent to other spaces.
+ * It also includes additional spaces, known as Colonies, outside the regular hex grid.
  */
 export abstract class Board {
   private maxX: number = 0;
@@ -39,12 +39,19 @@ export abstract class Board {
   // stores adjacent spaces in clockwise order starting from the top left
   private readonly adjacentSpaces = new Map<SpaceId, ReadonlyArray<Space>>();
 
+  private readonly registeredSpaces: Array<Space>;
+
+  public get spaces(): ReadonlyArray<Space> {
+    return this.registeredSpaces;
+  }
+
   public constructor(
-    public readonly spaces: ReadonlyArray<Space>,
+    spaces: ReadonlyArray<Space>,
     public readonly noctisCitySpaceId?: SpaceId | undefined,
     // Custom boards may carve away entire edge rows; an explicit extent keeps the
     // `computeAdjacentSpaces` middle-row pivot anchored to the intended grid size.
     extent?: {maxX: number, maxY: number}) {
+    this.registeredSpaces = spaces.slice();
     this.maxX = extent?.maxX ?? Math.max(...spaces.map((s) => s.x));
     this.maxY = extent?.maxY ?? Math.max(...spaces.map((s) => s.y));
     spaces.forEach((space) => {
@@ -57,6 +64,24 @@ export abstract class Board {
     this.volcanicSpaceIds = this.spaces.filter((space) => space.volcanic).map((space) => space.id);
     this.bottomRow = this.maxY;
     this.equatorRow = this.bottomRow / 2;
+  }
+
+  protected registerColony(space: Space): void {
+    if (space.spaceType !== SpaceType.COLONY || this.map.has(space.id)) {
+      throw new Error('Invalid colony space: ' + space.id);
+    }
+    this.registeredSpaces.push(space);
+    this.map.set(space.id, space);
+    this.adjacentSpaces.set(space.id, []);
+  }
+
+  /** Add a two-way edge outside the hex grid, including between two different boards. */
+  protected connectSpaces(space: Space, other: Space, otherBoard: Board): void {
+    const neighbors = this.getAdjacentSpaces(space);
+    if (!neighbors.includes(other)) {
+      this.adjacentSpaces.set(space.id, [...neighbors, other]);
+      otherBoard.adjacentSpaces.set(other.id, [...otherBoard.getAdjacentSpaces(other), space]);
+    }
   }
 
   /* Returns the space given a Space ID. */
@@ -400,6 +425,9 @@ export abstract class Board {
         if (space.excavator !== undefined) {
           serialized.excavator = space.excavator.id;
         }
+        if (space.gardenCityId !== undefined) {
+          serialized.gardenCityId = space.gardenCityId;
+        }
         if (space.coOwner !== undefined) {
           serialized.coOwner = space.coOwner.id;
         }
@@ -434,6 +462,9 @@ export abstract class Board {
       y: serialized.y,
     };
 
+    if (serialized.gardenCityId !== undefined) {
+      space.gardenCityId = serialized.gardenCityId;
+    }
     if (serialized.cube !== undefined) {
       space.cube = serialized.cube;
     }

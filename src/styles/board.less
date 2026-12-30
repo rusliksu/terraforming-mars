@@ -1037,6 +1037,22 @@
   position: absolute;
 }
 
+// Flying Garden occupies the city marker's upper corner. Both owner cubes stay visible.
+.board-space > .board-flying-garden {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  margin: 0;
+  transform-origin: top right;
+  transform: scale(0.58);
+  z-index: 4;
+  filter: drop-shadow(0 1px 2px #14271a);
+}
+
+.board--venus .board-space:has(> .board-flying-garden) {
+  clip-path: none;
+}
+
 .board-space {
   width: 46px;
   height: 51px;

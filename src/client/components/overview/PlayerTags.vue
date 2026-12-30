@@ -26,11 +26,10 @@
         <template v-else-if="tagDetail.name === 'all'"></template>
         <TagBuffs v-else class="tag-and-discount" :buffs="buffsFor(tagDetail.name)" :label="buffsLabel(tagDetail.name)"
           :score="tagDetail.score" :fleet="tagDetail.fleet" :hasBadge="tagDetail.discount > 0 || !!tagDetail.rebate">
-          <span v-if="tagDetail.rebate" class="tag-rebate" :data-test="'rebate-' + tagDetail.name"
+          <span v-if="tagDetail.rebate" class="tag-rebate" :class="{'tag-rebate--wide': tagDetail.rebate >= 10}" :data-test="'rebate-' + tagDetail.name"
             :title="$t('Rebates after play')">+{{ tagDetail.rebate }}</span>
-          <div v-if="tagDetail.discount > 0" class="player-tag-discount">
-            <PlayerTagDiscount :amount="tagDetail.discount" :hasHint="buffsFor(tagDetail.name).some(needsTagHint)" :data-test="'discount-' + tagDetail.name" />
-          </div>
+          <PlayerTagDiscount v-if="tagDetail.discount > 0" class="tag-discount" :amount="tagDetail.discount"
+            :hasHint="buffsFor(tagDetail.name).some(needsTagHint)" :data-test="'discount-' + tagDetail.name" />
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
           <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'"
             :showWhenZero="!!tagDetail.score || !!tagDetail.fleet || buffsFor(tagDetail.name).length > 0" />
@@ -149,24 +148,3 @@ export default defineComponent({
 });
 
 </script>
-
-<style scoped lang="less">
-.tag-rebate {
-  position: absolute;
-  top: 22px;
-  right: 6px;
-  z-index: 11;
-  pointer-events: none;
-  padding: 1px 2px;
-  border-radius: 5px;
-  background: #a7efba;
-  box-shadow: 0 1px 3px #000;
-  color: #09351f;
-  font: bold 13px / 15px Prototype, sans-serif;
-
-  .tag-and-discount:has(.points-per-tag) & {
-    top: -10px;
-    &:has(+ .player-tag-discount) {right: 26px;}
-  }
-}
-</style>

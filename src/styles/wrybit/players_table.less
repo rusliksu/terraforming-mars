@@ -294,6 +294,12 @@ each(@players, {
     zoom: 1;
     flex: none;
   }
+
+  .players-table-discount, .players-table-rebate {
+    top: -2px;
+    right: 2px;
+  }
+  .players-table-rebate {top: 22px;}
 }
 
 .players-table-cell--tag-empty .tag-count {
@@ -563,9 +569,10 @@ each(@players, {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
-// Coin plaques: value per unit (resource box) and discount (tags, hand cards)
+// Coin plaques for resource values, discounts and rebates.
 .players-table-goods-value,
-.players-table-discount {
+.players-table-discount,
+.players-table-rebate {
   position: absolute;
   top: -6px;
   right: -6px;
@@ -579,7 +586,8 @@ each(@players, {
   background: url(./assets/resources/megacredit.png) center / contain no-repeat;
 }
 
-.players-table-discount {
+.players-table-discount,
+.players-table-rebate {
   top: -5px;
   right: -3px;
   z-index: 3;
@@ -590,16 +598,7 @@ each(@players, {
 }
 
 .players-table-rebate {
-  position: absolute;
-  top: calc(50% - 6px);
-  right: 1px;
-  z-index: 3;
-  padding: 0 2px;
-  border-radius: 4px;
-  background: #a7efba;
-  color: #09351f;
-  font: bold 10px / 14px Prototype, sans-serif;
-  pointer-events: none;
+  .rebate-coin();
 }
 
 // Hand discount with several characters ('-1*'): the coin is stretched sideways so the text stays readable

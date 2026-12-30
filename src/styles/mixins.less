@@ -34,6 +34,12 @@
   background-position: 0px !important;
 }
 
+// Keep the coin's highlights and black lettering when tinting a rebate green.
+.rebate-coin() {
+  filter: hue-rotate(74deg) saturate(0.45);
+  pointer-events: none;
+}
+
 .player_persona_bg_translucent(@accent) {
   @base: darken(@accent, 8%);
   background-color: fade(@base, 82%);

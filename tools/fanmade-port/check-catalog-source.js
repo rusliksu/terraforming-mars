@@ -54,7 +54,7 @@ function describeDiff(diff) {
 }
 
 function checkCatalogSource(root, manifest) {
-  if (manifest.schemaVersion !== 1 || manifest.catalogId !== 'fanmade:rebalanced-v1' ||
+  if (manifest.schemaVersion !== 1 || manifest.catalogId !== 'fanmade:orbital-v1' ||
       !/^[a-f0-9]{64}$/.test(manifest.bundleDigest || '') ||
       !Array.isArray(manifest.identities) || new Set(manifest.identities).size !== 488 ||
       manifest.identities.length !== 488) throw Error('Invalid factual source manifest');

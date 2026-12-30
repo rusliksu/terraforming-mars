@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "catalogId": "fanmade:rebalanced-v1",
+  "catalogId": "fanmade:orbital-v1",
   "oracleRevision": "8d5a68deb229b6e77c990e2ae0a6764ceb0a44bd",
-  "reviewedBaseRevision": "2408687acfb4393da4b7fd06d9de64701ea1c676",
-  "bundleDigest": "58ebdcdfb0c196c9f1b81f5dee1fdc6c8d68cbef18bea9e9963c17335de2acaf",
+  "reviewedBaseRevision": "d09bb53ee800bc8a2e3e7ef56d9f7491b7cf1a59",
+  "bundleDigest": "9f2b9c11cf271c3170b31e751a504378ce49611338a55827c11afebd62bd0fe1",
   "identities": [
     "Ace Veteran Squad",
     "Adapted Lichen(⚖)",
@@ -3028,7 +3028,7 @@
     "src/server/models/ModelUtils.ts": "c3d3d0ea405c0db391395f729c9a3f3a085c98666040bb2a8c684866025004bc",
     "src/server/models/OceanPlacementContext.ts": "52e2513c17db833bc4d714f2318e83d4f816b382b90cfd3f1e14c4c590eb0a37",
     "src/server/models/PathfindersModel.ts": "f29fbef07baff4cfe4f0ebdd68752971fd0749e242255b33fa2cebdb586e6f9f",
-    "src/server/models/ServerModel.ts": "1075af359687aa03961848149b2557d74400c080f77305c4c17edaca29e5fc32",
+    "src/server/models/ServerModel.ts": "d5c08eef7e059c7bd6d3c74ea4fd5201541bbd3f90d952c5668c918b64e916ad",
     "src/server/models/TurmoilModel.ts": "467d34f6a868b3c53aa8af7cc9ac6288b6b0e1bddba8e8f75d06a3434fe73792",
     "src/server/models/cardImpact.ts": "a9a525bf7c20f8530f3916b21f128b55e54a05394ca5468d6f8bc5c0aa6d128c",
     "src/server/models/finalGreeneryPresentation.ts": "1f1b7aa16eb2a0bbe924b2a36a1c1bbde2004dcd2709daa891aec25931da825c",

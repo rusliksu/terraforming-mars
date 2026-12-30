@@ -52,7 +52,7 @@ import {providerId} from '@/server/server/auth/AuthUser';
 type Viewer = 'self' | 'opponent' | 'spectator';
 
 export class Server {
-  private static readonly FANMADE_CATALOG_REVISION = 'fanmade:rebalanced-v1';
+  private static readonly FANMADE_CATALOG_REVISION = 'fanmade:orbital-v1';
   private static readonly inputIds = new WeakMap<PlayerInput, string>();
 
   private static getWaitingForId(input: PlayerInput | undefined): string | undefined {

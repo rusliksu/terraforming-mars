@@ -589,7 +589,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
   },
   idesOfMars: {
     [CardName.FLYING_GARDEN]: {
-      description: 'Place a greenery next to an off-world city. No oxygen increase. Each tile scores 1 VP for its owner.',
+      description: 'Place greenery next to an off-world city. No oxygen increase. You get 1 VP and the city owner gets 1 VP.',
     },
     [CardName.BUDGET_RESTRICTIONS]: {description: 'Raise M€ production 3 steps. You may buy at most 3 cards each research phase.'},
     [CardName.PATENT_THEFT]: {

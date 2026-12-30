@@ -1819,93 +1819,24 @@
     }
   }
 
-  // EPIC F05. Keep both actions above the illustration and the one-time bonus below it.
-  &.card-ace-veteran-squad.has-compact-rules {
-    border-color: #27426c #175587 #292a57 #217bb1;
+  // EPIC F05 puts the one-time production bonus below the action and its explanation.
+  &.card-ace-veteran-squad.has-compact-rules .card-content > .card-rows + .card-rows {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 10px 4px;
 
-    .card-content-wrapper .card-content:not(.card-content-corporation) {
-      > .card-rows {
-        margin-top: 0;
-      }
-      > .card-rows:first-child {
-        margin-top: -6px;
-      }
-      > .bottom-padding-long {
-        padding-bottom: 38px;
-      }
-      // Give both branches the same measuring width, even without a caption on the first.
-      > .card-rows:first-child .card-row,
-      .card-effect-box {
-        width: 100%;
-      }
-      .card-effect-box-row {
-        zoom: 0.79;
-      }
-      .card-effect-box-row .card-text-size--M {
-        min-width: 46px;
-      }
-      .card-description {
-        margin-top: 3px;
-      }
-      > .card-rows + .card-rows {
-        display: grid;
-        grid-template-columns: 44px 120px 56px;
-        justify-items: center;
-        row-gap: 2px;
-
-        > .card-row:first-child {
-          grid-column: 1 / -1;
-        }
-        &::before {
-          content: '';
-          grid-area: 2 / 1 / 3 / -1;
-          width: 238px;
-          height: 58px;
-          background: #19212d url(./assets/community/ace-veteran-squad.webp) center / cover;
-          border-block: 2px solid #305988;
-          border-radius: 50% / 10%;
-          box-shadow: 0 1px 0 #fff, 0 -1px 0 #fff;
-        }
-        &::after {
-          content: 'So42';
-          grid-area: 2 / 1 / 3 / -1;
-          align-self: end;
-          margin-bottom: -2px;
-          width: 52px;
-          color: #172f54;
-          font: bold 9px / 11px Ubuntu, sans-serif;
-          letter-spacing: 1px;
-          border: 1px solid #16345e;
-          border-radius: 9px;
-          background: linear-gradient(#acdfff, #5ca9de);
-        }
-        > .card-row:has(.card-production-box) {
-          grid-area: 3 / 1;
-          zoom: 0.8;
-        }
-        > .card-row:last-child {
-          grid-area: 3 / 2;
-          margin: 0;
-          .card-text-size--XS {
-            font-size: 10px;
-            line-height: 11px;
-            text-transform: none;
-          }
-        }
-      }
+    .card-colon {
+      margin-inline: 3px;
     }
-    .card-points {
-      width: 56px;
-      height: 56px;
-      align-items: center;
-      border-radius: 50%;
-      color: #141622;
-      font-size: 21px;
-      background: radial-gradient(circle at 44% 34%, #ffe6bc 5%, #e49a52 59%, #954824 92%);
-      .card-item-container {
-        zoom: 0.78;
-        margin-left: 1px;
-      }
+    > .card-row:first-child {
+      grid-column: 1 / -1;
+    }
+    > .card-row:last-child .card-text-size--XS {
+      margin-top: 0;
+      font-size: 11px;
+      font-weight: normal;
+      text-transform: none;
+      text-wrap: balance;
     }
   }
 
@@ -2099,79 +2030,24 @@
   }
 
   &.card-flying-garden.has-compact-rules {
-    border-color: #235242 #276447 #103c38 #338760;
-
-    .card-content-wrapper > .card-content:not(.card-content-corporation) {
-      display: grid;
-      grid-template-columns: 82px 120px;
-      column-gap: 18px;
-      grid-template-rows: 28px 54px 54px auto 48px;
-      justify-content: center;
-      justify-items: center;
-
-      > .card-requirements {
-        grid-column: 1 / -1;
-        width: 154px;
-        margin: -5px 0 0;
-      }
-      > .card-rows {
-        margin-top: 0;
-        zoom: 0.58;
-        align-items: flex-end;
-        justify-self: end;
-
-        & + .card-rows {
-          zoom: 0.9;
-          align-items: flex-start;
-          justify-self: start;
-        }
-      }
-      // Keep the city and the greenery edge to edge in both layouts.
-      .card-row--multiple-items {
-        gap: 0;
-        .card-item-container,
-        .card-tile {
-          margin-inline: 0;
-        }
-      }
-      .card-tile--touches-next::after {
-        content: '';
-        position: absolute;
-        left: -5px;
-        top: -1px;
-        width: 19px;
-        height: 19px;
-        border-radius: 50%;
-        background: #222 url(./assets/tags/space.png) center / cover;
-        box-shadow: 0 0 0 1px #fff;
-      }
-      &::before {
-        content: '';
-        grid-area: 3 / 1 / 4 / -1;
-        width: 238px;
-        height: 48px;
-        border-block: 2px solid #276447;
-        border-radius: 50% / 10%;
-        background: #132931 url(./assets/community/flying-garden.webp) center / cover;
-        box-shadow: 0 1px 0 #fff, 0 -1px 0 #fff;
-      }
-      > .card-description {
-        grid-column: 1 / -1;
-        margin-top: -3px;
-        width: 220px;
-        text-wrap: pretty;
-      }
-      > .bottom-padding-long {
-        grid-column: 1 / -1;
-        padding-bottom: 48px;
+    // Keep the city and the greenery edge to edge in both layouts.
+    .card-row--multiple-items {
+      gap: 0;
+      .card-item-container,
+      .card-tile {
+        margin-inline: 0;
       }
     }
-    .card-points {
-      width: 41px;
-      height: 41px;
-      line-height: 41px;
+    .card-tile--touches-next::after {
+      content: '';
+      position: absolute;
+      left: -5px;
+      top: -1px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
-      background: radial-gradient(circle at 44% 34%, #ffe6bc 5%, #e49a52 59%, #954824 92%);
+      background: #222 url(./assets/tags/space.png) center / cover;
+      box-shadow: 0 0 0 1px #fff;
     }
   }
 

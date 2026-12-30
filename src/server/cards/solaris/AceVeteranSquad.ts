@@ -8,6 +8,7 @@ import {Tag} from '../../../common/cards/Tag';
 import {IPlayer} from '../../IPlayer';
 import {PlayerInput} from '../../PlayerInput';
 import {CardRenderer} from '../render/CardRenderer';
+import {digit} from '../Options';
 
 // If the player has this many (or more) Space tags at the time the action is used, the
 // action yields 2 fighters instead of 1. This is a threshold check, not a linear per-tag
@@ -33,10 +34,10 @@ export class AceVeteranSquad extends Card implements IProjectCard, IActionCard {
         cardNumber: 'So42',
         renderData: CardRenderer.builder((b) => {
           b.action(undefined, (ab) => {
-            ab.text(`0–${SPACE_TAG_THRESHOLD - 1}`).tag(Tag.SPACE).startAction.resource(CardResource.FIGHTER, {amount: 1, digit: true});
+            ab.empty().startAction.resource(CardResource.FIGHTER);
           }).br;
           b.action('Add 1 fighter resource to this card. If you have 5 or more Space tags, add 2 instead.', (ab) => {
-            ab.text(`${SPACE_TAG_THRESHOLD}+`).tag(Tag.SPACE).startAction.resource(CardResource.FIGHTER, {amount: 2, digit: true});
+            ab.or().startAction.tag(Tag.SPACE, {amount: SPACE_TAG_THRESHOLD, digit}).colon().resource(CardResource.FIGHTER, {amount: 2, digit});
           }).br;
           b.production((pb) => pb.titanium(1)).br;
           b.vpText('Increase your titanium production 1 step. 1 VP for every 2 fighters on this card.');

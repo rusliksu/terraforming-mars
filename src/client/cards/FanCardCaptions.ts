@@ -903,7 +903,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
     },
     [CardName.ACE_VETERAN_SQUAD]: {
       action: 'Action: Add 1 fighter here, or 2 with 5+ Space tags.',
-      points: 'Titanium production +1. 1 VP per 2 fighters here.',
+      points: 'Increase titanium production by 1 on play. 1 VP per 2 fighters here.',
     },
     [CardName.GALAXY_DEFENDERS]: {
       effect: 'Effect: When you play a Jovian card, including this one, gain 1 M€ and add 1 fighter here.',

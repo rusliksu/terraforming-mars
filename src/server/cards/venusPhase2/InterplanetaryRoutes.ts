@@ -9,7 +9,7 @@ import {CardRenderer} from '../render/CardRenderer';
 export class InterplanetaryRoutes extends Card implements IProjectCard {
   constructor() {
     super({
-      type: CardType.EVENT,
+      type: CardType.AUTOMATED,
       name: CardName.INTERPLANETARY_ROUTES,
       tags: [Tag.JOVIAN],
       cost: 10,

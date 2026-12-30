@@ -27,13 +27,20 @@ describe('SpaceTelescope', () => {
 
   it('adds 1 data when a Space event is played', () => {
     expect(card.resourceCount).to.eq(0);
-    card.onCardPlayed(player, new ImportedHydrogen()); // event with earth/space tags
+    card.onCardPlayedByAnyPlayer(player, new ImportedHydrogen()); // event with earth/space tags
     expect(card.resourceCount).to.eq(1);
   });
 
   it('ignores non-event Space cards', () => {
-    card.onCardPlayed(player, new Fish()); // active card, no space tag either
+    card.onCardPlayedByAnyPlayer(player, new Fish()); // active card, no space tag either
     expect(card.resourceCount).to.eq(0);
+  });
+
+  it('also collects data for an opponent’s space event', () => {
+    const [, owner, opponent] = testGame(2);
+    owner.playedCards.push(card);
+    opponent.onCardPlayed(new ImportedHydrogen());
+    expect(card.resourceCount).eq(1);
   });
 
   it('scores 1 VP per 2 data on this card', () => {

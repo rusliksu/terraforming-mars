@@ -19,7 +19,7 @@ describe('DarksideObservatory', () => {
   const searchForLife = new SearchForLife();
   // Olympus Conference: play a card.
   const olympusConference = new OlympusConference();
-  // Pride of the Earth Arkship: 1 VP
+  // Pride of the Earth Arkship: 2 VP per resource, so it is ineligible.
   const prideoftheEarthArkship = new PrideoftheEarthArkship();
   // ProcessorFactory: Data
   const processorFactory = new ProcessorFactory();
@@ -45,7 +45,7 @@ describe('DarksideObservatory', () => {
     expect(card.canAct(player)).is.true;
 
     player.playedCards.set(prideoftheEarthArkship);
-    expect(card.canAct(player)).is.true;
+    expect(card.canAct(player)).is.false;
 
     player.playedCards.set(processorFactory);
     expect(card.canAct(player)).is.true;
@@ -60,15 +60,11 @@ describe('DarksideObservatory', () => {
     player.playedCards.push(nanotechIndustries);
     const input = card.action(player)!;
 
-    expect(input.cards).has.members([olympusConference, prideoftheEarthArkship, processorFactory, nanotechIndustries]);
+    expect(input.cards).has.members([olympusConference, processorFactory, nanotechIndustries]);
 
     olympusConference.resourceCount = 0;
     input.cb([olympusConference]);
     expect(olympusConference.resourceCount).eq(1);
-
-    prideoftheEarthArkship.resourceCount = 0;
-    input.cb([prideoftheEarthArkship]);
-    expect(prideoftheEarthArkship.resourceCount).eq(1);
 
     processorFactory.resourceCount = 0;
     input.cb([processorFactory]);

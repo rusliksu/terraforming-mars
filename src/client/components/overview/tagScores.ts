@@ -27,6 +27,7 @@ const titles: Record<Counter, string> = {
   [Tag.MARS]: 'For Mars tags',
   [Tag.CRIME]: 'For crime tags',
   [Tag.GALACTIC]: 'For Galactic tags',
+  [Tag.RADIATION]: 'For radiation tags',
   [Tag.INFRASTRUCTURE]: 'For infrastructure tags',
   [Tag.WILD]: 'For wild tags',
   [Tag.CLONE]: 'For clone tags',

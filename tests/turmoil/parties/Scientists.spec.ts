@@ -6,7 +6,7 @@ import {SCIENTISTS_BONUS_1, SCIENTISTS_BONUS_2, SCIENTISTS_POLICY_1, SCIENTISTS_
 import {SearchForLife} from '../../../src/server/cards/base/SearchForLife';
 import {Research} from '../../../src/server/cards/base/Research';
 import {GeneRepair} from '../../../src/server/cards/base/GeneRepair';
-import {PrideoftheEarthArkship} from '../../../src/server/cards/moon/PrideoftheEarthArkship';
+import {OumuamuaTypeObjectSurvey} from '../../../src/server/cards/pathfinders/OumuamuaTypeObjectSurvey';
 import {SpaceStation} from '../../../src/server/cards/base/SpaceStation';
 import {Satellites} from '../../../src/server/cards/base/Satellites';
 import {HabitatMarte} from '../../../src/server/cards/pathfinders/HabitatMarte';
@@ -99,7 +99,7 @@ describe('Scientists', () => {
     // Meet all card requirements except the Science tag
     player.playedCards.push(new SpaceStation(), new Satellites());
     player.titanium = 2;
-    const card = new PrideoftheEarthArkship();
+    const card = new OumuamuaTypeObjectSurvey();
     expect(card.canPlay(player)).to.be.false;
 
     setRulingParty(game, PartyName.SCIENTISTS, SCIENTISTS_POLICY_4.id);

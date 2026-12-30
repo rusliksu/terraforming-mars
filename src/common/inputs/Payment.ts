@@ -105,7 +105,7 @@ export namespace Payment {
     plants: ':r:plants:',
     microbes: ':cr:microbe:',
     floaters: ':cr:floater:',
-    lunaArchivesScience: ':cr:science:',
+    lunaArchivesScience: ':cr:data:',
     spireScience: ':cr:science:',
     seeds: ':cr:seed:',
     auroraiData: ':cr:data:',

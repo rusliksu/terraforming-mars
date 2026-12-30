@@ -14,6 +14,7 @@ export class PowerLinesHub extends Card implements IProjectCard {
       name: CardName.POWER_LINES_HUB,
       tags: [Tag.POWER, Tag.BUILDING],
       cost: 22,
+      victoryPoints: 1,
 
       requirements: {party: PartyName.EMPOWER},
 

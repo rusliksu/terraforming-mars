@@ -39,14 +39,13 @@ describe('StrongArtificialIntelligence', () => {
     expect(player.megaCredits).to.eq(1);
   });
 
-  it('Wild tags count as any tag while Strong Artificial Intelligence is in play', () => {
-    const wildCard = fakeCard({tags: [Tag.WILD]});
-
-    expect(player.tags.cardHasTag(wildCard, Tag.PLANT)).is.false;
-
+  it('uses wild tags for actions, not triggers or end scoring', () => {
+    const wild = fakeCard({tags: [Tag.WILD]});
     player.playedCards.push(card);
-
-    expect(player.tags.cardHasTag(wildCard, Tag.PLANT)).is.true;
-    expect(player.tags.cardTagCount(wildCard, Tag.PLANT)).to.eq(1);
+    expect(player.tags.count(Tag.SPACE)).eq(2);
+    expect(player.tags.count(Tag.SPACE, 'raw')).eq(0);
+    expect(player.tags.cardHasTag(wild, Tag.SPACE)).is.false;
+    expect(player.tags.cardTagCount(wild, Tag.SPACE)).eq(0);
+    expect(player.tags.cardHasTag(wild, Tag.WILD)).is.true;
   });
 });

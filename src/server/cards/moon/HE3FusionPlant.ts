@@ -12,7 +12,8 @@ export class HE3FusionPlant extends Card implements IProjectCard {
       name: CardName.HE3_FUSION_PLANT,
       type: CardType.AUTOMATED,
       tags: [Tag.POWER, Tag.POWER, Tag.MOON],
-      cost: 12,
+      cost: 23,
+      victoryPoints: 2,
 
       behavior: {
         production: {energy: {moon: {mine: {}}}},

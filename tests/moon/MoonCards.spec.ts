@@ -8,6 +8,7 @@ import {CardName} from '../../src/common/cards/CardName';
 
 const OTHER_SCIENCE_CARDS: ReadonlySet<CardName> = new Set([
   CardName.PHYSICS_COMPLEX,
+  CardName.PRIDE_OF_THE_EARTH_ARKSHIP,
   CardName.SEARCH_FOR_LIFE,
   CardName.SEARCH_FOR_LIFE_UNDERGROUND,
 ]);

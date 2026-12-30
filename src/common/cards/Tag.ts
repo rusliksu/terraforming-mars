@@ -21,6 +21,7 @@ export enum Tag {
     INFRASTRUCTURE = 'infrastructure',
     // Solaris (fan): carried by a subset of very expensive, high-payoff cards.
     GALACTIC = 'galactic',
+    RADIATION = 'radiation',
 }
 
 export const ALL_TAGS = [
@@ -43,4 +44,5 @@ export const ALL_TAGS = [
   Tag.CLONE,
   Tag.INFRASTRUCTURE,
   Tag.GALACTIC,
+  Tag.RADIATION,
 ] as const;

@@ -9,9 +9,8 @@ export class LunaStagingStation extends Card {
     super({
       name: CardName.LUNA_STAGING_STATION,
       type: CardType.AUTOMATED,
-      tags: [Tag.MOON, Tag.BUILDING],
-      cost: 12,
-      reserveUnits: {titanium: 1},
+      tags: [Tag.MOON, Tag.SPACE],
+      cost: 15,
 
       behavior: {
         moon: {logisticRate: 2},
@@ -19,10 +18,9 @@ export class LunaStagingStation extends Card {
 
       requirements: {logisticRate: 2},
       metadata: {
-        description: 'Requires the logistic rate to be 2 or higher. Spend 1 titanium. Raise the logistic rate 2 steps.',
+        description: 'Requires the logistic rate to be 2 or higher. Raise the logistic rate 2 steps.',
         cardNumber: 'M30',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-1).br;
           b.moonLogisticRate({amount: 2});
         }),
       },

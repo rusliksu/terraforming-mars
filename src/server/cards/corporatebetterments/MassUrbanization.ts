@@ -23,13 +23,14 @@ export class MassUrbanization extends Card implements IProjectCard {
         renderData: CardRenderer.builder((b) => {
           b.city().city().city();
         }),
-        description: 'Requires that you have 3 cities. Place 3 city tiles.',
+        description: 'Requires that you own 3 cities on Mars. Place 3 city tiles.',
       },
     });
   }
 
   public override bespokeCanPlay(player: IPlayer): boolean {
-    return player.game.board.getAvailableSpacesForType(player, 'city').length > 0;
+    return player.game.board.getCitiesOnMars(player).length >= 3 &&
+      player.game.board.getAvailableSpacesForType(player, 'city').length > 0;
   }
 
   public override bespokePlay(player: IPlayer) {

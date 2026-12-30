@@ -1,3 +1,4 @@
+import {Tag} from '../../../common/cards/Tag';
 import {Card} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
 import {CardName} from '../../../common/cards/CardName';
@@ -11,8 +12,10 @@ export class OvdaRegioMassDriver extends Card implements IProjectCard {
   constructor() {
     super({
       type: CardType.AUTOMATED,
+      tags: [Tag.VENUS, Tag.BUILDING],
       name: CardName.OVDA_REGIO_MASS_DRIVER,
       cost: 15,
+      victoryPoints: 1,
 
       metadata: {
         cardNumber: 'V50',

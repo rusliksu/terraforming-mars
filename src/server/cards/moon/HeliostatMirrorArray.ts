@@ -7,8 +7,9 @@ import {Card} from '../Card';
 export class HeliostatMirrorArray extends Card {
   constructor() {
     super({
-      cost: 10,
-      tags: [Tag.POWER],
+      cost: 17,
+      victoryPoints: 1,
+      tags: [Tag.BUILDING, Tag.POWER],
       type: CardType.AUTOMATED,
       name: CardName.HELIOSTAT_MIRROR_ARRAY,
 
@@ -16,13 +17,12 @@ export class HeliostatMirrorArray extends Card {
         production: {energy: 2},
         stock: {heat: 1},
       },
-      reserveUnits: {titanium: 1},
 
       metadata: {
-        description: 'Spend 1 titanium. Gain 1 heat. Increase your energy production 2 steps.',
+        description: 'Gain 1 heat. Increase your energy production 2 steps.',
         cardNumber: 'M41',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-1).heat(1);
+          b.heat(1);
           b.br;
           b.production((pb) => pb.energy(2));
         }),

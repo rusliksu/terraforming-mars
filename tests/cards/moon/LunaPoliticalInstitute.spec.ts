@@ -1,13 +1,12 @@
 import {expect} from 'chai';
 import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
-import {fakeCard} from '../../TestingUtils';
+import {forcePartiesInPlay, setRulingParty} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {LunaPoliticalInstitute} from '../../../src/server/cards/moon/LunaPoliticalInstitute';
 import {SelectParty} from '../../../src/server/inputs/SelectParty';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {Turmoil} from '../../../src/server/turmoil/Turmoil';
-import {Tag} from '../../../src/common/cards/Tag';
 import {cast} from '../../../src/common/utils/utils';
 
 describe('LunaPoliticalInstitute', () => {
@@ -16,23 +15,27 @@ describe('LunaPoliticalInstitute', () => {
   let card: LunaPoliticalInstitute;
   let turmoil: Turmoil;
 
+  let restoreParties: () => void;
+
+  afterEach(() => restoreParties());
+
   beforeEach(() => {
-    [game, player] = testGame(1, {expansions: {turmoil: true, moon: true}});
+    restoreParties = forcePartiesInPlay(PartyName.MARS, PartyName.CENTRISTS);
+    [game, player] = testGame(1, {expansions: {moon: true, turmoil: true, moreParties: true}});
     card = new LunaPoliticalInstitute();
+    setRulingParty(player.game, PartyName.CENTRISTS);
     turmoil = game.turmoil!;
   });
 
-  it('can play', () => {
-    player.cardsInHand = [card];
+  it('requires Centrists or two delegates there', () => {
     player.megaCredits = card.cost;
-
-    expect(player.getPlayableCards()).does.not.include(card);
-
-    player.playedCards.push(fakeCard({tags: [Tag.MOON]}));
-    expect(player.getPlayableCards()).does.not.include(card);
-
-    player.playedCards.push(fakeCard({tags: [Tag.MOON]}));
-    expect(player.getPlayableCards()).includes(card);
+    setRulingParty(player.game, PartyName.MARS);
+    expect(card.canPlay(player)).is.false;
+    const party = player.game.turmoil!.getPartyByName(PartyName.CENTRISTS);
+    party.delegates.add(player);
+    expect(card.canPlay(player)).is.false;
+    party.delegates.add(player);
+    expect(card.canPlay(player)).is.true;
   });
 
   it('can act', () => {

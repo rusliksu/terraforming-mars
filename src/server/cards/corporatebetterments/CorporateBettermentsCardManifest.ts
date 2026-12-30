@@ -102,7 +102,7 @@ export const CORPORATE_BETTERMENTS_CARD_MANIFEST = new ModuleManifest({
     [CardName.BASE_ON_TITAN]: {Factory: BaseOnTitan},
     [CardName.COMPANY_CARTEL]: {Factory: CompanyCartel},
     [CardName.VENUSIAN_ECOLOGY]: {Factory: VenusianEcology},
-    [CardName.SMUGGLING_OPERATIONS]: {Factory: SmugglingOperations},
+    [CardName.SMUGGLING_OPERATIONS]: {Factory: SmugglingOperations, compatibility: 'colonies'},
     [CardName.COMPANY_MERGER]: {Factory: CompanyMerger},
     [CardName.AITKEN_DRILLING_OPERATIONS]: {Factory: AitkenDrillingOperations, compatibility: 'moon'},
     [CardName.MARTIAN_LIZARDS]: {Factory: MartianLizards},

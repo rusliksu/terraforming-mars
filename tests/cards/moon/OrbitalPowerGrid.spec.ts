@@ -1,3 +1,5 @@
+import {forcePartiesInPlay, setRulingParty} from '../../TestingUtils';
+import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {expect} from 'chai';
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
@@ -9,16 +11,26 @@ describe('OrbitalPowerGrid', () => {
   let player: TestPlayer;
   let card: OrbitalPowerGrid;
 
+  let restoreParties: () => void;
+
+  afterEach(() => restoreParties());
+
   beforeEach(() => {
-    [/* game */, player] = testGame(1, {expansions: {moon: true}});
+    restoreParties = forcePartiesInPlay(PartyName.MARS, PartyName.EMPOWER);
+    [/* game */, player] = testGame(1, {expansions: {moon: true, turmoil: true, moreParties: true}});
     card = new OrbitalPowerGrid();
+    setRulingParty(player.game, PartyName.EMPOWER);
   });
 
-  it('can play', () => {
-    player.cardsInHand = [card];
+  it('requires Empower or two delegates there', () => {
     player.megaCredits = card.cost;
-
-    expect(player.getPlayableCards()).does.include(card);
+    setRulingParty(player.game, PartyName.MARS);
+    expect(card.canPlay(player)).is.false;
+    const party = player.game.turmoil!.getPartyByName(PartyName.EMPOWER);
+    party.delegates.add(player);
+    expect(card.canPlay(player)).is.false;
+    party.delegates.add(player);
+    expect(card.canPlay(player)).is.true;
   });
 
   it('play', () => {

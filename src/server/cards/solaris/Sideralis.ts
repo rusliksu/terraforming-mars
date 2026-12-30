@@ -23,7 +23,7 @@ export class Sideralis extends Card implements IProjectCard {
     super({
       type: CardType.AUTOMATED,
       name: CardName.SIDERALIS,
-      tags: [Tag.JOVIAN, Tag.CITY],
+      tags: [Tag.JOVIAN, Tag.CITY, Tag.SPACE],
       cost: 29,
 
       requirements: {habitatTiles: 1},

@@ -11,8 +11,7 @@ export class SphereHabitats extends Card {
       name: CardName.SPHERE_HABITATS,
       type: CardType.AUTOMATED,
       tags: [Tag.CITY, Tag.MOON],
-      cost: 14,
-      reserveUnits: {titanium: 1},
+      cost: 17,
 
       behavior: {
         moon: {
@@ -21,10 +20,9 @@ export class SphereHabitats extends Card {
       },
 
       metadata: {
-        description: 'Spend 1 titanium. Place a habitat tile on The Moon and raise the habitat rate 1 step.',
+        description: 'Place a habitat tile on The Moon and raise the habitat rate 1 step.',
         cardNumber: 'M07',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-1).br;
           b.moonHabitat({secondaryTag: AltSecondaryTag.MOON_HABITAT_RATE});
         }),
       },

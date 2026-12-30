@@ -1,3 +1,4 @@
+import {PartyName} from '../../../common/turmoil/PartyName';
 import {CardName} from '../../../common/cards/CardName';
 import {CardType} from '../../../common/cards/CardType';
 import {IProjectCard} from '../IProjectCard';
@@ -12,7 +13,7 @@ export class LunaPoliticalInstitute extends ActionCard implements IProjectCard {
       type: CardType.ACTIVE,
       tags: [Tag.MOON, Tag.EARTH],
       cost: 6,
-      requirements: {tag: Tag.MOON, count: 2},
+      requirements: {party: PartyName.CENTRISTS},
 
       action: {
         turmoil: {
@@ -21,7 +22,7 @@ export class LunaPoliticalInstitute extends ActionCard implements IProjectCard {
       },
 
       metadata: {
-        description: 'Requires that you have 2 Moon tags.',
+        description: 'Requires that Centrists are ruling or that you have 2 delegates there.',
         cardNumber: 'M71',
         renderData: CardRenderer.builder((b) => {
           b.action(

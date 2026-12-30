@@ -21,15 +21,14 @@ describe('MareImbriumMine', () => {
     card = new MareImbriumMine();
   });
 
-  it('can play', () => {
-    player.megaCredits = card.cost;
+  it('can pay the printed price without reserving any metal', () => {
+    player.cardsInHand = [card];
+    player.steel = 0;
     player.titanium = 0;
-
-    expect(player.canPlay(card)).is.false;
-
-    player.titanium = 1;
-
-    expect(player.canPlay(card)).is.true;
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
+    player.megaCredits = card.cost;
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('play', () => {
@@ -41,7 +40,7 @@ describe('MareImbriumMine', () => {
     card.play(player);
     runAllActions(game);
 
-    expect(player.titanium).eq(2);
+    expect(player.titanium).eq(3);
     expect(player.production.steel).eq(1);
     expect(player.production.titanium).eq(1);
     expect(player.terraformRating).eq(15);

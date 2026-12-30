@@ -17,6 +17,7 @@ export class TransmissionTowers extends ActionCard implements IProjectCard, IAct
       name: CardName.TRANSMISSION_TOWERS,
       tags: [Tag.VENUS, Tag.BUILDING],
       cost: 12,
+      victoryPoints: 1,
       requirements: {venus: 8},
 
       behavior: {

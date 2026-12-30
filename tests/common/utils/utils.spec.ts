@@ -126,6 +126,7 @@ describe('utils', () => {
       'CLONE',
       'INFRASTRUCTURE',
       'GALACTIC',
+      'RADIATION',
     ]);
   });
 
@@ -150,6 +151,7 @@ describe('utils', () => {
       'clone',
       'infrastructure',
       'galactic',
+      'radiation',
     ]);
   });
 

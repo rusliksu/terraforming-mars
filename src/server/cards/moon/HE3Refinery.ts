@@ -11,7 +11,7 @@ export class HE3Refinery extends ActionCard implements IProjectCard {
       type: CardType.ACTIVE,
       name: CardName.HE3_REFINERY,
       cost: 8,
-      tags: [Tag.MOON],
+      tags: [Tag.MOON, Tag.BUILDING],
 
       action: {
         stock: {megacredits: {moon: {miningRate: {}}}},

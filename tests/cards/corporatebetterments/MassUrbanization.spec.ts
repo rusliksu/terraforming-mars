@@ -1,3 +1,5 @@
+import {TileType} from '../../../src/common/TileType';
+import {SpaceType} from '../../../src/common/boards/SpaceType';
 import {expect} from 'chai';
 import {MassUrbanization} from '../../../src/server/cards/corporatebetterments/MassUrbanization';
 import {TestPlayer} from '../../TestPlayer';
@@ -45,5 +47,16 @@ describe('MassUrbanization', () => {
 
   it('is worth 3 victory points', () => {
     expect(card.getVictoryPoints(player)).to.eq(3);
+  });
+  it('does not count an off-world city toward the Mars requirement', () => {
+    const space = player.game.board.spaces.find((s) => s.spaceType === SpaceType.COLONY)!;
+    space.player = player;
+    space.tile = {tileType: TileType.CITY};
+    addCity(player);
+    addCity(player);
+    expect(player.game.board.getCities(player)).to.have.length(3);
+    expect(card.canPlay(player)).is.false;
+    addCity(player);
+    expect(card.canPlay(player)).is.true;
   });
 });

@@ -26,7 +26,7 @@ describe('FloatingBaseOnSaturn', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('removes up to 2 floaters from the chosen Jovian card', () => {
+  it('removes exactly 2 floaters from the chosen Jovian card', () => {
     const jupiterCard = new JupiterFloatingStation();
     player.playedCards.push(jupiterCard);
     player.addResourceTo(jupiterCard, 3);
@@ -37,15 +37,15 @@ describe('FloatingBaseOnSaturn', () => {
     expect(jupiterCard.resourceCount).to.eq(1);
   });
 
-  it('removes only what is available when fewer than 2 floaters remain', () => {
+  it('requires both floaters on the same Jovian card', () => {
     const jupiterCard = new JupiterFloatingStation();
     player.playedCards.push(jupiterCard);
     player.addResourceTo(jupiterCard, 1);
-
-    const selectCard = cast(card.play(player), SelectCard);
-    selectCard.cb([jupiterCard]);
-
-    expect(jupiterCard.resourceCount).to.eq(0);
+    expect(card.canPlay(player)).is.false;
+    player.addResourceTo(jupiterCard, 1);
+    expect(card.canPlay(player)).is.true;
+    cast(card.play(player), SelectCard).cb([jupiterCard]);
+    expect(jupiterCard.resourceCount).eq(0);
   });
 
   it('is worth 4 flat victory points', () => {

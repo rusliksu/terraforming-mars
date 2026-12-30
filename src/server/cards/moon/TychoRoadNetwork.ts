@@ -11,7 +11,7 @@ export class TychoRoadNetwork extends Card {
       name: CardName.TYCHO_ROAD_NETWORK,
       type: CardType.AUTOMATED,
       tags: [Tag.MOON],
-      cost: 15,
+      cost: 17,
 
       behavior: {
         production: {megacredits: 1},
@@ -19,14 +19,12 @@ export class TychoRoadNetwork extends Card {
           roadTile: {},
         },
       },
-      reserveUnits: {steel: 1},
 
       metadata: {
-        description: 'Spend 1 steel. Increase your M€ production 1 step. ' +
+        description: 'Increase your M€ production 1 step. ' +
         'Place a road tile on The Moon and raise the logistic rate 1 step.',
         cardNumber: 'M09',
         renderData: CardRenderer.builder((b) => {
-          b.steel(-1).br;
           b.production((eb) => eb.megacredits(1)).moonRoad({secondaryTag: AltSecondaryTag.MOON_LOGISTIC_RATE});
         }),
       },

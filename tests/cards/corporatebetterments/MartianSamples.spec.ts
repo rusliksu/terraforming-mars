@@ -1,3 +1,5 @@
+import {Resource} from '../../../src/common/Resource';
+import {SelectResource} from '../../../src/server/inputs/SelectResource';
 import {expect} from 'chai';
 import {cast} from '../../../src/common/utils/utils';
 import {MartianSamples} from '../../../src/server/cards/corporatebetterments/MartianSamples';
@@ -45,7 +47,7 @@ describe('MartianSamples', () => {
     expect(card.data).has.members([space1.id, space2.id, space3.id]);
   });
 
-  it('gains 2 M€ only when placing a tile on a claimed space, and only once', () => {
+  it('chooses one standard resource only when placing a tile on a claimed space, and only once', () => {
     // onTilePlaced is dispatched to cards in the player's tableau.
     player.playedCards.push(card);
 
@@ -69,7 +71,9 @@ describe('MartianSamples', () => {
 
     addCity(player, space1.id);
     runAllActions(game);
-    expect(player.megaCredits).eq(2);
+    cast(player.popWaitingFor(), SelectResource).cb(Resource.TITANIUM);
+    expect(player.megaCredits).eq(0);
+    expect(player.titanium).eq(1);
     expect(card.data).does.not.include(space1.id);
     expect(card.data).has.length(2);
   });

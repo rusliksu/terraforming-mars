@@ -35,7 +35,7 @@ describe('LunaTrainStation', () => {
 
     player.steel = 1;
     moonData.logisticRate = 5;
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('play', () => {
@@ -46,7 +46,7 @@ describe('LunaTrainStation', () => {
 
     card.play(player);
 
-    expect(player.steel).eq(1);
+    expect(player.steel).eq(3);
     expect(player.production.megacredits).eq(4);
     expect(player.terraformRating).eq(14);
     expect(moonData.logisticRate).eq(0);

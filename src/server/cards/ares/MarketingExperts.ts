@@ -20,7 +20,7 @@ export class MarketingExperts extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'A12',
         renderData: CardRenderer.builder((b) => {
-          b.effect('When an ADJACENCY BONUS is collected from a tile you own, you gain 1 M€.', (eb) => {
+          b.effect('When you collect an adjacency bonus, gain 1 M€.', (eb) => {
             eb.emptyTile({touchesNext: true}).emptyGoldenTile().startEffect.megacredits(1);
           }).br;
           b.production((pb) => pb.megacredits(1));

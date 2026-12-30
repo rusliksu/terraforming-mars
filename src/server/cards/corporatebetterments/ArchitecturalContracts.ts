@@ -23,17 +23,17 @@ export class ArchitecturalContracts extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'CB02',
         renderData: CardRenderer.builder((b) => {
-          b.effect('Cards with a city tag cost 3 M€ less.', (eb) => {
-            eb.tag(Tag.CITY).startEffect.megacredits(-3);
-          });
-          b.br;
-          b.effect('The City standard project costs 3 M€ less.', (eb) => {
-            eb.city().startEffect.megacredits(-3);
+          b.effect('Cards with a city tag and the City standard project cost 3 M€ less.', (eb) => {
+            eb.tag(Tag.CITY).or().city().startEffect.megacredits(-3);
           });
         }),
-        description: 'Requires that you own a city tile.',
+        description: 'Requires that you own a city on Mars.',
       },
     });
+  }
+
+  public override bespokeCanPlay(player: IPlayer): boolean {
+    return player.game.board.getCitiesOnMars(player).length >= 1;
   }
 
   public getStandardProjectDiscount(_player: IPlayer, card: IStandardProjectCard): number {

@@ -3,7 +3,7 @@ import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
 import {MoonData} from '../../../src/server/moon/MoonData';
 import {MoonExpansion} from '../../../src/server/moon/MoonExpansion';
-import {runAllActions} from '../../TestingUtils';
+import {runAllActions, testRedsCosts} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {LunaEcumenopolis} from '../../../src/server/cards/moon/LunaEcumenopolis';
 import {TileType} from '../../../src/common/TileType';
@@ -11,7 +11,6 @@ import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {SubterraneanHabitats} from '../../../src/server/cards/moon/SubterraneanHabitats';
 import {toID} from '../../../src/common/utils/utils';
 import {cast} from '../../../src/common/utils/utils';
-// import {Phase} from '../../../src/server/Phase';
 
 describe('LunaEcumenopolis', () => {
   let game: IGame;
@@ -43,8 +42,8 @@ describe('LunaEcumenopolis', () => {
     player.titanium = 2;
     expect(player.getPlayableCards()).does.include(card);
 
-    player.titanium = 1;
-    expect(player.getPlayableCards()).does.not.include(card);
+    player.titanium = 0;
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('can play when 1st placement enables 2nd placement', () => {
@@ -62,7 +61,8 @@ describe('LunaEcumenopolis', () => {
   });
 
   it('Cannot play: not enough adjacent colony tiles', () => {
-    player.titanium = 2;
+    player.cardsInHand = [card];
+    player.megaCredits = card.cost;
     moonData.moon.getSpaceOrThrow('m09').tile = {tileType: TileType.MOON_HABITAT};
     moonData.moon.getSpaceOrThrow('m18').tile = {tileType: TileType.MOON_HABITAT};
     expect(player.getPlayableCards()).does.not.include(card);
@@ -85,10 +85,10 @@ describe('LunaEcumenopolis', () => {
 
     const input2 = cast(game.deferredActions.pop()!.execute(), SelectSpace);
     expect(input2.spaces.map(toID)).deep.eq(['m13', 'm17']);
-    input1.cb(moon.getSpaceOrThrow('m13'));
+    input2.cb(moon.getSpaceOrThrow('m13'));
     expect(moonData.habitatRate).eq(4);
     runAllActions(game);
-    expect(player.terraformRating).eq(18);
+    expect(player.terraformRating).eq(20);
   });
 
   it('can play next to Lunar Mine Urbanization', () => {
@@ -102,8 +102,8 @@ describe('LunaEcumenopolis', () => {
     player.titanium = 2;
     expect(player.getPlayableCards()).does.include(card);
 
-    player.titanium = 1;
-    expect(player.getPlayableCards()).does.not.include(card);
+    player.titanium = 0;
+    expect(player.getPlayableCards()).does.include(card);
   });
 
   it('Place 2 colony tiles next to Lunar Mine Urbanization', () => {
@@ -123,10 +123,10 @@ describe('LunaEcumenopolis', () => {
 
     const input2 = cast(game.deferredActions.pop()!.execute(), SelectSpace);
     expect(input2.spaces.map(toID)).deep.eq(['m13', 'm17']);
-    input1.cb(moon.getSpaceOrThrow('m13'));
+    input2.cb(moon.getSpaceOrThrow('m13'));
     expect(moonData.habitatRate).eq(4);
     runAllActions(game);
-    expect(player.terraformRating).eq(18);
+    expect(player.terraformRating).eq(20);
   });
 
   it('Compatible with Subterranean Habitats', () => {
@@ -137,24 +137,21 @@ describe('LunaEcumenopolis', () => {
     moon.getSpaceOrThrow('m19').tile = {tileType: TileType.MOON_HABITAT};
 
     player.titanium = 0;
-    expect(player.canPlay(card)).is.false;
+    expect(player.canPlay(card)).is.true;
     const subterraneanHabitats = new SubterraneanHabitats();
     player.playedCards.push(subterraneanHabitats);
     expect(player.canPlay(card)).is.true;
   });
 
-  // it('canPlay when Reds are in power', () => {
-  //   const player = TestPlayer.BLUE.newPlayer();
-  //   const game = testGame(1, {expansions: {moon: true}});
-  //   const moonData = MoonExpansion.moonData(game);
-
-  //   // Card requirements
-  //   player.production.override({plants: 1});
-
-  //   testRedsCosts(() => player.canPlay(card), player, card.cost, 6);
-  //   moonData.habitatRate = 8;
-  //   testRedsCosts(() => player.canPlay(card), player, card.cost, 3);
-  //   setOxygenLevel(game, MAX_OXYGEN_LEVEL);
-  //   testRedsCosts(() => player.canPlay(card), player, card.cost, 0);
-  // });
+  for (const [rate, tax] of [[2, 18], [7, 27], [8, 24]]) {
+    it('reserves the Reds tax on placements and bonus at habitat rate ' + rate, () => {
+      const [game, player] = testGame(1, {expansions: {moon: true, turmoil: true}});
+      const data = MoonExpansion.moonData(game);
+      data.habitatRate = rate;
+      data.moon.getSpaceOrThrow('m12').tile = {tileType: TileType.MOON_HABITAT};
+      data.moon.getSpaceOrThrow('m19').tile = {tileType: TileType.MOON_HABITAT};
+      testRedsCosts(() => player.canPlay(card), player, card.cost, tax);
+      expect(card.additionalProjectCosts?.redsCost).eq(tax);
+    });
+  }
 });

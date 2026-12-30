@@ -11,7 +11,7 @@ export class MicrobeColtures extends ActionCard implements IProjectCard {
     super({
       type: CardType.ACTIVE,
       name: CardName.MICROBE_COLTURES,
-      tags: [Tag.SCIENCE, Tag.SCIENCE, Tag.MICROBE],
+      tags: [Tag.MICROBE],
       cost: 4,
 
       resourceType: CardResource.MICROBE,

@@ -1,3 +1,4 @@
+import {Tag} from '../../../common/cards/Tag';
 import {IActionCard} from '../ICard';
 import {IProjectCard} from '../IProjectCard';
 import {ActionCard} from '../ActionCard';
@@ -10,6 +11,7 @@ export class SolarWindTrap extends ActionCard implements IProjectCard, IActionCa
   constructor() {
     super({
       type: CardType.ACTIVE,
+      tags: [Tag.SPACE],
       name: CardName.SOLAR_WIND_TRAP,
       cost: 13,
       resourceType: CardResource.ORE,

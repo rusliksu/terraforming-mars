@@ -17,6 +17,7 @@ export class NegativeMassFluids extends Card implements IProjectCard {
       name: CardName.NEGATIVE_MASS_FLUIDS,
       tags: [Tag.SCIENCE, Tag.VENUS],
       cost: 11,
+      victoryPoints: 1,
 
       metadata: {
         cardNumber: 'V59',

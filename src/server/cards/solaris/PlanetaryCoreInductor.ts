@@ -13,7 +13,7 @@ export class PlanetaryCoreInductor extends ActionCard implements IProjectCard {
       name: CardName.PLANETARY_CORE_INDUCTOR,
       // The Power-tag icon on this card was hard to read on the source scan; Power is the
       // best-guess reading given the card's theme (also matches Orbital Hydrogeologic Cannon).
-      tags: [Tag.POWER, Tag.SPACE, Tag.GALACTIC],
+      tags: [Tag.MARS, Tag.SPACE, Tag.GALACTIC],
       cost: 41,
 
       requirements: {tag: Tag.SCIENCE, count: 5},

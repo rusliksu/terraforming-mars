@@ -1,3 +1,5 @@
+import {TileType} from '../../../common/TileType';
+import {Resource} from '../../../common/Resource';
 import {CardName} from '../../../common/cards/CardName';
 import {CardType} from '../../../common/cards/CardType';
 import {Tag} from '../../../common/cards/Tag';
@@ -12,41 +14,25 @@ export class MooncrateBlockFactory extends Card implements IProjectCard {
     super({
       name: CardName.MOONCRATE_BLOCK_FACTORY,
       type: CardType.ACTIVE,
-      tags: [Tag.BUILDING],
+      tags: [Tag.MOON, Tag.BUILDING],
       cost: 8,
-      requirements: {miningTiles: 1, all: true},
-
-      // Behavior is in MoonHabitatStandardProject, MoonMineStandardProject and MoonRoadStandardProject.
+      requirements: {miningTiles: 1},
 
       metadata: {
-        description: 'Requires 1 mine on The Moon.',
+        description: 'Requires that you own a mine on the Moon.',
         cardNumber: 'M38',
         renderData: CardRenderer.builder((b) => {
-          b.effect('When you pay for a Lunar standard project, you spend 4M€ less.', (eb) => {
-            eb.plate('Lunar standard projects').startEffect.megacredits(-4);
+          b.effect('After you pay for a lunar standard project, gain 4 M€.', (eb) => {
+            eb.plate('Lunar standard projects').startEffect.megacredits(4);
           });
         }),
       },
     });
   }
 
-  private readonly standardProjects = new Set(Array.from(
-    [CardName.MOON_MINE_STANDARD_PROJECT,
-      CardName.MOON_ROAD_STANDARD_PROJECT,
-      CardName.MOON_MINE_STANDARD_PROJECT,
-      CardName.MOON_HABITAT_STANDARD_PROJECT,
-      CardName.MOON_ROAD_STANDARD_PROJECT_VARIANT_1,
-      CardName.MOON_MINE_STANDARD_PROJECT_VARIANT_1,
-      CardName.MOON_HABITAT_STANDARD_PROJECT_VARIANT_1,
-      CardName.MOON_ROAD_STANDARD_PROJECT_VARIANT_2,
-      CardName.MOON_MINE_STANDARD_PROJECT_VARIANT_2,
-      CardName.MOON_HABITAT_STANDARD_PROJECT_VARIANT_2,
-    ],
-  ));
-  public getStandardProjectDiscount(_player: IPlayer, card: IStandardProjectCard): number {
-    if (this.standardProjects.has(card.name)) {
-      return 4;
+  public onStandardProject(player: IPlayer, project: IStandardProjectCard): void {
+    if (project.tilesBuilt.some((type) => type === TileType.MOON_MINE || type === TileType.MOON_ROAD || type === TileType.MOON_HABITAT)) {
+      player.stock.add(Resource.MEGACREDITS, 4, {log: true});
     }
-    return 0;
   }
 }

@@ -16,7 +16,7 @@ export class Stellatron extends ActionCard implements IActionCard, IProjectCard 
     super({
       type: CardType.ACTIVE,
       name: CardName.STELLATRON,
-      tags: [Tag.VENUS, Tag.GALACTIC],
+      tags: [Tag.VENUS, Tag.SPACE, Tag.GALACTIC],
       cost: 43,
 
       requirements: {tag: Tag.VENUS, count: 5},

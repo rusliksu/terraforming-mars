@@ -1,3 +1,4 @@
+import {TerraformingOffice} from './cards/idesofmars/TerraformingOffice';
 import {serializeDynamicCards, restoreDynamicCards} from './cards/DynamicCardState';
 import {getAutomationCompatibility} from './bot/AutomationCompatibility';
 import {isLastActivePlayerFinish} from '../common/game/CompletionOutcome';
@@ -978,7 +979,7 @@ export class Player implements IPlayer {
 
   private researchSelectableCards(cards: ReadonlyArray<IProjectCard>): number {
     let selectable = cards.length;
-    if (this.playedCards.has(CardName.MARS_MATHS) && !this.playedCards.has(CardName.LUNA_PROJECT_OFFICE)) {
+    if (this.playedCards.has(CardName.MARS_MATHS)) {
       selectable = Math.min(selectable, 4);
     }
     if (this.playedCards.has(CardName.BUDGET_RESTRICTIONS)) {
@@ -2061,6 +2062,12 @@ export class Player implements IPlayer {
       return;
     }
 
+    if (game.gameOptions.expansions.idesOfMars && game.phase === Phase.ACTION &&
+        game.activePlayer === this && this.actionsTakenThisRound === 1 &&
+        !game.hasPassedThisActionPhase(this) && TerraformingOffice.offerAction(this, saveBeforeTakingAction)) {
+      return;
+    }
+
     const turnFinished = game.hasPassedThisActionPhase(this) ||
       (this.actionsTakenThisRound >= this.availableActionsThisRound && !this.allOtherPlayersHavePassed());
     // A restart must resume at the next action even without undo. On handoff the next player saves the turn.
@@ -2227,7 +2234,7 @@ export class Player implements IPlayer {
     this.actionsTakenThisGame++;
   }
 
-  public /* for testing */ getActions() {
+  public getActions(outOfTurn = false) {
     const headStartInEffect = this.headStartIsInEffect();
     const firstAction = headStartInEffect ? HeadStart.actionsRemaining(this) >= 2 : this.actionsTakenThisRound === 0;
     const action = new OrOptions()
@@ -2276,7 +2283,7 @@ export class Player implements IPlayer {
 
     // Sistemas Seebeck (fan): a free energy<->heat conversion - see SistemasSeebeck.buildFreeConvertAction.
     const seebeckConvert = SistemasSeebeck.buildFreeConvertAction(this);
-    if (seebeckConvert !== undefined) {
+    if (!outOfTurn && seebeckConvert !== undefined) {
       action.options.push(seebeckConvert);
     }
 
@@ -2318,7 +2325,7 @@ export class Player implements IPlayer {
     // taken, without it counting as passing, for the rest of the generation it was played.
     const administrativeDelayInEffect = this.administrativeDelayActiveGeneration === this.game.generation;
     // AI players pass instead: ending turns without passing would keep a generation running forever.
-    if (!headStartInEffect &&
+    if (!outOfTurn && !headStartInEffect &&
       this.aiLevel === undefined &&
       this.game.players.length > 1 &&
       (this.actionsTakenThisRound > 0 || administrativeDelayInEffect) &&
@@ -2343,7 +2350,7 @@ export class Player implements IPlayer {
     // in this grouped list too now, via their own canPayWith({anyFloaters: true}).
     const standardProjects = this.getStandardProjectOption();
     // During Head Start, only standard projects the player can take are offered.
-    if (standardProjects.config?.enabled?.includes(true) || !headStartInEffect) {
+    if (standardProjects.config?.enabled?.includes(true) || (!headStartInEffect && !outOfTurn)) {
       action.options.push(standardProjects);
     }
 
@@ -2351,7 +2358,7 @@ export class Player implements IPlayer {
     action.options.push(...this.getHighOrbitInfrastructureOptions());
 
     // Pass. Head Start's actions can't be passed.
-    if (!headStartInEffect) {
+    if (!outOfTurn && !headStartInEffect) {
       action.options.push(this.passOption());
     }
 
@@ -2362,7 +2369,7 @@ export class Player implements IPlayer {
     }
 
     // Surrender belongs to human seats: an AI player is already the bot.
-    if (!headStartInEffect &&
+    if (!outOfTurn && !headStartInEffect &&
       this.aiLevel === undefined &&
       this.game.players.length > 1 &&
       !this.game.botPlayerIds.has(this.id) &&
@@ -2374,7 +2381,7 @@ export class Player implements IPlayer {
 
     // Propose undo action only if you have done one action this turn
     // Undo is a human-only control.
-    if (this.aiLevel === undefined && this.actionsTakenThisRound > 0 && this.game.gameOptions.undoOption && !headStartInEffect) {
+    if (!outOfTurn && this.aiLevel === undefined && this.actionsTakenThisRound > 0 && this.game.gameOptions.undoOption && !headStartInEffect) {
       action.options.push(new UndoActionOption());
     }
 

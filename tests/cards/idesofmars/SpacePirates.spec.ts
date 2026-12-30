@@ -1,3 +1,4 @@
+import {NEUTRAL_COLONY_OWNER} from '../../../src/common/Types';
 import {expect} from 'chai';
 import {testGame} from '../../TestGame';
 import {SpacePirates} from '../../../src/server/cards/idesofmars/SpacePirates';
@@ -9,9 +10,6 @@ import {ColonyBenefit} from '../../../src/common/colonies/ColonyBenefit';
 import {Resource} from '../../../src/common/Resource';
 import {runAllActions} from '../../TestingUtils';
 import {SelectColony} from '../../../src/server/inputs/SelectColony';
-import {AndOptions} from '../../../src/server/inputs/AndOptions';
-import {OrOptions} from '../../../src/server/inputs/OrOptions';
-import {SelectOption} from '../../../src/server/inputs/SelectOption';
 import {cast} from '../../../src/common/utils/utils';
 
 /** A simple fixed-payout colony, patterned after CoordinatedRaid/SmugglingOperations' test colony. */
@@ -78,35 +76,35 @@ describe('SpacePirates', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('grants a fleet and presents the normal trade UI', () => {
+  it('uses a free, neutral fleet until production even without personal fleets', () => {
     player.colonies.setFleetSize(0);
-    player.megaCredits = 10;
-
-    const andOptions = cast(card.play(player), AndOptions);
-    // Fleet is granted immediately, before the trade itself resolves.
-    expect(player.colonies.getFleetSize()).to.eq(1);
-    // The normal Colonies.coloniesTradeAction() shape: pick how to pay, then pick a colony.
-    expect(andOptions.options).has.lengthOf(2);
-  });
-
-  it('trades using the newly granted fleet', () => {
-    player.colonies.setFleetSize(0);
-    player.megaCredits = 10;
-
-    const andOptions = cast(card.play(player), AndOptions);
-    const [payment, selectColonyInput] = andOptions.options;
-    const orOptions = cast(payment, OrOptions);
-    // Pay with M€ -- the last of the offered payment options in Colonies.tradeWithColony.
-    const payWithMegacredits = cast(orOptions.options[orOptions.options.length - 1], SelectOption);
-    payWithMegacredits.cb(undefined);
-    const selectColony = cast(selectColonyInput, SelectColony);
-    selectColony.cb(game.colonies[1]); // the fixed-payout TestColony
+    const colony = game.colonies[1];
+    cast(card.play(player), SelectColony).cb(colony);
     runAllActions(game);
-
-    expect(player.colonies.usedTradeFleets).to.eq(1);
+    expect(colony.visitors).deep.eq([NEUTRAL_COLONY_OWNER]);
+    expect(player.megaCredits).eq(5);
+    expect(player.steel).eq(0);
+    expect(player.colonies.usedTradeFleets).eq(0);
+    expect(player.colonies.getFleetSize()).eq(0);
+    card.onProductionPhase(player);
+    expect(colony.visitors).to.be.empty;
+    expect(player.colonies.getFleetSize()).eq(0);
   });
 
-  it('removes the neutral fleet on the next production phase, exactly once', () => {
+  it('gives the raider every settled colony bonus and no one else anything', () => {
+    const colony = game.colonies[1];
+    const other = game.players[1];
+    colony.colonies.push(player.id, other.id);
+    colony.trackPosition = 3;
+    cast(card.play(player), SelectColony).cb(colony);
+    runAllActions(game);
+    expect(player.megaCredits).eq(7);
+    expect(player.steel).eq(14);
+    expect(other.steel).eq(0);
+    expect(colony.trackPosition).eq(2);
+  });
+
+  it('returns a personal fleet only for an older saved game, exactly once', () => {
     player.colonies.setFleetSize(2); // the default 1 plus the 1 this card granted
     card.data = true;
 

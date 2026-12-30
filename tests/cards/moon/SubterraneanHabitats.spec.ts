@@ -4,11 +4,8 @@ import {MoonData} from '../../../src/server/moon/MoonData';
 import {MoonExpansion} from '../../../src/server/moon/MoonExpansion';
 import {SubterraneanHabitats} from '../../../src/server/cards/moon/SubterraneanHabitats';
 import {expect} from 'chai';
-import {CardName} from '../../../src/common/cards/CardName';
 import {TestPlayer} from '../../TestPlayer';
 import {MoonHabitatStandardProject} from '../../../src/server/cards/moon/MoonHabitatStandardProject';
-import {newCard} from '../../../src/server/createCard';
-import {IProjectCard} from '../../../src/server/cards/IProjectCard';
 
 describe('SubterraneanHabitats', () => {
   let game: IGame;
@@ -22,14 +19,14 @@ describe('SubterraneanHabitats', () => {
     card = new SubterraneanHabitats();
   });
 
-  it('can play', () => {
+  it('can pay the printed price without reserving any metal', () => {
     player.cardsInHand = [card];
-    player.megaCredits = 1000;
-
-    player.steel = 1;
-    expect(player.getPlayableCards()).does.not.include(card);
-    player.steel = 2;
-    expect(player.getPlayableCards()).does.include(card);
+    player.steel = 0;
+    player.titanium = 0;
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
+    player.megaCredits = card.cost;
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('play', () => {
@@ -39,51 +36,29 @@ describe('SubterraneanHabitats', () => {
 
     card.play(player);
 
-    expect(player.steel).eq(10);
+    expect(player.steel).eq(12);
     expect(player.terraformRating).eq(15);
     expect(moonData.habitatRate).eq(1);
   });
 
-  const effectRuns = [
-    {card: CardName.THE_WOMB, titanium: 2, played: false, expected: true},
-    {card: CardName.THE_WOMB, titanium: 1, played: false, expected: false},
-    {card: CardName.THE_WOMB, titanium: 1, played: true, expected: true},
-    {card: CardName.MOMENTUM_VIRIUM_HABITAT, titanium: 1, played: false, expected: true},
-    {card: CardName.MOMENTUM_VIRIUM_HABITAT, titanium: 0, played: false, expected: false},
-    {card: CardName.MOMENTUM_VIRIUM_HABITAT, titanium: 0, played: true, expected: false},
-  ];
-  for (const run of effectRuns) {
-    it('effect ' + JSON.stringify(run), () => {
-      const cardUnderTest = newCard(run.card) as IProjectCard;
-      player.cardsInHand = [cardUnderTest];
+  it('pays after own and other players’ placements of the matching tile only', () => {
+    const [, owner, opponent] = testGame(2, {expansions: {moon: true}});
+    owner.playedCards.push(card);
+    MoonExpansion.addRoadTile(opponent, 'm02');
+    expect(owner.titanium).eq(0);
+    MoonExpansion.addHabitatTile(opponent, 'm03');
+    expect(owner.titanium).eq(1);
+    MoonExpansion.addHabitatTile(owner, 'm04');
+    expect(owner.titanium).eq(2);
+  });
 
-      player.production.override({energy: 2}); // For The Womb
-      player.titanium = run.titanium;
-      player.megaCredits = 1000;
-      if (run.played) {
-        player.playedCards.push(card);
-      }
-
-      if (run.expected) {
-        expect(player.getPlayableCards().map((card) => card.name)).deep.eq([run.card]);
-      } else {
-        expect(player.getPlayableCards().map((card) => card.name)).is.empty;
-      }
-    });
-  }
-
-  it('applies to colony standard project', () => {
-    player.titanium = 1;
-    player.megaCredits = 1000;
-
-    const projectCard = new MoonHabitatStandardProject();
-    expect(projectCard.canAct(player)).is.true;
-
-    player.titanium = 0;
-    expect(projectCard.canAct(player)).is.false;
-
-    // And this one shows that with Subterranean Habitats, titanium isn't necessary
+  it('still requires the metal before the standard project is paid', () => {
+    const project = new MoonHabitatStandardProject();
     player.playedCards.push(card);
-    expect(projectCard.canAct(player)).is.true;
+    player.megaCredits = project.cost;
+    player.titanium = 0;
+    expect(project.canAct(player)).is.false;
+    player.titanium = 1;
+    expect(project.canAct(player)).is.true;
   });
 });

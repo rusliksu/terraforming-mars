@@ -1,3 +1,4 @@
+import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {expect} from 'chai';
 import {testGame} from '../../TestGame';
 import {HostileTakeover} from '../../../src/server/cards/moon/HostileTakeover';
@@ -7,7 +8,7 @@ import {MoonData} from '../../../src/server/moon/MoonData';
 import {MoonExpansion} from '../../../src/server/moon/MoonExpansion';
 import {TileType} from '../../../src/common/TileType';
 import {IPlayer} from '../../../src/server/IPlayer';
-import {runAllActions} from '../../TestingUtils';
+import {runAllActions, forcePartiesInPlay, setRulingParty} from '../../TestingUtils';
 import {IGame} from '../../../src/server/IGame';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {cast} from '../../../src/common/utils/utils';
@@ -19,16 +20,31 @@ describe('HostileTakeover', () => {
   let card: HostileTakeover;
   let moonData: MoonData;
 
+  let restoreParties: () => void;
+
+  afterEach(() => restoreParties());
+
   beforeEach(() => {
-    [game, player, opponent] = testGame(2, {expansions: {moon: true}});
+    restoreParties = forcePartiesInPlay(PartyName.MARS, PartyName.BUREAUCRATS);
+    [game, player, opponent] = testGame(2, {expansions: {moon: true, turmoil: true, moreParties: true}});
     card = new HostileTakeover();
+    setRulingParty(player.game, PartyName.BUREAUCRATS);
     moonData = MoonExpansion.moonData(player.game);
+  });
+
+  it('requires Bureaucrats even with both kinds of opposing tiles', () => {
+    MoonExpansion.addHabitatTile(opponent, 'm05');
+    MoonExpansion.addMineTile(opponent, 'm06');
+    setRulingParty(game, PartyName.MARS);
+    expect(card.canPlay(player)).is.false;
+    setRulingParty(game, PartyName.BUREAUCRATS);
+    expect(card.canPlay(player)).is.true;
   });
 
   const canPlayRuns = [
     {habitatRate: 0, miningRate: 0, habitatTiles: false, miningTiles: false, roadTiles: false, expected: false},
-    {habitatRate: 2, miningRate: 3, habitatTiles: true, miningTiles: true, roadTiles: false, expected: false},
-    {habitatRate: 1, miningRate: 4, habitatTiles: true, miningTiles: true, roadTiles: false, expected: false},
+    {habitatRate: 2, miningRate: 3, habitatTiles: true, miningTiles: true, roadTiles: false, expected: true},
+    {habitatRate: 1, miningRate: 4, habitatTiles: true, miningTiles: true, roadTiles: false, expected: true},
     {habitatRate: 2, miningRate: 4, habitatTiles: true, miningTiles: false, roadTiles: false, expected: false},
     {habitatRate: 2, miningRate: 4, habitatTiles: false, miningTiles: true, roadTiles: false, expected: false},
     {habitatRate: 2, miningRate: 4, habitatTiles: true, miningTiles: true, roadTiles: false, expected: true},

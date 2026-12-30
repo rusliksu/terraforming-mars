@@ -10,7 +10,7 @@ export class StellarEngine extends Card implements IProjectCard {
     super({
       type: CardType.ACTIVE,
       name: CardName.STELLAR_ENGINE,
-      tags: [Tag.GALACTIC, Tag.GALACTIC],
+      tags: [Tag.SPACE, Tag.GALACTIC, Tag.GALACTIC],
       cost: 97,
 
       requirements: {tag: Tag.SCIENCE, count: 11},

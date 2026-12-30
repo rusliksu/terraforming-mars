@@ -20,7 +20,7 @@ export class CloudCityRA extends ActionCard implements IProjectCard, IActionCard
     super({
       type: CardType.ACTIVE,
       name: CardName.CLOUD_CITY_RA,
-      tags: [Tag.VENUS, Tag.CITY, Tag.POWER],
+      tags: [Tag.VENUS, Tag.CITY, Tag.SPACE],
       cost: 24,
 
       requirements: {venus: 12},

@@ -1,3 +1,4 @@
+import {Tag} from '../../../common/cards/Tag';
 import {IProjectCard} from '@/server/cards/IProjectCard';
 import {Card} from '@/server/cards/Card';
 import {CardType} from '@/common/cards/CardType';
@@ -14,7 +15,7 @@ export class WeatherControlCB extends Card implements IProjectCard {
     super({
       type: CardType.EVENT,
       name: CardName.WEATHER_CONTROL_CB,
-      tags: [],
+      tags: [Tag.SPACE],
       cost: 6,
 
       metadata: {

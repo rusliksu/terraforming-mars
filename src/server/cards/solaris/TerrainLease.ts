@@ -9,16 +9,6 @@ import {IStandardProjectCard} from '../IStandardProjectCard';
 import {Resource} from '../../../common/Resource';
 import {CardRenderer} from '../render/CardRenderer';
 
-/**
- * Reactive listener, implemented via the existing `ICard.onStandardProject` hook -- the same
- * mechanism AppliedResearch (idesOfMars) uses -- which `StandardProjectCard.projectPlayed`
- * already calls for every standard project this player uses, Sell Patents included. Sell Patents
- * is excluded below to match the printed reminder text ("Selling patents, trade and adding
- * delegates aren't standard projects."). Trade (a colony action) and adding a delegate (Turmoil's
- * lobby/3 M€/5 M€ "send a delegate" action, see Turmoil.ts's getSendDelegateInput) are never
- * `IStandardProjectCard`s and never route through `onStandardProject` at all in this engine, so
- * they need no special-casing here -- they're excluded automatically, not explicitly.
- */
 export class TerrainLease extends Card implements IProjectCard {
   constructor() {
     super({
@@ -26,28 +16,23 @@ export class TerrainLease extends Card implements IProjectCard {
       name: CardName.TERRAIN_LEASE,
       tags: [Tag.BUILDING],
       cost: 15,
+      victoryPoints: 1,
 
       requirements: {party: PartyName.REDS},
-
-      behavior: {
-        tr: 1,
-      },
 
       metadata: {
         cardNumber: 'SL33',
         renderData: CardRenderer.builder((b) => {
-          b.effect('When you use a Standard Project (other than Sell Patents), gain 1 M€.', (eb) => {
-            eb.text('SP').startEffect.megacredits(1);
-          }).br;
-          b.tr(1);
+          b.effect('When any player uses a standard project other than Sell Patents, gain 1 M€.', (eb) => {
+            eb.plate('Standard project').startEffect.megacredits(1);
+          });
         }),
-        description: 'Requires that Reds are ruling or that you have 2 delegates there. Raise your TR 1 step. ' +
-          'Effect: Whenever you use a Standard Project (other than Sell Patents, Trade, or adding a Delegate), gain 1 M€.',
+        description: 'Requires that Reds are ruling or that you have 2 delegates there.',
       },
     });
   }
 
-  public onStandardProject(player: IPlayer, project: IStandardProjectCard): void {
+  public onStandardProjectByAnyPlayer(player: IPlayer, project: IStandardProjectCard): void {
     if (project.name === CardName.SELL_PATENTS_STANDARD_PROJECT) {
       return;
     }

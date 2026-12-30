@@ -19,7 +19,7 @@ describe('TheWomb', () => {
 
     player.titanium = 1;
     player.production.override({energy: 2});
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.titanium = 2;
     player.production.override({energy: 1});
@@ -37,7 +37,7 @@ describe('TheWomb', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(2);
     expect(player.production.energy).eq(0);
     expect(player.production.megacredits).eq(4);
     expect(player.game.deferredActions.peek()).instanceOf(PlaceMoonHabitatTile);

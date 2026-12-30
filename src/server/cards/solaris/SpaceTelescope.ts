@@ -1,3 +1,4 @@
+import {all} from '../Options';
 import {IProjectCard} from '../IProjectCard';
 import {ICard} from '../ICard';
 import {Tag} from '../../../common/cards/Tag';
@@ -23,8 +24,8 @@ export class SpaceTelescope extends Card implements IProjectCard {
       metadata: {
         cardNumber: 'SL09',
         renderData: CardRenderer.builder((b) => {
-          b.effect('When you play a space event, add 1 data to this card.', (eb) => {
-            eb.tag(Tag.SPACE).tag(Tag.EVENT).startEffect.resource(CardResource.DATA);
+          b.effect('When any player plays a space event, add 1 data to this card.', (eb) => {
+            eb.tag(Tag.SPACE, {all}).tag(Tag.EVENT, {all}).startEffect.resource(CardResource.DATA);
           }).br;
           b.vpText('1 VP for every 2 data on this card.');
         }),
@@ -33,7 +34,7 @@ export class SpaceTelescope extends Card implements IProjectCard {
     });
   }
 
-  public onCardPlayed(player: IPlayer, card: ICard) {
+  public onCardPlayedByAnyPlayer(player: IPlayer, card: ICard) {
     if (card.type === CardType.EVENT && card.tags.includes(Tag.SPACE)) {
       player.addResourceTo(this, {qty: 1, log: true});
     }

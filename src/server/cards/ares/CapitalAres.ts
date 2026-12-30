@@ -1,3 +1,4 @@
+import {Tag} from '../../../common/cards/Tag';
 import {SpaceBonus} from '../../../common/boards/SpaceBonus';
 import {CardName} from '../../../common/cards/CardName';
 import {TileType} from '../../../common/TileType';
@@ -6,6 +7,10 @@ import {CardRenderer} from '../render/CardRenderer';
 import {oceans} from '../render/DynamicVictoryPoints';
 
 export class CapitalAres extends Capital {
+  public override get tags() {
+    return [Tag.MARS, Tag.CITY, Tag.BUILDING];
+  }
+
   constructor() {
     super(
       CardName.CAPITAL_ARES,

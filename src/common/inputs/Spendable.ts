@@ -34,7 +34,7 @@ export const SPENDABLE_CARD_RESOURCES = [
   'microbes',
   // Dirigibles corporation can spend its floaters for cards with Venus tags.
   'floaters',
-  // Luna Archives corporation can spend its science resources for cards with Moon tags.
+  // Luna Archives spends data on Moon cards. Keep the legacy payment key for saved games.
   'lunaArchivesScience',
   // Spire corporation can spend its science resources on standard projects.
   'spireScience',

@@ -22,21 +22,15 @@ describe('MareSerenitatisMine', () => {
     card = new MareSerenitatisMine();
   });
 
-  const canPlayRuns = [
-    {steel: 0, titanium: 0, expected: false},
-    {steel: 1, titanium: 1, expected: false},
-    {steel: 0, titanium: 2, expected: false},
-    {steel: 1, titanium: 2, expected: true},
-  ] as const;
-  for (const run of canPlayRuns) {
-    it('can play ' +JSON.stringify(run), () => {
-      player.megaCredits = card.cost;
-      player.steel = run.steel;
-      player.titanium = run.titanium;
-
-      expect(player.canPlay(card)).eq(run.expected);
-    });
-  }
+  it('can pay the printed price without reserving any metal', () => {
+    player.cardsInHand = [card];
+    player.steel = 0;
+    player.titanium = 0;
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
+    player.megaCredits = card.cost;
+    expect(player.getPlayableCards()).to.include(card);
+  });
 
   it('play', () => {
     player.titanium = 3;
@@ -48,8 +42,8 @@ describe('MareSerenitatisMine', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(1);
-    expect(player.steel).eq(2);
+    expect(player.titanium).eq(3);
+    expect(player.steel).eq(3);
     expect(player.production.steel).eq(1);
     expect(player.production.titanium).eq(1);
     expect(player.terraformRating).eq(15);

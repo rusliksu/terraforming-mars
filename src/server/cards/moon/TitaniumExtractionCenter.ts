@@ -10,18 +10,16 @@ export class TitaniumExtractionCenter extends Card {
       name: CardName.TITANIUM_EXTRACTION_CENTER,
       type: CardType.AUTOMATED,
       tags: [Tag.BUILDING],
-      cost: 14,
-      reserveUnits: {titanium: 2},
+      cost: 20,
 
       behavior: {
         production: {titanium: {moon: {miningRate: {}}, per: 2}},
       },
 
       metadata: {
-        description: 'Spend 2 titanium. Increase your titanium production 1 step for every 2 raised steps of mining rate.',
+        description: 'Increase your titanium production 1 step for every 2 raised steps of mining rate.',
         cardNumber: 'M26',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-2).br;
           b.production((pb) => pb.titanium(1)).slash().moonMiningRate({amount: 2});
         }),
       },

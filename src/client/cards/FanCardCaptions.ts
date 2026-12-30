@@ -30,6 +30,10 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
     [CardName.TERRAIN_ACQUISITION]: {description: 'Draw 3 Building cards. Only you may place tiles on the marked spaces.'},
   },
   ares: {
+    [CardName.CAPITAL_ARES]: {
+      description: 'Place the capital. Adjacency bonus: 2 M€. Energy production −2, M€ production +5.',
+      points: '+1 VP per adjacent ocean.',
+    },
     [CardName.BIOENGINEERING_ENCLOSURE]: {
       action: 'Action: Move 1 animal from this card to another card.',
       description: 'Add 2 animals here. Opponents cannot remove animals from here.',
@@ -42,7 +46,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       effect: 'Effect: If a placement on Mars gives you steel, titanium or heat, gain 1 more of each type received.',
       description: '',
     },
-    [CardName.MARKETING_EXPERTS]: {effect: 'Effect: Gain 1 M€ whenever someone takes an adjacency bonus from your tile.'},
+    [CardName.MARKETING_EXPERTS]: {effect: 'Effect: Gain 1 M€ when you collect an adjacency bonus.'},
     [CardName.OCEAN_SANCTUARY]: {
       points: '1 VP per animal here.',
       description: 'Cover an ocean with this tile. Add 1 animal here. Its adjacency bonus is 1 animal.',
@@ -50,70 +54,61 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
   },
   moon: {
     [CardName.MARE_NECTARIS_MINE]: {
-      description: 'Spend 1 titanium. Mine the reserved space. Raise mining rate and steel production 1 step each.',
+      description: 'Place the mine on its reserved space. Raise mining and steel production 1 step each.',
     },
     [CardName.MARE_NUBIUM_MINE]: {
-      description: 'Spend 1 titanium. Mine the reserved space. Raise mining rate and titanium production 1 step each.',
+      description: 'Place the mine on its reserved space. Raise mining and titanium production 1 step each.',
     },
     [CardName.MARE_IMBRIUM_MINE]: {
-      description: 'Spend 1 titanium. Mine the reserved space. Raise mining rate, steel and titanium production 1 step each.',
+      description: 'Place the mine on its reserved space. Raise mining, steel and titanium production 1 step each.',
     },
     [CardName.MARE_SERENITATIS_MINE]: {
-      description: 'Spend 2 titanium and 1 steel. Mine the reserved space and lay a road next to it. Raise both rates and both metal productions 1 step.',
+      description: 'Place the mine on its reserved space and a road next to it. Raise mining, logistics and both metal productions 1 step.',
     },
     [CardName.HABITAT_14]: {
-      description: 'Spend 1 titanium. Lower energy and M€ production 1 step each. Place a lunar habitat and raise the habitat rate 1 step.',
+      description: 'Lower energy and M€ production 1 step each. Place a lunar habitat and raise the habitat rate 1 step.',
     },
     [CardName.GEODESIC_TENTS]: {
-      description: 'Spend 1 titanium. Lower energy production 1 and raise plant production 1. Place a lunar habitat and raise the habitat rate 1 step.',
+      description: 'Lower energy production 1 and raise plant production 1. Place a lunar habitat and raise the habitat rate 1 step.',
     },
-    [CardName.SPHERE_HABITATS]: {description: 'Spend 1 titanium to place a lunar habitat and raise the habitat rate 1 step.'},
+    [CardName.SPHERE_HABITATS]: {description: 'Place a lunar habitat and raise the habitat rate 1 step.'},
     [CardName.THE_WOMB]: {
-      description: 'Spend 2 titanium. Lower energy production 2 and raise M€ production 4. Place a lunar habitat and raise the habitat rate 1 step.',
+      description: 'Lower energy production 2 and raise M€ production 4. Place a lunar habitat and raise the habitat rate 1 step.',
     },
-    [CardName.TYCHO_ROAD_NETWORK]: {description: 'Spend 1 steel. Place a lunar road and raise logistics and M€ production 1 step each.'},
-    [CardName.ARISTARCHUS_ROAD_NETWORK]: {description: 'Spend 2 steel. Place a lunar road. Raise logistics 1 step and M€ production 2 steps.'},
+    [CardName.TYCHO_ROAD_NETWORK]: {description: 'Place a lunar road. Raise logistics and M€ production 1 step each.'},
+    [CardName.ARISTARCHUS_ROAD_NETWORK]: {description: 'Place a lunar road. Raise logistics 1 step and M€ production 2 steps.'},
     [CardName.SINUS_IRIDUM_ROAD_NETWORK]: {
-      description: 'Spend 1 steel. Place a lunar road and raise logistics 1 step. Lower energy production 1 and raise M€ production 3.',
+      description: 'Place a lunar road and raise logistics 1 step. Lower energy production 1 and raise M€ production 3.',
     },
     [CardName.MOMENTUM_VIRIUM_HABITAT]: {
-      description: 'Spend 1 titanium. Place a habitat on the reserved space and raise the habitat rate 1. Raise heat production 2 and M€ production 3.',
+      description: 'Place a habitat on its reserved space. Raise the habitat rate 1, heat production 2 and M€ production 3.',
     },
     [CardName.LUNA_TRADE_STATION]: {
       action: 'Action: Gain 2 M€ per lunar habitat.',
-      description: 'Spend 2 titanium to place this tile on its reserved space.',
+      description: 'Place this tile on its reserved space.',
     },
     [CardName.LUNA_MINING_HUB]: {
       repeatedRequirement: 'Requires a mining rate of 5 or higher.',
-      notes: {
-        'Spend 1 steel and 1 titanium and raise your steel and titanium production 1 step.': 'Spend 1 steel and 1 titanium. Raise production of each by 1.',
-        'Place this tile on The Moon and raise the mining rate 1 step.': 'Place this tile on the Moon. Raise mining 1 step.',
-      },
       points: '2 VP per adjacent mine.',
     },
     [CardName.LUNA_TRAIN_STATION]: {
-      description: 'Spend 2 steel. Raise M€ production 4. Place this tile on the Moon and raise logistics 1. Score 2 VP per adjacent road.',
+      description: 'Raise M€ production 4. Place this tile on the Moon and raise logistics 1. Score 2 VP per adjacent road.',
     },
-    [CardName.COLONIST_SHUTTLES]: {description: 'Spend 1 titanium. Raise the habitat rate 1 step and gain 2 M€ per lunar habitat.'},
-    [CardName.LUNAR_DUST_PROCESSING_PLANT]: {effect: 'Effect: You spend no steel on lunar roads.'},
+    [CardName.COLONIST_SHUTTLES]: {description: 'Raise the habitat rate 1 step and gain 2 M€ per lunar habitat.'},
+    [CardName.LUNAR_DUST_PROCESSING_PLANT]: {effect: 'Effect: Gain 1 steel when anyone builds a lunar road.'},
     [CardName.DEEP_LUNAR_MINING]: {description: 'Spend 1 titanium. Raise titanium production 2 and the mining rate 1.'},
     [CardName.ANCIENT_SHIPYARDS]: {action: 'Action: Steal up to 2 M€ from each player. Add 1 cube here.', points: '−1 VP per resource here.'},
-    [CardName.LUNA_PROJECT_OFFICE]: {
-      notes: {
-        'Draw 5 cards during the research phase for the next 2 generations.': 'Draw 5 cards in each of the next 2 research phases.',
-      },
-      description: '',
-    },
+    [CardName.LUNA_PROJECT_OFFICE]: {description: 'Draw 3 cards.'},
     [CardName.LUNA_RESORT]: {
-      description: 'Spend 2 titanium. Lower energy production 1 and raise M€ production 3. Raise the habitat rate 1 step.',
+      description: 'Lower energy production 1 and raise M€ production 3. Raise the habitat rate 1 step.',
     },
-    [CardName.LUNAR_OBSERVATION_POST]: {action: 'Action: Add 1 data to any card.', description: 'Pay 1 titanium. Score 1 VP per 3 data here.'},
+    [CardName.LUNAR_OBSERVATION_POST]: {action: 'Action: Add 1 data to any card.', description: '1 VP per 3 data here.'},
     [CardName.PRIDE_OF_THE_EARTH_ARKSHIP]: {
-      action: 'Action: Add 1 science here per 5 Science tags you have.',
-      description: 'Spend 2 titanium. Score 1 VP per science resource here.',
+      action: 'Action: Add 1 science here per 7 Science tags you have.',
+      description: '2 VP per science resource here.',
     },
-    [CardName.IRON_EXTRACTION_CENTER]: {description: 'Spend 1 titanium. Raise steel production 1 per 2 steps of the mining rate.'},
-    [CardName.TITANIUM_EXTRACTION_CENTER]: {description: 'Spend 2 titanium. Raise titanium production 1 per 2 steps of the mining rate.'},
+    [CardName.IRON_EXTRACTION_CENTER]: {description: 'Raise steel production 1 per 2 steps of the mining rate.'},
+    [CardName.TITANIUM_EXTRACTION_CENTER]: {description: 'Raise titanium production 1 per 2 steps of the mining rate.'},
     [CardName.ARCHIMEDES_HYDROPONICS_STATION]: {description: 'Lower energy and M€ production 1 step each. Raise plant production 2 steps.'},
     [CardName.STEEL_MARKET_MONOPOLISTS]: {
       action: 'Action: Buy 2 steel for 3 M€ or sell 1 steel for 3 M€. Make up to 3 trades in one direction.',
@@ -123,13 +118,13 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       action: 'Action: Buy 1 titanium for 2 M€ or sell 1 for 4 M€. Make up to 4 trades in one direction.',
       description: '',
     },
-    [CardName.LUNA_STAGING_STATION]: {description: 'Spend 1 titanium to raise logistics 2 steps.'},
+    [CardName.LUNA_STAGING_STATION]: {description: 'Raise logistics 2 steps.'},
     [CardName.NEW_COLONY_PLANNING_INITIAITIVES]: {description: 'Raise the habitat rate 1 step.'},
     [CardName.AI_CONTROLLED_MINE_NETWORK]: {description: 'Raise the logistic rate 1 step.'},
-    [CardName.LUNAR_TRADE_FLEET]: {description: 'Raise M€ production and the logistic rate 1 step each.'},
-    [CardName.SUBTERRANEAN_HABITATS]: {effect: 'Effect: Each lunar habitat you build costs 1 titanium less.'},
-    [CardName.IMPROVED_MOON_CONCRETE]: {effect: 'Effect: Each lunar mine you build costs 1 titanium less.'},
-    [CardName.MOONCRATE_BLOCK_FACTORY]: {effect: 'Effect: Pay 4 M€ less for each lunar standard project.', description: ''},
+    [CardName.LUNAR_TRADE_FLEET]: {description: 'Place a colony and raise logistics 1 step.'},
+    [CardName.SUBTERRANEAN_HABITATS]: {effect: 'Effect: Gain 1 titanium when anyone places a lunar habitat.'},
+    [CardName.IMPROVED_MOON_CONCRETE]: {effect: 'Effect: Each lunar mine costs you 3 M€ less, including standard projects.'},
+    [CardName.MOONCRATE_BLOCK_FACTORY]: {effect: 'Effect: After paying for a lunar standard project, gain 4 M€.', description: 'You must own a lunar mine.'},
     [CardName.MICROSINGULARITY_PLANT]: {description: 'Raise your energy production 2 steps.'},
     [CardName.LUNAR_SECURITY_STATIONS]: {
       notes: {
@@ -137,18 +132,18 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       },
       description: 'Raise logistics 1 step. Steel, titanium and their production are protected.',
     },
-    [CardName.HYPERSENSITIVE_SILICON_CHIP_FACTORY]: {description: 'Spend 2 titanium to raise M€ production 4 steps.'},
+    [CardName.HYPERSENSITIVE_SILICON_CHIP_FACTORY]: {description: 'Raise M€ production 4 steps.'},
     [CardName.DARKSIDE_INCUBATION_PLANT]: {
       action: 'Action: Add 1 microbe here or trade 2 for 1 step of habitation.',
-      description: 'Spend 1 titanium. Score 1 VP per 2 microbes here.',
+      description: '1 VP per 2 microbes here.',
     },
-    [CardName.WATER_TREATMENT_COMPLEX]: {description: 'Spend 1 titanium to raise the habitat rate 2 steps.'},
+    [CardName.WATER_TREATMENT_COMPLEX]: {description: 'Raise the habitat rate 2 steps.'},
     [CardName.HE3_FUSION_PLANT]: {description: 'Raise energy production 1 step per mine on the Moon.'},
     [CardName.REVOLTING_COLONISTS]: {description: 'Each player pays 3 M€ per lunar habitat they own.'},
     [CardName.COSMIC_RADIATION]: {description: 'Each player pays 4 M€ per lunar mine they own.'},
     [CardName.OFF_WORLD_CITY_LIVING]: {
       points: '1 VP per 3 cities in play.',
-      description: 'Raise M€ production 1 step per city outside Mars. Raise the habitat rate 1 step.',
+      description: 'Raise M€ production 1 step per city outside Mars.',
     },
     [CardName.ROAD_PIRACY]: {description: 'Steal up to 6 steel or 4 titanium from one or more opponents.'},
     [CardName.LUNAR_MINE_URBANIZATION]: {
@@ -156,7 +151,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
     },
     [CardName.THORIUM_RUSH]: {description: 'Place a habitat, mine and road on the Moon. Raise all 3 lunar rates 1 step.'},
     [CardName.HE3_PRODUCTION_QUOTAS]: {description: 'For each mine on the Moon, pay 1 steel and gain 4 heat. Raise the mining rate 1 step.'},
-    [CardName.LUNA_CONFERENCE]: {description: 'Gain 2 M€ for each road and each habitat on the Moon.'},
+    [CardName.LUNA_CONFERENCE]: {description: 'Draw 1 card per lunar habitat in play.'},
     [CardName.WE_GROW_AS_ONE]: {description: 'Advance every colony track 1 step, plus 1 more on each tile where you have a colony.'},
     [CardName.MOONCRATE_CONVOYS_TO_MARS]: {description: 'Raise logistics 1 step. Each player may sell steel for 3 M€ each.'},
     [CardName.HOSTILE_TAKEOVER]: {
@@ -166,10 +161,10 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       description: 'Raise titanium production 2 steps, or just 1 if mining is at least 2. Then raise mining 1 step.',
     },
     [CardName.LUNA_ARCHIVES]: {
-      action: 'Action: Add 1 science here per Moon tag you have.',
-      effect: 'Effect: When playing a Moon tag, you may spend science here as 1 M€ each.',
+      action: 'Action: Add 1 data here per Moon tag you have.',
+      effect: 'Effect: Each data here is worth 1 M€ when paying for a Moon card.',
     },
-    [CardName.LUNA_SENATE]: {description: 'Raise M€ production 1 step per Moon tag your opponents have.'},
+    [CardName.LUNA_SENATE]: {description: 'Raise M€ production 1 step per Moon tag in play, including both on this card.'},
     [CardName.LUNA_POLITICAL_INSTITUTE]: {description: ''},
     [CardName.COPERNICUS_TOWER]: {
       repeatedRequirement: 'Requires you have 2 titanium production.',
@@ -177,7 +172,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
     },
     [CardName.SMALL_DUTY_ROVERS]: {description: 'Spend 1 titanium. Raise logistics 1 step. Gain 1 M€ for each lunar habitat, mine and road.'},
     [CardName.LUNAR_INDUSTRY_COMPLEX]: {
-      description: 'Spend 2 titanium. Place a lunar mine and raise mining 1 step. Raise steel, titanium and heat production 1 step each and energy production 2 steps.',
+      description: 'Place a lunar mine. Raise mining, steel, titanium and heat production 1 step each and energy production 2 steps.',
     },
     [CardName.DARKSIDE_OBSERVATORY]: {action: 'Action: Add 1 science to any card worth less than 2 VP per science, or 2 data to any card.'},
     [CardName.ROVER_DRIVERS_UNION]: {description: 'Raise logistics 1 step, then raise M€ production 1 step per level of logistics.'},
@@ -499,13 +494,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
     [CardName.MARKET_CRASH]: {description: 'Everyone loses 2 TR and lowers M€ production 3 steps. You gain 8 M€.'},
   },
   corporateBetterments: {
-    [CardName.ARCHITECTURAL_CONTRACTS]: {
-      notes: {
-        'Effect: Cards with a city tag cost 3 M€ less.': 'Effect: Pay 3 M€ less for cards with a city tag.',
-        'Effect: The City standard project costs 3 M€ less.': 'Effect: Pay 3 M€ less for the City standard project.',
-      },
-      description: '',
-    },
+    [CardName.ARCHITECTURAL_CONTRACTS]: {description: 'You must own a city on Mars.'},
     [CardName.MARTIAN_SAFARI]: {
       effect: 'Effect: Raise M€ production 1 step whenever anyone plays an animal tag, including this one.',
       description: '',
@@ -569,7 +558,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       notes: {
         'Place your markers on 3 non-reserved areas. Only you may place tiles there.': 'Mark 3 unreserved spaces. Only you can place tiles there.',
       },
-      effect: 'Effect: Gain 2 M€ when you place a tile on one of these spaces.',
+      effect: 'Effect: Gain 1 standard resource of your choice when you place a tile on a marked space.',
       description: '',
     },
     [CardName.ENERGETIC_INFRASTRUCTURES]: {
@@ -957,17 +946,16 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       description: 'Take both rewards in that row, then discard your corporation card.',
     },
     [CardName.TERRAIN_LEASE]: {
-      effect: 'Effect: Gain 1 M€ per standard project, except Sell Patents. Trade and delegates do not count.',
-      description: 'Raise your TR 1 step.',
-      completeDescription: true,
+      effect: 'Effect: Gain 1 M€ when anyone uses a standard project, except Sell Patents.',
+      description: '',
     },
     [CardName.SYNERGISTIC_FORESTS]: {
       effect: 'Effect: Gain 1 plant when you place a tile next to your own greenery.',
       description: '',
       completeDescription: true,
     },
-    [CardName.WANDERING_STATION_HERMES]: {description: 'Raise M€ production by the lowest positive count among your tag types. Gain 1 TR.'},
-    [CardName.FIRST_MAN_MONUMENT]: {description: 'Place 1 delegate in each of 2 different parties. Gain 1 TR.'},
+    [CardName.WANDERING_STATION_HERMES]: {description: 'Raise M€ production 1 per tag you own on the lowest planetary track. On a tie, use your best tied track.'},
+    [CardName.FIRST_MAN_MONUMENT]: {description: 'Place 1 delegate in each of 2 different parties.'},
     [CardName.AWARD_CELEBRATION]: {
       notes: {
         'Choose an unclaimed milestone. If you meet its requirement, raise your TR 2 steps. Each opponent who also meets it raises their TR 1 step.': 'Pick an unclaimed milestone. Whoever qualifies gains TR. You gain 2, each opponent gains 1.',
@@ -975,7 +963,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       description: '',
     },
     [CardName.BRIBERY]: {description: 'Lower one opponent’s M€ production 1 step and raise yours 1 step.'},
-    [CardName.MARS_ACADEMY_OF_POLITICAL_SCIENCES]: {description: 'Raise your TR 1 step.', completeDescription: true},
+    [CardName.MARS_ACADEMY_OF_POLITICAL_SCIENCES]: {description: ''},
     [CardName.IMMIGRATION_BUREAU]: {
       effect: 'Effect: When you play an Earth event, gain 3 M€ and place 1 delegate in any party.',
       description: '',
@@ -996,31 +984,27 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
     [CardName.EINSTEIN_ROSEN_GATEWAY]: {points: '3 VP per Galactic tag, including this one.', description: ''},
     [CardName.PLANETARY_CORE_INDUCTOR]: {points: '3 VP per Galactic tag, including this one.', description: ''},
     [CardName.SYNTHETIC_GARGANTUA_TREES]: {
-      action: 'Action: Place a greenery without raising oxygen.',
+      action: 'Action: Place a greenery and raise oxygen 1 step.',
       points: '3 VP per Galactic tag, including this one.',
       description: '',
     },
     [CardName.ARTIFICIAL_MOON]: {points: '3 VP per Galactic tag, including this one.', description: ''},
     [CardName.SPACE_TELESCOPE]: {
-      effect: 'Effect: Add 1 data here when you play a Space event.',
+      effect: 'Effect: Add 1 data here when anyone plays a Space event.',
       points: '1 VP per 2 data here.',
       description: '',
     },
     [CardName.FLAGSHIP]: {action: 'Action: Add 1 fighter here.', points: '1 VP per fighter here.', description: ''},
     [CardName.REDISTRIBUTION_OF_WEALTH]: {description: 'Lower titanium production 1 step and lose 1 M€. Draw a Prelude and play it immediately.'},
     [CardName.CYBORGS]: {
-      effect: 'Effect: Choose a tag for each Wild tag when triggering other cards.',
-      description: 'Raise your M€ production 1 step.',
-      completeDescription: true,
+      description: 'Raise M€ production 1 step.',
     },
     [CardName.STRONG_ARTIFICIAL_INTELLIGENCE]: {
-      effect: 'Effect: Choose what each Wild tag counts as when triggering effects on other cards.',
       description: 'Gain 1 M€.',
-      completeDescription: true,
     },
     [CardName.COLD_FUSION_TECHNOLOGY]: {description: 'Lower heat production 2 steps and raise energy production 5 steps.'},
     [CardName.GIANT_INDUSTRIAL_COMPLEX]: {description: 'Raise steel, titanium, energy and heat production 1 step each.'},
-    [CardName.MARTIAN_AGRICULTURE]: {description: 'Raise plant production 5 steps and gain 1 TR.'},
+    [CardName.MARTIAN_AGRICULTURE]: {description: 'Raise plant production 5 steps.'},
     [CardName.TRADE_AGREEMENTS]: {
       action: 'Action: Pay 2 steel or 2 plants to trade with a colony.',
       description: '1 VP per colony you own.',
@@ -1031,7 +1015,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       description: '',
       completeDescription: true,
     },
-    [CardName.MANAGEMENT_CRISIS]: {description: 'Lower your TR 1 step.'},
+    [CardName.MANAGEMENT_CRISIS]: {description: ''},
     [CardName.ENERGY_ACQUISITION]: {description: 'Gain 6 energy.'},
   },
   assembler: {

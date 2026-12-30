@@ -18,13 +18,14 @@ describe('TitaniumExtractionCenter', () => {
     card = new TitaniumExtractionCenter();
   });
 
-  it('can play', () => {
+  it('can pay the printed price without reserving any metal', () => {
     player.cardsInHand = [card];
-    player.titanium = 1;
+    player.steel = 0;
+    player.titanium = 0;
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
     player.megaCredits = card.cost;
-    expect(player.getPlayableCards()).does.not.include(card);
-    player.titanium = 2;
-    expect(player.getPlayableCards()).does.include(card);
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('play', () => {
@@ -35,14 +36,14 @@ describe('TitaniumExtractionCenter', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(2);
+    expect(player.titanium).eq(4);
     expect(player.production.titanium).eq(1);
 
     // Play a second time. steel rate will go up by 2.
     moonData.miningRate = 4;
     card.play(player);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(4);
     expect(player.production.titanium).eq(3);
   });
 });

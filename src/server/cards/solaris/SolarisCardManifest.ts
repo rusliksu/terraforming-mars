@@ -72,7 +72,7 @@ export const SOLARIS_CARD_MANIFEST = new ModuleManifest({
     [CardName.COMPANY_NATIONALIZATION]: {Factory: CompanyNationalization, compatibility: 'turmoil'},
     [CardName.TERRAIN_LEASE]: {Factory: TerrainLease, compatibility: 'turmoil'},
     [CardName.SYNERGISTIC_FORESTS]: {Factory: SynergisticForests, compatibility: 'turmoil'},
-    [CardName.WANDERING_STATION_HERMES]: {Factory: WanderingStationHermes, compatibility: ['turmoil', 'moreParties']},
+    [CardName.WANDERING_STATION_HERMES]: {Factory: WanderingStationHermes, compatibility: ['turmoil', 'moreParties', 'pathfinders']},
     [CardName.FIRST_MAN_MONUMENT]: {Factory: FirstManMonument, compatibility: ['turmoil', 'moreParties']},
     [CardName.AWARD_CELEBRATION]: {Factory: AwardCelebration, compatibility: ['turmoil', 'moreParties']},
     [CardName.BRIBERY]: {Factory: Bribery, compatibility: ['turmoil', 'moreParties']},

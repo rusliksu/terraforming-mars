@@ -75,12 +75,22 @@ import {gameLocaleToIntlLocale} from '@/client/utils/LocaleUtils';
 import {range} from '@/common/utils/utils';
 import {renderIcons, renderMarkdown} from '@/client/markdown/markdown';
 import {CardResource} from '@/common/CardResource';
+import {Resource} from '@/common/Resource';
 import {getPlayerName} from '@/client/utils/modelUtils';
 import {AI_FEEDBACK_EMOJI} from '@/common/ai/AiFeedback';
 import {AI_RATING_CHOICES} from '@/client/components/logpanel/aiAnalysis/aiRatingChoices';
 
 // Keep stored log entries intact, including old games with plain-text counts.
 function withLogIcons({message, data}: Message): Message {
+  if (message === '${0} spent 1 ${1} to gain 7 M€' && data[1]?.type === LogMessageDataType.STRING) {
+    const spent = data[1].value;
+    if (spent === 'plant' || spent === 'steel') {
+      return {
+        message: '${0} −1${1} → +7:r:mc:',
+        data: [data[0], {type: LogMessageDataType.RESOURCE, value: spent === 'plant' ? Resource.PLANTS : Resource.STEEL}],
+      };
+    }
+  }
   if (message === '${0} gained ${1} VP') {
     return {
       message: '${0} gained ${1}${2}',

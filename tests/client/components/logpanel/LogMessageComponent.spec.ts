@@ -152,6 +152,21 @@ describe('LogMessageComponent', () => {
     expect(wrapper.find('li').html()).to.match(/-2[\s\S]*resource-icon--plants/);
   });
 
+  it('shows both Electro Catapult exchanges with icons while preserving the original log', () => {
+    for (const [spent, icon] of [['plant', 'plants'], ['steel', 'steel']]) {
+      const message = new LogMessage(LogMessageType.DEFAULT, '${0} spent 1 ${1} to gain 7 M€', [
+        {type: LogMessageDataType.PLAYER, value: 'blue'},
+        {type: LogMessageDataType.STRING, value: spent},
+      ]);
+      const wrapper = mount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+      expect(wrapper.text()).contains('−1 → +7');
+      expect(wrapper.find('.resource-icon--' + icon).exists()).is.true;
+      expect(wrapper.find('.resource-icon--megacredits').exists()).is.true;
+      expect(message.message).eq('${0} spent 1 ${1} to gain 7 M€');
+      expect(message.data[1]).deep.eq({type: LogMessageDataType.STRING, value: spent});
+    }
+  });
+
   it('names a tile icon for assistive technology', () => {
     const message = new LogMessage(LogMessageType.DEFAULT, '${0} placed a :i:greenery: at ${1}', [
       {type: LogMessageDataType.PLAYER, value: 'blue'},

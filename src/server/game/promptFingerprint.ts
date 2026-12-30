@@ -1,4 +1,5 @@
 import * as crypto from 'crypto';
+import {CardModel} from '@/common/models/CardModel';
 
 function normalizeStable(value: unknown): unknown {
   if (value === null || typeof value !== 'object') {
@@ -36,9 +37,26 @@ function withoutPromptId(value: unknown): unknown {
   return output;
 }
 
+// A projected balance is display data. Journals saved before it was added
+// must still match the same playable cards, prices and payment options.
+function withoutStockPreviews(value: unknown): unknown {
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+  if ('options' in value && Array.isArray(value.options)) {
+    return {...value, options: value.options.map(withoutStockPreviews)};
+  }
+  if ('type' in value && value.type === 'projectCard' && 'cards' in value && Array.isArray(value.cards)) {
+    const cards = value.cards.map((card: CardModel) => card?.stockChanges ? {...card, stockChanges: undefined} : card);
+    return {...value, cards};
+  }
+  return value;
+}
+
 export function promptFingerprintFromWaitingFor(waitingFor: unknown): string {
   // promptId is derived metadata stamped by the view model builder; the fingerprint
   // must describe the prompt itself so the same prompt hashes the same through every
   // model-building path (raw toModel, simulation host, action replay).
-  return `prompt:${stableHash(withoutPromptId(waitingFor ?? {}))}`;
+  const prompt = withoutPromptId(waitingFor ?? {});
+  return `prompt:${stableHash(withoutStockPreviews(prompt))}`;
 }

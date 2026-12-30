@@ -55,23 +55,29 @@ describe('nested permanent input controllers', () => {
       try {
         await flushPromises();
         expect(wrapper.find('.payments_cards .synergy-hint, .project-cost .synergy-hint').exists()).is.false;
-        const sources = wrapper.findAll('.project-cost-source');
-        expect(sources.map((source) => source.text().replace(/\s+/g, ' '))).deep.eq([
-          'Earth Catapult −2', 'Space Station −2', 'Research Outpost −1', 'CrediCor +4', 'Optimal Aerobraking +3 +3',
-        ]);
-        expect(sources[4].findAll('.resource-icon')).has.length(2);
-        expect(sources[4].find('.resource-icon--heat').exists()).is.true;
+        const price = wrapper.get('[data-test="project-cost-preview"]');
+        expect(price.text()).not.contains('Earth Catapult');
+        expect(price.text()).not.contains('Optimal Aerobraking');
+        expect(price.find('.resource-icon--heat').exists()).is.false;
         expect(wrapper.get('[data-test="price-change"]').text()).eq('−5');
         expect(wrapper.get('[data-test="pay-now"]').text()).eq('26');
         expect(wrapper.getComponent(PaymentForm).props('cost')).eq(26);
         expect(wrapper.get('[data-test="return-megacredits"]').text()).eq('+7');
-        expect(wrapper.get('[data-test="return-heat"]').text()).eq('+3');
+        expect(wrapper.find('[data-test="rest-heat"]').exists()).is.false;
+        expect(wrapper.get('[data-test="rest-megacredits"]').text()).eq('31');
+        const details = wrapper.get('.payment-details');
+        expect(details.get('.payment-discounts').text()).contains('Earth Catapult').and.contains('Space Station').and.contains('Research Outpost');
+        expect(details.get('.payment-rebates').text()).contains('Rebates after play').and.contains('CrediCor').and.contains('Optimal Aerobraking');
+        const cells = (unit: string) => details.get('[data-test=balance-' + unit + ']').findAll('td').map((cell) => cell.text());
+        expect(cells('megacredits')).deep.eq(['50', '−26', '+7', '31']);
+        expect(cells('heat')).deep.eq(['0', '—', '+3', '3']);
         expect(wrapper.get('[data-test="net-cost"]').text()).eq('19');
         await wrapper.get('.project-cost .tag-buffs-toggle').trigger('pointerenter', {pointerType: 'mouse'});
         expect(document.querySelectorAll('.tag-buffs-popup .card-resource-money')).has.length(3);
         await wrapper.get('input[value="Birds"]').setValue(true);
         expect(wrapper.find('[data-test="project-cost-preview"]').exists()).is.false;
-        expect(wrapper.find('.project-cost-source').exists()).is.false;
+        expect(wrapper.find('[data-test="balance-heat"]').exists()).is.false;
+        expect(wrapper.find('.payment-discounts, .payment-rebates').exists()).is.false;
         expect(document.querySelector('.tag-buffs-popup')).eq(null);
         expect(wrapper.getComponent(PaymentForm).props('cost')).eq(10);
       } finally {

@@ -7,14 +7,14 @@ import {Tag} from '@/common/cards/Tag';
 import {CardName} from '@/common/cards/CardName';
 
 describe('CardImpactPanel', () => {
-  it('shows a flat discount by name and amount without a card icon or a condition', async () => {
+  it('shows the discount amount and reveals the source on demand', async () => {
     const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {
       name: CardName.ANTS, calculatedCost: 8,
       playCost: {base: 9, changes: [{source: CardName.RESEARCH_OUTPOST, amount: -1}], rebates: []},
     }}});
     try {
-      expect(wrapper.get('.project-cost-source').text()).eq('Research Outpost −1');
-      expect(wrapper.find('.project-cost-source i').exists()).is.false;
+      expect(wrapper.get('[data-test="price-change"]').text()).eq('−1');
+      expect(wrapper.text()).not.contains('Research Outpost');
       await wrapper.get('.project-cost .tag-buffs-toggle').trigger('pointerenter', {pointerType: 'mouse'});
       const row = document.querySelector('.tag-buffs-popup .tag-buffs-row');
       expect(row?.querySelector('.tag-buffs-source')?.textContent).eq('Research Outpost');
@@ -28,6 +28,24 @@ describe('CardImpactPanel', () => {
   it('renders nothing without impact', () => {
     const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card: {name: CardName.ANTS}}});
     expect(wrapper.find('.card-impact').exists()).is.false;
+  });
+
+  it('skips the price strip for a resource-only rebate and preserves the card impact', async () => {
+    const card = {name: CardName.GREENHOUSES, calculatedCost: 6, playCost: {base: 6, changes: [], rebates: [
+      {source: CardName.VIRAL_ENHANCERS, resources: [{resource: 'plants' as const, amount: 1}]},
+    ]}};
+    const wrapper = mount(CardImpactPanel, {...globalConfig, props: {card}});
+    try {
+      expect(wrapper.find('.card-impact-frame').exists()).is.false;
+      const impact: Array<CardImpactLine> = [
+        {basis: {type: 'count', count: {kind: 'cities', where: 'everywhere', count: 2}}, gains: [{resource: 'plants', amount: 2}]},
+      ];
+      await wrapper.setProps({card: {...card, impact}});
+      expect(wrapper.get('.card-impact-result').text()).contains('+2');
+      expect(wrapper.find('[data-test="project-cost-preview"]').exists()).is.false;
+    } finally {
+      wrapper.unmount();
+    }
   });
 
   it('shows surplus credits after a free play and keeps non-credit gains out of the total', async () => {
@@ -44,9 +62,13 @@ describe('CardImpactPanel', () => {
       expect(wrapper.get('[data-test="pay-now"]').text()).eq('0');
       expect(wrapper.get('[data-test="net-cost"]').text()).eq('+6');
       expect(wrapper.text()).contains('Net gain');
-      await wrapper.get('[data-test="return-heat"]').trigger('pointerenter', {pointerType: 'mouse'});
-      expect(document.querySelectorAll('.tag-buffs-popup .card-resource-heat')).has.length(3);
-      expect(document.querySelector('.tag-buffs-popup .card-resource-money, .tag-buffs-popup .card-container')).eq(null);
+      expect(wrapper.find('[data-test="return-heat"]').exists()).is.false;
+      expect(wrapper.find('[data-test="return-megacredits"]').exists()).is.false;
+      expect(wrapper.text().match(/\+6/g)).has.length(1);
+      expect(wrapper.text()).not.contains('Optimal Aerobraking');
+      await wrapper.get('.tag-buffs-toggle:has([data-test="net-cost"])').trigger('pointerenter', {pointerType: 'mouse'});
+      expect(document.querySelectorAll('.tag-buffs-popup .card-resource-money')).has.length(2);
+      expect(document.querySelector('.tag-buffs-popup .card-resource-heat')).eq(null);
       expect(document.querySelector('.tag-buffs-popup')?.textContent).contains('Optimal Aerobraking');
     } finally {
       wrapper.unmount();
@@ -64,7 +86,7 @@ describe('CardImpactPanel', () => {
     try {
       const gain = wrapper.get('[data-test="return-megacredits"]');
       expect(gain.text()).eq('+8');
-      await gain.trigger('focus');
+      await wrapper.get('.tag-buffs-toggle:has([data-test="return-megacredits"])').trigger('focus');
       const rows = document.querySelectorAll('.tag-buffs-row');
       expect(rows).has.length(2);
       expect(rows[0].querySelector('.tag-buffs-condition')?.textContent).eq('≥20');

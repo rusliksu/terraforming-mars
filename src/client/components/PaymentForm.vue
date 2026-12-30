@@ -1,7 +1,8 @@
 <template>
+  <CardImpactPanel v-if="!paymentPresentation && (project || projectCard)" :card="projectCard" :balances="project ? balances : undefined" :descriptions="descriptions" />
   <component v-if="paymentPresentation !== undefined" :is="paymentPresentation" :binding="presentationBinding" />
   <section v-else :class="{'project-payment': project}">
-    <table class="payments-table">
+    <table class="payments-table" data-payment-balances>
       <thead v-if="project && availableUnits.length">
         <tr>
           <th colspan="2" scope="colgroup" v-i18n>Costs</th>
@@ -42,11 +43,13 @@
               {{ $t(totalSpentTitle()) }} {{ Math.abs(cost - total) }}
             </small>
           </td>
-          <td v-if="project" class="project-payment-rest"
-            :class="{'is-empty': ledger[unit].available === payment[unit], 'is-negative': ledger[unit].available < payment[unit]}">
-            <span class="project-payment-label" v-i18n>Left over</span>
-            <span :data-test="'rest-' + unit">{{ ledger[unit].available - payment[unit] }}</span>
-            <i class="resource-icon" :class="iconClass(unit)" :aria-label="$t(descriptions[unit])"></i>
+          <td v-if="project" class="project-payment-rest">
+            <template v-if="payment[unit]">
+              <span class="project-payment-label" v-i18n>Left over</span>
+              <PaymentRemainder :balance="balances[index]" :description="descriptions[unit]"
+                :class="{'is-empty': balances[index].remaining === 0 && !balances[index].changes.length, 'is-negative': balances[index].remaining < 0}" />
+            </template>
+            <span v-else class="is-empty">—</span>
           </td>
         </tr>
         <tr v-if="!project || !availableUnits.length" :class="totalSpentClass()">
@@ -78,7 +81,10 @@ import {getPreferences} from '@/client/utils/PreferencesManager';
 import AppButton from '@/client/components/common/AppButton.vue';
 import PaymentUnitComponent from '@/client/components/PaymentUnit.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
-import {paymentIconClass} from '@/client/components/paymentIcon';
+import {CardModel} from '@/common/models/CardModel';
+import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
+import {paymentBalances, ProjectStock} from '@/client/components/PaymentBalance';
+import PaymentRemainder from '@/client/components/PaymentRemainder.vue';
 import {computeDefaultPayment} from '@/client/components/PaymentDefaults';
 import {sum} from '@/common/utils/utils';
 import {Message} from '@/common/logs/Message';
@@ -143,12 +149,16 @@ export default defineComponent({
     return {paymentPresentation, saveSession, turnStep: inject(INPUT_TURN_STEP, undefined)};
   },
   components: {
+    CardImpactPanel,
     ActionStepChips,
     AppButton,
     PaymentUnitComponent,
+    PaymentRemainder,
   },
   props: {
     project: Boolean,
+    projectCard: Object as PropType<CardModel>,
+    projectStock: Object as PropType<ProjectStock>,
     cost: {
       type: Number,
       required: true,
@@ -188,6 +198,9 @@ export default defineComponent({
     availableUnits(): Array<SpendableResource> {
       return this.order.filter((unit) => this.ledger[unit]?.available > 0);
     },
+    balances() {
+      return paymentBalances(this.availableUnits, this.ledger, this.payment, this.projectCard, this.projectStock);
+    },
     presentationBinding(): PaymentFormBinding {
       const pending = this.pendingOverpayment;
       return {
@@ -202,7 +215,8 @@ export default defineComponent({
             this.dismissOverpayment(pending);
           }
         },
-        cost: this.cost, order: this.order, ledger: this.ledger, payment: this.payment,
+        project: this.project, projectCard: this.projectCard, cost: this.cost, order: this.order,
+        ledger: this.ledger, payment: this.payment, balances: this.balances,
         descriptions: this.descriptions, warning: this.warning, showsave: this.showsave, buttonLabel: this.buttonLabel,
         total: this.total, totalClass: this.totalSpentClass(), totalTitle: this.totalSpentTitle(),
         target: (unit) => this.maxTarget(unit),
@@ -243,7 +257,6 @@ export default defineComponent({
     },
   },
   methods: {
-    iconClass: paymentIconClass,
     /**
      * Returns the most MC necessary, capped by the cost of the payment.
      */

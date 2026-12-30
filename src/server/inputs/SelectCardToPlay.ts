@@ -8,7 +8,7 @@ import {CardAction, IPlayer} from '../IPlayer';
 import {InputResponse, isSelectProjectCardToPlayResponse, SelectProjectCardToPlayResponse} from '../../common/inputs/InputResponse';
 import {CardName} from '../../common/cards/CardName';
 import {projectRebates} from '../models/projectRebates';
-import {computeCardImpact} from '../models/cardImpact';
+import {computeCardImpact, projectStockChanges} from '@/server/models/cardImpact';
 import {cardsToModel} from '../models/ModelUtils';
 import {SelectProjectCardToPlayModel} from '../../common/models/PlayerInputModel';
 import {InputError} from './InputError';
@@ -68,6 +68,10 @@ export abstract class SelectCardToPlay<T extends IProjectCard | IStandardProject
         const impact = computeCardImpact(player, card);
         if (impact !== undefined) {
           model.impact = impact;
+        }
+        const stockChanges = projectStockChanges(player, card, impact);
+        if (stockChanges.length) {
+          model.stockChanges = stockChanges;
         }
       },
     });

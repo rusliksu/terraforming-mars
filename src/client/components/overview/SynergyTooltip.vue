@@ -23,6 +23,8 @@ const props = defineProps<{
   enabled: boolean;
   hasBadge?: boolean;
   anchorToParent?: boolean;
+  /** Place the popup outside a group of controls while keeping it centered on the trigger. */
+  verticalAnchor?: string;
   popupClass: string;
   interactiveLabel?: string;
   detail?: string;
@@ -81,6 +83,7 @@ async function place() {
     return;
   }
   const anchor = (props.anchorToParent && toggle.value.parentElement ? toggle.value.parentElement : toggle.value).getBoundingClientRect();
+  const bounds = props.verticalAnchor ? toggle.value.closest(props.verticalAnchor)?.getBoundingClientRect() ?? anchor : anchor;
   // On a pinch-zoomed board only part of the layout viewport is on screen.
   const viewport = window.visualViewport;
   const x = viewport?.offsetLeft ?? 0;
@@ -95,8 +98,8 @@ async function place() {
   if (!popup.value) {
     return;
   }
-  const below = y + height - anchor.bottom - gap;
-  const above = anchor.top - y - gap;
+  const below = y + height - bounds.bottom - gap;
+  const above = bounds.top - y - gap;
   const popupWidth = popup.value.getBoundingClientRect().width;
   const popupHeight = popup.value.scrollHeight + 2;
   if (props.detail) {
@@ -111,7 +114,7 @@ async function place() {
   // Give lower rows room above the trigger, away from the sticky mobile navigation.
   const up = above > below;
   const left = Math.min(anchor.left + (anchor.width - popupWidth) / 2, x + width - popupWidth - gap);
-  const top = up ? anchor.top - popupHeight : anchor.bottom;
+  const top = up ? bounds.top - popupHeight : bounds.bottom;
   position.value = {
     left: Math.max(x + gap, left) + 'px',
     top: Math.max(y + gap, top) + 'px',

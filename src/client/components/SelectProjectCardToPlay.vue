@@ -31,7 +31,6 @@
     <WarningsComponent v-if="card !== undefined" :warnings="card.warnings" />
 
     <div :class="{'project-checkout': isProjectCard}">
-      <CardImpactPanel v-if="showPaymentSection && card" :card="card" />
       <PresentationHost :hosts="paymentHost" />
     </div>
   </div>
@@ -41,9 +40,11 @@
       ref="paymentForm"
       :key="cardName"
       :project="isProjectCard"
+      :projectCard="card"
       :cost="cost"
       :order="order"
       :ledger="ledger"
+      :projectStock="isProjectCard ? playerView.thisPlayer : undefined"
       :showsave="showsave"
       :buttonLabel="playerinput.buttonLabel"
       :itemName="cardName"
@@ -67,7 +68,6 @@ import {Units} from '@/common/Units';
 import {CardName} from '@/common/cards/CardName';
 import {SelectProjectCardToPlayResponse} from '@/common/inputs/InputResponse';
 import WarningsComponent from '@/client/components/WarningsComponent.vue';
-import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
 import PaymentForm from '@/client/components/PaymentForm.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
 import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
@@ -201,7 +201,6 @@ export default defineComponent({
     InputPortal,
     Card,
     PaymentForm,
-    CardImpactPanel,
     WarningsComponent,
   },
   created() {

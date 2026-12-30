@@ -50,8 +50,13 @@ export interface AssembledCardInfo {
     costAdjust?: number;
 }
 
+/** A known change to the player's stock on play, including mandatory losses. */
+export type ProjectStockChange = {source: CardName, resource: Resource, amount: number};
+
 export interface CardModel {
     impact?: ReadonlyArray<CardImpactLine>;
+    /** Private project selection only. Kept separate from payment and price changes. */
+    stockChanges?: ReadonlyArray<ProjectStockChange>;
     /** Private project selection only. The amount due remains `calculatedCost`. */
     playCost?: {
         base: number;

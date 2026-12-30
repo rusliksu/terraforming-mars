@@ -1,17 +1,19 @@
 <template>
   <TabPanelFooterSlot>
-    <section class="payments_form">
+    <CardImpactPanel v-if="binding.project || binding.projectCard" :card="binding.projectCard"
+      :balances="binding.project ? binding.balances : undefined" :descriptions="binding.descriptions" />
+    <section class="payments_form" :class="{'payments_form--project': binding.project}">
       <div class="payments_prices">
         <!-- Balance block (payments.less): what you pay | total | what is left afterwards.
          One grid, so icons, numbers and "=" share an axis per column; every group title sits in row 1.
          With only one currency there is nothing to split: just the cost and what is left. -->
-        <div class="payments_balance" :class="{'payments_balance--single': !hasCurrencyChoice}">
+        <div class="payments_balance" data-payment-balances :class="{'payments_balance--single': !hasCurrencyChoice}">
           <template v-if="hasCurrencyChoice">
             <span class="payments_group_title payments_group_title--cost" v-i18n>Costs</span>
             <span class="payments_group_title payments_group_title--total" v-i18n>Sum</span>
           </template>
           <span v-else class="payments_group_title payments_group_title--total" v-i18n>Costs</span>
-          <span class="payments_group_title payments_group_title--rest" v-i18n>Left over</span>
+          <span v-if="visibleUnits.length" class="payments_group_title payments_group_title--rest" v-i18n>Left over</span>
 
           <template v-for="(unit, index) in visibleUnits" :key="unit">
             <template v-if="hasCurrencyChoice">
@@ -37,11 +39,12 @@
                 <i class="resource-icon payments-type-smallicon resource-icon--megacredits"></i>
               </span>
             </template>
-            <!-- What is left of this currency after paying, in the row of its currency -->
-            <span class="payments_rest" :class="{'payments_rest--empty': restOf(unit) === 0}" :style="{gridRow: index + 2}" :data-test="'rest-' + unit">
-              <span>{{ restOf(unit) }}</span>
-              <i class="resource-icon payments-type-smallicon" :class="iconClass(unit)"></i>
-            </span>
+            <div class="payments_rest" :style="{gridRow: index + 2}">
+              <PaymentRemainder v-if="!binding.project || binding.payment[unit]" :balance="binding.balances[index]"
+                :class="{'payments_rest--empty': binding.balances[index].remaining === 0 && !binding.balances[index].changes.length}"
+                :description="binding.descriptions[unit]" />
+              <span v-else class="payments_rest--empty">—</span>
+            </div>
           </template>
 
           <!-- Total: only whether the split fits (green), falls short (red) or overpays (yellow) – the amounts are in the rows -->
@@ -56,7 +59,7 @@
               </template>
             </span>
           </div>
-          <div v-else class="payments_total payments_single" :style="{gridRow: '2 / span ' + visibleUnits.length}">
+          <div v-else class="payments_total payments_single" style="grid-row: 2">
             <span class="payments-total-value">
               <span>{{ binding.cost }}</span>
               <i class="resource-icon payments-type-smallicon resource-icon--megacredits"></i>
@@ -64,7 +67,7 @@
           </div>
 
           <span v-if="hasCurrencyChoice" class="payments_divider payments_divider--total" :style="{gridRow: '1 / span ' + (visibleUnits.length + 1)}"></span>
-          <span class="payments_divider payments_divider--rest" :style="{gridRow: '1 / span ' + (visibleUnits.length + 1)}"></span>
+          <span v-if="visibleUnits.length" class="payments_divider payments_divider--rest" :style="{gridRow: '1 / span ' + (visibleUnits.length + 1)}"></span>
         </div>
 
         <div v-if="binding.warning !== undefined" class="tm-warning">
@@ -88,7 +91,8 @@ import {computed} from 'vue';
 import type {WritableComputedRef} from 'vue';
 import type {SpendableResource} from '@/common/inputs/Spendable';
 import type {PaymentFormBinding} from './presentation';
-import {paymentIconClass as iconClass} from '@/client/components/paymentIcon';
+import PaymentRemainder from '@/client/components/PaymentRemainder.vue';
+import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
 import TabPanelFooterSlot from '@/client/wrybit/visuals/TabPanelFooterSlot.vue';
 import PaymentUnitComponent from '@/client/wrybit/visuals/PaymentUnit.vue';
 import AppButton from '@/client/components/common/AppButton.vue';
@@ -110,7 +114,4 @@ const availableUnits = computed(() => props.binding.order.filter((unit) => props
 const hasCurrencyChoice = computed(() => availableUnits.value.length > 1 || availableUnits.value.some((unit) => unit !== 'megacredits'));
 // Keep our actual offered resource even when it is the only currency.
 const visibleUnits = computed(() => availableUnits.value);
-function restOf(unit: SpendableResource): number {
-  return props.binding.ledger[unit].available - props.binding.payment[unit];
-}
 </script>

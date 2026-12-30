@@ -42,14 +42,53 @@
   }
 }
 
-.project-cost + .card-impact-heading {
-  display: block;
+.project-summary {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+
+  .project-price {
+    flex: 1 1 auto;
+    min-width: 0;
+    container-type: inline-size;
+  }
+}
+
+.payment-details-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 26px;
+  border: none;
+  padding: 0 4px;
+  border-radius: 5px;
+  color: #bfdfff;
+  background: transparent;
+  cursor: pointer;
+  font: bold 13px Arial, sans-serif;
+
+  &:hover, &:focus-visible {background: #374156;}
+  &:focus-visible {outline: 2px solid currentColor;}
+  &[aria-expanded=true] svg {transform: rotate(180deg);}
+}
+
+@container (max-width: 675px) {
+  .project-price + .payment-details-toggle {
+    width: 26px;
+    padding: 0;
+    span {display: none;}
+  }
+}
+
+.project-summary:has(.project-price) + .payment-details,
+.project-summary + .card-impact-heading, .payment-details + .card-impact-heading {
   margin-top: 6px;
   padding-top: 5px;
   border-top: 1px solid #434c5f;
 }
 
-.card-impact-heading {color: #ffc56c; font-size: 14px;}
+.card-impact-heading {display: block; color: #ffc56c; font-size: 14px;}
 
 .card-impact {
   display: grid;

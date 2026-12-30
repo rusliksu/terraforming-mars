@@ -2000,15 +2000,25 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       justify-items: center;
-      > .card-requirements {
-        margin-bottom: 3px;
-      }
       > :not(.card-rows) {
         grid-column: 1 / -1;
       }
       > .card-rows {
         margin-top: 0;
         zoom: 0.8;
+      }
+    }
+  }
+
+  &.card-flying-garden .card-content-wrapper > .card-content {
+    // Leave room for the overhanging Spome icon without pushing the text into the VP box.
+    > .card-requirements {
+      margin: -3px 0 6px;
+    }
+    > .card-rows {
+      align-items: flex-end;
+      & + .card-rows {
+        align-items: flex-start;
       }
     }
   }

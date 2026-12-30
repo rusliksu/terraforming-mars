@@ -207,6 +207,7 @@ type PlayerHomeModel = {
   handSortOrder: SortOrder | undefined;
   layoutPanel: PlayerLayoutPanel;
   layoutWidth: number;
+  scrollTimer: number | undefined;
 }
 
 type ToggleableCardType = 'HAND' | 'ACTIVE' | 'AUTOMATED' | 'EVENT';
@@ -238,6 +239,7 @@ export default defineComponent({
       handSortOrder: undefined,
       layoutPanel: this.playerView.waitingFor === undefined || hasSpaceInput(this.playerView.waitingFor) ? 'board' : 'actions',
       layoutWidth: window.innerWidth,
+      scrollTimer: undefined,
     };
   },
   watch: {
@@ -326,16 +328,35 @@ export default defineComponent({
   mounted() {
     setDocumentTitle(this.game.name);
     window.addEventListener('resize', this.updateLayoutWidth);
+    if (!window.matchMedia?.('(hover: none)').matches) {
+      window.addEventListener('scroll', this.onPageScroll, {passive: true});
+    }
     if (this.experimentalLayout && hasSpaceInput(this.playerView.waitingFor)) {
       this.navigateLayout('board');
     }
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.updateLayoutWidth);
+    window.removeEventListener('scroll', this.onPageScroll);
+    window.clearTimeout(this.scrollTimer);
     this.updateLayoutViewport(false);
   },
   methods: {
     hasSpaceInput,
+    // Cards passing under a stationary pointer shouldn't each start a zoom animation.
+    onPageScroll() {
+      if (this.experimentalLayout || !getPreferences().magnify_cards) {
+        return;
+      }
+      if (this.scrollTimer === undefined) {
+        this.$el.setAttribute('data-page-scrolling', '');
+      }
+      window.clearTimeout(this.scrollTimer);
+      this.scrollTimer = window.setTimeout(() => {
+        this.$el.removeAttribute('data-page-scrolling');
+        this.scrollTimer = undefined;
+      }, 120);
+    },
     navigateLayout(panel: PlayerLayoutPanel) {
       this.layoutPanel = panel;
       if (this.layoutWidth < 1400) {

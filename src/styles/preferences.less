@@ -358,12 +358,13 @@
 /* Only on devices with a real pointer; on touch screens :hover sticks after a tap. */
 @media (hover: hover) and (pointer: fine) {
   .preferences-magnify-cards {
-    .filter-div {
+    .filter-div:where(:not([data-page-scrolling] *)) {
       transition: transform 0.15s;
-    }
-    .filter-div:hover {
-      transform: scale(1.2);
-      z-index: 100;
+
+      &:hover {
+        transform: scale(1.2);
+        z-index: 100;
+      }
     }
 
     .dragging .filter-div:hover {
@@ -387,7 +388,7 @@
     }
   }
   /* Magnify the wee little cards in a special way, if requested */
-  .preferences-small-cards.preferences-magnify-cards .filter-div:hover {
+  .preferences-small-cards.preferences-magnify-cards .filter-div:hover:where(:not([data-page-scrolling] *)) {
     transform: scale(0.95);
   }
 }

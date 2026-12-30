@@ -588,6 +588,9 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
     },
   },
   idesOfMars: {
+    [CardName.FLYING_GARDEN]: {
+      description: 'Place greenery next to an off-world city. No oxygen increase. You get 1 VP and the city owner gets 1 VP.',
+    },
     [CardName.BUDGET_RESTRICTIONS]: {description: 'Raise M€ production 3 steps. You may buy at most 3 cards each research phase.'},
     [CardName.PATENT_THEFT]: {
       action: 'Action: Use an action on an opponent’s active card and add 1 loot here.',
@@ -899,8 +902,8 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       description: '',
     },
     [CardName.ACE_VETERAN_SQUAD]: {
-      action: 'Action: Add 1 fighter to this card, or 2 if you have at least 5 Space tags.',
-      points: '1 VP per 2 fighters here.',
+      action: 'Action: Add 1 fighter here, or 2 with 5+ Space tags.',
+      points: 'Titanium production +1. 1 VP per 2 fighters here.',
     },
     [CardName.GALAXY_DEFENDERS]: {
       effect: 'Effect: When you play a Jovian card, including this one, gain 1 M€ and add 1 fighter here.',

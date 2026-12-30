@@ -18,6 +18,8 @@
       <BoardSpace v-if="hasSpace(SpaceName.DYSON_SCREENS)" :space="getSpace(SpaceName.DYSON_SCREENS)" text="Dyson Screens" :tileView="tileView" />
       <BoardSpace v-if="hasSpace(SpaceName.LUNAR_EMBASSY)" :space="getSpace(SpaceName.LUNAR_EMBASSY)" text="Lunar Embassy" :tileView="tileView" />
       <BoardSpace v-if="hasSpace(SpaceName.VENERA_BASE)" :space="getSpace(SpaceName.VENERA_BASE)" text="Venera Base" :tileView="tileView" />
+      <BoardSpace v-if="hasSpace(SpaceName.CLOUD_CITY_RA)" :space="getSpace(SpaceName.CLOUD_CITY_RA)" text="Cloud City" :tileView="tileView" />
+      <BoardSpace v-if="hasSpace(SpaceName.TROPOSPHERIC_CITY)" :space="getSpace(SpaceName.TROPOSPHERIC_CITY)" text="Tropospheric City" :tileView="tileView" />
     </div>
 
     <div class="global-numbers" :class="{'global-numbers--custom': isCustomBoard && !useStandardTrackLayout, 'global-numbers--large': isLargeBoard}">

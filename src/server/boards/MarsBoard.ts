@@ -2,6 +2,8 @@ import {CITY_TILES, CITY_UPGRADE_TILES, GREENERY_TILES, GREENERY_UPGRADE_TILES, 
 import {SpaceType} from '../../common/boards/SpaceType';
 import {CanAffordOptions, IPlayer} from '../IPlayer';
 import {Board} from './Board';
+import {colonySpace} from './BoardBuilder';
+import {SpaceName} from '../../common/boards/SpaceName';
 import {Space} from './Space';
 import {PlacementType} from './PlacementType';
 import {AresHandler} from '../ares/AresHandler';
@@ -99,6 +101,31 @@ export class MarsBoard extends Board {
 
   public getCitiesOffMars(player?: IPlayer): Array<Space> {
     return this.getCities(player).filter((space) => space.spaceType === SpaceType.COLONY);
+  }
+
+  public addFlyingGardenSpace(city: Space, cityBoard: Board): Space {
+    if (!Board.isCitySpace(city) || !cityBoard.spaces.includes(city) ||
+      (cityBoard === this && city.spaceType !== SpaceType.COLONY)) {
+      throw new Error('Flying Garden requires an off-world city');
+    }
+    const garden = colonySpace(SpaceName.FLYING_GARDEN);
+    garden.gardenCityId = city.id;
+    this.registerColony(garden);
+    this.connectSpaces(garden, city, cityBoard);
+    return garden;
+  }
+
+  // Venus is loaded after Mars. Rebuild the link only once both boards are available.
+  public restoreFlyingGarden(venus?: Board): void {
+    const garden = this.spaces.find((space) => space.id === SpaceName.FLYING_GARDEN);
+    if (garden?.gardenCityId === undefined) {
+      return;
+    }
+    const cityBoard = garden.gardenCityId.startsWith('c') ? this : venus;
+    if (cityBoard === undefined) {
+      throw new Error('Missing Venus board for Flying Garden');
+    }
+    this.connectSpaces(garden, cityBoard.getSpaceOrThrow(garden.gardenCityId), cityBoard);
   }
 
   public getCitiesOnMars(player?: IPlayer): Array<Space> {

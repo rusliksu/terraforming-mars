@@ -15,7 +15,7 @@ The command rewrites only the `files` digests, keeps `bundleDigest`/`identities`
 and prints which files changed, were added or were removed:
 
 ```json
-{"catalogId":"fanmade:rebalanced-v1","written":"...","files":2592,
+{"catalogId":"fanmade:orbital-v1","written":"...","files":2592,
  "changed":["src/server/routes/ApiCreateGame.ts"],"added":[],"removed":[]}
 }
 ```

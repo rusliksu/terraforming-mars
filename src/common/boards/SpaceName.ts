@@ -23,4 +23,7 @@ export const SpaceName = {
   // loaded games get their colony space ids prefixed (see migrateColonySpaceIds).
   CLOUD_CITY_RA: 'c79',
   TROPOSPHERIC_CITY: 'c80',
+
+  // Ides of Mars. An extra space is created only when the garden is placed.
+  FLYING_GARDEN: 'c81',
 } as const;

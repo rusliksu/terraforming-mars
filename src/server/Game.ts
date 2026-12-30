@@ -2601,6 +2601,7 @@ export class Game implements IGame, Logger {
     if (d.venusPhase2Data !== undefined && gameOptions.expansions.venusPhase2 === true) {
       game.venusPhase2Data = VenusPhase2Data.deserialize(d.venusPhase2Data, players);
     }
+    game.board.restoreFlyingGarden(game.venusPhase2Data?.venusSurface);
 
     if (d.pathfindersData !== undefined && gameOptions.expansions.pathfinders === true) {
       game.pathfindersData = PathfindersData.deserialize(d.pathfindersData);

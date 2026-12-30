@@ -52,7 +52,7 @@ import {providerId} from '@/server/server/auth/AuthUser';
 type Viewer = 'self' | 'opponent' | 'spectator';
 
 export class Server {
-  private static readonly FANMADE_CATALOG_REVISION = 'fanmade:rebalanced-v1';
+  private static readonly FANMADE_CATALOG_REVISION = 'fanmade:orbital-v1';
   private static readonly inputIds = new WeakMap<PlayerInput, string>();
 
   private static getWaitingForId(input: PlayerInput | undefined): string | undefined {
@@ -601,6 +601,20 @@ export class Server {
       }
       if (space.coOwner !== undefined) {
         model.coOwner = space.coOwner.color;
+      }
+      if (Board.isCitySpace(space)) {
+        const garden = board.getAdjacentSpaces(space).find((adjacent) => adjacent.gardenCityId === space.id);
+        if (garden?.tile !== undefined) {
+          model.flyingGarden = {
+            id: garden.id,
+            spaceType: garden.spaceType,
+            x: garden.x,
+            y: garden.y,
+            bonus: garden.bonus,
+            tileType: garden.tile.tileType,
+            color: this.getColor(garden),
+          };
+        }
       }
 
       return model;

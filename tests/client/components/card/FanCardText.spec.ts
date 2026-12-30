@@ -70,10 +70,11 @@ describe('Fan card captions', () => {
         }
         const face = wrapper.get('.card-content');
         const explanation = face.get('.card-description');
-        expect(explanation.text()).contains('Действие: добавьте на карту 1 истребитель, а при 5 и более метках космоса — 2.');
+        expect(explanation.text()).contains('Действие: добавьте 1 истребитель, при 5+ метках космоса — 2.');
         expect(face.findAll('.card-description')).to.have.lengthOf(1);
         expect(rows[1].element.compareDocumentPosition(explanation.element) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.ok;
-        expect(face.text()).contains('1 ПО за каждые 2 истребителя на карте.');
+        expect(face.find('.card-production-box .card-resource-titanium').exists()).is.true;
+        expect(face.text()).contains('Производство титана +1. 1 ПО за каждые 2 истребителя на карте.');
         expect(document.querySelector('.card-help-text')).eq(null);
         expect(wrapper.get('.card-points').text()).eq('1/2');
         expect(wrapper.find('.card-points .card-resource-fighter').exists()).is.true;
@@ -87,7 +88,8 @@ describe('Fan card captions', () => {
         expect(selected).is.false;
         const text = document.querySelector('.card-help-text')?.textContent;
         expect(text).contains('5 меток космоса');
-        expect(text).contains('1 ПО за каждых 2 истребителей');
+        expect(text).contains('Повысьте производство титана на 1.');
+        expect(text).contains('1 ПО за каждые 2 истребителя');
         await wrapper.vm.$nextTick();
         expect(document.activeElement).eq(document.querySelector('[role="dialog"] h2'));
         window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
@@ -107,6 +109,7 @@ describe('Fan card captions', () => {
     expect(JSON.stringify(card.metadata)).eq(original);
     const index = SearchIndex.create();
     expect(index.matches('5 or more Space tags', 'card', card.name)).is.true;
+    expect(index.matches('Increase your titanium production', 'card', card.name)).is.true;
     expect(index.matches('1 VP for every 2 fighters', 'card', card.name)).is.true;
   });
 

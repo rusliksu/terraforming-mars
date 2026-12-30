@@ -49,7 +49,7 @@
     white-space: nowrap;
   }
 
-  th:first-child {text-align: left; padding-left: 0;}
+  th[colspan] {text-align: left; padding-left: 0;}
   td {padding: 3px 0; vertical-align: middle;}
   th + th, .project-payment-total, .project-payment-rest {border-left: 1px solid #394356;}
 
@@ -95,6 +95,8 @@
 
   .project-payment-equals {color: #98a7be; margin-right: 4px;}
   .project-payment-label {display: none;}
+  .project-payment-rest {padding-inline: 7px; white-space: normal;}
+  .payment-remainder + .payment-remainder {margin-left: 7px;}
   .project-payment-amount {font-size: 19px;}
   .project-payment-total small {display: block; font-size: 12px;}
   .payments_total_exact {color: #9ce9bd;}
@@ -111,6 +113,10 @@
 
   .payments-save .btn {margin: 0; min-height: 42px; white-space: normal;}
   .tm-warning {order: 1; width: 100%;}
+}
+
+@container (min-width: 600px) {
+  .project-checkout .project-payment-rest:not(:has(.payment-remainder:nth-of-type(4))) {white-space: nowrap;}
 }
 
 @container (max-width: 520px) {
@@ -138,6 +144,8 @@
     .payments-unit-subtotal, .project-payment-rest {margin: 0; padding: 0; font-size: 15px;}
     .project-payment-equals {display: inline;}
     .project-payment-rest {text-align: right; border: 0;}
+    .project-payment-spacer {display: none;}
+    .project-payment-spacer ~ .project-payment-rest {grid-column: 2;}
     .project-payment-total {order: 1; border: 0; border-top: 1px solid #394356; margin-top: 4px;}
     .project-payment-label {display: inline; font-size: 12px; font-weight: normal; color: #cbd1dd; margin-right: 6px;}
   }

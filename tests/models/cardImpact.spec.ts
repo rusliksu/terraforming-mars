@@ -30,6 +30,10 @@ import {Mine} from '../../src/server/cards/base/Mine';
 import {ProtectedHabitats} from '../../src/server/cards/base/ProtectedHabitats';
 import {Virus} from '../../src/server/cards/base/Virus';
 import {Birds} from '../../src/server/cards/base/Birds';
+import {Greenhouses} from '@/server/cards/base/Greenhouses';
+import {OptimalAerobraking} from '@/server/cards/base/OptimalAerobraking';
+import {Payment} from '@/common/inputs/Payment';
+import {cardsToModel} from '@/server/models/ModelUtils';
 import {ImmigrationShuttles} from '../../src/server/cards/base/ImmigrationShuttles';
 
 describe('cardImpact', () => {
@@ -44,6 +48,35 @@ describe('cardImpact', () => {
   function impact(card: Parameters<typeof computeCardImpact>[1]): ReadonlyArray<CardImpactLine> {
     return computeCardImpact(player, card) ?? [];
   }
+
+  it('previews immediate stock separately from rebates and only on a playable project', () => {
+    player.megaCredits = 44;
+    player.heat = 5;
+    const aerobraking = new OptimalAerobraking();
+    player.playedCards.push(aerobraking);
+    const asteroid = new Asteroid();
+    const choice = new SelectProjectCardToPlay(player, [asteroid, new DeimosDown()], {enabled: [true, false]}).andThen(() => undefined);
+    const [card, disabled] = choice.toModel(player).cards;
+    expect(card.stockGains).deep.eq({titanium: 2});
+    expect(card.playCost?.rebates).deep.eq([{source: aerobraking.name, resources: [
+      {resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3},
+    ]}]);
+    expect(disabled.stockGains).eq(undefined);
+    expect(cardsToModel(player, [asteroid], {showCalculatedCost: true})[0].stockGains).eq(undefined);
+    expect([player.megaCredits, player.titanium, player.heat]).deep.eq([44, 0, 5]);
+    choice.process({type: 'projectCard', card: asteroid.name, payment: Payment.of({megacredits: 14})});
+    runAllActions(game);
+    expect([player.megaCredits, player.titanium, player.heat]).deep.eq([33, 2, 8]);
+  });
+
+  it('includes counted stock but excludes production, repeatable actions and attack choices', () => {
+    addCity(player);
+    addCity(opponent);
+    opponent.megaCredits = 10;
+    const cards = [new Greenhouses(), new Mine(), new MartianRails(), new HiredRaiders()];
+    const models = new SelectProjectCardToPlay(player, cards).toModel(player).cards;
+    expect(models.map((card) => card.stockGains)).deep.eq([{plants: 2}, undefined, undefined, undefined]);
+  });
 
   it('counts wild tags into "per tag" production and matches the real play', () => {
     setOxygenLevel(game, 6);

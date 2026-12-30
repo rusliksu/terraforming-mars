@@ -245,9 +245,9 @@
 // Remainder after paying: number right-aligned, icon of the currency last; 0 greyed out
 .payments_rest {
   grid-column: 6;
-  display: grid;
-  grid-template-columns: auto 20px;
-  column-gap: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   align-items: center;
   justify-content: end;
   font: 600 16px Prototype, sans-serif;
@@ -293,6 +293,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+}
+
+.payments_form--project {
+  min-width: 0;
+  flex-wrap: wrap;
+  row-gap: 8px;
+
+  .payments_single .payments-total-value {background-image: none; padding-top: 0;}
 }
 
 .payments_prices {

@@ -71,7 +71,7 @@ describe('SelectProjectCardToPlay', () => {
     expect(cards[1].props().card.name).to.eq(CardName.ANTS);
   });
 
-  it('updates the Classic balance using the current payment before any rebates', async () => {
+  it('updates the balance after rebates but collects the entire cost', async () => {
     const wrapper = setupCardForPurchase(CardName.DEIMOS_DOWN, 26, {megacredits: 48, titanium: 3}, {
       cards: [{name: CardName.DEIMOS_DOWN, calculatedCost: 26, playCost: {
         base: 31, changes: [], rebates: [{source: CardName.CREDICOR, resources: [{resource: 'megacredits', amount: 4}]}],
@@ -83,11 +83,11 @@ describe('SelectProjectCardToPlay', () => {
     expect(panel.get('[data-test="net-cost"]').text()).eq('22');
     expect(panel.get('[data-test="payment-sum"]').text()).contains('26');
     expect(panel.get('[data-test="rest-titanium"]').text()).eq('0');
-    expect(panel.get('[data-test="rest-megacredits"]').text()).eq('31');
+    expect(panel.get('[data-test="rest-megacredits"]').text()).eq('35');
     await tester.clickMinus('titanium');
     tester.expectPayment({titanium: 2, megacredits: 20});
     expect(panel.get('[data-test="rest-titanium"]').text()).eq('1');
-    expect(panel.get('[data-test="rest-megacredits"]').text()).eq('28');
+    expect(panel.get('[data-test="rest-megacredits"]').text()).eq('32');
     await tester.clickMinus('megacredits');
     expect(panel.get('[data-test="payment-difference"]').text()).eq('Underpaying 1');
     await tester.clickSave();
@@ -97,6 +97,37 @@ describe('SelectProjectCardToPlay', () => {
     expect(panel.find('.tm-warning').exists()).is.false;
     await tester.clickPlus('megacredits');
     expect(panel.get('[data-test="payment-difference"]').text()).eq('Overpaying 1');
+  });
+
+  it('adds project gains and each rebate to the right stock without offering them for payment', async () => {
+    const wrapper = setupCardForPurchase(CardName.ASTEROID, 14, {megacredits: 44, titanium: 0, heat: 5}, {
+      cards: [{
+        name: CardName.ASTEROID, calculatedCost: 14, stockGains: {titanium: 2},
+        playCost: {base: 14, changes: [], rebates: [
+          {source: CardName.OPTIMAL_AEROBRAKING, resources: [{resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3}]},
+          {source: CardName.MEDIA_GROUP, resources: [{resource: 'megacredits', amount: 3}]},
+        ]},
+      }],
+    });
+    const tester = new PaymentTester(wrapper);
+    await tester.nextTick();
+    tester.expectPayment({megacredits: 14});
+    expect(wrapper.get('[data-test=rest-megacredits]').text()).eq('36');
+    expect(wrapper.get('[data-test=rest-titanium]').text()).eq('2');
+    expect(wrapper.get('[data-test=rest-heat]').text()).eq('8');
+    expect(wrapper.find('[data-test=titanium]').exists()).is.false;
+    expect(wrapper.find('[data-test=heat]').exists()).is.false;
+    await tester.clickSave();
+    expect(saveResponse?.payment).deep.eq(Payment.of({megacredits: 14}));
+  });
+
+  it('shows stock gains on a free project with no payment options', async () => {
+    const wrapper = setupCardForPurchase(CardName.INVESTMENT_LOAN, 0, {megacredits: 0}, {
+      cards: [{name: CardName.INVESTMENT_LOAN, calculatedCost: 0, stockGains: {megacredits: 10}}],
+    });
+    await wrapper.vm.$nextTick();
+    expect(wrapper.get('[data-test=rest-megacredits]').text()).eq('10');
+    expect(wrapper.find('[data-test=megacredits]').exists()).is.false;
   });
 
   it('using heat', async () => {

@@ -52,6 +52,8 @@ export interface AssembledCardInfo {
 
 export interface CardModel {
     impact?: ReadonlyArray<CardImpactLine>;
+    /** Immediate stock from the selected project itself, separate from rebates. */
+    stockGains?: Readonly<Partial<Units>>;
     /** Private project selection only. The amount due remains `calculatedCost`. */
     playCost?: {
         base: number;

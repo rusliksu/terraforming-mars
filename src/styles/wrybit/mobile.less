@@ -619,7 +619,7 @@
   }
 
   // Keep the payment and initial selection footers above the navigation bar at the end of the scroll.
-  .mb-screen--turn [data-player-input-host]:has(.project-cost, .select-initial-cards) {
+  .mb-screen--turn [data-player-input-host]:has(.payments_form--project, .select-initial-cards) {
     flex-shrink: 0;
   }
 
@@ -636,7 +636,7 @@
   }
 
   // On phones the card, its preview and the payment controls share one vertical scroll area.
-  .mb-screen--turn .or-tab-footer:has(> .card-impact-frame > .project-cost) {
+  .mb-screen--turn .or-tab-footer:has(.payments_form--project) {
     position: static;
     gap: 10px;
     padding: 10px;
@@ -645,11 +645,27 @@
 
     .payments_form {
       min-width: 0;
-      overflow-x: auto;
+      gap: 8px;
+    }
+
+    .payments_prices {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .payments_balance--single {
+      column-gap: 6px;
+      .payments_rest {max-width: 154px; justify-content: flex-start;}
+      .payments_single {align-self: start;}
+
+      @media (max-width: 450px) {
+        .payments_rest {max-width: 82px; column-gap: 6px;}
+      }
     }
 
     .payments_balance:not(.payments_balance--single) {
-      grid-template-columns: auto auto auto;
+      width: 100%;
+      grid-template-columns: max-content minmax(max-content, 1fr) max-content;
       gap: 8px 6px;
 
       .payments_group_title--total,
@@ -662,6 +678,9 @@
 
       .payments_group_title--rest,
       .payments_rest {grid-column: 3;}
+      .payments_rest--extra {grid-column: 2 / -1;}
+      &:has(.payments_rest--extra) .payments_total {grid-column: 1;}
+      .payments-unit-subtotal {justify-self: end;}
 
       .payments-type {gap: 3px;}
       .payments_field .payments-input.form-input {width: 66px;}
@@ -670,16 +689,14 @@
 
       // Let the longer remainder heading span both numeric columns on small phones.
       @media (max-width: 385px) {
-        width: 100%;
-
         .payments_group_title--cost {grid-column: 1;}
         .payments_group_title--rest {grid-column: 2 / -1; justify-self: end;}
         .payments_field .payments-input.form-input {width: 59px; padding: 0 4px 0 26px;}
         .payments-type-icon {left: 4px;}
-        .payments-unit-subtotal, .payments_rest {font-size: 15px; column-gap: 2px;}
-        .payments-unit-subtotal {min-width: 0; grid-template-columns: auto 1fr 18px;}
+        .payments-unit-subtotal, .payments_rest {font-size: 15px;}
+        .payments-unit-subtotal {min-width: 0; column-gap: 2px; grid-template-columns: auto 1fr 18px;}
         .payments_equals {padding: 0;}
-        .payments_rest {grid-template-columns: auto 18px;}
+        .payment-remainder {gap: 2px;}
         .payments-type-smallicon {height: 18px; width: 18px;}
       }
     }

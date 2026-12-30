@@ -1,7 +1,7 @@
 <template>
   <SynergyTooltip :enabled="balance.changes.length > 0" hasBadge verticalAnchor="[data-payment-balances]" popupClass="payment-balance-popup"
-    class="payment-remainder" :class="{'payment-remainder--changed': balance.changes.length, 'payment-loss': lost > gained}">
-    <span :data-test="'rest-' + balance.unit">{{ balance.remaining }}</span>
+    class="payment-remainder" :class="{'payment-remainder--changed': balance.changes.length, 'payment-loss': balance.lost > balance.gained}">
+    <span :data-test="'rest-' + balance.unit">{{ balance.approximate ? '≈' : '' }}{{ balance.remaining }}</span>
     <i class="resource-icon payments-type-smallicon" :class="iconClass(balance.unit)" :aria-label="$t(description)"></i>
     <template #popup>
       <div class="payment-breakdown">
@@ -10,11 +10,11 @@
           <b :class="{'payment-loss': amount < 0}">{{ amount < 0 ? '−' : '+' }}{{ Math.abs(amount) }}</b>
         </div>
         <div class="payment-equation">
-          {{ balance.available }}
+          {{ balance.before }}
           <template v-if="balance.paid">− {{ balance.paid }}</template>
-          <template v-if="gained">+ {{ gained }}</template>
-          <template v-if="lost">− {{ lost }}</template>
-          = <b :class="{'payment-loss': lost > gained}">{{ balance.remaining }}</b>
+          <template v-if="balance.gained">+ {{ balance.gained }}</template>
+          <template v-if="balance.lost">− {{ balance.lost }}</template>
+          {{ balance.approximate ? '≈' : '=' }} <b :class="{'payment-loss': balance.lost > balance.gained}">{{ balance.remaining }}</b>
           <i class="resource-icon" :class="iconClass(balance.unit)" :aria-label="$t(description)"></i>
         </div>
       </div>
@@ -23,15 +23,11 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue';
 import {PaymentBalance} from '@/client/components/PaymentBalance';
 import {paymentIconClass as iconClass} from '@/client/components/paymentIcon';
 import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
-import {sum} from '@/common/utils/utils';
 
-const props = defineProps<{balance: PaymentBalance, description: string}>();
-const gained = computed(() => sum(props.balance.changes.map(({amount}) => Math.max(0, amount))));
-const lost = computed(() => sum(props.balance.changes.map(({amount}) => Math.max(0, -amount))));
+defineProps<{balance: PaymentBalance, description: string}>();
 </script>
 
 <style scoped lang="less">
@@ -57,6 +53,8 @@ const lost = computed(() => sum(props.balance.changes.map(({amount}) => Math.max
   font-size: 15px;
   line-height: 1.4;
   font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
 
   b:not(.payment-loss) {color: #94ebbb;}
 }

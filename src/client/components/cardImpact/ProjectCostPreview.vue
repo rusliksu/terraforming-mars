@@ -155,9 +155,18 @@ const net = computed(() => props.cost + (props.reds ?? 0) - cashback.value);
   }
 }
 
-@container (max-width: 315px) {
+@container (max-width: 285px) {
   .project-cost:has(> :nth-child(3)) .project-cost-step {
     .stack-price-labels();
+  }
+}
+
+@container (max-width: 255px) {
+  .project-cost:has(> :nth-child(5)) {
+    column-gap: clamp(2px, 10cqi - 20px, 4px);
+    .project-cost-delta {padding-inline: 3px;}
+    .project-cost-net {padding-left: 5px;}
+    .project-cost-label {font-size: 10px;}
   }
 }
 </style>

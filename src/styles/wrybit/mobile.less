@@ -655,12 +655,7 @@
 
     .payments_balance--single {
       column-gap: 6px;
-      .payments_rest {max-width: 154px; justify-content: flex-start;}
-      .payments_single {align-self: start;}
-
-      @media (max-width: 450px) {
-        .payments_rest {max-width: 82px; column-gap: 6px;}
-      }
+      .payments_rest {justify-content: flex-start;}
     }
 
     .payments_balance:not(.payments_balance--single) {
@@ -678,8 +673,6 @@
 
       .payments_group_title--rest,
       .payments_rest {grid-column: 3;}
-      .payments_rest--extra {grid-column: 2 / -1;}
-      &:has(.payments_rest--extra) .payments_total {grid-column: 1;}
       .payments-unit-subtotal {justify-self: end;}
 
       .payments-type {gap: 3px;}

@@ -31,7 +31,6 @@
     <WarningsComponent v-if="card !== undefined" :warnings="card.warnings" />
 
     <div :class="{'project-checkout': isProjectCard}">
-      <CardImpactPanel v-if="showPaymentSection && card" :card="card" />
       <PresentationHost :hosts="paymentHost" />
     </div>
   </div>
@@ -41,10 +40,11 @@
       ref="paymentForm"
       :key="cardName"
       :project="isProjectCard"
+      :projectCard="card"
       :cost="cost"
       :order="order"
       :ledger="ledger"
-      :balanceChanges="balanceChanges"
+      :projectStock="isProjectCard ? playerView.thisPlayer : undefined"
       :showsave="showsave"
       :buttonLabel="playerinput.buttonLabel"
       :itemName="cardName"
@@ -68,10 +68,8 @@ import {Units} from '@/common/Units';
 import {CardName} from '@/common/cards/CardName';
 import {SelectProjectCardToPlayResponse} from '@/common/inputs/InputResponse';
 import WarningsComponent from '@/client/components/WarningsComponent.vue';
-import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
 import PaymentForm from '@/client/components/PaymentForm.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
-import {projectBalanceChanges} from '@/client/components/PaymentBalance';
 import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
 import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
 import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
@@ -145,9 +143,6 @@ export default defineComponent({
     ledger(): Ledger {
       return this.buildLedger(this.order, this.reserveUnits);
     },
-    balanceChanges() {
-      return this.isProjectCard && this.card ? projectBalanceChanges(this.card, this.playerView.thisPlayer) : [];
-    },
     tags(): ReadonlyArray<Tag> {
       return this.card !== undefined ? (getClientCard(this.card)?.tags ?? []) : [];
     },
@@ -206,7 +201,6 @@ export default defineComponent({
     InputPortal,
     Card,
     PaymentForm,
-    CardImpactPanel,
     WarningsComponent,
   },
   created() {

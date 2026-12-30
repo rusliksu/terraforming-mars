@@ -4,31 +4,43 @@ import {expect} from 'chai';
 import PaymentForm from '@/client/components/PaymentForm.vue';
 import SourcePaymentForm from '@/client/wrybit/inputs/PaymentForm.vue';
 import {newDefaultLedger} from '@/client/components/PaymentLedger';
+import {CardName} from '@/common/cards/CardName';
+import {CardModel} from '@/common/models/CardModel';
+import {Units} from '@/common/Units';
 import {INPUT_PRESENTATIONS, InputPresentationRegistry, PaymentFormBinding} from '@/client/wrybit/inputs/presentation';
 import {globalConfig} from '@tests/client/components/getLocalVue';
 
 describe('permanent payment controller presentation', () => {
+  const asteroid: CardModel = {
+    name: CardName.ASTEROID, calculatedCost: 14,
+    stockChanges: [{source: CardName.ASTEROID, resource: 'titanium', amount: 2}],
+    playCost: {base: 14, changes: [], rebates: [
+      {source: CardName.OPTIMAL_AEROBRAKING, resources: [{resource: 'megacredits', amount: 3}, {resource: 'heat', amount: 3}]},
+    ]},
+  };
+
   it('updates projected stock without making future gains spendable', async () => {
     const registry = computed(() => ({paymentForm: markRaw(SourcePaymentForm)}));
     const wrapper = mount(PaymentForm, {...globalConfig, props: {
       project: true, cost: 14, order: ['titanium', 'megacredits'],
       ledger: {...newDefaultLedger(), titanium: {available: 2, rate: 3}, megacredits: {available: 30, rate: 1}},
-      balanceChanges: [
-        {unit: 'titanium', stock: 2, amount: 2, source: 'Asteroid'},
-        {unit: 'megacredits', stock: 30, amount: 3, source: 'Optimal Aerobraking'},
-        {unit: 'heat', stock: 5, amount: 3, source: 'Optimal Aerobraking'},
-      ],
+      projectCard: asteroid, projectStock: Units.of({titanium: 2, megacredits: 30, heat: 5}),
       showsave: true, buttonLabel: 'Save',
     }, global: {...globalConfig.global, provide: {[INPUT_PRESENTATIONS as symbol]: registry}}});
     try {
       expect(wrapper.get('[data-test=rest-megacredits]').text()).eq('25');
       expect(wrapper.get('[data-test=rest-titanium]').text()).eq('2');
-      expect(wrapper.get('[data-test=rest-heat]').text()).eq('8');
+      expect(wrapper.find('[data-test=rest-heat]').exists()).is.false;
+      const cells = (unit: string) => wrapper.get('[data-test=balance-' + unit + ']').findAll('td').map((cell) => cell.text());
+      expect(cells('heat')).deep.eq(['5', '—', '+3', '8']);
+      expect(cells('titanium')).deep.eq(['2', '−2', '+2', '2']);
       expect(wrapper.find('[data-test=heat]').exists()).is.false;
       expect(wrapper.vm.presentationBinding.plusLimit('titanium')).eq(2);
       await wrapper.get('[data-test=titanium] .btn-minus').trigger('click');
       expect(wrapper.get('[data-test=rest-megacredits]').text()).eq('22');
       expect(wrapper.get('[data-test=rest-titanium]').text()).eq('3');
+      expect(cells('titanium')).deep.eq(['2', '−1', '+2', '3']);
+      expect(cells('megacredits')).deep.eq(['30', '−11', '+3', '22']);
       await wrapper.get('[data-test=save]').trigger('click');
       expect(wrapper.emitted('save')?.[0][0]).to.include({titanium: 1, megacredits: 11, heat: 0});
     } finally {
@@ -41,18 +53,16 @@ describe('permanent payment controller presentation', () => {
     const wrapper = mount(PaymentForm, {...globalConfig, props: {
       project: true, cost: 14, order: ['titanium', 'megacredits'],
       ledger: {...newDefaultLedger(), titanium: {available: 5, rate: 3}},
-      balanceChanges: [
-        {unit: 'titanium', stock: 5, amount: 2, source: 'Asteroid'},
-        {unit: 'megacredits', stock: 0, amount: 3, source: 'Optimal Aerobraking'},
-        {unit: 'heat', stock: 5, amount: 3, source: 'Optimal Aerobraking'},
-      ],
+      projectCard: asteroid, projectStock: Units.of({titanium: 5, heat: 5}),
       showsave: true, buttonLabel: 'Save',
     }, global: {...globalConfig.global, provide: {[INPUT_PRESENTATIONS as symbol]: registry}}});
     try {
       expect(wrapper.get('[data-test=rest-titanium]').text()).eq('2');
-      const additional = wrapper.get('.payments_rest--extra');
-      expect(additional.get('[data-test=rest-megacredits]').text()).eq('3');
-      expect(additional.get('[data-test=rest-heat]').text()).eq('8');
+      expect(wrapper.find('[data-test=rest-megacredits]').exists()).is.false;
+      expect(wrapper.find('[data-test=rest-heat]').exists()).is.false;
+      const cells = (unit: string) => wrapper.get('[data-test=balance-' + unit + ']').findAll('td').map((cell) => cell.text());
+      expect(cells('megacredits')).deep.eq(['0', '—', '+3', '3']);
+      expect(cells('heat')).deep.eq(['5', '—', '+3', '8']);
       wrapper.vm.presentationBinding.setValue('titanium', 6);
       await wrapper.vm.$nextTick();
       expect(wrapper.get('[data-test=rest-titanium]').text()).eq('-1');

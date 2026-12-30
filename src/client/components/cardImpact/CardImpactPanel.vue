@@ -1,6 +1,16 @@
 <template>
-  <div v-if="impact?.length || price" class="card-impact-frame" role="status">
-    <ProjectCostPreview v-if="price" v-bind="price" />
+  <div v-if="impact?.length || price || hasDetails" class="card-impact-frame" role="status">
+    <div v-if="price || hasDetails" class="project-summary">
+      <div v-if="price" class="project-price"><ProjectCostPreview v-bind="price" /></div>
+      <button v-if="hasDetails" type="button" class="payment-details-toggle" :aria-controls="detailsId"
+        :aria-expanded="expanded" :aria-label="$t('Payment breakdown')" @click="expanded = !expanded">
+        <span>{{ $t('Payment breakdown') }}</span>
+        <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+    </div>
+    <PaymentDetails v-if="hasDetails && descriptions" v-show="expanded" :id="detailsId" :balances="affected" :card="card" :descriptions="descriptions" />
     <strong v-if="impact?.length" class="card-impact-heading">{{ $t('Card impact') }}</strong>
     <div v-if="impact?.length" class="card-impact">
       <div v-for="(line, index) in impact" :key="index" class="card-impact-line">
@@ -29,17 +39,30 @@
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue';
+import {computed, ref, useId} from 'vue';
 import {CardModel} from '@/common/models/CardModel';
-import {rebatesByResource} from '@/client/components/PaymentBalance';
+import {SpendableResource} from '@/common/inputs/Spendable';
+import {PaymentBalance, rebatesByResource} from '@/client/components/PaymentBalance';
+import PaymentDetails from '@/client/components/cardImpact/PaymentDetails.vue';
 import ProjectCostPreview from '@/client/components/cardImpact/ProjectCostPreview.vue';
 import {CardImpactAmount, CardImpactResource} from '@/common/models/CardImpact';
 import CardImpactBasis from '@/client/components/cardImpact/CardImpactBasis.vue';
 import {impactIconClass} from '@/client/components/cardImpact/cardImpactIcons';
 
-const props = defineProps<{card: CardModel}>();
-const impact = computed(() => props.card.impact);
+const props = defineProps<{
+  card?: CardModel;
+  balances?: ReadonlyArray<PaymentBalance>;
+  descriptions?: Record<SpendableResource, string>;
+}>();
+const impact = computed(() => props.card?.impact);
+const detailsId = useId();
+const expanded = ref(true);
+const affected = computed(() => props.balances?.filter((balance) => balance.paid || balance.changes.length) ?? []);
+const hasDetails = computed(() => props.balances && (affected.value.length || props.card?.playCost?.changes.length));
 const price = computed(() => {
+  if (!props.card) {
+    return undefined;
+  }
   const {calculatedCost: cost, playCost, additionalProjectCosts} = props.card;
   if (!playCost || cost === undefined) {
     return undefined;

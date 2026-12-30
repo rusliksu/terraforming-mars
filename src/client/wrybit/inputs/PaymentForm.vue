@@ -1,5 +1,7 @@
 <template>
   <TabPanelFooterSlot>
+    <CardImpactPanel v-if="binding.project || binding.projectCard" :card="binding.projectCard"
+      :balances="binding.project ? binding.balances : undefined" :descriptions="binding.descriptions" />
     <section class="payments_form" :class="{'payments_form--project': binding.project}">
       <div class="payments_prices">
         <!-- Balance block (payments.less): what you pay | total | what is left afterwards.
@@ -11,7 +13,7 @@
             <span class="payments_group_title payments_group_title--total" v-i18n>Sum</span>
           </template>
           <span v-else class="payments_group_title payments_group_title--total" v-i18n>Costs</span>
-          <span class="payments_group_title payments_group_title--rest" v-i18n>Left over</span>
+          <span v-if="visibleUnits.length" class="payments_group_title payments_group_title--rest" v-i18n>Left over</span>
 
           <template v-for="(unit, index) in visibleUnits" :key="unit">
             <template v-if="hasCurrencyChoice">
@@ -37,12 +39,13 @@
                 <i class="resource-icon payments-type-smallicon resource-icon--megacredits"></i>
               </span>
             </template>
+            <div class="payments_rest" :style="{gridRow: index + 2}">
+              <PaymentRemainder v-if="!binding.project || binding.payment[unit]" :balance="binding.balances[index]"
+                :class="{'payments_rest--empty': binding.balances[index].remaining === 0 && !binding.balances[index].changes.length}"
+                :description="binding.descriptions[unit]" />
+              <span v-else class="payments_rest--empty">—</span>
+            </div>
           </template>
-          <div v-for="({unit, items}, index) in binding.balanceRows" :key="unit" class="payments_rest"
-            :class="{'payments_rest--extra': hasCurrencyChoice && index >= visibleUnits.length}" :style="{gridRow: index + 2}">
-            <PaymentRemainder v-for="balance in items" :key="balance.unit" :balance="balance"
-              :class="{'payments_rest--empty': balance.remaining === 0 && !balance.changes.length}" :description="binding.descriptions[balance.unit]" />
-          </div>
 
           <!-- Total: only whether the split fits (green), falls short (red) or overpays (yellow) – the amounts are in the rows -->
           <div v-if="hasCurrencyChoice" class="payments_total" :class="binding.totalClass" :style="{gridRow: '2 / span ' + visibleUnits.length}">
@@ -64,7 +67,7 @@
           </div>
 
           <span v-if="hasCurrencyChoice" class="payments_divider payments_divider--total" :style="{gridRow: '1 / span ' + (visibleUnits.length + 1)}"></span>
-          <span class="payments_divider payments_divider--rest" :style="{gridRow: '1 / span ' + (binding.balanceRows.length + 1)}"></span>
+          <span v-if="visibleUnits.length" class="payments_divider payments_divider--rest" :style="{gridRow: '1 / span ' + (visibleUnits.length + 1)}"></span>
         </div>
 
         <div v-if="binding.warning !== undefined" class="tm-warning">
@@ -89,6 +92,7 @@ import type {WritableComputedRef} from 'vue';
 import type {SpendableResource} from '@/common/inputs/Spendable';
 import type {PaymentFormBinding} from './presentation';
 import PaymentRemainder from '@/client/components/PaymentRemainder.vue';
+import CardImpactPanel from '@/client/components/cardImpact/CardImpactPanel.vue';
 import TabPanelFooterSlot from '@/client/wrybit/visuals/TabPanelFooterSlot.vue';
 import PaymentUnitComponent from '@/client/wrybit/visuals/PaymentUnit.vue';
 import AppButton from '@/client/components/common/AppButton.vue';

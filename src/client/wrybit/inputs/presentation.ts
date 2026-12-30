@@ -3,7 +3,7 @@ import type {Component, ComputedRef, InjectionKey} from 'vue';
 import type {Payment} from '@/common/inputs/Payment';
 import type {SpendableResource} from '@/common/inputs/Spendable';
 import type {Ledger} from '@/client/components/PaymentLedger';
-import type {BalanceRow} from '@/client/components/PaymentBalance';
+import type {PaymentBalance} from '@/client/components/PaymentBalance';
 import type {Message} from '@/common/logs/Message';
 import type {PlayerViewModel} from '@/common/models/PlayerModel';
 import type {CardModel} from '@/common/models/CardModel';
@@ -101,7 +101,8 @@ export type PaymentFormBinding = {
   cost: number;
   order: ReadonlyArray<SpendableResource>;
   ledger: Ledger;
-  balanceRows: ReadonlyArray<BalanceRow>;
+  projectCard?: CardModel;
+  balances: ReadonlyArray<PaymentBalance>;
   payment: Readonly<Payment>;
   descriptions: Record<SpendableResource, string>;
   warning: string | Message | undefined;

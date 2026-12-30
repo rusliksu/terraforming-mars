@@ -1,22 +1,26 @@
 import {Ledger} from '@/client/components/PaymentLedger';
+import {CardName} from '@/common/cards/CardName';
 import {Payment} from '@/common/inputs/Payment';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import {CardModel} from '@/common/models/CardModel';
-import {Resource} from '@/common/Resource';
+import {ALL_RESOURCES, Resource} from '@/common/Resource';
 import {Units} from '@/common/Units';
 
-type StockChange = {source: string, amount: number};
-export type ProjectBalanceChange = StockChange & {unit: Resource, stock: number};
+type StockChange = {source: string, amount: number, rebate?: boolean};
+type ProjectBalanceChange = StockChange & {unit: Resource, stock: number};
+export type ProjectStock = Units & {tableau?: ReadonlyArray<CardModel>};
 
 export type PaymentBalance = {
   unit: SpendableResource;
-  available: number;
+  before: number;
   paid: number;
   changes: Array<StockChange>;
+  gained: number;
+  lost: number;
   remaining: number;
+  approximate?: boolean;
+  note?: string;
 };
-
-export type BalanceRow = {unit: SpendableResource, items: ReadonlyArray<PaymentBalance>};
 
 /** Group repeated payouts from a single source the same way in the price and the balance. */
 export function rebatesByResource(card: CardModel): Map<Resource, Map<string, number>> {
@@ -32,46 +36,88 @@ export function rebatesByResource(card: CardModel): Map<Resource, Map<string, nu
 }
 
 /** Collects stock changes and rebates for the selected project, including non-payment resources. */
-export function projectBalanceChanges(card: CardModel, stock: Units): Array<ProjectBalanceChange> {
+function projectBalanceChanges(card: CardModel, stock: Units): Array<ProjectBalanceChange> {
   const changes: Array<ProjectBalanceChange> = [];
-  function add(unit: Resource, amount: number, source: string) {
-    const available = Math.max(0, stock[unit] - (card.reserveUnits?.[unit] ?? 0));
-    changes.push({unit, amount, source, stock: available});
+  function add(unit: Resource, amount: number, source: string, rebate = false) {
+    changes.push({unit, amount, source, stock: stock[unit], rebate});
+  }
+  // The ledger has already set these units aside. Show the full stock and the card's cost separately.
+  for (const unit of ALL_RESOURCES) {
+    const reserved = card.reserveUnits?.[unit];
+    if (reserved) {
+      add(unit, -reserved, card.name);
+    }
   }
   for (const {resource, amount, source} of card.stockChanges ?? []) {
     add(resource, amount, source);
   }
   for (const [resource, sources] of rebatesByResource(card)) {
     for (const [source, amount] of sources) {
-      add(resource, amount, source);
+      add(resource, amount, source, true);
     }
   }
   return changes;
 }
 
-/** Aligns each payment with its balance and groups additional resources together. */
-export function paymentBalanceRows(units: ReadonlyArray<SpendableResource>, ledger: Ledger, payment: Payment,
-  changes: ReadonlyArray<ProjectBalanceChange> = []): Array<BalanceRow> {
-  const balances: Array<PaymentBalance> = units.map((unit) => {
+// The server spends Seebeck's own heat first. Stormcraft can choose a split later,
+// so show its budget in heat equivalents and flag possible rounding on odd payments.
+function heatPayment(stock: ProjectStock | undefined, payment: Payment, ledger: Ledger) {
+  if (!stock || !payment.heat || payment.heat > ledger.heat.available) {
+    return undefined;
+  }
+  const shared = stock.tableau?.some((card) => card.name === CardName.SISTEMAS_SEEBECK);
+  const floaters = stock.tableau?.find((card) => card.name === CardName.STORMCRAFT_INCORPORATED)?.resources ?? 0;
+  const deferred = shared ? Math.max(0, payment.heat - stock.heat) : payment.heat;
+  if (floaters && deferred) {
+    const energy = shared ? stock.energy - payment.energy : 0;
+    return {
+      before: stock.heat + energy + 2 * floaters,
+      energyUsed: 0,
+      approximate: deferred % 2 === 1 && 2 * floaters > deferred,
+      note: 'Heat includes 2 per Stormcraft Incorporated floater. The final split is chosen later.',
+    };
+  }
+  if (shared) {
+    return {before: stock.heat, energyUsed: deferred, note: deferred ? 'Sistemas Seebeck pays the remaining heat cost with energy.' : undefined};
+  }
+  return undefined;
+}
+
+/** Payment units come first in control order. Other changes belong only in the project breakdown. */
+export function paymentBalances(units: ReadonlyArray<SpendableResource>, ledger: Ledger, payment: Payment,
+  card?: CardModel, stock?: ProjectStock): Array<PaymentBalance> {
+  const changes = card && stock ? projectBalanceChanges(card, stock) : [];
+  const heat = heatPayment(stock, payment, ledger);
+  const resources = new Set(units);
+  if (heat?.energyUsed) {
+    resources.add('energy');
+  }
+  for (const {unit} of changes) {
+    resources.add(unit);
+  }
+  return Array.from(resources, (unit) => {
+    let paid = payment[unit] ?? 0;
     const available = ledger[unit].available;
-    const paid = payment[unit];
-    return {unit, available, paid, changes: [], remaining: available - paid};
+    // Future gains must never hide an attempt to spend unavailable resources.
+    const effects = paid > available ? [] : changes.filter((change) => change.unit === unit);
+    let before = effects[0]?.stock ?? available;
+    if (unit === 'heat' && heat) {
+      before = heat.before;
+      paid -= heat.energyUsed;
+    } else if (unit === 'energy' && stock && heat?.energyUsed) {
+      before = stock.energy;
+      paid += heat.energyUsed;
+    }
+    let gained = 0;
+    let lost = 0;
+    for (const {amount} of effects) {
+      gained += Math.max(0, amount);
+      lost += Math.max(0, -amount);
+    }
+    return {
+      unit, before, paid, changes: effects, gained, lost, remaining: before - paid + gained - lost,
+      approximate: unit === 'heat' && heat?.approximate,
+      note: unit === (heat?.energyUsed ? 'energy' : 'heat') ? heat?.note : undefined,
+    };
   });
-  for (const {unit, stock, source, amount} of changes) {
-    let balance = balances.find((row) => row.unit === unit);
-    if (!balance) {
-      balance = {unit, available: stock, paid: 0, changes: [], remaining: stock};
-      balances.push(balance);
-    }
-    if (balance.paid <= balance.available) {
-      balance.changes.push({source, amount});
-      balance.remaining += amount;
-    }
-  }
-  const separate = units.length === 1 && units[0] === 'megacredits' ? 0 : units.length;
-  const rows = balances.slice(0, separate).map((balance) => ({unit: balance.unit, items: [balance]}));
-  if (balances.length > separate) {
-    rows.push({unit: balances[separate].unit, items: balances.slice(separate)});
-  }
-  return rows;
 }

@@ -11,6 +11,8 @@ import {CardName} from '../../src/common/cards/CardName';
 import {Phase} from '../../src/common/Phase';
 import {testGame} from '@tests/TestGame';
 import {statusCode} from '@/common/http/statusCode';
+import {cardsFromJSON} from '@/server/createCard';
+import {keep, LogType} from '@/server/deferredActions/ChooseCards';
 use(chaiAsPromised);
 
 describe('ApiGameLogs', () => {
@@ -73,6 +75,65 @@ describe('ApiGameLogs', () => {
     expect(messages.map((message: {message: string}) => message.message)).deep.eq(['Public action']);
     expect(messages[0].actionId).eq('action-1');
     expect(messages[0]).not.to.have.property('effect');
+  });
+
+  it('shows a single priced purchase to its buyer and only the count and price to everyone else', async () => {
+    const [game, buyer, other] = testGame(2);
+    game.gameLog.length = 0;
+    game.log('Previous line');
+    const names = [CardName.ANTS, CardName.BIRDS, CardName.ALGAE, CardName.ADAPTED_LICHEN];
+    keep(buyer, cardsFromJSON(names), [], LogType.BOUGHT, 12);
+    const stored = JSON.stringify(game.gameLog);
+    await scaffolding.ctx.gameLoader.add(game);
+
+    scaffolding.url = '/api/game/logs?id=' + buyer.id + '&limit=2';
+    await scaffolding.get(ApiGameLogs.INSTANCE, res);
+    const [previous, purchase] = JSON.parse(res.content);
+    expect(previous.message).eq('Previous line');
+    expect(purchase.playerId).eq(buyer.id);
+    expect(purchase.message).eq('${0} bought ${1} for ${2}');
+    expect(purchase.data).deep.eq([
+      {type: LogMessageDataType.PLAYER, value: buyer.color},
+      {type: LogMessageDataType.CARDS, value: names},
+      {type: LogMessageDataType.MARKDOWN, value: '12:r:mc:'},
+    ]);
+
+    for (const id of [other.id, game.spectatorId]) {
+      res = new MockResponse();
+      scaffolding.url = '/api/game/logs?id=' + id + '&generation=1';
+      await scaffolding.get(ApiGameLogs.INSTANCE, res);
+      expect(JSON.parse(res.content)).deep.eq(JSON.parse(stored).slice(0, 2));
+    }
+    expect(JSON.stringify(game.gameLog)).eq(stored);
+  });
+
+  it('keeps skipped cards distinct and private, including after an undo or a zero-card choice', async () => {
+    const [game, buyer, other] = testGame(2);
+    game.gameLog.length = 0;
+    const picked = cardsFromJSON([CardName.ANTS]);
+    const skipped = cardsFromJSON([CardName.BIRDS]);
+    keep(buyer, picked, skipped, LogType.BOUGHT, 2);
+    for (const line of game.gameLog) {
+      line.canceled = true;
+    }
+    keep(buyer, [], skipped, LogType.BOUGHT);
+    await scaffolding.ctx.gameLoader.add(game);
+
+    scaffolding.url = '/api/game/logs?id=' + buyer.id + '&generation=1';
+    await scaffolding.get(ApiGameLogs.INSTANCE, res);
+    const messages = JSON.parse(res.content);
+    expect(messages).has.length(2);
+    expect(messages[0].canceled).is.true;
+    expect(messages[0].message).eq('${0} bought ${1} for ${2}, skipping ${3}');
+    expect(messages[0].data.map((d: {value: unknown}) => d.value)).deep.eq([buyer.color, [CardName.ANTS], '2:r:mc:', [CardName.BIRDS]]);
+    expect(messages[1].message).eq('${0} skipped ${1}');
+    expect(messages[1].data[1].value).deep.eq([CardName.BIRDS]);
+
+    res = new MockResponse();
+    scaffolding.url = '/api/game/logs?id=' + other.id;
+    await scaffolding.get(ApiGameLogs.INSTANCE, res);
+    expect(res.content).not.to.contain(CardName.ANTS);
+    expect(res.content).not.to.contain(CardName.BIRDS);
   });
 
   it('pulls logs for most recent generation', async () => {

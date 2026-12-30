@@ -1,24 +1,26 @@
 <template>
-  <SynergyTooltip enabled hasBadge anchorToParent class="played-card-summary" :class="{'played-card-summary--compact': compact}"
-    role="group" :aria-label="$t('Played Cards')" popupClass="played-card-popup">
-    <span v-for="group in colors" :key="group.type" class="played-card-tile" :class="['played-card-' + group.type, {'played-card-tile--wide': group.count >= 100}]"
-      :data-test="'played-' + group.type">{{ group.count }}</span>
-    <div v-if="!compact" class="played-cards-count" :class="{'played-cards-count--wide': cards.length >= 100}">{{ cards.length }}</div>
-    <template #popup>
-      <div class="played-card-breakdown">
-        <strong>{{ $t('Played Cards') }}</strong>
-        <div v-for="group in colors" :key="group.type" class="played-card-line">
-          <span class="played-card-swatch" :class="'played-card-' + group.type"></span>
-          {{ $t(group.label) }} <b>{{ group.count }}</b>
+  <div class="played-card-summary" :class="{'played-card-summary--compact': compact}" role="group" :aria-label="$t('Played Cards')">
+    <PlayedCardGroup v-for="group in colors" :key="group.type" v-bind="group" class="played-card-tile"
+      :class="['played-card-' + group.type, {'played-card-tile--wide': group.cards.length >= 100}]" :data-test="'played-' + group.type" />
+    <SynergyTooltip v-if="!compact" enabled hasBadge anchorToParent class="played-cards-count" :class="{'played-cards-count--wide': cards.length >= 100}"
+      :aria-label="$t('Played Cards') + ' ' + cards.length" popupClass="played-card-popup">
+      {{ cards.length }}
+      <template #popup>
+        <div class="played-card-breakdown">
+          <strong>{{ $t('Played Cards') }}</strong>
+          <div v-for="group in colors" :key="group.type" class="played-card-line">
+            <span class="played-card-swatch" :class="'played-card-' + group.type"></span>
+            {{ $t(group.label) }} <b>{{ group.cards.length }}</b>
+          </div>
+          <div v-for="group in extras" :key="group.label" class="played-card-line">
+            {{ $t(group.label) }} <b>{{ group.count }}</b>
+          </div>
+          <div class="played-card-line played-card-total">{{ $t('Total') }} <b>{{ cards.length }}</b></div>
+          <small v-if="hasPreludes">{{ $t('Preludes are included in the blue and green counts.') }}</small>
         </div>
-        <div v-for="group in extras" :key="group.label" class="played-card-line">
-          {{ $t(group.label) }} <b>{{ group.count }}</b>
-        </div>
-        <div class="played-card-line played-card-total">{{ $t('Total') }} <b>{{ cards.length }}</b></div>
-        <small v-if="hasPreludes">{{ $t('Preludes are included in the blue and green counts.') }}</small>
-      </div>
-    </template>
-  </SynergyTooltip>
+      </template>
+    </SynergyTooltip>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -27,6 +29,7 @@ import {CardModel} from '@/common/models/CardModel';
 import {CardType} from '@/common/cards/CardType';
 import {getClientCard} from '@/client/cards/CustomCardAdapter';
 import {getPlayedCardGroups} from '@/client/utils/CardUtils';
+import PlayedCardGroup from '@/client/components/overview/PlayedCardGroup.vue';
 import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
 
 const props = defineProps<{
@@ -36,9 +39,9 @@ const props = defineProps<{
 
 const groups = computed(() => getPlayedCardGroups(props.cards));
 const colors = computed(() => [
-  {type: 'active', label: 'Active cards', count: groups.value.active.length},
-  {type: 'automated', label: 'Automated cards', count: groups.value.automated.length},
-  {type: 'event', label: 'Event cards', count: groups.value.events.length},
+  {type: 'active', label: 'Active cards', cards: groups.value.active},
+  {type: 'automated', label: 'Automated cards', cards: groups.value.automated},
+  {type: 'event', label: 'Event cards', cards: groups.value.events},
 ]);
 const extras = computed(() => [
   {label: 'Corporations', count: groups.value.corporations.length},
@@ -64,9 +67,9 @@ const hasPreludes = computed(() => props.cards.some((card) => getClientCard(card
   text-shadow: 0 1px 2px #000b;
 }
 
-.played-card-active {background: linear-gradient(#2785d2, #115398);}
-.played-card-automated {background: linear-gradient(#26a34b, #0b672d);}
-.played-card-event {background: linear-gradient(#e45239, #ad281f);}
+:global(.played-card-active) {background: linear-gradient(#2785d2, #115398);}
+:global(.played-card-automated) {background: linear-gradient(#26a34b, #0b672d);}
+:global(.played-card-event) {background: linear-gradient(#e45239, #ad281f);}
 
 .played-card-tile {
   display: grid;
@@ -77,6 +80,7 @@ const hasPreludes = computed(() => props.cards.some((card) => getClientCard(card
   border-radius: 3px;
   box-shadow: inset 0 1px 0 #fff5, 0 1px 2px #0008;
 
+  &[aria-expanded="true"] {outline: 1px solid #fff; outline-offset: 1px;}
   &--wide {font-size: 10px;}
 }
 

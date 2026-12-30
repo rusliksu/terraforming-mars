@@ -57,12 +57,14 @@ describe('Fan card captions', () => {
   });
 
   for (const component of [Card, WrybitCard]) {
-    it(`shows both Flying Garden production changes in one row in ${component.name}`, () => {
+    it(`stacks the Flying Garden energy loss above the plant gain in ${component.name}`, () => {
       const wrapper = mount(component, {...globalConfig, props: {card: {name: CardName.FLYING_GARDEN}}});
-      const box = wrapper.get('.card-production-box');
-      expect(box.findAll('.card-production-box-row')).to.have.lengthOf(1);
-      expect(box.find('.card-resource-energy').exists()).is.true;
-      expect(box.find('.card-resource-plant').exists()).is.true;
+      const rows = wrapper.findAll('.card-production-box-row');
+      expect(rows).to.have.lengthOf(2);
+      expect(rows[0].find('.card-minus').exists()).is.true;
+      expect(rows[0].find('.card-resource-energy').exists()).is.true;
+      expect(rows[1].find('.card-plus').exists()).is.true;
+      expect(rows[1].find('.card-resource-plant').exists()).is.true;
       expect(wrapper.find('.city-tile.card-tile--touches-next').exists()).is.true;
       expect(wrapper.find('.greenery-tile').exists()).is.true;
       wrapper.unmount();

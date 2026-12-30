@@ -2030,45 +2030,24 @@
   }
 
   &.card-flying-garden.has-compact-rules {
-    .card-content-wrapper > .card-content:not(.card-content-corporation) {
-      display: grid;
-      grid-template-columns: max-content minmax(0, 1fr);
-      gap: 10px 8px;
-      align-content: center;
-      place-items: center;
-
-      > .card-requirements,
-      > .card-description,
-      > .bottom-padding-long {
-        grid-column: 1 / -1;
-        margin: 0;
+    // Keep the city and the greenery edge to edge in both layouts.
+    .card-row--multiple-items {
+      gap: 0;
+      .card-item-container,
+      .card-tile {
+        margin-inline: 0;
       }
-      > .card-rows {
-        margin-top: 0;
-
-        & + .card-rows {
-          zoom: 0.9;
-        }
-      }
-      // Keep the city and the greenery edge to edge in both layouts.
-      .card-row--multiple-items {
-        gap: 0;
-        .card-item-container,
-        .card-tile {
-          margin-inline: 0;
-        }
-      }
-      .card-tile--touches-next::after {
-        content: '';
-        position: absolute;
-        left: -5px;
-        top: -1px;
-        width: 19px;
-        height: 19px;
-        border-radius: 50%;
-        background: #222 url(./assets/tags/space.png) center / cover;
-        box-shadow: 0 0 0 1px #fff;
-      }
+    }
+    .card-tile--touches-next::after {
+      content: '';
+      position: absolute;
+      left: -5px;
+      top: -1px;
+      width: 19px;
+      height: 19px;
+      border-radius: 50%;
+      background: #222 url(./assets/tags/space.png) center / cover;
+      box-shadow: 0 0 0 1px #fff;
     }
   }
 

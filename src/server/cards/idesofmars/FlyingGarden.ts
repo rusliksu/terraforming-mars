@@ -29,8 +29,10 @@ export class FlyingGarden extends Card implements IProjectCard {
       metadata: {
         cardNumber: '126',
         renderData: CardRenderer.builder((b) => {
-          b.production((pb) => pb.minus().energy(1).nbsp.plus().plants(1)).br;
-          b.city({all: true, touchesNext: true}).greenery({withO2: false}).asterix();
+          b.production((pb) => {
+            pb.minus().energy(1).br;
+            pb.plus().plants(1);
+          }).nbsp.city({all: true, touchesNext: true}).greenery({withO2: false}).asterix();
         }),
         description: 'Spome must be ruling or have 2 of your delegates. Place a greenery tile adjacent to any off-world city without raising oxygen. ' +
           'Decrease your energy production 1 step and increase your plant production 1 step. ' +

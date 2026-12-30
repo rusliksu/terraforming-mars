@@ -20,6 +20,7 @@ import solaris from '@/locales/ru/solaris_cards.json';
 import ides from '@/locales/ru/ides_of_mars_cards.json';
 import help from '@/locales/ru/help.json';
 import ui from '@/locales/ru/ui.json';
+import labels from '@/locales/ru/UI_cards.json';
 import {useFakeLocalStorage} from '../FakeLocalStorage';
 import {globalConfig} from '../getLocalVue';
 
@@ -62,27 +63,37 @@ describe('Fan card captions', () => {
       expect(box.findAll('.card-production-box-row')).to.have.lengthOf(1);
       expect(box.find('.card-resource-energy').exists()).is.true;
       expect(box.find('.card-resource-plant').exists()).is.true;
+      expect(wrapper.find('.city-tile.card-tile--touches-next').exists()).is.true;
+      expect(wrapper.find('.greenery-tile').exists()).is.true;
+      wrapper.unmount();
     });
 
-    it(`shows both fighter thresholds and opens the complete Russian rules in ${component.name}`, async () => {
+    it(`shows both fighter outcomes and opens the complete Russian rules in ${component.name}`, async () => {
       PreferencesManager.INSTANCE.set('lang', 'ru');
-      setTranslationsForTest({...solaris, ...ides, ...help, ...ui, ...captionsRu});
+      setTranslationsForTest({...solaris, ...ides, ...help, ...ui, ...labels, ...captionsRu});
       const wrapper = mount(component, {...globalConfig, attachTo: document.body, props: {card: {name: CardName.ACE_VETERAN_SQUAD}}});
       try {
         const rows = wrapper.findAll('.card-effect-box-row');
-        expect(rows.map((row) => row.get('.card-text-size--M').text())).deep.eq(['0–4', '5+']);
-        expect(rows.map((row) => row.get('.card-res-amount').text())).deep.eq(['1', '2']);
-        for (const row of rows) {
-          expect(row.find('.tag-space').exists()).is.true;
-          expect(row.find('.card-resource-fighter').exists()).is.true;
-        }
+        expect(rows).to.have.lengthOf(2);
+        expect(rows[0].find('.card-red-arrow').exists()).is.true;
+        expect(rows[0].find('.tag-space').exists()).is.false;
+        expect(rows[0].find('.card-res-amount').exists()).is.false;
+        expect(rows[0].find('.card-resource-fighter').exists()).is.true;
+        const alternative = rows[1];
+        expect(alternative.get('.card-or').text()).eq('ИЛИ');
+        const arrow = alternative.get('.card-red-arrow');
+        const condition = alternative.get('.tag-space');
+        expect(arrow.element.compareDocumentPosition(condition.element) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.ok;
+        expect(alternative.findAll('.card-res-amount').map((item) => item.text())).deep.eq(['5', '2']);
+        expect(alternative.find('.card-colon').exists()).is.true;
+        expect(alternative.find('.card-resource-fighter').exists()).is.true;
         const face = wrapper.get('.card-content');
         const explanation = face.get('.card-description');
-        expect(explanation.text()).contains('Действие: добавьте 1 истребитель, при 5+ метках космоса — 2.');
+        expect(explanation.text()).contains('Действие: добавьте сюда 1 истребитель, а при 5+ метках космоса — 2.');
         expect(face.findAll('.card-description')).to.have.lengthOf(1);
         expect(rows[1].element.compareDocumentPosition(explanation.element) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.ok;
         expect(face.find('.card-production-box .card-resource-titanium').exists()).is.true;
-        expect(face.text()).contains('Производство титана +1. 1 ПО за каждые 2 истребителя на карте.');
+        expect(face.text()).contains('При розыгрыше +1 к производству титана. 1 ПО за каждые 2 истребителя на карте.');
         expect(document.querySelector('.card-help-text')).eq(null);
         expect(wrapper.get('.card-points').text()).eq('1/2');
         expect(wrapper.find('.card-points .card-resource-fighter').exists()).is.true;

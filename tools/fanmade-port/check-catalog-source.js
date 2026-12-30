@@ -54,10 +54,10 @@ function describeDiff(diff) {
 }
 
 function checkCatalogSource(root, manifest) {
-  if (manifest.schemaVersion !== 1 || manifest.catalogId !== 'fanmade:orbital-v1' ||
+  if (manifest.schemaVersion !== 1 || manifest.catalogId !== 'fanmade:epic-giga-v1' ||
       !/^[a-f0-9]{64}$/.test(manifest.bundleDigest || '') ||
-      !Array.isArray(manifest.identities) || new Set(manifest.identities).size !== 488 ||
-      manifest.identities.length !== 488) throw Error('Invalid factual source manifest');
+      !Array.isArray(manifest.identities) || new Set(manifest.identities).size !== 554 ||
+      manifest.identities.length !== 554) throw Error('Invalid factual source manifest');
   const diff = sourceDiff(root, manifest);
   if (JSON.stringify(diff.actual) !== JSON.stringify(Object.keys(manifest.files).sort())) {
     throw Error('Reviewed source file set differs' + describeDiff(diff) + '. ' + WRITE_HINT);
@@ -65,7 +65,7 @@ function checkCatalogSource(root, manifest) {
   if (diff.changed.length) {
     throw Error('Reviewed source changed' + describeDiff(diff) + '. ' + WRITE_HINT);
   }
-  return {catalogId: manifest.catalogId, identities: 488, files: diff.actual.length};
+  return {catalogId: manifest.catalogId, identities: 554, files: diff.actual.length};
 }
 
 function writeCatalogSource(root, manifest) {

@@ -51,7 +51,7 @@ describe('FanmadeCatalogRevision', () => {
       Server.getPlayerModel(player).game, Server.getSpectatorModel(game).game];
     for (const model of models) {
       const wire = JSON.parse(JSON.stringify(model));
-      expect(wire).to.have.property('fanmadeCatalogRevision', 'fanmade:orbital-v1');
+      expect(wire).to.have.property('fanmadeCatalogRevision', 'fanmade:epic-giga-v1');
       expect(wire.automationCompatibility.unsupportedFeatures).to.include('idesOfMars');
     }
   });

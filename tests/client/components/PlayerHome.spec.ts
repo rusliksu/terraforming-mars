@@ -67,6 +67,30 @@ describe('PlayerHome', () => {
     expect(mountPlayerHome().exists()).to.be.true;
   });
 
+  it('pauses card magnification until the page stops scrolling', () => {
+    const wrapper = mountPlayerHome();
+    const home = wrapper.element;
+    vi.useFakeTimers();
+    try {
+      window.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(80);
+      window.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(80);
+      expect(home.hasAttribute('data-page-scrolling')).is.true;
+      vi.advanceTimersByTime(100);
+      expect(home.hasAttribute('data-page-scrolling')).is.false;
+      PreferencesManager.INSTANCE.set('magnify_cards', false);
+      window.dispatchEvent(new Event('scroll'));
+      expect(home.hasAttribute('data-page-scrolling')).is.false;
+      PreferencesManager.INSTANCE.set('magnify_cards', true);
+    } finally {
+      wrapper.unmount();
+      vi.useRealTimers();
+    }
+    window.dispatchEvent(new Event('scroll'));
+    expect(home.hasAttribute('data-page-scrolling')).is.false;
+  });
+
   it('opens the shared hotkey help dialog with the game expansions', async () => {
     const gameOptions = fakeGameOptionsModel({expansions: {...fakeGameOptionsModel().expansions, turmoil: true}});
     const wrapper = mountPlayerHome(Phase.ACTION, {}, true, {

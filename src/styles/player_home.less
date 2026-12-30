@@ -1,8 +1,16 @@
 #player-home, #spectator-home {
   padding-left: 20px;
   padding-top: 20px;
-  background: linear-gradient(transparent, #000), url(./assets/stars.jpg);
-  background-attachment: fixed;
+
+  // A fixed background on the scrolling page repaints the tableau on every frame.
+  &:not(.wrybit-ui *, .preferences-remove-background *, .player-home--experimental)::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: linear-gradient(transparent, #000), url(./assets/stars.jpg);
+  }
 
   > div:not([class]), > div:not([class]) > div.player-home-block:first-child {
     > a:after {
@@ -18,24 +26,6 @@
   }
   .accordion-body {
     max-height: none;
-  }
-}
-
-// On phones and tablets a background-attachment: fixed background repaints the whole page
-// on every scroll frame, which crawls once the page holds a few dozen cards.
-// A fixed element behind the page doesn't. Width can't tell phones apart here
-// because the game page sets a 1260px viewport.
-@media (hover: none) and (pointer: coarse) {
-  #player-home, #spectator-home {
-    background: none;
-
-    &::before {
-      content: '';
-      position: fixed;
-      inset: 0;
-      z-index: -1;
-      background: linear-gradient(transparent, #000), url(./assets/stars.jpg);
-    }
   }
 }
 

@@ -4,6 +4,7 @@ import {createApp, defineAsyncComponent} from 'vue';
 import '@/styles/common.less';
 import App from '@/client/components/App.vue';
 import {getPreferences} from '@/client/utils/PreferencesManager';
+import {registerServiceWorker} from '@/client/utils/serviceWorker';
 
 import i18nPlugin from '@/client/plugins/i18n.plugin';
 import {startOauth} from '@/client/oauth';
@@ -75,13 +76,7 @@ async function bootstrap() {
 
   app.component('PlayerInputFactory', PlayerInputFactory);
 
-  if (window.isSecureContext && 'serviceWorker' in navigator) {
-    window.addEventListener('load', function() {
-      navigator.serviceWorker.register('sw.js').then(function(registration) {
-        console.log('registered the service worker', registration);
-      });
-    });
-  }
+  window.addEventListener('load', registerServiceWorker);
 
   app.mount('#app');
 

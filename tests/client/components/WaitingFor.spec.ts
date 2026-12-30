@@ -558,9 +558,30 @@ describe('WaitingFor', () => {
     }
   });
 
-  it('shows a notification after permission is granted', async () => {
+  function mountForNotification() {
     PreferencesManager.INSTANCE.set('enable_sounds', false);
+    return mountWaitingFor({
+      ...globalConfig,
+      global: {
+        ...globalConfig.global,
+        stubs: {
+          'PlayerInputFactory': true,
+        },
+      },
+      props: {
+        playerView: playerView as PlayerViewModel,
+        players: [thisPlayer as PublicPlayerModel],
+        settings: raw_settings,
+        waitingfor: {
+          type: 'option',
+          title: 'test',
+          buttonLabel: 'save',
+        },
+      },
+    });
+  }
 
+  it('shows a notification after permission is granted', async () => {
     const notifications: Array<{title: string, options: TestNotificationOptions}> = [];
     let permissionRequests = 0;
 
@@ -581,25 +602,7 @@ describe('WaitingFor', () => {
     (global as any).Notification = FakeNotification;
     (window as any).Notification = FakeNotification;
 
-    const wrapper = mountWaitingFor({
-      ...globalConfig,
-      global: {
-        ...globalConfig.global,
-        stubs: {
-          'PlayerInputFactory': true,
-        },
-      },
-      props: {
-        playerView: playerView as PlayerViewModel,
-        players: [thisPlayer as PublicPlayerModel],
-        settings: raw_settings,
-        waitingfor: {
-          type: 'option',
-          title: 'test',
-          buttonLabel: 'save',
-        },
-      },
-    });
+    const wrapper = mountForNotification();
 
     await wrapper.vm.notify();
 
@@ -611,6 +614,40 @@ describe('WaitingFor', () => {
         body: 'It\'s your turn!',
       },
     }]);
+  });
+
+  it('handles a rejected turn notification when the native API is unavailable', async () => {
+    const wrapper = mountForNotification();
+    const failure = new TypeError('Notification permission denied');
+    const notifications: Array<{title: string, options: TestNotificationOptions}> = [];
+    const ready = Promise.resolve({
+      async showNotification(title: string, options: TestNotificationOptions) {
+        notifications.push({title, options});
+        throw failure;
+      },
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      vi.stubGlobal('Notification', undefined);
+      vi.stubGlobal('isSecureContext', true);
+      vi.stubGlobal('navigator', {serviceWorker: {ready}});
+
+      await wrapper.vm.notify();
+      await flushPromises();
+
+      expect(notifications).deep.eq([{
+        title: 'Terraforming Mars',
+        options: {
+          icon: 'favicon.ico',
+          body: 'It\'s your turn!',
+        },
+      }]);
+      expect(warn.mock.calls).has.length(1);
+      expect(warn.mock.calls[0]).to.include(failure);
+    } finally {
+      vi.unstubAllGlobals();
+      warn.mockRestore();
+    }
   });
 
   it('retries waiting-for polling after network errors', () => {

@@ -1,9 +1,11 @@
 import {expect} from 'chai';
 import {SpaceBonus} from '@/common/boards/SpaceBonus';
+import {SpaceType} from '@/common/boards/SpaceType';
 import {CardName} from '@/common/cards/CardName';
 import {Tag} from '@/common/cards/Tag';
 import {CardResource} from '@/common/CardResource';
 import {Payment} from '@/common/inputs/Payment';
+import {NamedMoonSpaces} from '@/common/moon/NamedMoonSpaces';
 import {Phase} from '@/common/Phase';
 import {TileType} from '@/common/TileType';
 import {PartyName} from '@/common/turmoil/PartyName';
@@ -13,6 +15,7 @@ import {Triton} from '@/server/colonies/Triton';
 import {newCard, newProjectCard} from '@/server/createCard';
 import {SelectProjectCardToPlay} from '@/server/inputs/SelectProjectCardToPlay';
 import {cardsToModel} from '@/server/models/ModelUtils';
+import {MoonExpansion} from '@/server/moon/MoonExpansion';
 import {testGame} from '@tests/TestGame';
 import {addCity, runAllActions, setRulingParty, setTemperature, setVenusScaleLevel} from '@tests/TestingUtils';
 
@@ -456,6 +459,46 @@ describe('Project payment effects', () => {
       expect(card.stockChanges?.filter((item) => item.source === sources[0] || item.source === sources[1]))
         .deep.eq([{source, resource, amount: 1}]);
     }
+  });
+
+  it('counts lunar steel from both neighbors of a fixed mine before the project is paid', () => {
+    const {game, player, preview, play} = setup(CardName.MARE_IMBRIUM_MINE, [], true);
+    const moon = MoonExpansion.getMoonData(game).moon;
+    const mine = moon.getSpaceOrThrow(NamedMoonSpaces.MARE_IMBRIUM);
+    const [station, hub] = moon.getAdjacentSpaces(mine).filter((space) => space.spaceType === SpaceType.LAND);
+    station.tile = {tileType: TileType.LUNA_TRAIN_STATION};
+    hub.tile = {tileType: TileType.LUNA_MINING_HUB};
+
+    expect(preview().stockChanges).deep.members([
+      {source: CardName.LUNA_TRAIN_STATION, resource: 'steel', amount: 1},
+      {source: CardName.LUNA_MINING_HUB, resource: 'steel', amount: 1},
+    ]);
+    expect(player.steel).eq(0);
+    play(22);
+    expect(player.steel).eq(2);
+  });
+
+  it('keeps lunar steel conditional until all remaining road spaces pay it', () => {
+    const {game, player, preview} = setup(CardName.ARISTARCHUS_ROAD_NETWORK, [], true);
+    const moon = MoonExpansion.getMoonData(game).moon;
+    moon.getSpaceOrThrow('m17').tile = {tileType: TileType.LUNA_TRAIN_STATION};
+    const open = preview();
+    expect(open.stockChanges?.filter((item) => item.resource === 'steel') ?? []).is.empty;
+    expect(open.stockChoices?.find((choice) => choice.source === 'Moon placement')?.outcomes[0].amounts)
+      .to.deep.include({source: CardName.LUNA_TRAIN_STATION, resource: 'steel', amount: 1, upTo: true});
+
+    // m18 touches the station. The distant m03 pays one printed steel instead.
+    for (const space of moon.getAvailableSpacesOnLand(player)) {
+      if (space.id !== 'm18' && space.id !== 'm03') {
+        space.tile = {tileType: TileType.MOON_ROAD};
+      }
+    }
+    const limited = preview();
+    expect(limited.stockChanges?.filter((item) => item.resource === 'steel')).deep.eq([
+      {source: 'Moon placement', resource: 'steel', amount: 1},
+    ]);
+    const possible = limited.stockChoices?.find((choice) => choice.source === 'Moon placement');
+    expect(possible?.outcomes[0].amounts.map((item) => item.resource)).deep.eq(['cards']);
   });
 
   it('counts each road once for Heavy Duty Rovers even when it touches two mines', () => {

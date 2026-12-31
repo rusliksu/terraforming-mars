@@ -3,7 +3,7 @@ import {SpaceType} from '@/common/boards/SpaceType';
 import {CardName} from '@/common/cards/CardName';
 import {CardResource} from '@/common/CardResource';
 import {Resource} from '@/common/Resource';
-import {TileType} from '@/common/TileType';
+import {LUNAR_STEEL_BONUS_TILES, TileType, tileTypeToString} from '@/common/TileType';
 import {Board} from '@/server/boards/Board';
 import {Space} from '@/server/boards/Space';
 import {MoonExpansion} from '@/server/moon/MoonExpansion';
@@ -132,8 +132,12 @@ function moonSpace(effects: ProjectEffects, space: Space, type: TileType): Array
       awards.push({source: 'Placement bonus', resource, amount: 1});
     }
   }
-  if (space.spaceType !== SpaceType.COLONY && neighbors.some((next) => next.tile?.tileType === TileType.LUNA_MINING_HUB)) {
-    awards.push({source: CardName.LUNA_MINING_HUB, resource: 'steel', amount: 1});
+  if (space.spaceType !== SpaceType.COLONY) {
+    for (const {tile} of neighbors) {
+      if (tile && LUNAR_STEEL_BONUS_TILES.has(tile.tileType)) {
+        awards.push({source: tileTypeToString[tile.tileType], resource: 'steel', amount: 1});
+      }
+    }
   }
   if (effects.owns(CardName.THE_GRAND_LUNA_CAPITAL_GROUP) && (type === TileType.MOON_HABITAT || type === TileType.LUNAR_MINE_URBANIZATION)) {
     const habitats = neighbors.filter((next) => MoonExpansion.spaceHasType(next, TileType.MOON_HABITAT));
@@ -169,6 +173,16 @@ export function projectSpaceBonus(effects: ProjectEffects, spaces: ReadonlyArray
       bySource.set(key, entry);
     }
   });
+  if (moon && spaces.length > 1) {
+    // Every remaining space can pay steel even if some pay it on the tile and others by adjacency.
+    const steel = [...bySource.values()].filter((row) => row.resource === 'steel' && !row.optional);
+    const fixed = steel.map((row) => Math.min(...row.amounts));
+    const remaining = spaces.map((_, i) => steel.reduce((total, row, j) => total + row.amounts[i] - fixed[j], 0));
+    if (remaining.every((amount) => amount > 0)) {
+      steel.forEach((row, i) => row.amounts.fill(fixed[i]));
+      bySource.set('Moon placement/steel', {source: 'Moon placement', resource: 'steel', amounts: remaining, optional: false});
+    }
+  }
   const extras: Array<OutcomeAmount> = [];
   for (const {resource, source, amounts, optional} of bySource.values()) {
     amounts.sort((a, b) => a - b);

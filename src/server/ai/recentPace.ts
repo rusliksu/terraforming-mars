@@ -1,5 +1,6 @@
 import {IGame} from '../IGame';
 import {GlobalParameter} from '../../common/GlobalParameter';
+import {globalParametersOf} from './globalParameters';
 
 // Production phases left at the pace of the last generation. A human terraforming rush (TR rush,
 // greenery spam) ended a game in generation 8 while the AI, which averages the pace over the whole
@@ -14,7 +15,10 @@ export function stepsInLastGeneration(game: IGame): number | undefined {
   const before = history[history.length - 2];
   const after = history[history.length - 1];
   const delta = (parameter: GlobalParameter) => (after[parameter] ?? 0) - (before[parameter] ?? 0);
-  return delta(GlobalParameter.TEMPERATURE) / 2 + delta(GlobalParameter.OXYGEN) + delta(GlobalParameter.OCEANS);
+  const parameters = globalParametersOf(game);
+  return delta(GlobalParameter.TEMPERATURE) / parameters.temperature.step +
+    delta(GlobalParameter.OXYGEN) / parameters.oxygen.step +
+    delta(GlobalParameter.OCEANS);
 }
 
 /** Production phases left if the table keeps raising as many steps as in the last generation. */

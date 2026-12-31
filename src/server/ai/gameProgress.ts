@@ -2,12 +2,16 @@ import {IGame} from '../IGame';
 import {IPlayer} from '../IPlayer';
 import {tuningOf} from './aiTuning';
 import {remainingAtRecentPace} from './recentPace';
-import {MAX_OCEAN_TILES, MAX_OXYGEN_LEVEL, MAX_TEMPERATURE, MIN_TEMPERATURE} from '../../common/constants';
+import {globalParametersOf, trackSteps} from './globalParameters';
 
 // How far the game is and what a victory point is worth right now.
 // Values tuned in AI test batches.
 
-const TEMPERATURE_STEPS = (MAX_TEMPERATURE - MIN_TEMPERATURE) / 2;
+/** Steps on all three global tracks in this game (standard or configured oval). */
+function totalTerraformingSteps(game: IGame): number {
+  const parameters = globalParametersOf(game);
+  return trackSteps(parameters.temperature) + trackSteps(parameters.oxygen) + parameters.oceans.max;
+}
 
 /**
  * Typical game length. Experience of the group this fork is played in: about 12 generations,
@@ -35,19 +39,22 @@ const MAXIMUM_DEVIATION = 2;
 
 /** Global parameter steps still to raise before the game ends. */
 export function stepsLeft(game: IGame): number {
-  return (1 - terraformingProgress(game)) * (TEMPERATURE_STEPS + MAX_OXYGEN_LEVEL + MAX_OCEAN_TILES);
+  return Math.max(0, (1 - terraformingProgress(game)) * totalTerraformingSteps(game));
 }
 
 /** Share of the three global parameters already raised, 0..1. */
 export function terraformingProgress(game: IGame): number {
-  const temperatureSteps = (game.getTemperature() - MIN_TEMPERATURE) / 2;
+  const parameters = globalParametersOf(game);
+  const temperatureSteps = Math.max(0, (game.getTemperature() - parameters.temperature.min) / parameters.temperature.step);
+  const oxygenSteps = Math.max(0, (game.getOxygenLevel() - parameters.oxygen.min) / parameters.oxygen.step);
   const oceans = game.board.getOceanSpaces().length;
-  const raised = temperatureSteps + game.getOxygenLevel() + oceans;
-  return Math.min(1, raised / (TEMPERATURE_STEPS + MAX_OXYGEN_LEVEL + MAX_OCEAN_TILES));
+  const raised = temperatureSteps + oxygenSteps + oceans;
+  const total = totalTerraformingSteps(game);
+  return total === 0 ? 1 : Math.min(1, raised / total);
 }
 
 export function isTemperatureMaxed(game: IGame): boolean {
-  return game.getTemperature() >= MAX_TEMPERATURE;
+  return game.getTemperature() >= globalParametersOf(game).temperature.max;
 }
 
 /** Estimated production phases still to come (0 in the last generation). */
@@ -102,7 +109,7 @@ const CURVE_DEVIATION = 1;
 
 /** Production phases at least still to come: the steps left at a fast pace of the table. */
 function minimumRemaining(game: IGame, progress: number): number {
-  const stepsLeft = (1 - progress) * (TEMPERATURE_STEPS + MAX_OXYGEN_LEVEL + MAX_OCEAN_TILES);
+  const stepsLeft = (1 - progress) * totalTerraformingSteps(game);
   const fastStepsPerGeneration = 2 + 3 * game.players.length;
   return Math.floor(stepsLeft / fastStepsPerGeneration);
 }
@@ -117,15 +124,15 @@ export function lastGenerationLikelihood(game: IGame): number {
   if (game.gameMode === 'solo') {
     return game.generation >= game.lastSoloGeneration() ? 1 : 0;
   }
-  const stepsLeft = Math.round((1 - terraformingProgress(game)) * (TEMPERATURE_STEPS + MAX_OXYGEN_LEVEL + MAX_OCEAN_TILES));
-  if (stepsLeft === 0) {
+  const remainingSteps = Math.round(stepsLeft(game));
+  if (remainingSteps === 0) {
     return 1;
   }
   const quickSteps = Math.max(3, game.players.length + 1);
-  if (stepsLeft <= quickSteps) {
+  if (remainingSteps <= quickSteps) {
     return 0.75;
   }
-  return stepsLeft <= 2 * quickSteps ? 0.3 : 0;
+  return remainingSteps <= 2 * quickSteps ? 0.3 : 0;
 }
 
 /** M€ value of one VP: cheap early (money still compounds), expensive late. */

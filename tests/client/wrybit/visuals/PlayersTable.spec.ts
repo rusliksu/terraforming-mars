@@ -21,11 +21,15 @@ describe('Wrybit player table with our public data', () => {
     const wrapper = mount(PlayersTable, {...globalConfig, props: {playerView, rows: [row], readOnly: true}});
     try {
       expect(wrapper.findAll('.players-table-cell--tag .shield-icon')).to.have.length(3);
+      expect(wrapper.get('[data-test="tag-microbe"]').classes()).contains('players-table-cell--tag-empty');
       await wrapper.setData({availableWidth: 480});
       const strip = wrapper.get('[data-test="tags-strip"]');
       expect(strip.findAll('.shield-icon')).to.have.length(3);
       expect(strip.get('[data-test="discount-microbe"]').text()).eq('-3');
       expect(strip.get('[data-test="rebate-microbe"]').text()).eq('+2');
+      const microbe = strip.get('.players-table-tag-strip-item:has(.tag-microbe)');
+      expect(microbe.classes()).contains('players-table-cell--tag-empty');
+      expect(microbe.get('.players-table-tag-strip-count').text()).eq('·');
       expect(strip.find('.synergy-hint').exists()).is.false;
       for (const tag of [Tag.PLANT, Tag.MICROBE, Tag.ANIMAL]) {
         expect(strip.find(`[data-test="protection-${tag}"]`).exists()).is.true;
@@ -80,6 +84,7 @@ describe('Wrybit player table with our public data', () => {
       expect(wrapper.get('[data-test="played-cards"]').text()).eq('2');
       expect(wrapper.find('.played-cards-count').exists()).is.false;
       expect(wrapper.get('[data-test="tag-power"] .players-table-discount').text()).eq('-3');
+      expect(wrapper.get('[data-test="tag-power"]').classes()).contains('players-table-cell--tag-empty');
       expect(wrapper.get('[data-test="discount-all"]').text()).eq('*');
       expect(wrapper.find('.hand-discount .synergy-hint').exists()).is.false;
       expect(wrapper.find('[data-test="tag-power"] .synergy-hint').exists()).is.false;

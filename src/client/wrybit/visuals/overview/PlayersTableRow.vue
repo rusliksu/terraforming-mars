@@ -66,9 +66,10 @@
          The old panel was dropped here because the remaining four numbers said nothing about tags. -->
     <div v-if="!visibility.tags && stripTags.length > 0" class="players-table-tag-strip" data-test="tags-strip">
       <TagBuffs v-for="tag in stripTags" :key="tag" class="players-table-tag-strip-item" :buffs="tagBuffs[tag] ?? []" :label="tag"
+        :class="{'players-table-cell--tag-empty': isEmpty(tag)}"
         :score="tagDetail(tag).score" :fleet="tagDetail(tag).fleet" :title="tagBuffs[tag] || tagDetail(tag).score || tagDetail(tag).fleet ? undefined : $t(tag)">
         <Tag :tag="(tag as CardTag)" size="small" type="secondary" />
-        <span :class="['players-table-tag-strip-count', {'players-table-tag-strip-count--zero': tagDetail(tag).count === 0}]">{{ tagDetail(tag).count }}</span>
+        <span :class="['players-table-tag-strip-count', {'players-table-tag-strip-count--zero': tagDetail(tag).count === 0}]">{{ tagDetail(tag).count || '·' }}</span>
         <span v-if="tagDetail(tag).discount > 0" class="players-table-discount" :data-test="'discount-' + tag">-{{ tagDetail(tag).discount }}</span>
         <span v-if="tagDetail(tag).rebate" class="players-table-rebate" :data-test="'rebate-' + tag">+{{ tagDetail(tag).rebate }}</span>
       </TagBuffs>
@@ -222,7 +223,7 @@ export default defineComponent({
   methods: {
     isEmpty(tag: InterfaceTagsType): boolean {
       const detail = this.tagDetail(tag);
-      return !detail.count && !detail.discount && !detail.rebate && !detail.substitution && !detail.score && !detail.fleet && !this.tagBuffs[tag];
+      return !detail.count && !detail.fleet;
     },
     tagDetail(tag: InterfaceTagsType): TagDetail {
       // Every visible column has an entry – the columns come from the same order

@@ -3,6 +3,7 @@
   <a name="board" class="player-home-anchor hotkey-target"></a>
   <BoardTabs :game="game" :players="players" :tileView="tileView" :reservedMarsHeight="reservedMarsHeight" @toggleTileView="$emit('toggleTileView')">
     <template #mars>
+      <EpicBoardLauncher v-if="isEpicOval(game)" :game="game" />
       <Teleport :to="boardZoomTarget ?? 'body'" :disabled="boardZoomTarget === undefined || zoomBoard !== 'mars'">
         <Board ref="columnMars" class="board-cont--zoomable" @click="onBoardClick($event, 'mars')" :spaces="game.spaces" :expansions="game.gameOptions.expansions" :venusScaleLevel="game.venusScaleLevel"
           :boardName="game.gameOptions.boardName" :globalParameters="game.gameOptions.globalParameters"
@@ -45,6 +46,8 @@ import {defineComponent, markRaw, ref} from 'vue';
 import type {PropType} from 'vue';
 import type {ComponentPublicInstance} from 'vue';
 import CanonicalGameBoardView from '@/client/components/GameBoardView.vue';
+import EpicBoardLauncher from '@/client/components/epic/EpicBoardLauncher.vue';
+import {isEpicOval} from '@/client/components/epic/epicOval';
 import BoardTabs from '@/client/wrybit/visuals/boardTabs/BoardTabs.vue';
 import Board from '@/client/wrybit/visuals/Board.vue';
 import MoonBoard from '@/client/wrybit/expansions/moon/MoonBoard.vue';
@@ -70,7 +73,7 @@ export default defineComponent({
   name: 'GameBoardView',
   extends: CanonicalGameBoardView,
   emits: ['toggleTileView'],
-  components: {BoardTabs, Board, ColoniesBoard, TurmoilBoard, MoonBoard, PlanetsBoard, DeltaBoard, Milestones, Awards, BoardZoomModal, PlacementBanner},
+  components: {BoardTabs, Board, EpicBoardLauncher, ColoniesBoard, TurmoilBoard, MoonBoard, PlanetsBoard, DeltaBoard, Milestones, Awards, BoardZoomModal, PlacementBanner},
   props: {
     viewer: {type: Object as PropType<PublicPlayerModel>, default: undefined},
   },
@@ -98,6 +101,7 @@ export default defineComponent({
     },
   },
   methods: {
+    isEpicOval,
     nativePlacementDescription,
     registerZoomSurface() {
       this.unregisterZoom?.();

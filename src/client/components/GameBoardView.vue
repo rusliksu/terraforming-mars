@@ -1,6 +1,7 @@
 <!-- Common widgets between player and spectator views -->
 <template>
   <a name="board" class="player-home-anchor hotkey-target"></a>
+  <EpicBoardLauncher v-if="isEpicOval(game)" :game="game" />
   <Board
     :spaces="game.spaces"
     :expansions="game.gameOptions.expansions"
@@ -66,6 +67,8 @@ import {GameModel} from '@/common/models/GameModel';
 import {PublicPlayerModel} from '@/common/models/PlayerModel';
 import {SpaceId} from '@/common/Types';
 import Board from '@/client/components/Board.vue';
+import EpicBoardLauncher from '@/client/components/epic/EpicBoardLauncher.vue';
+import {isEpicOval} from '@/client/components/epic/epicOval';
 import DeltaProjectBoard from '@/client/components/delta/DeltaProjectBoard.vue';
 import Milestones from '@/client/components/Milestones.vue';
 import Awards from '@/client/components/Awards.vue';
@@ -97,6 +100,7 @@ export default defineComponent({
   emits: ['toggleTileView'],
   components: {
     Board,
+    EpicBoardLauncher,
     DeltaProjectBoard,
     Milestones,
     Awards,
@@ -108,6 +112,7 @@ export default defineComponent({
     HighOrbitMarket,
   },
   methods: {
+    isEpicOval,
     highlightSpace(spaceId: SpaceId) {
       scrollToSpace(spaceId);
 

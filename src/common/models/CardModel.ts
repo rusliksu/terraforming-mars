@@ -1,6 +1,6 @@
 import {EffectCategory} from '../assembler/EffectCategory';
 import {Units} from '../Units';
-import {CardImpactLine} from './CardImpact';
+import {CardImpactLine, CardImpactResource} from './CardImpact';
 import {ProjectPriceChange, ProjectRebate} from '../cards/CardRebates';
 import {CardName} from '../cards/CardName';
 import {CardResource} from '../CardResource';
@@ -50,13 +50,58 @@ export interface AssembledCardInfo {
     costAdjust?: number;
 }
 
-/** A known change to the player's stock on play, including mandatory losses. */
-export type ProjectStockChange = {source: CardName, resource: Resource, amount: number};
+/** A change to a standard resource after the selected project is paid for. */
+export type ProjectStockChange = {
+    source: string;
+    resource: Resource;
+    amount: number;
+    /** Amounts that depend on the currencies used in the payment form. */
+    afterPayment?: 'limited' | 'energy' | {floaters: number, per: number, cap?: number};
+    rebate?: true;
+};
+
+/** Visible player-board changes. Production, card resources and points are never spendable stock. */
+export type ProjectBoardChange = {
+    kind: 'production' | 'tag' | 'tr' | 'cardVp' | 'hand' | 'cities' | 'colonies' | 'fleets' | 'tradeDiscount' | 'tradeOffset' |
+        'influence' | 'corruption' | 'underground' | 'steelValue' | 'titaniumValue' | 'token' | 'discount' | 'protection' |
+        'active' | 'automated' | 'event';
+    amount: number;
+    before?: number;
+    resource?: Resource | CardResource;
+    tag?: Tag | 'none';
+    source?: string;
+    afterPayment?: ProjectStockChange['afterPayment'];
+};
+
+/** One possible outcome of a later decision, never part of the payment budget. */
+export type ProjectOutcome = {
+    label?: string;
+    description?: string;
+    amounts: ReadonlyArray<{
+        resource: CardImpactResource | 'any' | 'corruption' | 'payment';
+        amount: number;
+        source?: string;
+        upTo?: true;
+        production?: true;
+    }>;
+};
+
+export type ProjectChoice = {
+    source: string;
+    outcomes: ReadonlyArray<ProjectOutcome>;
+    count?: number;
+    /** This follow-up action is offered only if payment leaves enough stock. */
+    maxPayment?: {resource: Resource, amount: number};
+    /** Each entry is a possible bonus, not a mutually exclusive alternative. */
+    conditional?: true;
+};
 
 export interface CardModel {
     impact?: ReadonlyArray<CardImpactLine>;
     /** Private project selection only. Kept separate from payment and price changes. */
     stockChanges?: ReadonlyArray<ProjectStockChange>;
+    stockChoices?: ReadonlyArray<ProjectChoice>;
+    boardChanges?: ReadonlyArray<ProjectBoardChange>;
     /** Private project selection only. The amount due remains `calculatedCost`. */
     playCost?: {
         base: number;

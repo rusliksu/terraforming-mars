@@ -62,6 +62,14 @@ export class CostIndex extends CorporationCard implements ICorporationCard {
       [{resource: Resource.MEGACREDITS, amount: 5}] : [];
   }
 
+  public previewDataChange(player: IPlayer, card: ICard): number {
+    const cost = card.cost ?? 0;
+    if (!this.flipped) {
+      return Math.max(0, cost - this.resourceCount);
+    }
+    return this.getRebatesOnCardPlayed(player, card).length ? -cost : 0;
+  }
+
   public onCardPlayed(player: IPlayer, card: ICard): PlayerInput | undefined {
     const cost = card.cost;
     if (cost === undefined) {

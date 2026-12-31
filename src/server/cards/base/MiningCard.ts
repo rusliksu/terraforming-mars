@@ -71,7 +71,11 @@ export abstract class MiningCard extends Card implements IProjectCard {
       });
   }
 
-  protected spaceSelected(player: IPlayer, space: Space): void {
+  public placementOptions(player: IPlayer) {
+    return this.getAvailableSpaces(player).map((space) => ({space, resources: this.miningResources(space)}));
+  }
+
+  private miningResources(space: Space): Array<Resource> {
     // A standard resource placement bonus can be steel or titanium.
     const anyResource = space.bonus.includes(SpaceBonus.STANDARD_RESOURCE);
     const bonusResources: Array<Resource> = [];
@@ -82,10 +86,14 @@ export abstract class MiningCard extends Card implements IProjectCard {
       bonusResources.push(Resource.TITANIUM);
     }
 
+    return bonusResources;
+  }
+
+  protected spaceSelected(player: IPlayer, space: Space): void {
     player.game.defer(
       new SelectResourceTypeDeferred(
         player,
-        bonusResources,
+        this.miningResources(space),
         'Select a resource to gain 1 unit of production'))
       .andThen((resource) => {
         player.production.add(resource, 1, {log: true});

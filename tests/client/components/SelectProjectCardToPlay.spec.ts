@@ -71,6 +71,79 @@ describe('SelectProjectCardToPlay', () => {
     expect(cards[1].props().card.name).to.eq(CardName.ANTS);
   });
 
+  it('shows only immediate board changes and keeps optional rewards outside the balance', async () => {
+    const name = CardName.PETS;
+    const wrapper = setupCardForPurchase(name, 10, {megacredits: 12, plants: 3}, {
+      cards: [{
+        name, calculatedCost: 10,
+        stockChanges: [{source: CardName.MEAT_INDUSTRY, resource: 'megacredits', amount: 2, rebate: true}],
+        boardChanges: [{kind: 'hand', before: 3, amount: -1}, {kind: 'active', amount: 1}],
+        stockChoices: [{source: CardName.VIRAL_ENHANCERS, outcomes: [
+          {amounts: [{resource: 'plants', amount: 1}]},
+          {amounts: [{resource: 'megacredits', amount: 2, source: CardName.MEAT_INDUSTRY}]},
+        ]}],
+      }],
+    });
+    const tester = new PaymentTester(wrapper);
+    await tester.nextTick();
+    const details = wrapper.get('.payment-details');
+    expect(details.get('[data-test=board-hand] b').text()).eq('2');
+    expect(details.get('[data-test=board-active]').text()).eq('+1');
+    expect(details.get('.payment-choice-heading').text()).contains(CardName.VIRAL_ENHANCERS);
+    expect(details.findAll('.payment-outcome')).has.length(2);
+    expect(details.get('.payment-rebates').text()).contains(CardName.MEAT_INDUSTRY);
+    expect(details.find('[data-test=balance-plants]').exists()).is.false;
+    expect(details.get('[data-test=balance-megacredits]').findAll('td').map((cell) => cell.text())).deep.eq(['12', '−10', '+2', '4']);
+    const toggle = wrapper.get('.payment-details-toggle');
+    expect(toggle.attributes('aria-expanded')).eq('true');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).eq('false');
+    await toggle.trigger('click');
+    expect(toggle.attributes('aria-expanded')).eq('true');
+    tester.expectPayment({megacredits: 10});
+  });
+
+  it('updates Smelting Pods eligibility with the actual steel payment', async () => {
+    const name = CardName.MINE;
+    const wrapper = setupCardForPurchase(name, 4, {megacredits: 10, steel: 5}, {
+      cards: [{
+        name, calculatedCost: 4, boardChanges: [{kind: 'production', resource: 'steel', before: 1, amount: 1}],
+        stockChoices: [{
+          source: CardName.SMELTING_PODS, maxPayment: {resource: 'steel', amount: 1},
+          outcomes: [{amounts: [{resource: 'steel', amount: -4}, {resource: 'heat', amount: 2, production: true}]}, {amounts: []}],
+        }],
+      }],
+    });
+    const tester = new PaymentTester(wrapper);
+    await tester.nextTick();
+    expect(wrapper.find('.payment-choices').exists()).is.false;
+    await tester.clickMinus('steel');
+    expect(wrapper.get('.payment-choices').text()).contains(CardName.SMELTING_PODS);
+    expect(wrapper.get('[data-test=balance-steel] b').text()).eq('4');
+    expect(wrapper.find('[data-test=balance-heat]').exists()).is.false;
+    await tester.clickPlus('steel');
+    expect(wrapper.find('.payment-choices').exists()).is.false;
+    tester.expectPayment({steel: 2, megacredits: 0});
+  });
+
+  it('limits a deferred Pharmacy Union debit to cash left after the payment and direct rebate', async () => {
+    const name = CardName.TARDIGRADES;
+    const wrapper = setupCardForPurchase(name, 4, {megacredits: 4}, {
+      cards: [{
+        name, calculatedCost: 4,
+        stockChanges: [{source: CardName.PHARMACY_UNION, resource: 'megacredits', amount: -4, afterPayment: 'limited'}],
+        playCost: {base: 4, changes: [], rebates: [{source: CardName.PHARMACY_ON_LUNA, resources: [{resource: 'megacredits', amount: 2}]}]},
+      }],
+    });
+    const tester = new PaymentTester(wrapper);
+    await tester.nextTick();
+    expect(wrapper.get('[data-test=balance-megacredits] b').text()).eq('0');
+    expect(wrapper.get('.payment-rebates').text()).contains(CardName.PHARMACY_ON_LUNA);
+    expect(wrapper.get('.payment-effects').text()).contains(CardName.PHARMACY_UNION);
+    expect(wrapper.get('.payment-effects').text()).contains('−2');
+    tester.expectPayment({megacredits: 4});
+  });
+
   it('updates the balance after rebates but collects the entire cost', async () => {
     const wrapper = setupCardForPurchase(CardName.DEIMOS_DOWN, 26, {megacredits: 48, titanium: 3}, {
       cards: [{name: CardName.DEIMOS_DOWN, calculatedCost: 26, playCost: {

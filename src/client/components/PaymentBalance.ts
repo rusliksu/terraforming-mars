@@ -2,7 +2,7 @@ import {Ledger} from '@/client/components/PaymentLedger';
 import {CardName} from '@/common/cards/CardName';
 import {Payment} from '@/common/inputs/Payment';
 import {SpendableResource} from '@/common/inputs/Spendable';
-import {CardModel} from '@/common/models/CardModel';
+import {CardModel, ProjectStockChange} from '@/common/models/CardModel';
 import {ALL_RESOURCES, Resource} from '@/common/Resource';
 import {Units} from '@/common/Units';
 
@@ -35,9 +35,15 @@ export function rebatesByResource(card: CardModel): Map<Resource, Map<string, nu
   return rebates;
 }
 
+export function floaterGain(basis: Extract<ProjectStockChange['afterPayment'], object>, spent: number): number {
+  const count = Math.floor(Math.max(0, basis.floaters - spent) / basis.per);
+  return basis.cap === undefined ? count : Math.min(basis.cap, count);
+}
+
 /** Collects stock changes and rebates for the selected project, including non-payment resources. */
-function projectBalanceChanges(card: CardModel, stock: Units): Array<ProjectBalanceChange> {
+function projectBalanceChanges(card: CardModel, stock: Units, payment: Payment, energyUsed: number): Array<ProjectBalanceChange> {
   const changes: Array<ProjectBalanceChange> = [];
+  const rebates = rebatesByResource(card);
   function add(unit: Resource, amount: number, source: string, rebate = false) {
     changes.push({unit, amount, source, stock: stock[unit], rebate});
   }
@@ -48,10 +54,29 @@ function projectBalanceChanges(card: CardModel, stock: Units): Array<ProjectBala
       add(unit, -reserved, card.name);
     }
   }
-  for (const {resource, amount, source} of card.stockChanges ?? []) {
-    add(resource, amount, source);
+  for (const {resource, amount, source, afterPayment, rebate} of card.stockChanges ?? []) {
+    let value = amount;
+    if (afterPayment === 'energy') {
+      value = Math.sign(amount) * Math.max(0, stock.energy - payment.energy - energyUsed);
+    } else if (afterPayment === 'limited') {
+      let remaining = stock[resource] - payment[resource] - (card.reserveUnits?.[resource] ?? 0);
+      if (source === CardName.PHARMACY_UNION) {
+        // The disease is added by a deferred action after direct card-play rebates.
+        for (const reward of rebates.get(resource)?.values() ?? []) {
+          remaining += reward;
+        }
+        remaining += changes.filter((change) => change.unit === resource && change.source === card.name && change.amount > 0)
+          .reduce((total, change) => total + change.amount, 0);
+      }
+      value = -Math.min(-amount, Math.max(0, remaining));
+    } else if (afterPayment) {
+      value = floaterGain(afterPayment, payment.floaters + payment.anyFloaters);
+    }
+    if (value) {
+      add(resource, value, source, rebate);
+    }
   }
-  for (const [resource, sources] of rebatesByResource(card)) {
+  for (const [resource, sources] of rebates) {
     for (const [source, amount] of sources) {
       add(resource, amount, source, true);
     }
@@ -86,8 +111,8 @@ function heatPayment(stock: ProjectStock | undefined, payment: Payment, ledger: 
 /** Payment units come first in control order. Other changes belong only in the project breakdown. */
 export function paymentBalances(units: ReadonlyArray<SpendableResource>, ledger: Ledger, payment: Payment,
   card?: CardModel, stock?: ProjectStock): Array<PaymentBalance> {
-  const changes = card && stock ? projectBalanceChanges(card, stock) : [];
   const heat = heatPayment(stock, payment, ledger);
+  const changes = card && stock ? projectBalanceChanges(card, stock, payment, heat?.energyUsed ?? 0) : [];
   const resources = new Set(units);
   if (heat?.energyUsed) {
     resources.add('energy');

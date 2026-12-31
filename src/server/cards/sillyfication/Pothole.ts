@@ -40,9 +40,12 @@ export class Pothole extends Card implements IProjectCard {
     return this.cityOwners(player).some((p) => p.canHaveProductionReduced(Resource.MEGACREDITS, 1, player));
   }
 
+  public eligibleTargets(player: IPlayer): Array<IPlayer> {
+    return this.cityOwners(player).filter((p) => p.canHaveProductionReduced(Resource.MEGACREDITS, 1, player));
+  }
+
   public override bespokePlay(player: IPlayer) {
-    const targets = this.cityOwners(player)
-      .filter((p) => p.canHaveProductionReduced(Resource.MEGACREDITS, 1, player));
+    const targets = this.eligibleTargets(player);
     if (targets.length === 0) {
       return undefined;
     }

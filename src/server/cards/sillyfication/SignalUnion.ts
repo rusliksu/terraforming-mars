@@ -72,6 +72,10 @@ export class SignalUnion extends CorporationCard implements ICorporationCard, IA
     return this.flipped ? [Tag.EARTH] : [Tag.MARS];
   }
 
+  public willFlip(marsTags: number): boolean {
+    return !this.flipped && marsTags > 0 && this.marsTagsThisGeneration + marsTags >= 2;
+  }
+
   public onCardPlayed(player: IPlayer, card: ICard): PlayerInput | undefined {
     if (this.flipped) {
       return undefined;

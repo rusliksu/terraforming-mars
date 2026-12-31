@@ -33,6 +33,12 @@ export class SuitableInfrastructure extends PreludeCard {
 
   private readonly oncePerAction = new OncePerAction();
 
+  public previewProductionReward(player: IPlayer): number {
+    const game = player.game;
+    return this.oncePerAction.isAvailable(game) && game.activePlayer === player &&
+      (game.phase === Phase.ACTION || game.phase === Phase.PRELUDES) ? 2 : 0;
+  }
+
   public onProductionGain(player: IPlayer, _resource: Resource, amount: number) {
     const game = player.game;
     if (game.activePlayer.id !== player.id || amount <= 0) {
@@ -47,4 +53,3 @@ export class SuitableInfrastructure extends PreludeCard {
     }
   }
 }
-

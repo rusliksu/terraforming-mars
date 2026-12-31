@@ -38,6 +38,7 @@ import {Microbitic} from '@/server/cards/sillyfication/Microbitic';
 import {GuerillaEcologists} from '@/server/cards/underworld/GuerillaEcologists';
 import {ViralEnhancers} from '@/server/cards/base/ViralEnhancers';
 import {Manutech} from '@/server/cards/venusNext/Manutech';
+import {PowerPlant} from '@/server/cards/base/PowerPlant';
 import {ImportedGHG} from '@/server/cards/base/ImportedGHG';
 import {OptimalAerobraking} from '@/server/cards/base/OptimalAerobraking';
 import {Payment} from '@/common/inputs/Payment';
@@ -108,7 +109,8 @@ describe('cardImpact', () => {
 
   it('counts immediate Manutech stock once, including track bonuses but excluding optional production', () => {
     const manutech = new Manutech();
-    player.playedCards.push(manutech);
+    // Robotic Workforce can now choose between two different production boxes.
+    player.playedCards.push(manutech, new PowerPlant());
     const gas = new ImportedGHG();
     setTemperature(game, -26);
     const cards = [gas, new Asteroid(), new Insulation(), new RoboticWorkforce()];

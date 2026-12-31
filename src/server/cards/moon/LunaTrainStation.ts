@@ -27,8 +27,8 @@ export class LunaTrainStation extends Card {
 
       metadata: {
         description: 'Requires a logistic rate of 5 or higher. ' +
-        'Increase your M€ production 4 steps. Place this tile on The Moon and raise the logistic rate 1 step. ' +
-        '2 VP FOR EACH ROAD TILE ADJACENT TO THIS TILE.',
+        'Increase your M€ production 4 steps. Place the station on the Moon and raise the logistic rate 1 step. ' +
+        'Anyone placing a tile next to the station gains 1 steel. 2 VP FOR EACH ADJACENT ROAD.',
         cardNumber: 'M15',
         renderData: CardRenderer.builder((b) => {
           b.production((pb) => pb.megacredits(4));

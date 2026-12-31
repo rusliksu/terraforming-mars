@@ -1,6 +1,6 @@
 <template>
   <div :class="klass" :title="$t(description)" data-test="tile">
-    <AdjacencyBonus v-if="aresExtension && tileType !== undefined" :tileType="tileType" />
+    <AdjacencyBonus v-if="tileType !== undefined && (aresExtension || lunarSteel)" :tileType="tileType" />
   </div>
 </template>
 
@@ -8,7 +8,7 @@
 
 import {defineComponent} from 'vue';
 import {SpaceType} from '@/common/boards/SpaceType';
-import {TileType, tileTypeToString} from '@/common/TileType';
+import {LUNAR_STEEL_BONUS_TILES, TileType, tileTypeToString} from '@/common/TileType';
 import {SpaceHighlight, SpaceModel} from '@/common/models/SpaceModel';
 import {TileView} from '@/client/components/board/TileView';
 import AdjacencyBonus from '@/client/components/AdjacencyBonus.vue';
@@ -119,7 +119,8 @@ const descriptions: Record<TileType, string> = {
   [TileType.MOON_MINE]: 'Moon Mine: 1 VP per adjacent road',
   [TileType.MOON_HABITAT]: 'Moon Habitat: 1 VP per adjacent road',
   [TileType.MOON_ROAD]: 'Moon Road: 1 VP',
-  [TileType.LUNA_TRAIN_STATION]: 'Luna Train Station: 2 VP per adjacent road',
+  [TileType.LUNA_MINING_HUB]: 'Luna Mining Hub. 2 VP per adjacent mine. Place a tile next to it to gain 1 steel.',
+  [TileType.LUNA_TRAIN_STATION]: 'Luna Train Station. 2 VP per adjacent road. Place a tile next to it to gain 1 steel.',
   [TileType.LUNAR_MINE_URBANIZATION]: 'Luna Mine Urbanization: counts as both a colony and a mine tile.',
 
   [TileType.WETLANDS]: 'Wetlands: counts as an ocean and a greenery. Does not count toward 9 oceans.',
@@ -158,6 +159,9 @@ export default defineComponent({
   computed: {
     tileType(): TileType | undefined {
       return this.space.tileType;
+    },
+    lunarSteel(): boolean {
+      return this.tileView === 'show' && this.tileType !== undefined && LUNAR_STEEL_BONUS_TILES.has(this.tileType);
     },
     spaceType(): SpaceType {
       return this.space.spaceType;

@@ -2,7 +2,7 @@
   <div :class="tiles">
     <div v-if="symbols.length > 0" :class="symbols">
     </div>
-    <AdjacencyBonus v-if="item.isAres" :tileType="item.tile" />
+    <AdjacencyBonus v-if="item.isAres || lunarSteel" :tileType="item.tile" />
   </div>
 </template>
 
@@ -10,7 +10,7 @@
 
 import {defineComponent} from 'vue';
 import {ICardRenderTile} from '@/common/cards/render/Types';
-import {TileType} from '@/common/TileType';
+import {LUNAR_STEEL_BONUS_TILES, TileType} from '@/common/TileType';
 import AdjacencyBonus from '@/client/components/AdjacencyBonus.vue';
 
 type Classes = {
@@ -223,8 +223,12 @@ export default defineComponent({
     AdjacencyBonus,
   },
   computed: {
+    lunarSteel(): boolean {
+      return LUNAR_STEEL_BONUS_TILES.has(this.item.tile);
+    },
     tiles(): ReadonlyArray<string> {
       const classes: string[] = ['card-tile'];
+      if (this.lunarSteel) classes.push('card-tile-lunar-steel');
       if (this.item.hasSymbol) {
         classes.push('card-tile-canvas');
       }
@@ -250,4 +254,15 @@ export default defineComponent({
 });
 
 </script>
+
+<style scoped lang="less">
+.card-tile-lunar-steel {
+  position: relative;
+  .adjacency-bonuses.width--1 {
+    bottom: 0;
+    right: -1px;
+    margin: 0;
+  }
+}
+</style>
 

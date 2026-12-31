@@ -75,12 +75,14 @@
             </label>
             <span class="map-editor-early-testing" v-i18n>(Early testing &mdash; not finished)</span>
           </legend>
+          <button v-if="epicOutline" type="button" data-test="epic-tracks" @click="applyEpicTracks" v-i18n>Apply EPIC tracks and ocean requirements</button>
           <template v-if="customParams">
+            <div v-if="params.oceans.requirementMultiplier === 2" v-i18n>Ocean requirements on cards: ×2</div>
             <div v-for="key in trackKeys" :key="key" class="map-editor-track">
               <strong>{{ key }}</strong>
               min <input type="number" v-model.number="params[key].min">
               max <input type="number" v-model.number="params[key].max">
-              step <input type="number" v-model.number="params[key].step" min="1">
+              step <input type="number" v-model.number="params[key].step" :min="key === 'oxygen' ? 0.5 : 1" :step="key === 'oxygen' ? 0.5 : 1">
               <div v-for="(bonus, i) in params[key].bonuses" :key="i" class="map-editor-bump">
                 @<input type="number" v-model.number="bonus.value">
                 <i class="map-editor-bump-icon" :class="'map-editor-bump-icon--' + bonus.kind" :title="bonus.kind"></i>
@@ -207,7 +209,8 @@ import {SpaceBonus} from '@/common/boards/SpaceBonus';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {milestoneNames, MilestoneName} from '@/common/ma/MilestoneName';
 import {awardNames, AwardName} from '@/common/ma/AwardName';
-import {DEFAULT_GLOBAL_PARAMETERS, GlobalParametersConfig, ParameterBonus} from '@/common/GlobalParameterConfig';
+import {hasEpicOutline} from '@/client/components/epic/epicOval';
+import {DEFAULT_GLOBAL_PARAMETERS, EPIC_OVAL_PARAMETERS, GlobalParametersConfig, ParameterBonus} from '@/common/GlobalParameterConfig';
 import {
   CustomBoardDefinition,
   CustomSpaceDef,
@@ -232,7 +235,7 @@ type EditableParams = {
   temperature: EditableTrack,
   oxygen: EditableTrack,
   venus: EditableTrack,
-  oceans: {max: number},
+  oceans: GlobalParametersConfig['oceans'],
   heatForTemperature: number,
 };
 
@@ -245,7 +248,7 @@ function toEditableParams(config: GlobalParametersConfig): EditableParams {
     temperature: track(config.temperature),
     oxygen: track(config.oxygen),
     venus: track(config.venus),
-    oceans: {max: config.oceans.max},
+    oceans: {...config.oceans},
     heatForTemperature: config.heatForTemperature,
   };
 }
@@ -262,7 +265,7 @@ function toParametersConfig(p: EditableParams): GlobalParametersConfig {
     temperature: track(p.temperature),
     oxygen: track(p.oxygen),
     venus: track(p.venus),
-    oceans: {max: p.oceans.max},
+    oceans: {...p.oceans},
     heatForTemperature: p.heatForTemperature,
   };
 }
@@ -402,6 +405,9 @@ export default defineComponent({
         }
       }
       return out;
+    },
+    epicOutline(): boolean {
+      return hasEpicOutline(this.rows, this.definition.spaces);
     },
     definition(): CustomBoardDefinition {
       const spaces: Array<CustomSpaceDef> = [];
@@ -590,6 +596,11 @@ export default defineComponent({
       } catch (e) {
         this.loadError = e instanceof Error ? e.message : String(e);
       }
+    },
+    applyEpicTracks(): void {
+      const {temperature, oxygen, oceans} = toEditableParams(EPIC_OVAL_PARAMETERS);
+      this.params = {...this.params, temperature, oxygen, oceans};
+      this.customParams = true;
     },
     loadCode(): void {
       this.loadError = '';

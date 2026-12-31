@@ -2,6 +2,7 @@ import {IGame} from '../IGame';
 import {IPlayer} from '../IPlayer';
 import {tuningOf} from './aiTuning';
 import {remainingProductionPhases} from './gameProgress';
+import {globalParametersOf} from './globalParameters';
 
 /**
  * Three-phase plan of strong human players (aiTuning.ts phasePlan):
@@ -53,7 +54,7 @@ export function openingBrakeCost(player: IPlayer, frozen: OpeningContext, raised
     return 0;
   }
   const exempt = frozen.ownGreeneries === undefined || frozen.ownGreeneries < 1 || frozen.oxygen === undefined ? 0 : Math.min(
-    Math.max(0, player.game.getOxygenLevel() - frozen.oxygen),
+    Math.max(0, (player.game.getOxygenLevel() - frozen.oxygen) / globalParametersOf(player.game).oxygen.step),
     Math.max(0, Math.min(FREE_GREENERIES, player.game.board.getGreeneries(player).length) - Math.min(FREE_GREENERIES, frozen.ownGreeneries)));
   return OPENING_BRAKE_PER_STRENGTH * strength * Math.max(0, raised - exempt);
 }

@@ -13,11 +13,16 @@ import {IProjectCard} from '../IProjectCard';
 export abstract class InequalityRequirement extends CardRequirement {
   public abstract getScore(player: IPlayer, card: IProjectCard): number;
 
+  protected getRequiredCount(_player: IPlayer): number {
+    return this.count;
+  }
+
   public satisfies(player: IPlayer, card: IProjectCard): boolean {
     const score = this.getScore(player, card);
+    const count = this.getRequiredCount(player);
     if (this.max) {
-      return score <= this.count;
+      return score <= count;
     }
-    return score >= this.count;
+    return score >= count;
   }
 }

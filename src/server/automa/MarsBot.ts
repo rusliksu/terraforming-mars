@@ -346,7 +346,7 @@ export class MarsBot implements IMarsBot {
     }
     const before = this.game.getTemperature();
     this.game.increaseTemperature(this.player, taken as 1 | 2);
-    const raised = (this.game.getTemperature() - before) / 2;
+    const raised = (this.game.getTemperature() - before) / this.game.parameters.temperature.step;
     this.temperatureRaises += raised;
     this.game.log('${0} raises temperature ${1} step(s)', (b) => b.player(this.player).number(raised));
   }
@@ -382,7 +382,7 @@ export class MarsBot implements IMarsBot {
     const game = this.game;
     const intercepts = (parameter: GlobalParameter) => allowCorpIntercept && this.interceptsParameterRaise(parameter);
     const parameters: Array<{message: string, remaining: number, raise: () => boolean}> = [
-      {message: 'MarsBot (${0}): raises the oxygen, furthest from completion', remaining: game.max.oxygen - game.getOxygenLevel(), raise: () => {
+      {message: 'MarsBot (${0}): raises the oxygen, furthest from completion', remaining: (game.max.oxygen - game.getOxygenLevel()) / game.parameters.oxygen.step, raise: () => {
         if (game.getOxygenLevel() >= game.max.oxygen) {
           return false;
         }
@@ -402,7 +402,7 @@ export class MarsBot implements IMarsBot {
         }
         return true;
       }},
-      {message: 'MarsBot (${0}): raises the temperature, furthest from completion', remaining: (game.max.temperature - game.getTemperature()) / 2, raise: () => {
+      {message: 'MarsBot (${0}): raises the temperature, furthest from completion', remaining: (game.max.temperature - game.getTemperature()) / game.parameters.temperature.step, raise: () => {
         if (game.getTemperature() >= game.max.temperature) {
           return false;
         }

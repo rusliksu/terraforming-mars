@@ -6,7 +6,6 @@ import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
 import {IPlayer} from '../../IPlayer';
 import {PlaceGreeneryTile} from '../../deferredActions/PlaceGreeneryTile';
-import * as constants from '../../../common/constants';
 
 export class AssistedGrowthPlants extends Card implements IProjectCard {
   constructor() {
@@ -33,7 +32,7 @@ export class AssistedGrowthPlants extends Card implements IProjectCard {
   // Ativation's temperature/oxygen-maxed checks).
   public override bespokeCanPlay(player: IPlayer): boolean {
     const game = player.game;
-    return game.getOxygenLevel() >= constants.MAX_OXYGEN_LEVEL &&
+    return game.getOxygenLevel() >= game.max.oxygen &&
       game.board.getAvailableSpacesForGreenery(player).length > 0;
   }
 

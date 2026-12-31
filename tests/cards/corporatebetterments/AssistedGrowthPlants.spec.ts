@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {EPIC_OVAL_PARAMETERS} from '@/common/GlobalParameterConfig';
 import {AssistedGrowthPlants} from '../../../src/server/cards/corporatebetterments/AssistedGrowthPlants';
 import {Inventrix} from '../../../src/server/cards/corporation/Inventrix';
 import {TestPlayer} from '../../TestPlayer';
@@ -16,6 +17,14 @@ describe('AssistedGrowthPlants', () => {
   beforeEach(() => {
     card = new AssistedGrowthPlants();
     [game, player] = testGame(2);
+  });
+
+  it('checks the actual EPIC track limits', () => {
+    [game, player] = testGame(2, {globalParameters: EPIC_OVAL_PARAMETERS});
+    setOxygenLevel(game, 14.5);
+    expect(card.canPlay(player)).is.false;
+    setOxygenLevel(game, 15);
+    expect(card.canPlay(player)).is.true;
   });
 
   it('requires oxygen at maximum', () => {

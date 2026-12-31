@@ -4,6 +4,7 @@ import {clearPlayerTunings, setPlayerTuning} from '../../src/server/ai/aiTuning'
 import {relativeValue, valuationContext} from '../../src/server/ai/stateValue';
 import {Resource} from '../../src/common/Resource';
 import {gamePhase, openingBrakeCost} from '../../src/server/ai/phasePlan';
+import {EPIC_OVAL_PARAMETERS} from '../../src/common/GlobalParameterConfig';
 
 // Games vs a strong human (2026-10-16, 129 : 197 and 120 : 186): the AI terraformed fast with M€ production 1–5
 // until generation 5–10, the human built income and cards first. phasePlan values production higher in the first third.
@@ -56,5 +57,16 @@ describe('AI three-phase plan (income first)', () => {
     const frozen = valuationContext(game, player);
     game.addGreenery(player, game.board.getAvailableSpacesForGreenery(player)[0]);
     expect(openingBrakeCost(player, frozen, 1)).to.be.greaterThan(0);
+  });
+
+  it('exempts oxygen raised by half-percent steps on the oval', () => {
+    const [game, player] = testGame(2, {globalParameters: EPIC_OVAL_PARAMETERS});
+    game.generation = 2;
+    setPlayerTuning(player.id, 'phase1');
+    game.addGreenery(player, game.board.getAvailableSpacesForGreenery(player)[0]);
+    const frozen = valuationContext(game, player);
+    game.addGreenery(player, game.board.getAvailableSpacesForGreenery(player)[0]);
+    expect(game.getOxygenLevel()).eq(1);
+    expect(openingBrakeCost(player, frozen, 1)).eq(0);
   });
 });

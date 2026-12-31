@@ -173,6 +173,8 @@ export const tileTypeToString: Record<TileType, string> = {
   [TileType.PERSEVERANCE_LANDING]: CardName.PERSEVERANCE_LANDING,
 } as const;
 
+// Each neighboring lunar station or mining hub pays steel to the player placing a new tile.
+export const LUNAR_STEEL_BONUS_TILES = new Set([TileType.LUNA_MINING_HUB, TileType.LUNA_TRAIN_STATION]);
 export const HAZARD_TILES = new Set([TileType.DUST_STORM_MILD, TileType.DUST_STORM_SEVERE, TileType.EROSION_MILD, TileType.EROSION_SEVERE]);
 // Harbor Borealis (Rob Antilles) is placed over a plain ocean tile, same "upgradeable ocean"
 // placement rule as Ocean City/Ocean Farm/Ocean Sanctuary/New Holland. Unlike those, its printed

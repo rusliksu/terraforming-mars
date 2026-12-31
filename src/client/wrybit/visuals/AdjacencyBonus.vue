@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import {computed, ComputedRef} from 'vue';
-import {TileType} from '@/common/TileType';
+import {LUNAR_STEEL_BONUS_TILES, TileType} from '@/common/TileType';
 
 const tileToSuffix: Partial<Record<TileType, Array<string>>> = {
   [TileType.BIOFERTILIZER_FACILITY]: ['plant', 'microbe'],
@@ -43,6 +43,9 @@ const props = defineProps<{
 }>();
 
 const bonus: ComputedRef<Array<string>> = computed(() => {
+  if (LUNAR_STEEL_BONUS_TILES.has(props.tileType)) {
+    return ['steel'];
+  }
   return tileToSuffix[props.tileType] ?? [];
 });
 

@@ -272,11 +272,23 @@ describe('Fan card captions', () => {
     wrapper.unmount();
   });
 
+  it('distinguishes the steel for new neighbors from the points for adjacent roads', () => {
+    const card = getCardOrThrow(CardName.LUNA_TRAIN_STATION);
+    const wrapper = mount(Card, {...globalConfig, props: {card: {name: card.name}}});
+    const text = wrapper.get('.card-content').text();
+    expect(text).contains('Anyone placing a tile next to it gains 1 steel.');
+    expect(text).contains('2 VP per adjacent road.');
+    expect(wrapper.findAll('.card-tile .board-space-bonus--steel')).to.have.lengthOf(1);
+    expect(compactFanCard(card)?.helpText).contains('Anyone placing a tile next to the station gains 1 steel.');
+    wrapper.unmount();
+  });
+
   it('keeps exceptions to normal placement and scoring on the face', () => {
     const trees = mount(Card, {...globalConfig, props: {card: {name: CardName.SYNTHETIC_GARGANTUA_TREES}}});
     expect(trees.get('.card-content').text()).contains('raise oxygen 1 step.');
     const hub = mount(Card, {...globalConfig, props: {card: {name: CardName.LUNA_MINING_HUB}}});
     expect(hub.get('.card-content').text()).contains('2 VP per adjacent mine.');
+    expect(hub.findAll('.card-tile .board-space-bonus--steel')).to.have.lengthOf(1);
     expect(hub.find('.card-requirements').exists()).is.true;
     expect(hub.get('.card-content').text()).not.contains('Requires a mining rate');
     expect(compactFanCard(getCardOrThrow(CardName.LUNA_MINING_HUB))?.helpText).contains('Requires a mining rate');

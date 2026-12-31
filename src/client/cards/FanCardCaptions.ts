@@ -92,7 +92,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
       points: '2 VP per adjacent mine.',
     },
     [CardName.LUNA_TRAIN_STATION]: {
-      description: 'Raise M€ production 4. Place this tile on the Moon and raise logistics 1. Score 2 VP per adjacent road.',
+      description: 'Place the station on the Moon. M€ production +4, logistics +1. Anyone placing a tile next to it gains 1 steel. Score 2 VP per adjacent road.',
     },
     [CardName.COLONIST_SHUTTLES]: {description: 'Raise the habitat rate 1 step and gain 2 M€ per lunar habitat.'},
     [CardName.LUNAR_DUST_PROCESSING_PLANT]: {effect: 'Effect: Gain 1 steel when anyone builds a lunar road.'},

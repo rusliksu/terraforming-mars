@@ -39,7 +39,7 @@ import {PlayerId, SpaceId} from '../../common/Types';
 import {runId} from '../utils/server-ids';
 import {cardsToModel, coloniesToModel} from './ModelUtils';
 import {toName} from '../../common/utils/utils';
-import {MAX_MILESTONES} from '../../common/constants';
+import {FANMADE_CATALOG_REVISION, MAX_MILESTONES} from '../../common/constants';
 import {getOceanPlacementContext} from './OceanPlacementContext';
 import {projectFinalGreenery} from './finalGreeneryPresentation';
 import {AstraMechanica} from '../cards/promo/AstraMechanica';
@@ -52,7 +52,6 @@ import {providerId} from '@/server/server/auth/AuthUser';
 type Viewer = 'self' | 'opponent' | 'spectator';
 
 export class Server {
-  private static readonly FANMADE_CATALOG_REVISION = 'fanmade:epic-giga-v1';
   private static readonly inputIds = new WeakMap<PlayerInput, string>();
 
   private static getWaitingForId(input: PlayerInput | undefined): string | undefined {
@@ -72,7 +71,7 @@ export class Server {
   }): SimpleGameModel {
     return {
       automationCompatibility: getAutomationCompatibility(game.gameOptions),
-      fanmadeCatalogRevision: Server.FANMADE_CATALOG_REVISION,
+      fanmadeCatalogRevision: FANMADE_CATALOG_REVISION,
       astraMechanicaReplayTargetExclusions: AstraMechanica.UNUSABLE_CARDS,
       activePlayer: game.activePlayer.color,
       botPlayers: options?.botPlayers,
@@ -115,7 +114,7 @@ export class Server {
 
     return {
       automationCompatibility: getAutomationCompatibility(game.gameOptions),
-      fanmadeCatalogRevision: Server.FANMADE_CATALOG_REVISION,
+      fanmadeCatalogRevision: FANMADE_CATALOG_REVISION,
       astraMechanicaReplayTargetExclusions: AstraMechanica.UNUSABLE_CARDS,
       aresData: game.aresData,
       awards: this.getAwards(game),

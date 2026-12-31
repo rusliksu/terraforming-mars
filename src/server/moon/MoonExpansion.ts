@@ -109,6 +109,10 @@ export class MoonExpansion {
       space.bonus.forEach((spaceBonus) => {
         game.grantSpaceBonus(player, spaceBonus);
       });
+      if (space.spaceType !== SpaceType.COLONY &&
+          moonData.moon.getAdjacentSpaces(space).some((adjacent) => adjacent.tile?.tileType === TileType.LUNA_MINING_HUB)) {
+        player.stock.add(Resource.STEEL, 1, {log: true});
+      }
     }
 
     MoonExpansion.logTilePlacement(player, space, tile.tileType);
@@ -261,53 +265,11 @@ export class MoonExpansion {
    * Reservation units adjusted for cards in a player's hand that might reduce or eliminate these costs.
    */
   public static adjustedReserveCosts(player: IPlayer, card: IProjectCard | IStandardProjectCard) : Units {
-    // This is a bit hacky and uncoordinated only because this returns early when there's a moon card with LTF Privileges
-    // even though the heat component below could be considered (and is, for LocalHeatTrapping.)
-
     if (player.tableau.has(CardName.LTF_PRIVILEGES) && card.tags.includes(Tag.MOON)) {
       return Units.EMPTY;
     }
 
-    const reserveUnits: Units = card.reserveUnits || Units.EMPTY;
-
-    const heat = reserveUnits.heat || 0;
-    const plants = reserveUnits.plants || 0;
-    let steel = reserveUnits.steel || 0;
-    let titanium = reserveUnits.titanium || 0;
-
-    for (const tileBuilt of card.tilesBuilt) {
-      switch (tileBuilt) {
-      case TileType.MOON_HABITAT:
-        if (player.tableau.has(CardName.SUBTERRANEAN_HABITATS)) {
-          // Edge case: Momentum Virium is a space habitat, not a habitat
-          // ON the moon.
-          if (card.name !== CardName.MOMENTUM_VIRIUM_HABITAT) {
-            titanium -= 1;
-          }
-        }
-        break;
-
-      case TileType.MOON_MINE:
-        if (player.tableau.has(CardName.IMPROVED_MOON_CONCRETE)) {
-          titanium -= 1;
-        }
-        break;
-
-      case TileType.MOON_ROAD:
-        if (player.tableau.has(CardName.LUNAR_DUST_PROCESSING_PLANT)) {
-          steel = 0;
-        }
-      }
-    }
-
-    steel = Math.max(steel, 0);
-    titanium = Math.max(titanium, 0);
-    // energy/megacredits pass through unadjusted -- no Moon card reduces those, but they
-    // must still survive this reconstruction (previously dropped here entirely, silently
-    // zeroing e.g. Asteroid Resources' `reserveUnits: {energy: 3}` for this specific
-    // computation -- harmless there since it separately enforces the cost via
-    // `behavior.spend`, but any future feature relying on `reserveUnits` alone would break).
-    return Units.of({steel, titanium, heat, plants, energy: reserveUnits.energy, megacredits: reserveUnits.megacredits});
+    return card.reserveUnits ?? Units.EMPTY;
   }
 
   public static calculateVictoryPoints(player: IPlayer, builder: VictoryPointsBreakdownBuilder): void {

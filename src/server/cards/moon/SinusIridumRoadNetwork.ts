@@ -11,7 +11,7 @@ export class SinusIridumRoadNetwork extends Card {
       name: CardName.SINUS_IRIDUM_ROAD_NETWORK,
       type: CardType.AUTOMATED,
       tags: [Tag.MOON],
-      cost: 15,
+      cost: 17,
 
       behavior: {
         production: {energy: -1, megacredits: 3},
@@ -19,18 +19,16 @@ export class SinusIridumRoadNetwork extends Card {
           roadTile: {},
         },
       },
-      reserveUnits: {steel: 1},
 
       metadata: {
         description: 'Decrease your energy production 1 step and increase your M€ production 3 steps. ' +
-          'Spend 1 steel. ' +
           'Place a road tile on The Moon and raise the logistic rate 1 step.',
         cardNumber: 'M11',
         renderData: CardRenderer.builder((b) => {
           b.production((pb) => {
             pb.energy(-1).nbsp.plus().megacredits(3);
           }).br;
-          b.steel(-1).moonRoad({secondaryTag: AltSecondaryTag.MOON_LOGISTIC_RATE});
+          b.moonRoad({secondaryTag: AltSecondaryTag.MOON_LOGISTIC_RATE});
         }),
       },
     });

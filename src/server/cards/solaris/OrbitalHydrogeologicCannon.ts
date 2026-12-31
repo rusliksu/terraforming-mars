@@ -11,7 +11,7 @@ export class OrbitalHydrogeologicCannon extends ActionCard implements IProjectCa
     super({
       type: CardType.ACTIVE,
       name: CardName.ORBITAL_HYDROGEOLOGIC_CANNON,
-      tags: [Tag.POWER, Tag.SPACE, Tag.GALACTIC],
+      tags: [Tag.RADIATION, Tag.SPACE, Tag.GALACTIC],
       cost: 53,
 
       // Playing this card also costs 3 steps of energy production, in addition to its M€ cost.

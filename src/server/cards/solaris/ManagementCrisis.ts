@@ -25,24 +25,19 @@ export class ManagementCrisis extends Card implements IProjectCard {
   constructor() {
     super({
       cost: 1,
+      victoryPoints: -1,
       tags: [],
       name: CardName.MANAGEMENT_CRISIS,
       type: CardType.EVENT,
 
       requirements: {party: PartyName.BUREAUCRATS},
 
-      behavior: {
-        tr: -1,
-      },
-
       metadata: {
         cardNumber: 'SOL29',
         renderData: CardRenderer.builder((b) => {
           b.text('for the rest of this generation, all opponents may take only 1 action per turn', {size: Size.SMALL, uppercase});
-          b.br;
-          b.minus().tr(1, {digit: true});
         }),
-        description: 'Requires that Bureaucrats are ruling or that you have 2 delegates there. Decrease your TR 1 step.',
+        description: 'Requires that Bureaucrats are ruling or that you have 2 delegates there.',
       },
     });
   }

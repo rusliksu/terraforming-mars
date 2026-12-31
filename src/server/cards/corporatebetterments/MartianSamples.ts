@@ -1,15 +1,14 @@
+import {SelectResource} from '../../inputs/SelectResource';
 import {IProjectCard} from '../IProjectCard';
 import {Tag} from '../../../common/cards/Tag';
 import {Card} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
 import {CardName} from '../../../common/cards/CardName';
 import {IPlayer} from '../../IPlayer';
-import {Resource} from '../../../common/Resource';
 import {SpaceId} from '../../../common/Types';
 import {Space} from '../../boards/Space';
 import {BoardType} from '../../boards/BoardType';
 import {SelectSpace} from '../../inputs/SelectSpace';
-import {GainResourcesDeferred} from '../../deferredActions/GainResourcesDeferred';
 import {LogHelper} from '../../LogHelper';
 import {CardRenderer} from '../render/CardRenderer';
 import {max} from '../Options';
@@ -39,8 +38,8 @@ export class MartianSamples extends Card implements IProjectCard {
         cardNumber: 'CB46',
         renderData: CardRenderer.builder((b) => {
           b.plainText('Place your markers on 3 non-reserved areas. Only you may place tiles there.').br;
-          b.effect('When you place a tile on one of these areas, gain 2 M€.', (eb) => {
-            eb.emptyTile().asterix().startEffect.megacredits(2);
+          b.effect('When you place a tile on one of these areas, gain 1 standard resource of your choice.', (eb) => {
+            eb.emptyTile().asterix().startEffect.wild(1);
           });
         }),
         description: 'Requires 4% oxygen or lower.',
@@ -82,6 +81,9 @@ export class MartianSamples extends Card implements IProjectCard {
       return;
     }
     this.data.splice(idx, 1);
-    cardOwner.game.defer(new GainResourcesDeferred(cardOwner, Resource.MEGACREDITS, {count: 2, log: true}));
+    cardOwner.defer(new SelectResource('Select a standard resource to gain').andThen((resource) => {
+      cardOwner.stock.add(resource, 1, {log: true, from: {card: this}});
+      return undefined;
+    }));
   }
 }

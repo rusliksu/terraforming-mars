@@ -12,21 +12,18 @@ export class OffWorldCityLiving extends Card implements IProjectCard {
       name: CardName.OFF_WORLD_CITY_LIVING,
       type: CardType.AUTOMATED,
       tags: [Tag.CITY, Tag.SPACE],
-      cost: 35,
+      cost: 27,
       victoryPoints: {cities: {}, all: true, per: 3},
 
       behavior: {
-        moon: {habitatRate: 1},
         production: {megacredits: {cities: {where: 'offmars'}}},
       },
 
       metadata: {
-        // Check the card for a clever icon.
-        description: 'Increase your M€ production 1 step per city tile NOT ON MARS. Increase habitat rate 1 step.',
+        description: 'Increase your M€ production 1 step per city tile NOT ON MARS.',
         cardNumber: 'M53',
         renderData: CardRenderer.builder((b) => {
           b.production((pb) => pb.megacredits(1)).slash().city({all, secondaryTag: Tag.SPACE}).br;
-          b.moonHabitatRate().br;
           b.vpText('1 VP for every 3rd city in play.');
         }),
       },

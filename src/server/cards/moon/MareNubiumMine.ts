@@ -12,7 +12,7 @@ export class MareNubiumMine extends Card {
       name: CardName.MARE_NUBIUM_MINE,
       type: CardType.AUTOMATED,
       tags: [Tag.MOON, Tag.BUILDING],
-      cost: 17,
+      cost: 20,
 
       behavior: {
         production: {titanium: 1},
@@ -20,13 +20,11 @@ export class MareNubiumMine extends Card {
           mineTile: {space: NamedMoonSpaces.MARE_NUBIUM},
         },
       },
-      reserveUnits: {titanium: 1},
 
       metadata: {
-        description: 'Spend 1 titanium. Increase your titanium production 1 step. Place a mine ON THE RESERVED AREA and raise the mining rate 1 step.',
+        description: 'Increase your titanium production 1 step. Place a mine ON THE RESERVED AREA and raise the mining rate 1 step.',
         cardNumber: 'M02',
         renderData: CardRenderer.builder((b) => {
-          b.titanium(-1);
           b.production((pb) => pb.titanium(1)).moonMine({secondaryTag: AltSecondaryTag.MOON_MINING_RATE}).asterix();
         }),
       },

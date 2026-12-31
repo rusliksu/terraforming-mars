@@ -62,6 +62,7 @@ export abstract class StandardProjectCard extends Card implements IStandardProje
     for (const playedCard of player.tableau) {
       playedCard.onStandardProject?.(player, this);
     }
+    player.game.triggerForAllCards((owner, card) => card.onStandardProjectByAnyPlayer?.(owner, this, player));
     TurmoilHandler.applyOnStandardProjectEffect(player);
   }
 

@@ -19,37 +19,21 @@ describe('CrescentResearchAssociation', () => {
   });
 
   it('effect', () => {
-    // Cost 14, has a moon tag
-    const mareNectarisMine = new MareNectarisMine();
-    // Cost 14, has no moon tag.
+    const mine = new MareNectarisMine();
     const predators = new Predators();
-
-    // Additional card requirements.
-    player.titanium = 1;
     setOxygenLevel(game, 14);
-
-    player.cardsInHand = [mareNectarisMine, predators];
     player.playedCards.push(card);
+    player.cardsInHand = [mine, predators];
 
-    player.tagsForTest = {moon: 0};
-    player.megaCredits = 14;
-    expect(player.getPlayableCards()).has.members([mareNectarisMine, predators]);
-
-    player.tagsForTest = {moon: 0};
-    player.megaCredits = 13;
-    expect(player.getPlayableCards()).is.empty;
-
-    player.tagsForTest = {moon: 1};
-    player.megaCredits = 13;
-    expect(player.getPlayableCards()).has.members([mareNectarisMine]);
-
-    player.tagsForTest = {moon: 1};
-    player.megaCredits = 12;
-    expect(player.getPlayableCards()).is.empty;
-
-    player.tagsForTest = {moon: 2};
-    player.megaCredits = 12;
-    expect(player.getPlayableCards()).has.members([mareNectarisMine]);
+    for (const moon of [0, 1, 2]) {
+      player.tagsForTest = {moon};
+      expect(player.getCardCost(mine)).eq(17 - moon);
+      expect(player.getCardCost(predators)).eq(14);
+      player.megaCredits = 16 - moon;
+      expect(player.getPlayableCards()).has.members([predators]);
+      player.megaCredits++;
+      expect(player.getPlayableCards()).has.members([mine, predators]);
+    }
   });
 
   it('Discount is doubled on cards with two moon tags', () => {

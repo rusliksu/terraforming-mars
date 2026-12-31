@@ -43,16 +43,13 @@ describe('Cyborgs', () => {
     expect(card.getVictoryPoints(player)).to.eq(1);
   });
 
-  it('Wild tags count as any tag while Cyborgs is in play', () => {
-    const wildCard = fakeCard({tags: [Tag.WILD]});
-
-    expect(player.tags.cardHasTag(wildCard, Tag.SPACE)).is.false;
-    expect(player.tags.cardTagCount(wildCard, Tag.SPACE)).to.eq(0);
-
+  it('uses wild tags for actions, not triggers or end scoring', () => {
+    const wild = fakeCard({tags: [Tag.WILD]});
     player.playedCards.push(card);
-
-    expect(player.tags.cardHasTag(wildCard, Tag.SPACE)).is.true;
-    expect(player.tags.cardHasTag(wildCard, Tag.EARTH)).is.true;
-    expect(player.tags.cardTagCount(wildCard, Tag.SPACE)).to.eq(1);
+    expect(player.tags.count(Tag.SPACE)).eq(1);
+    expect(player.tags.count(Tag.SPACE, 'raw')).eq(0);
+    expect(player.tags.cardHasTag(wild, Tag.SPACE)).is.false;
+    expect(player.tags.cardTagCount(wild, Tag.SPACE)).eq(0);
+    expect(player.tags.cardHasTag(wild, Tag.WILD)).is.true;
   });
 });

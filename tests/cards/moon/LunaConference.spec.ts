@@ -1,3 +1,4 @@
+import {runAllActions} from '../../TestingUtils';
 import {expect} from 'chai';
 import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
@@ -39,8 +40,9 @@ describe('LunaConference', () => {
 
     player.megaCredits = 0;
     card.play(player);
-
-    expect(player.megaCredits).eq(4);
+    runAllActions(game);
+    expect(player.megaCredits).eq(0);
+    expect(player.cardsInHand).to.have.length(0);
 
     spaces[0].tile = {tileType: TileType.MOON_HABITAT};
     spaces[1].tile = {tileType: TileType.MOON_HABITAT};
@@ -48,8 +50,9 @@ describe('LunaConference', () => {
 
     player.megaCredits = 0;
     card.play(player);
-
-    expect(player.megaCredits).eq(6);
+    runAllActions(game);
+    expect(player.megaCredits).eq(0);
+    expect(player.cardsInHand).to.have.length(3);
   });
 });
 

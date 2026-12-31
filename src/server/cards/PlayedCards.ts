@@ -30,6 +30,7 @@ const NO_TAGS = {
   [Tag.CLONE]: 0,
   [Tag.INFRASTRUCTURE]: 0,
   [Tag.GALACTIC]: 0,
+  [Tag.RADIATION]: 0,
 } as const;
 
 /**

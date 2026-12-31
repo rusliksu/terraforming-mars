@@ -274,7 +274,7 @@ describe('Fan card captions', () => {
 
   it('keeps exceptions to normal placement and scoring on the face', () => {
     const trees = mount(Card, {...globalConfig, props: {card: {name: CardName.SYNTHETIC_GARGANTUA_TREES}}});
-    expect(trees.get('.card-content').text()).contains('without raising oxygen.');
+    expect(trees.get('.card-content').text()).contains('raise oxygen 1 step.');
     const hub = mount(Card, {...globalConfig, props: {card: {name: CardName.LUNA_MINING_HUB}}});
     expect(hub.get('.card-content').text()).contains('2 VP per adjacent mine.');
     expect(hub.find('.card-requirements').exists()).is.true;

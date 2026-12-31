@@ -27,7 +27,7 @@ export class HiddenCity extends Card implements IProjectCard {
     super({
       type: CardType.ACTIVE,
       name: CardName.HIDDEN_CITY,
-      tags: [Tag.MARS, Tag.MARS],
+      tags: [Tag.MARS, Tag.CITY, Tag.BUILDING],
       cost: 14,
       victoryPoints: 1,
 

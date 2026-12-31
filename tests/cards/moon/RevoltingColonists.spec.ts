@@ -1,7 +1,8 @@
+import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {expect} from 'chai';
 import {IGame} from '../../../src/server/IGame';
 import {IPlayer} from '../../../src/server/IPlayer';
-import {runAllActions} from '../../TestingUtils';
+import {runAllActions, forcePartiesInPlay, setRulingParty} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {RevoltingColonists} from '../../../src/server/cards/moon/RevoltingColonists';
 import {MoonExpansion} from '../../../src/server/moon/MoonExpansion';
@@ -17,21 +18,27 @@ describe('RevoltingColonists', () => {
   let card: RevoltingColonists;
   let moonData: MoonData;
 
+  let restoreParties: () => void;
+
+  afterEach(() => restoreParties());
+
   beforeEach(() => {
-    [game, player1, player2, player3] = testGame(3, {expansions: {moon: true}});
+    restoreParties = forcePartiesInPlay(PartyName.MARS, PartyName.POPULISTS);
+    [game, player1, player2, player3] = testGame(3, {expansions: {moon: true, turmoil: true, moreParties: true}});
     card = new RevoltingColonists();
+    setRulingParty(game, PartyName.POPULISTS);
     moonData = MoonExpansion.moonData(game);
   });
 
-  it('can play', () => {
-    player1.cardsInHand = [card];
+  it('requires Populists or two delegates there', () => {
     player1.megaCredits = card.cost;
-
-    moonData.habitatRate = 4;
-    expect(player1.getPlayableCards()).does.include(card);
-
-    moonData.habitatRate = 3;
-    expect(player1.getPlayableCards()).does.not.include(card);
+    setRulingParty(player1.game, PartyName.MARS);
+    expect(card.canPlay(player1)).is.false;
+    const party = player1.game.turmoil!.getPartyByName(PartyName.POPULISTS);
+    party.delegates.add(player1);
+    expect(card.canPlay(player1)).is.false;
+    party.delegates.add(player1);
+    expect(card.canPlay(player1)).is.true;
   });
 
   it('play', () => {

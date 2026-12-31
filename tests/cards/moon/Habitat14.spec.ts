@@ -19,7 +19,7 @@ describe('Habitat14', () => {
 
     player.titanium = 0;
     player.production.override({megacredits: -4, energy: 1});
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.titanium = 1;
     player.production.override({megacredits: -5, energy: 1});
@@ -41,7 +41,7 @@ describe('Habitat14', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(1);
     expect(player.production.megacredits).eq(0);
     expect(player.production.energy).eq(0);
 

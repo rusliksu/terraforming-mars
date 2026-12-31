@@ -1,3 +1,4 @@
+import {Tag} from '../../../common/cards/Tag';
 import {IProjectCard} from '../IProjectCard';
 import {Card} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
@@ -14,6 +15,7 @@ export class ModularQuarters extends Card implements IProjectCard {
   constructor() {
     super({
       type: CardType.ACTIVE,
+      tags: [Tag.VENUS],
       name: CardName.MODULAR_QUARTERS,
       cost: 18,
 

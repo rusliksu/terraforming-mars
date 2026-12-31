@@ -127,5 +127,16 @@
     "Requires that Bureaucrats are ruling or that you have 2 delegates there. Decrease your TR 1 step.": "Партия «Бюрократы» у власти или в ней есть 2 ваших делегата. Понизьте РТ на 1.",
     "for the rest of this generation, all opponents may take only 1 action per turn": "До конца этого поколения все соперники могут выполнять только 1 действие за ход",
     "Energy Acquisition": "Закупка энергии",
-    "Requires that Empower is ruling or that you have 2 delegates there. Gain 6 Energy.": "Партия «Эмпауэр» у власти или в ней есть 2 ваших делегата. Получите 6 энергии."
+    "Requires that Empower is ruling or that you have 2 delegates there. Gain 6 Energy.": "Партия «Эмпауэр» у власти или в ней есть 2 ваших делегата. Получите 6 энергии.",
+    "Standard project": "Стандартный проект",
+    "Effect: When any player uses a standard project other than Sell Patents, gain 1 M€.": "Эффект: когда любой игрок выполняет стандартный проект, кроме продажи патентов, получите 1 M€.",
+    "Requires that Spome are ruling or that you have 2 delegates there. Increase your M€ production 1 step per tag you have on the lowest planetary influence track. In a tie, use your best tied track.": "Партия «Спом» у власти или в ней есть 2 ваших делегата. Повысьте производство M€ на 1 за каждую свою метку планеты с наименьшим влиянием. При равенстве выберите самую выгодную из этих шкал.",
+    "Requires that Centrists are ruling or that you have 2 delegates there. Add 1 delegate to a Turmoil party of your choice, then add 1 delegate to a different party of your choice.": "Партия «Центристы» у власти или в ней есть 2 ваших делегата. Разместите 1 делегата в любой партии, затем ещё 1 в другой партии.",
+    "Action: Place a greenery tile and raise oxygen 1 step.": "Действие: разместите жетон озеленения и повысьте кислород на 1%.",
+    "Effect: When any player plays a space event, add 1 data to this card.": "Эффект: когда любой игрок разыгрывает космическое событие, добавьте на карту 1 ресурс данных.",
+    "Requires that Transhumanists are ruling or that you have 2 delegates there. Increase your M€ production 1 step.": "Партия «Трансгуманисты» у власти или в ней есть 2 ваших делегата. Повысьте производство M€ на 1.",
+    "When you perform an action, each wild tag counts as any tag of your choice.": "При выполнении действия считайте каждую универсальную метку любой меткой на свой выбор.",
+    "Requires that Transhumanists are ruling or that you have 2 delegates there. Gain 1 M€.": "Партия «Трансгуманисты» у власти или в ней есть 2 ваших делегата. Получите 1 M€.",
+    "Requires that Spome is ruling or that you have 2 delegates there. Increase your Plant production 5 steps.": "Партия «Спом» у власти или в ней есть 2 ваших делегата. Повысьте производство растений на 5.",
+    "Requires that Bureaucrats are ruling or that you have 2 delegates there.": "Партия «Бюрократы» у власти или в ней есть 2 ваших делегата."
 }

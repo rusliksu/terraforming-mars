@@ -1,5 +1,5 @@
 <template>
-  <div class="card-list-container" :class="getLanguageCssClass()">
+  <div class="card-list-container" :class="getLanguageCssClass()" :data-fanmade-catalog-revision="fanmadeCatalogRevision">
     <h1 v-i18n>Cards List</h1>
 
     <!-- start filters -->
@@ -207,6 +207,7 @@
 import {defineComponent} from 'vue';
 import {CardType} from '@/common/cards/CardType';
 import {CardName} from '@/common/cards/CardName';
+import {FANMADE_CATALOG_REVISION} from '@/common/constants';
 import {getEnumStringValues, partition, toName} from '@/common/utils/utils';
 import {getPreferences} from '@/client/utils/PreferencesManager';
 import {GlobalEventName} from '@/common/turmoil/globalEvents/GlobalEventName';
@@ -261,6 +262,7 @@ export default defineComponent({
   data() {
     return {
       ...hashToModel(window.location.hash),
+      fanmadeCatalogRevision: FANMADE_CATALOG_REVISION,
       // Whether the page has been scrolled down at all; gates the "scroll to top" widget.
       scrolled: false,
       hashTimer: undefined as ReturnType<typeof setTimeout> | undefined,

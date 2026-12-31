@@ -52,11 +52,13 @@ describe('MoonMineStandardProject', () => {
     });
   }
 
-  it('has discount', () => {
-    expect(card.getAdjustedCost(player)).eq(20);
-
+  it('receives the Mooncrate rebate only after paying the full price', () => {
     player.playedCards.push(new MooncrateBlockFactory());
-    expect(card.getAdjustedCost(player)).eq(16);
+    player.titanium = 1;
+    player.megaCredits = 20;
+    expect(card.getAdjustedCost(player)).eq(20);
+    card.payAndExecute(player, Payment.of({megacredits: card.cost}));
+    expect(player.megaCredits).eq(4);
   });
 
   it('act', () => {

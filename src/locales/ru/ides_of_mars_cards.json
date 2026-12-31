@@ -154,5 +154,12 @@
     "Effect: Your Jovian tags count as science tags, but not vice versa.": "Эффект: Ваши метки Юпитера считаются метками науки, но не наоборот.",
     "Universal Fighters": "Универсальные истребители",
     "Action: Remove a floater or a fighter from anywhere to add a floater or a fighter to any card.": "Действие: Уберите аэростат или истребитель откуда угодно, чтобы добавить аэростат или истребитель на любую карту.",
-    "1 VP for every 2 fighters on this card.": "1 ПО за каждых 2 истребителей на этой карте."
+    "1 VP for every 2 fighters on this card.": "1 ПО за каждых 2 истребителей на этой карте.",
+    "Action: Once per generation, take 1 action after an opponent’s first action, before they continue.": "Действие: раз в поколение выполните 1 действие вне очереди сразу после первого действия соперника.",
+    "Remove 2 floaters from a Jovian card you own.": "Уберите 2 левитера с одной своей карты с меткой Юпитера.",
+    "Trade for free with a neutral fleet. Take the trade income and all colony bonuses yourself. Return the fleet during production.": "Бесплатно торгуйте нейтральным флотом. Только вы получаете доход от торговли и бонусы всех колоний. Верните флот в фазе производства.",
+    "Terraforming Office: take one action out of turn": "Бюро терраформирования — выполните одно действие вне очереди",
+    "Skip this opportunity": "Пропустить эту возможность",
+    "Skip for the rest of this generation": "Больше не предлагать в этом поколении",
+    "${0} used ${1} to take an action out of turn": "${0} использует ${1}, чтобы выполнить действие вне очереди"
 }

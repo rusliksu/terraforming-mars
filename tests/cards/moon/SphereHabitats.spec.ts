@@ -13,13 +13,14 @@ describe('SphereHabitats', () => {
     card = new SphereHabitats();
   });
 
-  it('can play', () => {
+  it('can pay the printed price without reserving any metal', () => {
     player.cardsInHand = [card];
+    player.steel = 0;
     player.titanium = 0;
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
     player.megaCredits = card.cost;
-    expect(player.getPlayableCards()).does.not.include(card);
-    player.titanium = 1;
-    expect(player.getPlayableCards()).does.include(card);
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('play', () => {
@@ -29,7 +30,7 @@ describe('SphereHabitats', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(2);
+    expect(player.titanium).eq(3);
     // PlaceMoonHabitatTile is what's responsible for raising the habitat rate.
     // Currently that path is already tested with existing code.
     // So I won't keep repeating it.

@@ -11,7 +11,7 @@ export class TheWomb extends Card {
       name: CardName.THE_WOMB,
       type: CardType.AUTOMATED,
       tags: [Tag.CITY, Tag.MOON],
-      cost: 16,
+      cost: 22,
 
       behavior: {
         production: {energy: -2, megacredits: 4},
@@ -19,17 +19,16 @@ export class TheWomb extends Card {
           habitatTile: {},
         },
       },
-      reserveUnits: {titanium: 2},
 
       metadata: {
         description: 'Decrease your energy production 2 steps and increase your M€ production 4 steps. ' +
-          'Spend 2 titanium. Place a habitat tile on The Moon and raise the habitat rate 1 step.',
+          'Place a habitat tile on The Moon and raise the habitat rate 1 step.',
         cardNumber: 'M08',
         renderData: CardRenderer.builder((b) => {
           b.production((pb) => {
             pb.energy(-2).nbsp.plus().megacredits(4);
           }).br;
-          b.titanium(-2).moonHabitat({secondaryTag: AltSecondaryTag.MOON_HABITAT_RATE});
+          b.moonHabitat({secondaryTag: AltSecondaryTag.MOON_HABITAT_RATE});
         }),
       },
     });

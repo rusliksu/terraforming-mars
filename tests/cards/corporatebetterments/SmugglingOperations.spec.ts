@@ -1,3 +1,4 @@
+import {GameCards} from '../../../src/server/GameCards';
 import {expect} from 'chai';
 import {testGame} from '../../TestGame';
 import {SmugglingOperations} from '../../../src/server/cards/corporatebetterments/SmugglingOperations';
@@ -59,7 +60,26 @@ describe('SmugglingOperations', () => {
     game.colonies = [game.colonies[0], new TestColony()];
   });
 
-  it('requires at least one colony', () => {
+  for (const colonies of [true, false]) {
+    it('requires Colonies in the project deck, colonies=' + colonies, () => {
+      const [game] = testGame(2, {expansions: {corporateBetterments: true, colonies}});
+      const projects = new GameCards(game.gameOptions).getProjectCards();
+      expect(projects.some((project) => project.name === card.name)).eq(colonies);
+    });
+  }
+
+  it('pays one colony bonus even when there are no settlers', () => {
+    const colony = game.colonies[1];
+    game.colonies = [colony];
+    expect(card.canPlay(player)).is.true;
+    cast(card.play(player), SelectColony).cb(colony);
+    runAllActions(game);
+    expect(player.stock.asUnits()).deep.eq(Units.of({megacredits: 5, steel: 7}));
+    expect(colony.trackPosition).eq(1);
+    expect(colony.visitors).to.be.empty;
+  });
+
+  it('requires at least one active colony tile', () => {
     game.colonies = [];
     expect(card.canPlay(player)).is.false;
   });

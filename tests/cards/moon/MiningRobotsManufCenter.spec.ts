@@ -1,3 +1,5 @@
+import {forcePartiesInPlay, setRulingParty} from '../../TestingUtils';
+import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {expect} from 'chai';
 import {IGame} from '../../../src/server/IGame';
 import {testGame} from '../../TestGame';
@@ -12,19 +14,27 @@ describe('MiningRobotsManufCenter', () => {
   let moonData: MoonData;
   let card: MiningRobotsManufCenter;
 
+  let restoreParties: () => void;
+
+  afterEach(() => restoreParties());
+
   beforeEach(() => {
-    [game, player] = testGame(1, {expansions: {moon: true}});
+    restoreParties = forcePartiesInPlay(PartyName.MARS, PartyName.TRANSHUMANISTS);
+    [game, player] = testGame(1, {expansions: {moon: true, turmoil: true, moreParties: true}});
     moonData = MoonExpansion.moonData(game);
     card = new MiningRobotsManufCenter();
+    setRulingParty(player.game, PartyName.TRANSHUMANISTS);
   });
 
-  it('can play', () => {
-    player.cardsInHand = [card];
-    player.titanium = 0;
+  it('requires Transhumanists or two delegates there', () => {
     player.megaCredits = card.cost;
-    expect(player.getPlayableCards()).does.not.include(card);
-    player.titanium = 1;
-    expect(player.getPlayableCards()).does.include(card);
+    setRulingParty(player.game, PartyName.MARS);
+    expect(card.canPlay(player)).is.false;
+    const party = player.game.turmoil!.getPartyByName(PartyName.TRANSHUMANISTS);
+    party.delegates.add(player);
+    expect(card.canPlay(player)).is.false;
+    party.delegates.add(player);
+    expect(card.canPlay(player)).is.true;
   });
 
   it('play', () => {
@@ -34,7 +44,7 @@ describe('MiningRobotsManufCenter', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(2);
+    expect(player.titanium).eq(3);
     expect(player.terraformRating).eq(16);
     expect(moonData.miningRate).eq(2);
   });

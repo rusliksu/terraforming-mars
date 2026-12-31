@@ -30,11 +30,12 @@ describe('MarsAcademyOfPoliticalSciences', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('raises TR 1 step on play', () => {
+  it('applies the printed score without changing TR', () => {
     setRulingParty(game, PartyName.CENTRISTS);
     const trBefore = player.terraformRating;
     card.play(player);
-    expect(player.terraformRating).to.eq(trBefore + 1);
+    expect(player.terraformRating).to.eq(trBefore);
+    expect(card.getVictoryPoints(player)).eq(0);
   });
 
   it('grants +2 influence while in play', () => {

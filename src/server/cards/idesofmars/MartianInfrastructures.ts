@@ -1,3 +1,4 @@
+import {Tag} from '../../../common/cards/Tag';
 import {IProjectCard} from '../IProjectCard';
 import {Card} from '../Card';
 import {CardType} from '../../../common/cards/CardType';
@@ -34,7 +35,7 @@ export class MartianInfrastructures extends Card implements IProjectCard {
     super({
       type: CardType.ACTIVE,
       name: CardName.MARTIAN_INFRASTRUCTURES,
-      tags: [],
+      tags: [Tag.MARS, Tag.BUILDING],
       cost: 6,
 
       behavior: {

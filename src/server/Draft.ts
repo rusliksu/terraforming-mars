@@ -3,7 +3,6 @@ import {CardName} from '../common/cards/CardName';
 import {IGame} from './IGame';
 import {IPlayer} from './IPlayer';
 import {IProjectCard} from './cards/IProjectCard';
-import {LunaProjectOffice} from './cards/moon/LunaProjectOffice';
 import {SelectCard} from './inputs/SelectCard';
 import {message} from './logs/MessageBuilder';
 import {IPreludeCard} from './cards/prelude/IPreludeCard';
@@ -272,9 +271,6 @@ class StandardDraft extends Draft {
   }
 
   private cardsToDraw(player: IPlayer): number {
-    if (LunaProjectOffice.isActive(player)) {
-      return 5;
-    }
     if (player.tableau.has(CardName.MARS_MATHS)) {
       return 5;
     }
@@ -288,9 +284,6 @@ class StandardDraft extends Draft {
 
   override cardsToKeep(player: IPlayer): number {
     if (this.game.draftRound === 1) {
-      if (LunaProjectOffice.isActive(player)) {
-        return 2;
-      }
       if (player.tableau.has(CardName.MARS_MATHS)) {
         return 2;
       }

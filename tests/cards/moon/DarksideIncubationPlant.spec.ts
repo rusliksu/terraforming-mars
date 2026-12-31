@@ -18,15 +18,14 @@ describe('DarksideIncubationPlant', () => {
     card = new DarksideIncubationPlant();
   });
 
-  it('can play', () => {
+  it('can pay the printed price without reserving any metal', () => {
     player.cardsInHand = [card];
-    player.megaCredits = card.cost;
-
-    player.titanium = 1;
-    expect(player.getPlayableCards()).does.include(card);
-
+    player.steel = 0;
     player.titanium = 0;
-    expect(player.getPlayableCards()).does.not.include(card);
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
+    player.megaCredits = card.cost;
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('act', () => {

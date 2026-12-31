@@ -1,3 +1,4 @@
+import {PartyName} from '../../../common/turmoil/PartyName';
 import {CardName} from '../../../common/cards/CardName';
 import {IPlayer} from '../../IPlayer';
 import {CardType} from '../../../common/cards/CardType';
@@ -20,10 +21,10 @@ export class RevoltingColonists extends Card implements IProjectCard {
       type: CardType.EVENT,
       tags: [Tag.MOON],
       cost: 3,
-      requirements: {habitatRate: 4},
+      requirements: {party: PartyName.POPULISTS},
 
       metadata: {
-        description: 'Requires 4 habitat rate. All players pay 3M€ for each habitat tile they own.',
+        description: 'Requires that Populists are ruling or that you have 2 delegates there. All players pay 3M€ for each habitat tile they own.',
         cardNumber: 'M51',
         renderData: CardRenderer.builder((b) => {
           b.minus().megacredits(3, {all}).slash().moonHabitat({size: Size.SMALL, all});

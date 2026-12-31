@@ -14,22 +14,19 @@ export class FirstManMonument extends Card implements IProjectCard {
     super({
       type: CardType.AUTOMATED,
       name: CardName.FIRST_MAN_MONUMENT,
-      tags: [Tag.BUILDING],
+      tags: [Tag.MARS, Tag.BUILDING],
       cost: 6,
+      victoryPoints: 1,
 
       requirements: {party: PartyName.CENTRISTS},
-
-      behavior: {
-        tr: 1,
-      },
 
       metadata: {
         cardNumber: 'SL36',
         renderData: CardRenderer.builder((b) => {
-          b.delegates(2).tr(1);
+          b.delegates(1).nbsp.delegates(1).asterix();
         }),
         description: 'Requires that Centrists are ruling or that you have 2 delegates there. Add 1 delegate to ' +
-          'a Turmoil party of your choice, then add 1 delegate to a different party of your choice. Raise your TR 1 step.',
+          'a Turmoil party of your choice, then add 1 delegate to a different party of your choice.',
       },
     });
   }

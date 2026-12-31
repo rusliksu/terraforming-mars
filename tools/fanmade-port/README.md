@@ -15,9 +15,8 @@ The command rewrites only the `files` digests, keeps `bundleDigest`/`identities`
 and prints which files changed, were added or were removed:
 
 ```json
-{"catalogId":"fanmade:orbital-v1","written":"...","files":2592,
+{"catalogId":"fanmade:epic-giga-v1","written":"...","files":2796,
  "changed":["src/server/routes/ApiCreateGame.ts"],"added":[],"removed":[]}
-}
 ```
 
 A failing check now lists every stale file and the exact command, so the diff stays

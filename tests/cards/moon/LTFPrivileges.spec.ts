@@ -3,7 +3,7 @@ import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
 import {LTFPrivileges} from '../../../src/server/cards/moon/LTFPrivileges';
 import {CardName} from '../../../src/common/cards/CardName';
-import {AristarchusRoadNetwork} from '../../../src/server/cards/moon/AristarchusRoadNetwork';
+import {DeepLunarMining} from '../../../src/server/cards/moon/DeepLunarMining';
 
 describe('LTFPrivileges', () => {
   let player: TestPlayer;
@@ -16,22 +16,18 @@ describe('LTFPrivileges', () => {
 
 
   it('effect', () => {
-    // This test and the next show that Mare Serenitatis needs a steel and 2 titanium.
-    player.titanium = 2;
-    player.steel = 2;
+    player.titanium = 1;
     player.megaCredits = 1000;
 
-    const arn = new AristarchusRoadNetwork();
-    player.cardsInHand = [arn];
-    expect(player.getPlayableCards().map((card) => card.name)).deep.eq([CardName.ARISTARCHUS_ROAD_NETWORK]);
+    const mine = new DeepLunarMining();
+    player.cardsInHand = [mine];
+    expect(player.getPlayableCards().map((card) => card.name)).deep.eq([CardName.DEEP_LUNAR_MINING]);
 
     player.titanium = 0;
-    player.steel = 0;
     expect(player.getPlayableCards().map((card) => card.name)).is.empty;
 
-    // And this one shows that with Improved Moon Concrete, doesn't need steel.
     player.playedCards.push(card);
-    expect(player.getPlayableCards().map((card) => card.name)).deep.eq([CardName.ARISTARCHUS_ROAD_NETWORK]);
+    expect(player.getPlayableCards().map((card) => card.name)).deep.eq([CardName.DEEP_LUNAR_MINING]);
   });
 });
 

@@ -444,9 +444,9 @@ describe('Rebalanced corporations, group 2', () => {
     const [/* game */, player] = testGame(2, {moonExpansion: true});
     player.playedCards.push(new ThorgateRebalanced());
     const project = new HE3FusionPlant();
-    expect(project.cost).eq(12);
+    expect(project.cost).eq(23);
     expect(project.tags.filter((tag) => tag === Tag.POWER)).has.length(2);
-    expect(player.getCardCost(project)).eq(9);
+    expect(player.getCardCost(project)).eq(20);
   });
 
   it('pays one M€ for UNMI only after a TR gain', () => {

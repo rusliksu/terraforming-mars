@@ -20,13 +20,14 @@ describe('TychoRoadNetwork', () => {
     card = new TychoRoadNetwork();
   });
 
-  it('can play', () => {
+  it('can pay the printed price without reserving any metal', () => {
     player.cardsInHand = [card];
     player.steel = 0;
+    player.titanium = 0;
+    player.megaCredits = card.cost - 1;
+    expect(player.getPlayableCards()).not.to.include(card);
     player.megaCredits = card.cost;
-    expect(player.getPlayableCards()).does.not.include(card);
-    player.steel = 1;
-    expect(player.getPlayableCards()).does.include(card);
+    expect(player.getPlayableCards()).to.include(card);
   });
 
   it('play', () => {
@@ -37,7 +38,7 @@ describe('TychoRoadNetwork', () => {
 
     card.play(player);
 
-    expect(player.steel).eq(0);
+    expect(player.steel).eq(1);
     expect(player.production.megacredits).eq(1);
 
     runAllActions(game);

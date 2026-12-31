@@ -19,7 +19,7 @@ describe('SinusIridumRoadNetwork', () => {
 
     player.steel = 0;
     player.production.override({energy: 1});
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.steel = 1;
     player.production.override({energy: 0});
@@ -39,7 +39,7 @@ describe('SinusIridumRoadNetwork', () => {
 
     card.play(player);
 
-    expect(player.steel).eq(0);
+    expect(player.steel).eq(1);
     expect(player.production.energy).eq(0);
     expect(player.production.megacredits).eq(3);
 

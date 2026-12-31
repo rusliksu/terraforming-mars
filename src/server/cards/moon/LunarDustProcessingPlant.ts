@@ -1,3 +1,10 @@
+import {all} from '../Options';
+import {Resource} from '../../../common/Resource';
+import {TileType} from '../../../common/TileType';
+import {MoonExpansion} from '../../moon/MoonExpansion';
+import {IPlayer} from '../../IPlayer';
+import {Space} from '../../boards/Space';
+import {BoardType} from '../../boards/BoardType';
 import {CardName} from '../../../common/cards/CardName';
 import {CardType} from '../../../common/cards/CardType';
 import {IProjectCard} from '../IProjectCard';
@@ -11,23 +18,28 @@ export class LunarDustProcessingPlant extends Card implements IProjectCard {
       name: CardName.LUNAR_DUST_PROCESSING_PLANT,
       type: CardType.ACTIVE,
       tags: [Tag.BUILDING],
-      cost: 6,
-      reserveUnits: {titanium: 1},
+      cost: 9,
 
       behavior: {
         moon: {logisticRate: 1},
       },
 
       metadata: {
-        description: 'Spend 1 titanium. Raise the logistic rate 1 step.',
+        description: 'Raise the logistic rate 1 step.',
         cardNumber: 'M17',
         renderData: CardRenderer.builder((b) => {
-          b.effect('When you place a road tile on The Moon, you spend no steel on it.', (eb) => {
-            eb.startEffect.moonRoad().colon().text('0').steel(1);
+          b.effect('Whenever any player places a road on the Moon, gain 1 steel.', (eb) => {
+            eb.moonRoad({all}).startEffect.steel(1);
           }).br;
-          b.titanium(-1).moonLogisticRate();
+          b.moonLogisticRate();
         }),
       },
     });
+  }
+
+  public onTilePlaced(owner: IPlayer, _player: IPlayer, space: Space, board: BoardType) {
+    if (board === BoardType.MOON && MoonExpansion.spaceHasType(space, TileType.MOON_ROAD)) {
+      owner.stock.add(Resource.STEEL, 1, {log: true});
+    }
   }
 }

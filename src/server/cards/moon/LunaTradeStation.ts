@@ -15,8 +15,7 @@ export class LunaTradeStation extends ActionCard implements IActionCard {
       name: CardName.LUNA_TRADE_STATION,
       type: CardType.ACTIVE,
       tags: [Tag.MOON, Tag.MOON, Tag.SPACE],
-      cost: 10,
-      reserveUnits: {titanium: 2},
+      cost: 16,
 
       action: {
         stock: {megacredits: {moon: {habitat: {}}, each: 2}},
@@ -32,12 +31,12 @@ export class LunaTradeStation extends ActionCard implements IActionCard {
       },
 
       metadata: {
-        description: 'Spend 2 titanium. Place this tile ON THE RESERVED AREA.',
+        description: 'Place this tile ON THE RESERVED AREA.',
         cardNumber: 'M13',
         renderData: CardRenderer.builder((b) => {
           b.action('Gain 2 M€ for each habitat tile on The Moon.', (eb) =>
             eb.empty().startAction.megacredits(2).slash().moonHabitat({size: Size.SMALL, all}));
-          b.br.titanium(-2).tile(TileType.LUNA_TRADE_STATION, true).asterix();
+          b.br.tile(TileType.LUNA_TRADE_STATION, true).asterix();
         }),
       },
     });

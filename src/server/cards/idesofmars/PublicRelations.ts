@@ -16,7 +16,7 @@ export class PublicRelations extends Card implements IProjectCard {
     super({
       type: CardType.ACTIVE,
       name: CardName.PUBLIC_RELATIONS,
-      tags: [Tag.EARTH, Tag.EARTH],
+      tags: [Tag.EARTH],
       cost: 14,
 
       behavior: {

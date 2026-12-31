@@ -27,7 +27,7 @@ describe('HeavyDutyRovers', () => {
     expect(player.getPlayableCards()).does.include(card);
   });
 
-  it('play', () => {
+  it('pays for one road only once even between two mines', () => {
     player.megaCredits = 0;
     moonData.logisticRate = 0;
     expect(player.terraformRating).eq(14);
@@ -38,7 +38,7 @@ describe('HeavyDutyRovers', () => {
 
     card.play(player);
 
-    expect(player.megaCredits).eq(8);
+    expect(player.megaCredits).eq(4);
     expect(moonData.logisticRate).eq(1);
     expect(player.terraformRating).eq(15);
   });
@@ -77,7 +77,7 @@ describe('HeavyDutyRovers', () => {
 
     card.play(player);
 
-    expect(player.megaCredits).eq(20);
+    expect(player.megaCredits).eq(32);
   });
 });
 

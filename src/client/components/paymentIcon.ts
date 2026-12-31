@@ -4,7 +4,7 @@ import {SpendableResource} from '@/common/inputs/Spendable';
 export function paymentIconClass(unit: SpendableResource): string {
   switch (unit) {
   case 'kuiperAsteroids': return 'resource-icon--asteroid';
-  case 'lunaArchivesScience': return 'resource-icon--science';
+  case 'lunaArchivesScience': return 'resource-icon--auroraidata';
   case 'spireScience': return 'resource-icon--science';
   case 'auroraiData': return 'resource-icon--auroraidata';
   case 'seeds': return 'resource-icon--seed';

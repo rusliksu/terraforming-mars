@@ -1,5 +1,5 @@
 <template>
-  <div id="card-list" class="card-list" :class="getLanguageCssClass()" @keydown.esc="filtersOpen = false">
+  <div id="card-list" class="card-list" :class="getLanguageCssClass()" :data-fanmade-catalog-revision="fanmadeCatalogRevision" @keydown.esc="filtersOpen = false">
     <header class="card-list-header">
       <!-- Menu at the top left, as in the game and on the other pages -->
       <PageToolbar />
@@ -162,6 +162,7 @@ import {LOAD_LIMIT_MS} from '@/client/wrybit/visuals/cardlist/cardReveal';
 import {defineComponent, markRaw} from 'vue';
 import {CardType} from '@/common/cards/CardType';
 import {CardName} from '@/common/cards/CardName';
+import {FANMADE_CATALOG_REVISION} from '@/common/constants';
 import {partition} from '@/common/utils/utils';
 import {getPreferences} from '@/client/utils/PreferencesManager';
 import {GlobalEventName} from '@/common/turmoil/globalEvents/GlobalEventName';
@@ -261,6 +262,7 @@ export default defineComponent({
   data() {
     return {
       ...hashToModel(window.location.hash),
+      fanmadeCatalogRevision: FANMADE_CATALOG_REVISION,
       // Build all entries once; markRaw because they never change and are large
       entries: markRaw(buildEntries()) as ReadonlyArray<CardListEntry>,
       showScrollTop: false,

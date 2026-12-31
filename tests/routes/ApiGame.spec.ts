@@ -50,7 +50,7 @@ describe('ApiGame', () => {
         'activePlayer': 'black',
         'createdTimeMs': -1,
         'expectedPurgeTimeMs': -1,
-        'fanmadeCatalogRevision': 'fanmade:orbital-v1',
+        'fanmadeCatalogRevision': 'fanmade:epic-giga-v1',
         'id': 'game-valid-id',
         'lastSoloGeneration': 14,
         'mode': 'solo',

@@ -109,10 +109,10 @@ describe('HabitatMarte', () => {
     const card2 = new SecretLabs();
     // 1 science tag and 1 animal tag
     const card3 = new BreedingFarms();
-    // 1 science tag and 2 space tags
+    // 3 space tags, no science requirement
     const card4 = new PrideoftheEarthArkship();
 
-    // Enough tags for all four cards, except the science.
+    // Mars can replace science for the first three cards only.
     // Mars is necessary because tagsForTest overrides all other raw tag counts.
     player.tagsForTest = {jovian: 1, animal: 1, space: 2, mars: 1};
 
@@ -126,6 +126,8 @@ describe('HabitatMarte', () => {
     expect(card1.canPlay(player)).to.be.true;
     expect(card2.canPlay(player)).to.be.true;
     expect(card3.canPlay(player)).to.be.true;
+    expect(card4.canPlay(player)).to.be.false;
+    player.tagsForTest = {space: 3};
     expect(card4.canPlay(player)).to.be.true;
   });
 

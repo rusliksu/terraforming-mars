@@ -12,7 +12,7 @@ export class LunarSecurityStations extends Card implements IProjectCard {
     super({
       name: CardName.LUNAR_SECURITY_STATIONS,
       type: CardType.ACTIVE,
-      tags: [Tag.MOON],
+      tags: [Tag.MOON, Tag.BUILDING],
       cost: 9,
       requirements: {roadTiles: 3, all},
 

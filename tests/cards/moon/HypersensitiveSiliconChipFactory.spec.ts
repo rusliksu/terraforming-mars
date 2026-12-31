@@ -35,7 +35,7 @@ describe('HypersensitiveSiliconChipFactory', () => {
 
     player.titanium = 1;
     player.production.override({energy: 2});
-    expect(player.getPlayableCards()).does.not.include(card);
+    expect(player.getPlayableCards()).does.include(card);
 
     player.titanium = 2;
     space2.tile = {tileType: TileType.MOON_HABITAT};
@@ -49,7 +49,7 @@ describe('HypersensitiveSiliconChipFactory', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(2);
     expect(player.production.megacredits).eq(4);
   });
 });

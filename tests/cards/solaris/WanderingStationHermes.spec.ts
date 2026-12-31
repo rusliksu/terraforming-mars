@@ -16,7 +16,7 @@ describe('WanderingStationHermes', () => {
   beforeEach(() => {
     restoreShuffle = forcePartiesInPlay(PartyName.SPOME);
     card = new WanderingStationHermes();
-    [game, player] = testGame(1, {turmoilExtension: true, morePartiesExpansion: true, moonExpansion: true});
+    [game, player] = testGame(1, {expansions: {turmoil: true, moreParties: true, moon: true, pathfinders: true}});
   });
 
   afterEach(() => {
@@ -29,25 +29,27 @@ describe('WanderingStationHermes', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('raises TR 1 step, and is a no-op production bonus with no tags', () => {
-    setRulingParty(game, PartyName.SPOME);
-    const trBefore = player.terraformRating;
-    const productionBefore = player.production.megacredits;
-
+  it('uses the lowest track, not the least common tag, and gives VP instead of TR', () => {
+    const data = game.pathfindersData!;
+    Object.assign(data, {earth: 1, mars: 2, moon: 3, jovian: 4, venus: 4});
+    player.tagsForTest = {earth: 3, mars: 1, building: 1};
+    const before = player.terraformRating;
     card.play(player);
-
-    expect(player.terraformRating).to.eq(trBefore + 1);
-    expect(player.production.megacredits).to.eq(productionBefore);
+    expect(player.production.megacredits).eq(3);
+    expect(player.terraformRating).eq(before);
+    expect(card.getVictoryPoints(player)).eq(1);
   });
 
-  it('increases M€ production by the count of the player\'s lowest owned tag', () => {
-    setRulingParty(game, PartyName.SPOME);
-    // Fewest owned tag (among tags with at least 1) is plant, at 1.
-    player.tagsForTest = {jovian: 3, plant: 1, earth: 5};
-    const productionBefore = player.production.megacredits;
+  it('does not count the station twice when copying its production', () => {
+    Object.assign(game.pathfindersData!, {earth: 3, mars: 2, moon: 2, jovian: 1, venus: 2});
+    player.playedCards.push(card);
+    expect(card.productionBox(player).megacredits).eq(1);
+  });
 
+  it('uses just the best tied planet and includes its own Jovian tag', () => {
+    Object.assign(game.pathfindersData!, {earth: 2, mars: 1, moon: 2, jovian: 1, venus: 2});
+    player.tagsForTest = {earth: 5, mars: 2, jovian: 2};
     card.play(player);
-
-    expect(player.production.megacredits).to.eq(productionBefore + 1);
+    expect(player.production.megacredits).eq(3);
   });
 });

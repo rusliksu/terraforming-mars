@@ -1,3 +1,4 @@
+import {LunaResort} from '../../../src/server/cards/moon/LunaResort';
 import {expect} from 'chai';
 import {SpaceRobots} from '../../../src/server/cards/robantilles/SpaceRobots';
 import {TestPlayer} from '../../TestPlayer';
@@ -31,5 +32,15 @@ describe('SpaceRobots', () => {
     expect(player.production.energy).to.eq(0);
     selectCard.cb([solarWindPower]);
     expect(player.production.energy).to.eq(1);
+  });
+  it('copies a multi-step box with its decrease, without repeating unrelated effects', () => {
+    const resort = new LunaResort();
+    player.playedCards.push(resort);
+    expect(card.canPlay(player)).is.false;
+    player.production.override({energy: 1});
+    expect(card.canPlay(player)).is.true;
+    cast(card.play(player), SelectCard).cb([resort]);
+    expect(player.production.energy).eq(0);
+    expect(player.production.megacredits).eq(3);
   });
 });

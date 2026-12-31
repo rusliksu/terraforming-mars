@@ -32,14 +32,15 @@ describe('ManagementCrisis', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('play decreases this player\'s TR by 1, and caps opponents at 1 action per turn', () => {
+  it('scores -1 VP and caps opponents at 1 action per turn', () => {
     setRulingParty(game, PartyName.BUREAUCRATS);
     const tr = player.terraformRating;
     const generation = game.generation;
 
     card.play(player);
 
-    expect(player.terraformRating).to.eq(tr - 1);
+    expect(player.terraformRating).to.eq(tr);
+    expect(card.getVictoryPoints(player)).eq(-1);
     expect(opponent.oneActionPerTurnActiveGeneration).to.eq(generation);
     expect(opponent.availableActionsThisRound).to.eq(1);
     // The playing player themselves isn't affected.

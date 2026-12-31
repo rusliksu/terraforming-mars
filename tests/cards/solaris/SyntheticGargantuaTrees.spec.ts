@@ -27,7 +27,7 @@ describe('SyntheticGargantuaTrees', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('places a greenery tile without raising oxygen', () => {
+  it('places a greenery tile and raises oxygen', () => {
     const startingOxygen = game.getOxygenLevel();
     const greeneriesBefore = game.board.getGreeneries().length;
     expect(card.canAct(player)).is.true;
@@ -38,7 +38,7 @@ describe('SyntheticGargantuaTrees', () => {
     selectSpace.cb(selectSpace.spaces[0]);
 
     expect(game.board.getGreeneries()).has.lengthOf(greeneriesBefore + 1);
-    expect(game.getOxygenLevel()).to.eq(startingOxygen);
+    expect(game.getOxygenLevel()).to.eq(startingOxygen + 1);
   });
 
   it('scores 3 VP per Galactic tag owned, including this', () => {

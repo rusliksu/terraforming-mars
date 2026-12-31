@@ -1,9 +1,9 @@
+import {newStandardDraft} from '../../../src/server/Draft';
 import {expect} from 'chai';
-import {finishGeneration} from '../../TestingUtils';
+import {finishGeneration, runAllActions} from '../../TestingUtils';
 import {LunaProjectOffice} from '../../../src/server/cards/moon/LunaProjectOffice';
 import {SelectCard} from '../../../src/server/inputs/SelectCard';
 import {IProjectCard} from '../../../src/server/cards/IProjectCard';
-import {IPlayer} from '../../../src/server/IPlayer';
 import {testGame} from '../../TestGame';
 import {cast} from '../../../src/common/utils/utils';
 
@@ -22,134 +22,27 @@ describe('LunaProjectOffice', () => {
     expect(player.getPlayableCards()).does.not.include(card);
   });
 
-  it('play - solo', () => {
-    const [game, player] = testGame(1);
-
-    game.generation = 10;
+  it('draws three cards immediately and leaves the next research phase alone', () => {
+    const [game, player] = testGame(1, {expansions: {moon: true}});
     const card = new LunaProjectOffice();
-
     player.playedCards.push(card);
+    const before = player.cardsInHand.length;
     card.play(player);
-    expect(LunaProjectOffice.isActive(player)).is.true;
-
-
-    // End the generation. Player will draw 5 cards from and 1 more 5-card draw.
-
+    runAllActions(game);
+    expect(player.cardsInHand).to.have.length(before + 3);
+    expect(card.getVictoryPoints(player)).eq(1);
     finishGeneration(game);
-    expect(game.getGeneration()).to.eq(11);
-
-    expect(LunaProjectOffice.isActive(player)).is.true;
-    expect(getWaitingFor(player).cards).has.length(5);
-
-    // End the generation. Player will draw 5 cards from this generation.
-    // Since this is the second generation after playing LPO, it is also the last.
-
-    finishGeneration(game);
-    expect(game.getGeneration()).to.eq(12);
-
-    expect(LunaProjectOffice.isActive(player)).is.true;
-    expect(getWaitingFor(player).cards).has.length(5);
-
-    // End the generation. Player will draw 4 cards.
-
-    finishGeneration(game);
-    expect(game.getGeneration()).to.eq(13);
-
-    expect(LunaProjectOffice.isActive(player)).is.false;
-    expect(getWaitingFor(player).cards).has.length(4);
+    expect(cast(player.getWaitingFor(), SelectCard<IProjectCard>).cards).to.have.length(4);
   });
 
-  // This test is almost exactly the same as the solo test, but they take
-  // different paths in the code.
-  it('play - 2 player - draft', () => {
-    const [game, player, player2] = testGame(2, {
-      draftVariant: true,
-      expansions: {turmoil: false},
-    });
-
-    game.generation = 10;
-    const card = new LunaProjectOffice();
-
-    player.playedCards.push(card);
-    card.play(player);
-    expect(LunaProjectOffice.isActive(player)).is.true;
-
-    // End the generation. Player will draw 5 cards this generation.
-
-    finishGeneration(game);
-    expect(game.getGeneration()).to.eq(11);
-
-    expect(getWaitingFor(player).cards).has.length(5);
-    expect(getWaitingFor(player).config.min).eq(2);
-    expect(getWaitingFor(player).config.max).eq(2);
-    expect(getWaitingFor(player2).cards).has.length(4);
-
-    // End the generation. Player will draw 5 cards this generation.
-    // Since this is the second generation after playing LPO, it is also the last.
-
-    finishGeneration(game);
-    expect(game.getGeneration()).to.eq(12);
-
-    expect(getWaitingFor(player).cards).has.length(5);
-    expect(getWaitingFor(player).config.min).eq(2);
-    expect(getWaitingFor(player).config.max).eq(2);
-    expect(getWaitingFor(player2).cards).has.length(4);
-    expect(LunaProjectOffice.isActive(player)).is.true;
-
-    // End the generation. Player will draw 4 cards.
-
-    finishGeneration(game);
-    expect(game.getGeneration()).to.eq(13);
-
-    expect(LunaProjectOffice.isActive(player)).is.false;
-    expect(getWaitingFor(player).cards).has.length(4);
-    expect(getWaitingFor(player).config.min).eq(1);
-    expect(getWaitingFor(player).config.max).eq(1);
-    expect(getWaitingFor(player2).cards).has.length(4);
-  });
-
-  // This test is almost exactly the same as the solo test, but it takes
-  // different paths in the code.
-  it('play - 2 player - no draft', () => {
-    const [game, player, player2] = testGame(2, {draftVariant: false});
-
-    game.generation = 10;
-    const card = new LunaProjectOffice();
-
-    player.playedCards.push(card);
-    card.play(player);
-    expect(LunaProjectOffice.isActive(player)).is.true;
-
-
-    // End the generation. Player will draw 5 cards this generation.
-    finishGeneration(game);
-    expect(game.getGeneration()).to.eq(11);
-
-    expect(LunaProjectOffice.isActive(player)).is.true;
-    expect(getWaitingFor(player).cards).has.length(5);
-    expect(getWaitingFor(player).config.min).eq(0);
-    expect(getWaitingFor(player2).cards).has.length(4);
-
-    // End the generation. Player will draw 5 cards and no resources on
-    // this card, so the generation after the player will only draw 4 cards.
-
-    finishGeneration(game);
-    expect(game.getGeneration()).to.eq(12);
-
-    expect(getWaitingFor(player).cards).has.length(5);
-    expect(getWaitingFor(player).config.min).eq(0);
-    expect(getWaitingFor(player2).cards).has.length(4);
-
-
-    finishGeneration(game);
-    expect(game.getGeneration()).to.eq(13);
-
-    expect(getWaitingFor(player).cards).has.length(4);
-    expect(getWaitingFor(player).config.min).eq(0);
-    expect(getWaitingFor(player2).cards).has.length(4);
+  it('does not draw or keep extra cards in a multiplayer draft', () => {
+    const [game, player, other] = testGame(2, {draftVariant: true, expansions: {moon: true}});
+    player.playedCards.push(new LunaProjectOffice());
+    game.draftRound = 1;
+    const draft = newStandardDraft(game);
+    for (const p of [player, other]) {
+      expect(draft.draw(p)).to.have.length(4);
+      expect(draft.cardsToKeep(p)).eq(1);
+    }
   });
 });
-
-function getWaitingFor(player: IPlayer): SelectCard<IProjectCard> {
-  return cast(player.getWaitingFor(), SelectCard<IProjectCard>);
-}

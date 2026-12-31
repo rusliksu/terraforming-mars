@@ -31,11 +31,12 @@ describe('MartianAgriculture', () => {
     expect(card.canPlay(player)).is.true;
   });
 
-  it('play increases plant production and TR', () => {
+  it('increases plant production and scores 1 VP', () => {
     setRulingParty(game, PartyName.SPOME);
     const tr = player.terraformRating;
     card.play(player);
     expect(player.production.plants).to.eq(5);
-    expect(player.terraformRating).to.eq(tr + 1);
+    expect(player.terraformRating).to.eq(tr);
+    expect(card.getVictoryPoints(player)).eq(1);
   });
 });

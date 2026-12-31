@@ -1,3 +1,5 @@
+import {forcePartiesInPlay, setRulingParty} from '../../TestingUtils';
+import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {expect} from 'chai';
 import {testGame} from '../../TestGame';
 import {TestPlayer} from '../../TestPlayer';
@@ -8,26 +10,29 @@ describe('GeodesicTents', () => {
   let player: TestPlayer;
   let card: GeodesicTents;
 
+  let restoreParties: () => void;
+
+  afterEach(() => restoreParties());
+
   beforeEach(() => {
-    [/* game */, player] = testGame(1, {expansions: {moon: true}});
+    restoreParties = forcePartiesInPlay(PartyName.MARS, PartyName.SPOME);
+    [/* game */, player] = testGame(1, {expansions: {moon: true, turmoil: true, moreParties: true}});
     card = new GeodesicTents();
+    setRulingParty(player.game, PartyName.SPOME);
   });
 
-  it('can play', () => {
-    player.cardsInHand = [card];
+  it('requires Spome or two delegates there', () => {
     player.megaCredits = card.cost;
-
-    player.titanium = 0;
     player.production.override({energy: 1});
-    expect(player.getPlayableCards()).does.not.include(card);
-
-    player.titanium = 1;
+    setRulingParty(player.game, PartyName.MARS);
+    expect(card.canPlay(player)).is.false;
+    const party = player.game.turmoil!.getPartyByName(PartyName.SPOME);
+    party.delegates.add(player);
+    expect(card.canPlay(player)).is.false;
+    party.delegates.add(player);
+    expect(card.canPlay(player)).is.true;
     player.production.override({energy: 0});
-    expect(player.getPlayableCards()).does.not.include(card);
-
-    player.titanium = 1;
-    player.production.override({energy: 1});
-    expect(player.getPlayableCards()).does.include(card);
+    expect(card.canPlay(player)).is.false;
   });
 
   it('play', () => {
@@ -36,7 +41,7 @@ describe('GeodesicTents', () => {
 
     card.play(player);
 
-    expect(player.titanium).eq(0);
+    expect(player.titanium).eq(1);
     expect(player.production.energy).eq(0);
     expect(player.production.plants).eq(1);
 

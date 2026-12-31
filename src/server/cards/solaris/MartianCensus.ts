@@ -12,7 +12,7 @@ import {CardRenderer} from '../render/CardRenderer';
 export class MartianCensus extends Card implements IProjectCard {
   constructor() {
     super({
-      type: CardType.AUTOMATED,
+      type: CardType.EVENT,
       name: CardName.MARTIAN_CENSUS,
       tags: [],
       cost: 9,

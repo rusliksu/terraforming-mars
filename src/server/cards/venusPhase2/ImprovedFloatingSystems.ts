@@ -18,6 +18,7 @@ export class ImprovedFloatingSystems extends Card implements IProjectCard {
   constructor() {
     super({
       type: CardType.ACTIVE,
+      tags: [Tag.VENUS],
       name: CardName.IMPROVED_FLOATING_SYSTEMS,
       cost: 7,
       requirements: {tag: Tag.SCIENCE},

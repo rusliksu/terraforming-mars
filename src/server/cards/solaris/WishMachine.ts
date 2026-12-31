@@ -27,6 +27,7 @@ export class WishMachine extends ActionCard implements IActionCard, IProjectCard
   constructor() {
     super({
       cost: 19,
+      victoryPoints: 1,
       tags: [Tag.SCIENCE],
       name: CardName.WISH_MACHINE,
       type: CardType.ACTIVE,

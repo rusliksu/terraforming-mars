@@ -1,3 +1,6 @@
+// The public catalogue and game snapshots must describe the same card rules.
+export const FANMADE_CATALOG_REVISION = 'fanmade:epic-giga-v1';
+
 // Base constants
 export const CARD_COST = 3;
 export const MILESTONE_COST = 8;

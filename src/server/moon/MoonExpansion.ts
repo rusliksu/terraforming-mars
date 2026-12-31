@@ -2,7 +2,7 @@ import {IGame} from '../IGame';
 import {Tile} from '../Tile';
 import {MoonBoard} from './MoonBoard';
 import {IPlayer} from '../IPlayer';
-import {TileType} from '../../common/TileType';
+import {LUNAR_STEEL_BONUS_TILES, TileType} from '../../common/TileType';
 import {SpaceType} from '../../common/boards/SpaceType';
 import {MoonData} from './MoonData';
 import {CardName} from '../../common/cards/CardName';
@@ -109,9 +109,12 @@ export class MoonExpansion {
       space.bonus.forEach((spaceBonus) => {
         game.grantSpaceBonus(player, spaceBonus);
       });
-      if (space.spaceType !== SpaceType.COLONY &&
-          moonData.moon.getAdjacentSpaces(space).some((adjacent) => adjacent.tile?.tileType === TileType.LUNA_MINING_HUB)) {
-        player.stock.add(Resource.STEEL, 1, {log: true});
+      if (space.spaceType !== SpaceType.COLONY) {
+        const steel = moonData.moon.getAdjacentSpaces(space)
+          .filter(({tile}) => tile !== undefined && LUNAR_STEEL_BONUS_TILES.has(tile.tileType)).length;
+        if (steel > 0) {
+          player.stock.add(Resource.STEEL, steel, {log: true});
+        }
       }
     }
 

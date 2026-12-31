@@ -6,9 +6,10 @@ import {
   validateCustomBoard,
 } from '../../../src/common/boards/customBoardCodec';
 import {blankCustomBoard, CustomBoardDefinition, customSpacePixel} from '../../../src/common/boards/CustomBoardDefinition';
+import {base64urlToBytes} from '../../../src/common/utils/base64url';
 import {SpaceBonus} from '../../../src/common/boards/SpaceBonus';
 import {SpaceType} from '../../../src/common/boards/SpaceType';
-import {DEFAULT_GLOBAL_PARAMETERS} from '../../../src/common/GlobalParameterConfig';
+import {DEFAULT_GLOBAL_PARAMETERS, EPIC_OVAL_PARAMETERS} from '../../../src/common/GlobalParameterConfig';
 
 describe('customBoardCodec', () => {
   it('round-trips a blank 9-row board', () => {
@@ -100,6 +101,29 @@ describe('customBoardCodec', () => {
     expect(decoded.globalParameters).to.deep.eq(DEFAULT_GLOBAL_PARAMETERS);
   });
 
+  it('preserves half steps and the independent ocean requirement multiplier', () => {
+    const board = blankCustomBoard(19, 'Oval');
+    board.globalParameters = EPIC_OVAL_PARAMETERS;
+    const code = encodeCustomBoard(board);
+    const decoded = decodeCustomBoard(code);
+    expect(decoded).deep.eq(board);
+    expect(encodeCustomBoard(decoded)).eq(code);
+    expect(decoded.globalParameters?.oxygen.step).eq(0.5);
+    expect(decoded.globalParameters?.oceans).deep.eq({max: 21, requirementMultiplier: 2});
+    board.globalParameters = {...EPIC_OVAL_PARAMETERS, oceans: {max: 21}};
+    expect(decodeCustomBoard(encodeCustomBoard(board)).globalParameters).deep.eq(board.globalParameters);
+    board.globalParameters.oxygen = {...board.globalParameters.oxygen, step: 1.5};
+    expect(decodeCustomBoard(encodeCustomBoard(board)).globalParameters?.oxygen.step).eq(1.5);
+  });
+
+  it('does not upgrade standard maps or implicitly double 21-ocean maps', () => {
+    const board = blankCustomBoard(19, 'Oval');
+    board.globalParameters = {...DEFAULT_GLOBAL_PARAMETERS, oceans: {max: 21}};
+    const code = encodeCustomBoard(board);
+    expect(base64urlToBytes(code.slice(4))[0]).eq(3);
+    expect(decodeCustomBoard(code).globalParameters).deep.eq(board.globalParameters);
+  });
+
   it('round-trips custom placement bonus costs', () => {
     const def = blankCustomBoard(9, 'Costs');
     def.placementBonusCosts = {ocean: 8, temperature: 1, colony: 12};
@@ -111,6 +135,13 @@ describe('customBoardCodec', () => {
     const def = blankCustomBoard(9, 'No costs');
     const decoded = decodeCustomBoard(encodeCustomBoard(def));
     expect(decoded.placementBonusCosts).is.undefined;
+  });
+
+  it('rejects a zero step before it can reach the game', () => {
+    const board = blankCustomBoard(9, 'Invalid');
+    board.globalParameters = {...DEFAULT_GLOBAL_PARAMETERS, oxygen: {...DEFAULT_GLOBAL_PARAMETERS.oxygen, step: 0}};
+    const code = encodeCustomBoard(board);
+    expect(() => decodeCustomBoard(code)).to.throw(CustomBoardCodecError, /step/);
   });
 
   it('rejects a bad prefix', () => {

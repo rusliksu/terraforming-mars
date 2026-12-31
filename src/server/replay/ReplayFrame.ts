@@ -31,7 +31,9 @@ function publicParameters(parameters: GlobalParametersConfig | undefined): Globa
   }
   return {
     temperature: publicTrack(parameters.temperature), oxygen: publicTrack(parameters.oxygen),
-    venus: publicTrack(parameters.venus), oceans: pick(parameters.oceans, ['max']),
+    venus: publicTrack(parameters.venus),
+    oceans: parameters.oceans.requirementMultiplier === undefined ?
+      {max: parameters.oceans.max} : pick(parameters.oceans, ['max', 'requirementMultiplier']),
     heatForTemperature: parameters.heatForTemperature,
   };
 }

@@ -35,7 +35,7 @@ export function getOceanPlacementContext(player: IPlayer): OceanPlacementContext
     rises: ([1, 2, 3] as const).map((steps) => ({
       steps,
       oceans: Math.min(Math.max(0, context.maxOceans - context.oceans), track.bonuses.filter((bonus) =>
-        bonus.kind === 'ocean' && temperature < bonus.value && bonus.value <= Math.min(track.max, temperature + steps * 2)).length),
+        bonus.kind === 'ocean' && temperature < bonus.value && bonus.value <= Math.min(track.max, temperature + steps * track.step)).length),
     })),
   };
   const hazards = game.aresData?.hazardData;

@@ -245,6 +245,31 @@ function planBonus(space: Space, kind: TileKind, player: IPlayer): number {
   return plan.greeneries.includes(space.id) ? (plan.started ? 1 : 2) * victoryPoint : 0;
 }
 
+/**
+ * Moon spaces live on their own board and do not share ids with the configured Mars board
+ * (custom oval hexes have numeric ids). Scoring them through the Mars adjacency map throws
+ * "Unexpected space ID" on a Moon habitat/mine/road selection.
+ */
+function isMoonSpace(space: Space, player: IPlayer): boolean {
+  return player.game.moonData?.moon.spaces.includes(space) === true;
+}
+
+/** Bonuses and neighbourhood on the Moon's own board; no Mars-only tile logic. */
+function moonSpaceValue(space: Space, player: IPlayer): number {
+  const moon = player.game.moonData?.moon;
+  if (moon === undefined) {
+    return 0;
+  }
+  let value = space.bonus.reduce((sum, bonus) => sum + (BONUS_VALUE[bonus] ?? 1), 0);
+  const neighbours = moon.getAdjacentSpaces(space);
+  value += neighbours.filter((neighbour) => neighbour.player === player && neighbour.tile !== undefined).length * 0.5;
+  value += neighbours.filter((neighbour) => neighbour.tile === undefined && neighbour.spaceType === SpaceType.LAND).length * 0.1;
+  return value;
+}
+
 export function spaceValue(space: Space, kind: TileKind, player: IPlayer): number {
+  if (isMoonSpace(space, player)) {
+    return moonSpaceValue(space, player);
+  }
   return baseSpaceValue(space, kind, player) + planBonus(space, kind, player);
 }

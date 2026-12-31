@@ -2,8 +2,10 @@ import {IPlayer} from '../IPlayer';
 import {IProjectCard} from '../cards/IProjectCard';
 import {CardRequirementDescriptor} from '../../common/cards/CardRequirementDescriptor';
 import {CardRequirements} from '../cards/requirements/CardRequirements';
-import {MAX_OCEAN_TILES, MAX_OXYGEN_LEVEL, MAX_TEMPERATURE, MIN_TEMPERATURE, MAX_VENUS_SCALE} from '../../common/constants';
+import {ParameterTrack} from '../../common/GlobalParameterConfig';
+import {GlobalParameter} from '../../common/GlobalParameter';
 import {remainingProductionPhases} from './gameProgress';
+import {globalParametersOf, parameterStepsBetween, trackSteps} from './globalParameters';
 import {tuningOf} from './aiTuning';
 import {Tag} from '../../common/cards/Tag';
 
@@ -26,7 +28,7 @@ function isMet(descriptor: CardRequirementDescriptor, player: IPlayer, card: IPr
 
 /** Generations until a global parameter reaches `steps` more steps at the usual pace. */
 function generationsUntil(stepsNeeded: number, totalSteps: number): number {
-  return stepsNeeded / (totalSteps / GAME_LENGTH);
+  return totalSteps === 0 ? 0 : stepsNeeded / (totalSteps / GAME_LENGTH);
 }
 
 function globalOutlook(stepsNeeded: number, totalSteps: number, remaining: number): number {
@@ -59,6 +61,82 @@ function tagsPerGeneration(tag: Tag, player: IPlayer): number {
   return Math.max(share * cardsPerGeneration(player), ownPace);
 }
 
+/** The track used by this game, in the same units as the stored parameter values. */
+function trackOf(player: IPlayer, kind: GlobalRequirementKind): ParameterTrack {
+  const parameters = globalParametersOf(player.game);
+  switch (kind) {
+  case 'temperature': return parameters.temperature;
+  case 'oxygen': return parameters.oxygen;
+  case 'venus': return parameters.venus;
+  case 'oceans': return {min: 0, max: parameters.oceans.max, step: 1, bonuses: []};
+  }
+}
+
+type GlobalRequirementKind = 'temperature' | 'oxygen' | 'oceans' | 'venus';
+
+function globalRequirementKind(descriptor: CardRequirementDescriptor): GlobalRequirementKind | undefined {
+  if (descriptor.oxygen !== undefined) {
+    return 'oxygen';
+  }
+  if (descriptor.temperature !== undefined) {
+    return 'temperature';
+  }
+  if (descriptor.oceans !== undefined) {
+    return 'oceans';
+  }
+  if (descriptor.venus !== undefined) {
+    return 'venus';
+  }
+  return undefined;
+}
+
+function globalParameterOf(kind: GlobalRequirementKind): GlobalParameter {
+  switch (kind) {
+  case 'temperature': return GlobalParameter.TEMPERATURE;
+  case 'oxygen': return GlobalParameter.OXYGEN;
+  case 'oceans': return GlobalParameter.OCEANS;
+  case 'venus': return GlobalParameter.VENUS;
+  }
+}
+
+function currentLevel(player: IPlayer, kind: GlobalRequirementKind): number {
+  const game = player.game;
+  switch (kind) {
+  case 'temperature': return game.getTemperature();
+  case 'oxygen': return game.getOxygenLevel();
+  case 'oceans': return game.board.getOceanSpaces().length;
+  case 'venus': return game.getVenusScaleLevel();
+  }
+}
+
+/** Printed threshold with the game's ocean multiplier (requirements only; never tile placement). */
+function printedRequirement(descriptor: CardRequirementDescriptor, player: IPlayer, kind: GlobalRequirementKind): number {
+  if (kind === 'temperature') {
+    return descriptor.temperature ?? 0;
+  }
+  if (kind === 'oxygen') {
+    return descriptor.oxygen ?? 0;
+  }
+  if (kind === 'oceans') {
+    const multiplier = globalParametersOf(player.game).oceans.requirementMultiplier ?? 1;
+    return (descriptor.oceans ?? 0) * multiplier;
+  }
+  return descriptor.venus ?? 0;
+}
+
+/** Actual level at which the requirement is met, including the player's leniency in steps. */
+function requirementTarget(descriptor: CardRequirementDescriptor, player: IPlayer, kind: GlobalRequirementKind): number {
+  const required = printedRequirement(descriptor, player, kind);
+  const bonus = player.getGlobalParameterRequirementBonus(globalParameterOf(kind)) * trackOf(player, kind).step;
+  return descriptor.max === true ? required + bonus : required - bonus;
+}
+
+/** Whole parameter steps from the current level to the effective threshold. */
+function stepsToTarget(descriptor: CardRequirementDescriptor, player: IPlayer, kind: GlobalRequirementKind): number {
+  const track = trackOf(player, kind);
+  return parameterStepsBetween(currentLevel(player, kind), requirementTarget(descriptor, player, kind), track.step);
+}
+
 function outlookOf(descriptor: CardRequirementDescriptor, player: IPlayer, card: IProjectCard, remaining: number): number {
   if (isMet(descriptor, player, card)) {
     return 1;
@@ -67,20 +145,11 @@ function outlookOf(descriptor: CardRequirementDescriptor, player: IPlayer, card:
   if (descriptor.max === true) {
     return 0;
   }
-  const game = player.game;
+  const kind = globalRequirementKind(descriptor);
+  if (kind !== undefined) {
+    return globalOutlook(stepsToTarget(descriptor, player, kind), trackSteps(trackOf(player, kind)), remaining);
+  }
   const count = descriptor.count ?? 1;
-  if (descriptor.oxygen !== undefined) {
-    return globalOutlook(descriptor.oxygen - game.getOxygenLevel(), MAX_OXYGEN_LEVEL, remaining);
-  }
-  if (descriptor.temperature !== undefined) {
-    return globalOutlook((descriptor.temperature - game.getTemperature()) / 2, (MAX_TEMPERATURE - MIN_TEMPERATURE) / 2, remaining);
-  }
-  if (descriptor.oceans !== undefined) {
-    return globalOutlook(descriptor.oceans - game.board.getOceanSpaces().length, MAX_OCEAN_TILES, remaining);
-  }
-  if (descriptor.venus !== undefined) {
-    return globalOutlook((descriptor.venus - game.getVenusScaleLevel()) / 2, MAX_VENUS_SCALE / 2, remaining);
-  }
   const tag = descriptor.tag;
   if (tag !== undefined) {
     const missing = count - player.tags.count(tag);
@@ -99,19 +168,19 @@ function outlookOf(descriptor: CardRequirementDescriptor, player: IPlayer, card:
   return 0.35;
 }
 
-/** Generations until the unmet global requirements of a card are reached at the usual pace. */
+/** Generations until the unmet temperature or oxygen requirement is reached at the usual pace. */
 export function globalWait(card: IProjectCard, player: IPlayer): number {
-  const game = player.game;
   let wait = 0;
   for (const descriptor of card.requirements) {
     if (descriptor.max === true || isMet(descriptor, player, card)) {
       continue;
     }
-    if (descriptor.temperature !== undefined) {
-      wait = Math.max(wait, generationsUntil((descriptor.temperature - game.getTemperature()) / 2, (MAX_TEMPERATURE - MIN_TEMPERATURE) / 2));
-    }
-    if (descriptor.oxygen !== undefined) {
-      wait = Math.max(wait, generationsUntil(descriptor.oxygen - game.getOxygenLevel(), MAX_OXYGEN_LEVEL));
+    for (const kind of ['temperature', 'oxygen'] as const) {
+      if (descriptor[kind] === undefined) {
+        continue;
+      }
+      const totalSteps = trackSteps(trackOf(player, kind));
+      wait = Math.max(wait, generationsUntil(stepsToTarget(descriptor, player, kind), totalSteps));
     }
   }
   return wait;
@@ -126,7 +195,8 @@ function oceanRaceOutlook(card: IProjectCard, player: IPlayer): number {
   if (card.behavior?.ocean === undefined) {
     return 1;
   }
-  const oceansLeft = MAX_OCEAN_TILES - player.game.board.getOceanSpaces().length;
+  const totalOceans = globalParametersOf(player.game).oceans.max;
+  const oceansLeft = totalOceans - player.game.board.getOceanSpaces().length;
   if (oceansLeft <= 0) {
     // Already full: the value measured on the game copy contains no ocean any more.
     return 1;
@@ -135,7 +205,7 @@ function oceanRaceOutlook(card: IProjectCard, player: IPlayer): number {
   if (wait === 0) {
     return 1;
   }
-  const generationsUntilOceansFull = generationsUntil(oceansLeft, MAX_OCEAN_TILES);
+  const generationsUntilOceansFull = generationsUntil(oceansLeft, totalOceans);
   return Math.max(0.05, Math.min(1, 1 - wait / generationsUntilOceansFull));
 }
 
@@ -144,20 +214,19 @@ function oceanRaceOutlook(card: IProjectCard, player: IPlayer): number {
  * a delay of `delay` generations the window still lasts (1 = open long enough).
  */
 export function closingWindowFactor(card: IProjectCard, player: IPlayer, delay: number): number {
-  const game = player.game;
   let factor = 1;
   for (const descriptor of card.requirements) {
     if (descriptor.max !== true || !isMet(descriptor, player, card)) {
       continue;
     }
-    let generationsOpen = Number.POSITIVE_INFINITY;
-    if (descriptor.oxygen !== undefined) {
-      generationsOpen = generationsUntil(descriptor.oxygen - game.getOxygenLevel() + 1, MAX_OXYGEN_LEVEL);
-    } else if (descriptor.temperature !== undefined) {
-      generationsOpen = generationsUntil((descriptor.temperature - game.getTemperature()) / 2 + 1, (MAX_TEMPERATURE - MIN_TEMPERATURE) / 2);
-    } else if (descriptor.oceans !== undefined) {
-      generationsOpen = generationsUntil(descriptor.oceans - game.board.getOceanSpaces().length + 1, MAX_OCEAN_TILES);
+    const kind = globalRequirementKind(descriptor);
+    if (kind === undefined) {
+      continue;
     }
+    const track = trackOf(player, kind);
+    // One more step after the last allowed level closes the window.
+    const stepsOpen = parameterStepsBetween(currentLevel(player, kind), requirementTarget(descriptor, player, kind), track.step) + 1;
+    const generationsOpen = generationsUntil(stepsOpen, trackSteps(track));
     factor = Math.min(factor, Math.min(1, generationsOpen / Math.max(1, delay)));
   }
   return factor;

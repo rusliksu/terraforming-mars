@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {EPIC_OVAL_PARAMETERS} from '@/common/GlobalParameterConfig';
 import {AlienReactorAtivation} from '../../../src/server/cards/robantilles/AlienReactorAtivation';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
@@ -16,6 +17,16 @@ describe('AlienReactorAtivation', () => {
   beforeEach(() => {
     card = new AlienReactorAtivation();
     [game, player] = testGame(1);
+  });
+
+  it('checks the actual EPIC track limits', () => {
+    [game, player] = testGame(2, {globalParameters: EPIC_OVAL_PARAMETERS});
+    setOxygenLevel(game, 14);
+    setTemperature(game, 8);
+    expect(card.canPlay(player)).is.true;
+    setOxygenLevel(game, 15);
+    setTemperature(game, 9);
+    expect(card.canPlay(player)).is.false;
   });
 
   it('cannot play when both temperature and oxygen are maxed', () => {

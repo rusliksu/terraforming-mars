@@ -253,11 +253,12 @@ export class TurmoilHandler {
 
     if (tr.oxygen !== undefined) {
       const oxygenLevel = game.getOxygenLevel();
-      const availableSteps = game.max.oxygen - oxygenLevel;
+      const step = game.parameters.oxygen.step;
+      const availableSteps = Math.floor((game.max.oxygen - oxygenLevel) / step);
       const steps = Math.min(availableSteps, tr.oxygen);
       total = total + steps;
       for (const {value, bonus} of globalParameterTracks.oxygen) {
-        if (bonus === 'temperature' && oxygenLevel < value && oxygenLevel + steps >= value) {
+        if (bonus === 'temperature' && oxygenLevel < value && oxygenLevel + steps * step >= value) {
           tr.temperature = (tr.temperature ?? 0) + 1;
         }
       }
@@ -265,11 +266,12 @@ export class TurmoilHandler {
 
     if (tr.temperature !== undefined) {
       const temperature = game.getTemperature();
-      const availableSteps = Math.floor((game.max.temperature - temperature) / 2);
+      const step = game.parameters.temperature.step;
+      const availableSteps = Math.floor((game.max.temperature - temperature) / step);
       const steps = Math.min(availableSteps, tr.temperature);
       total = total + steps;
       for (const {value, bonus} of globalParameterTracks.temperature) {
-        if (bonus === 'ocean' && temperature < value && temperature + (steps * 2) >= value) {
+        if (bonus === 'ocean' && temperature < value && temperature + steps * step >= value) {
           tr.oceans = (tr.oceans ?? 0) + 1;
         }
       }

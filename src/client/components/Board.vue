@@ -24,12 +24,12 @@
 
     <div class="global-numbers" :class="{'global-numbers--custom': isCustomBoard && !useStandardTrackLayout, 'global-numbers--large': isLargeBoard}">
       <div class="global-numbers-temperature">
-        <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('temperature')" :key="idx">{{ lvl.strValue }}</div>
+        <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('temperature')" :key="idx" :title="trackBonusTitle('temperature', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-temperature-extra" v-if="extraStepsBeyondOfficial('temperature') > 0">+{{ extraStepsBeyondOfficial('temperature') }}</div>
       </div>
 
       <div class="global-numbers-oxygen">
-        <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('oxygen')" :key="idx">{{ lvl.strValue }}</div>
+        <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('oxygen')" :key="idx" :title="trackBonusTitle('oxygen', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-oxygen-extra" v-if="extraStepsBeyondOfficial('oxygen') > 0">+{{ extraStepsBeyondOfficial('oxygen') }}</div>
       </div>
 
@@ -372,6 +372,7 @@ import {DEFAULT_GLOBAL_PARAMETERS, GlobalParametersConfig, ParameterTrack} from 
 import {LEGENDS} from '@/client/components/Legends';
 import {SpaceName} from '@/common/boards/SpaceName';
 import {Expansions} from '@/common/cards/GameModule';
+import {parameterBonusDescription} from '@/client/utils/parameterBonusDescription';
 
 class GlobalParamLevel {
   constructor(public value: number, public isActive: boolean, public strValue: string) {
@@ -462,7 +463,7 @@ export default defineComponent({
       switch (targetParameter) {
       case 'oxygen':
         startValue = parameters.oxygen.min;
-        endValue = this.globalParameterMaximums.oxygen;
+        endValue = this.globalParameters?.oxygen.max ?? this.globalParameterMaximums.oxygen;
         step = parameters.oxygen.step;
         curValue = this.oxygen_level;
         // A custom board may stretch the max past the official 14% -- the painted curve has no
@@ -474,7 +475,7 @@ export default defineComponent({
         break;
       case 'temperature':
         startValue = parameters.temperature.min;
-        endValue = this.globalParameterMaximums.temperature;
+        endValue = this.globalParameters?.temperature.max ?? this.globalParameterMaximums.temperature;
         step = parameters.temperature.step;
         curValue = this.temperature;
         if (this.useStandardTrackLayout) {
@@ -525,6 +526,13 @@ export default defineComponent({
         return 0;
       }
       return Math.round((curValue - official.max) / track.step);
+    },
+    trackBonusTitle(target: 'temperature' | 'oxygen', value: number): string | undefined {
+      if (this.globalParameters === undefined || !this.isCustomBoard || this.useStandardTrackLayout) {
+        return undefined;
+      }
+      return this.globalParameters[target].bonuses.filter((bonus) => bonus.value === value)
+        .map(parameterBonusDescription).filter((description) => description !== undefined).join(' · ') || undefined;
     },
     getScaleCSS(paramLevel: GlobalParamLevel): string {
       let css = 'global-numbers-value val-' + paramLevel.value + ' ';
@@ -667,3 +675,9 @@ export default defineComponent({
   },
 });
 </script>
+
+<style>
+.global-numbers--custom .global-numbers-value[title] {
+  text-decoration: underline dotted;
+}
+</style>

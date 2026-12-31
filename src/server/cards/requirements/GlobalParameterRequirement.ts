@@ -14,10 +14,25 @@ import {CardResource} from '../../../common/CardResource';
  * Pathfinders card Think Tank adds most of the complexity.
  */
 export abstract class GlobalParameterRequirement extends InequalityRequirement {
-  protected scale: number = 1;
   protected abstract parameter: GlobalParameter;
 
   public abstract getGlobalValue(player: IPlayer): number;
+
+  protected override getRequiredCount(player: IPlayer): number {
+    const multiplier = this.parameter === GlobalParameter.OCEANS ? player.game.parameters.oceans.requirementMultiplier ?? 1 : 1;
+    return this.count * multiplier;
+  }
+
+  private getStep(player: IPlayer): number {
+    switch (this.parameter) {
+    case GlobalParameter.TEMPERATURE:
+    case GlobalParameter.OXYGEN:
+    case GlobalParameter.VENUS:
+      return player.game.parameters[this.parameter].step;
+    default:
+      return 1;
+    }
+  }
 
   public override satisfies(player: IPlayer, card: IProjectCard): boolean {
     if (super.satisfies(player, card)) {
@@ -47,7 +62,7 @@ export abstract class GlobalParameterRequirement extends InequalityRequirement {
   }
 
   public getScore(player: IPlayer): number {
-    const playerRequirementsBonus = player.getGlobalParameterRequirementBonus(this.parameter) * this.scale;
+    const playerRequirementsBonus = player.getGlobalParameterRequirementBonus(this.parameter) * this.getStep(player);
 
     const level = this.getGlobalValue(player);
 
@@ -59,6 +74,6 @@ export abstract class GlobalParameterRequirement extends InequalityRequirement {
   }
 
   public distance(player: IPlayer): number {
-    return Math.floor(Math.abs(this.getScore(player) - this.count) / this.scale);
+    return Math.floor(Math.abs(this.getScore(player) - this.getRequiredCount(player)) / this.getStep(player));
   }
 }

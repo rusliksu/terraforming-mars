@@ -6,7 +6,6 @@ import {Bonus} from '../Bonus';
 import {IPolicy} from '../Policy';
 import {IPlayer} from '../../IPlayer';
 import {SelectPaymentDeferred} from '../../deferredActions/SelectPaymentDeferred';
-import {MIN_TEMPERATURE} from '../../../common/constants';
 import {TITLES} from '../../inputs/titles';
 import {KELVINISTS_BONUS_1, KELVINISTS_POLICY_4} from './Kelvinists';
 
@@ -32,7 +31,8 @@ class KelvinistsMorePartiesBonus02 extends Bonus {
   readonly description = 'Gain 2 M€ for every step on the temperature track';
 
   getScore(player: IPlayer) {
-    return (player.game.getTemperature() - MIN_TEMPERATURE) / 2;
+    const track = player.game.parameters.temperature;
+    return (player.game.getTemperature() - track.min) / track.step;
   }
 
   grantForPlayer(player: IPlayer): void {

@@ -31,7 +31,8 @@ export type ParameterTrack = {
 export type GlobalParametersConfig = {
   temperature: ParameterTrack;
   oxygen: ParameterTrack;
-  oceans: {max: number};
+  /** Only printed card requirements are scaled, never tile placements or leniency. */
+  oceans: {max: number, requirementMultiplier?: 2};
   venus: ParameterTrack;
   /** Heat spent by the "Convert heat" standard action to raise temperature. */
   heatForTemperature: number;
@@ -67,6 +68,14 @@ export const DEFAULT_GLOBAL_PARAMETERS: GlobalParametersConfig = {
     ],
   },
   heatForTemperature: 8,
+};
+
+/** Opt-in rules for the oval. Maps and saves without this configuration keep their original tracks. */
+export const EPIC_OVAL_PARAMETERS: GlobalParametersConfig = {
+  ...DEFAULT_GLOBAL_PARAMETERS,
+  temperature: {...DEFAULT_GLOBAL_PARAMETERS.temperature, max: 9, step: 1},
+  oxygen: {min: 0, max: 15, step: 0.5, bonuses: [{value: 6, kind: 'temperature'}]},
+  oceans: {max: 21, requirementMultiplier: 2},
 };
 
 /** Resolves board tracks with Venus Phase 2 taking precedence over a custom Venus maximum. */

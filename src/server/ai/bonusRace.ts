@@ -1,19 +1,12 @@
 import {IPlayer} from '../IPlayer';
-import {
-  MAX_OXYGEN_LEVEL,
-  MAX_TEMPERATURE,
-  OXYGEN_LEVEL_FOR_TEMPERATURE_BONUS,
-  TEMPERATURE_BONUS_FOR_HEAT_1,
-  TEMPERATURE_BONUS_FOR_HEAT_2,
-  TEMPERATURE_FOR_OCEAN_BONUS,
-} from '../../common/constants';
+import {GlobalParametersConfig, ParameterBonus, ParameterTrack} from '../../common/GlobalParameterConfig';
+import {globalParametersOf} from './globalParameters';
 
-// Global-parameter bonus steps (heat production at −24/−20 °C, an ocean at 0 °C, a temperature step
-// at 8 % oxygen) go to whoever raises the parameter onto them. Strategy guides: snatch them, and never
-// leave one a single step away for the rival. The AI only looked one move ahead, so a move that
-// brought a parameter right before a bonus looked free, while the rival took the bonus next turn.
+// Global-parameter bonuses are read from the game's resolved track profile: the standard game keeps
+// the printed rewards, custom boards can move thresholds and change the step size (e.g. EPIC oval:
+// 1 °C temperature steps, 0.5 % oxygen steps, heat at −24/−20 °C, ocean at 0 °C, temperature at 6 %).
+// The value is the bonus of the next step, weighted by the chance the player can take that step.
 
-const HEAT_FOR_TEMPERATURE = 8;
 const ASTEROID_PROJECT_COST = 14;
 const GREENERY_PROJECT_COST = 23;
 /** Chance a player raises the parameter without stock or money for a standard project (cards). */
@@ -22,8 +15,8 @@ const CARD_CHANCE = 0.3;
 const PASSED_CHANCE = 0.2;
 
 /** Chance that `player` raises the temperature by one step on the next turn. */
-function temperatureReach(player: IPlayer): number {
-  if (player.heat >= HEAT_FOR_TEMPERATURE) {
+function temperatureReach(player: IPlayer, parameters: GlobalParametersConfig): number {
+  if (player.heat >= parameters.heatForTemperature) {
     return 1;
   }
   return player.megaCredits >= ASTEROID_PROJECT_COST ? 0.7 : CARD_CHANCE;
@@ -37,30 +30,76 @@ function oxygenReach(player: IPlayer): number {
   return player.megaCredits >= GREENERY_PROJECT_COST ? 0.6 : CARD_CHANCE;
 }
 
+/** Bonuses crossed by rising from `from` to `to`, ignoring the chance of taking the raise. */
+function bonusReward(player: IPlayer, bonuses: ReadonlyArray<ParameterBonus>, from: number, to: number,
+  trValue: number, heatProductionValue: number, allowChainedTemperature = true): number {
+  let value = 0;
+  for (const bonus of bonuses) {
+    if (from >= bonus.value || to < bonus.value) {
+      continue;
+    }
+    switch (bonus.kind) {
+    case 'heatProduction':
+      value += bonus.amount * heatProductionValue;
+      break;
+    case 'ocean':
+      if (player.game.canAddOcean()) {
+        value += trValue + 2;
+      }
+      break;
+    case 'tr':
+      value += bonus.amount * trValue;
+      break;
+    case 'temperature': {
+      if (!allowChainedTemperature) {
+        break;
+      }
+      const track = globalParametersOf(player.game).temperature;
+      const current = player.game.getTemperature();
+      if (current < track.max) {
+        value += trValue + bonusReward(player, track.bonuses, current, Math.min(track.max, current + track.step), trValue, heatProductionValue, false);
+      }
+      break;
+    }
+    case 'card':
+      break;
+    }
+  }
+  return value;
+}
+
+/** Value of the deterministic rewards of the next temperature step. */
+function temperatureStepReward(player: IPlayer, track: ParameterTrack, trValue: number, heatProductionValue: number): number {
+  const current = player.game.getTemperature();
+  if (current >= track.max) {
+    return 0;
+  }
+  const next = Math.min(track.max, current + track.step);
+  return bonusReward(player, track.bonuses, current, next, trValue, heatProductionValue);
+}
+
+/** Value of the deterministic rewards of the next oxygen step. */
+function oxygenStepReward(player: IPlayer, track: ParameterTrack, trValue: number, heatProductionValue: number): number {
+  const current = player.game.getOxygenLevel();
+  if (current >= track.max) {
+    return 0;
+  }
+  const next = Math.min(track.max, current + track.step);
+  return bonusReward(player, track.bonuses, current, next, trValue, heatProductionValue);
+}
+
 /**
- * M€ of bonus steps the next parameter step would give `player`, weighted by the chance that he can
- * take that step on his next turn. `trValue`: M€ of one terraform rating step, `heatProductionValue`:
- * M€ of one heat production step for the rest of the game.
+ * Value of the bonus steps the next temperature or oxygen step would give `player`, weighted by
+ * the chance that they can take that step on their next turn. `trValue`: value of one terraform
+ * rating step, `heatProductionValue`: value of one heat production step for the rest of the game.
  */
 export function openBonusValue(player: IPlayer, trValue: number, heatProductionValue: number): number {
   const game = player.game;
+  const parameters = globalParametersOf(game);
   const passed = game.hasPassedThisActionPhase(player);
-  let value = 0;
-  const temperature = game.getTemperature();
-  if (temperature < MAX_TEMPERATURE) {
-    const next = temperature + 2;
-    let bonus = 0;
-    if (next === TEMPERATURE_BONUS_FOR_HEAT_1 || next === TEMPERATURE_BONUS_FOR_HEAT_2) {
-      bonus = heatProductionValue;
-    } else if (next === TEMPERATURE_FOR_OCEAN_BONUS && game.canAddOcean()) {
-      // The ocean: one more TR plus about 2 M€ placement bonus.
-      bonus = trValue + 2;
-    }
-    value += bonus * (passed ? PASSED_CHANCE : temperatureReach(player));
-  }
-  const oxygen = game.getOxygenLevel();
-  if (oxygen < MAX_OXYGEN_LEVEL && oxygen + 1 === OXYGEN_LEVEL_FOR_TEMPERATURE_BONUS && temperature < MAX_TEMPERATURE) {
-    value += trValue * (passed ? PASSED_CHANCE : oxygenReach(player));
-  }
-  return value;
+  const temperatureReward = temperatureStepReward(player, parameters.temperature, trValue, heatProductionValue);
+  const temperatureChance = passed ? PASSED_CHANCE : temperatureReach(player, parameters);
+  const oxygenReward = oxygenStepReward(player, parameters.oxygen, trValue, heatProductionValue);
+  const oxygenChance = passed ? PASSED_CHANCE : oxygenReach(player);
+  return temperatureReward * temperatureChance + oxygenReward * oxygenChance;
 }

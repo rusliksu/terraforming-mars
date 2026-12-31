@@ -1,7 +1,7 @@
 import {expect} from 'chai';
 import {TestPlayer} from '../../TestPlayer';
 import {IGame} from '../../../src/server/IGame';
-import {runAllActions, setRulingParty, addGreenery, formatMessage} from '../../TestingUtils';
+import {runAllActions, setRulingParty, addGreenery, formatMessage, setTemperature, setOxygenLevel} from '../../TestingUtils';
 import {REDS_BONUS_1, REDS_BONUS_2, REDS_POLICY_3} from '../../../src/server/turmoil/parties/Reds';
 import {MoonExpansion} from '../../../src/server/moon/MoonExpansion';
 import {OrOptions} from '../../../src/server/inputs/OrOptions';
@@ -10,6 +10,8 @@ import {PartyName} from '../../../src/common/turmoil/PartyName';
 import {cast} from '@/common/utils/utils';
 import {SelectPayment} from '@/server/inputs/SelectPayment';
 import {Payment} from '@/common/inputs/Payment';
+import {EPIC_OVAL_PARAMETERS} from '@/common/GlobalParameterConfig';
+import {TurmoilHandler} from '@/server/turmoil/TurmoilHandler';
 
 describe('Reds', () => {
   let player: TestPlayer;
@@ -119,6 +121,21 @@ describe('Reds', () => {
     game.deferredActions.runNext();
     expect(player.megaCredits).to.eq(0);
     expect(game.gameLog.map(formatMessage)).includes('blue paid 3:r:mc: for Turmoil Reds policy');
+  });
+
+  it('quotes whole steps for a half-point rise, including the 6% and 0°C cascade', () => {
+    [game, player] = testGame(2, {expansions: {turmoil: true}, globalParameters: EPIC_OVAL_PARAMETERS});
+    setRulingParty(game, PartyName.REDS, 'rp01');
+    const quote = () => TurmoilHandler.computeTerraformRatingBump(player, {oxygen: 1});
+    setOxygenLevel(game, 5);
+    setTemperature(game, -2);
+    expect(quote()).eq(1);
+    setOxygenLevel(game, 5.5);
+    expect(quote()).eq(2);
+    setTemperature(game, -1);
+    expect(quote()).eq(3);
+    setOxygenLevel(game, 14.5);
+    expect(quote()).eq(1);
   });
 
   it('Ruling policy 1: MarsBot raises its TR without paying', () => {

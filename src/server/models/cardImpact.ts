@@ -136,11 +136,11 @@ function trackBonusImpact(player: IPlayer, global: NonNullable<Behavior['global'
   const raises: Array<TrackRaise> = [];
   if (global.temperature !== undefined && global.temperature > 0) {
     const from = game.getTemperature();
-    raises.push({parameter: 'temperature', from, to: Math.min(game.max.temperature, from + global.temperature * 2)});
+    raises.push({parameter: 'temperature', from, to: Math.min(game.max.temperature, from + global.temperature * game.parameters.temperature.step)});
   }
   if (global.oxygen !== undefined && global.oxygen > 0) {
     const from = game.getOxygenLevel();
-    raises.push({parameter: 'oxygen', from, to: Math.min(game.max.oxygen, from + global.oxygen)});
+    raises.push({parameter: 'oxygen', from, to: Math.min(game.max.oxygen, from + global.oxygen * game.parameters.oxygen.step)});
   }
   if (global.venus !== undefined && global.venus > 0) {
     const from = game.getVenusScaleLevel();
@@ -162,7 +162,7 @@ function trackBonusImpact(player: IPlayer, global: NonNullable<Behavior['global'
       // An oxygen bonus raises the temperature one step, which can cross a temperature bonus itself
       if (bonus === 'temperature' && temperature < game.max.temperature) {
         gains.push({resource: 'temperature', amount: 1}, {resource: 'tr', amount: 1});
-        const next = temperature + 2;
+        const next = temperature + game.parameters.temperature.step;
         for (const cascade of game.globalParameterTracks.temperature.filter((t) => temperature < t.value && next >= t.value)) {
           addTrackBonus(player, cascade.bonus, gains);
         }

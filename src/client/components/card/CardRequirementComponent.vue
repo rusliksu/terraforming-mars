@@ -43,9 +43,13 @@ import {range} from '@/common/utils/utils';
 import CardParty from '@/client/components/card/CardParty.vue';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {Resource} from '@/common/Resource';
+import {OCEAN_REQUIREMENT_MULTIPLIER} from '@/client/components/card/cardRequirementContext';
 
 export default defineComponent({
   name: 'CardRequirementComponent',
+  inject: {
+    oceanRequirementMultiplier: {from: OCEAN_REQUIREMENT_MULTIPLIER, default: 1},
+  },
   props: {
     requirement: {
       type: Object as () => CardRequirementDescriptor,
@@ -64,10 +68,19 @@ export default defineComponent({
     type(): RequirementType {
       return requirementType(this.requirement);
     },
+    scaledOceans(): number | undefined {
+      if (this.type === RequirementType.OCEANS && this.requirement.oceans !== undefined && this.oceanRequirementMultiplier !== 1) {
+        return this.requirement.oceans * Number(this.oceanRequirementMultiplier);
+      }
+      return undefined;
+    },
     count(): number {
       return this.requirement.count ?? 0;
     },
     amount(): string | number {
+      if (this.scaledOceans !== undefined) {
+        return this.scaledOceans;
+      }
       switch (this.type) {
       case RequirementType.TEMPERATURE:
       case RequirementType.OXYGEN:
@@ -185,6 +198,9 @@ export default defineComponent({
       return RequirementType;
     },
     isRepeated(): boolean {
+      if (this.scaledOceans !== undefined) {
+        return false;
+      }
       switch (this.type) {
       case RequirementType.OXYGEN:
       case RequirementType.TEMPERATURE:

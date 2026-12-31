@@ -18,7 +18,7 @@ import {testGame} from '@tests/TestGame';
 
 import {BoardName} from '@/common/boards/BoardName';
 import {blankCustomBoard} from '@/common/boards/CustomBoardDefinition';
-import {DEFAULT_GLOBAL_PARAMETERS} from '@/common/GlobalParameterConfig';
+import {DEFAULT_GLOBAL_PARAMETERS, EPIC_OVAL_PARAMETERS} from '@/common/GlobalParameterConfig';
 
 describe('Replay frame projection', () => {
   it('records actual global parameter steps on a public action for replay only', () => {
@@ -133,6 +133,14 @@ describe('Replay frame projection', () => {
     }
     expect(JSON.stringify(frame)).not.to.contain('hidden-action');
     expect(saved).deep.eq(before);
+  });
+
+  it('keeps fractional levels and printed ocean multipliers in the public replay', () => {
+    const [game, player] = testGame(2, {globalParameters: EPIC_OVAL_PARAMETERS});
+    game.increaseOxygenLevel(player, 1);
+    const frame = toReplayFrame(game.serialize());
+    expect(frame.view.game.oxygenLevel).eq(0.5);
+    expect(frame.view.game.gameOptions.globalParameters).deep.eq(EPIC_OVAL_PARAMETERS);
   });
 
   it('preserves public fan board and track state without access IDs or private fields', () => {

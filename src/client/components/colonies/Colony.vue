@@ -1,7 +1,7 @@
 <template>
   <!-- <div :class="recedeIfInactive"> -->
   <!-- Show the background, tooltip, and other setup -->
-  <div class="filter-div colony-card colonies tooltip tooltip-bottom" :class="backgroundClass" :data-tooltip="tooltip" v-i18n>
+  <div class="filter-div colony-card colonies tooltip tooltip-bottom" :class="backgroundClass" :data-tooltip="tooltip" :data-tm-colony-name="colony.name" v-i18n>
 
     <!-- Show a colony ship for each visiting trade fleet -->
     <div v-if="colony.visitors.length > 0" class="colony-spaceship">

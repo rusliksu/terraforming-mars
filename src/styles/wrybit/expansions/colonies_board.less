@@ -815,8 +815,12 @@
       gap: 6px;
     }
 
+    // Keep the text above the icon so the selection flag cannot cover the price.
     .trade-colony__fee {
-      padding: 6px 8px;
+      flex-direction: column-reverse;
+      gap: 4px;
+      padding: 6px 4px;
+      text-align: center;
 
       img {
         width: 24px;
@@ -824,12 +828,22 @@
       }
     }
 
-    .trade-colony__fee-text b {
-      font-size: 13px;
+    .trade-colony__fee-text {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+
+      b {
+        font-size: 13px;
+      }
     }
 
     .trade-colony__offers {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .trade-colony__offer {
+      padding: 12px 4px @selection-corner-flag;
+      overflow-wrap: anywhere;
     }
   }
 

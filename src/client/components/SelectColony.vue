@@ -1,21 +1,26 @@
 <template>
-  <component v-if="colonyPresentation !== undefined" :is="colonyPresentation" :binding="presentationBinding" />
-  <div v-else data-hotkey-group class="wf-component wf-component--select-card">
+  <component v-if="colonyPresentation !== undefined" :is="colonyPresentation" :binding="presentationBinding" v-bind="$attrs" />
+  <div v-else data-hotkey-group class="wf-component wf-component--select-card colony-picker" v-bind="$attrs">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
     <label v-for="colony in (playerinput.coloniesModel || [])" class="cardbox" :key="colony.name">
-      <input type="radio" v-model="selectedColony" :value="colony.name">
+      <input type="radio" v-model="selectedColony" :value="colony.name" :aria-label="$t(colony.name)">
       <Colony :colony="colony" :fadeMarker="playerinput.buttonLabel === 'Build'" />
     </label>
-    <div v-if="showsave === true" class="nofloat">
+    <div v-if="showsave === true" class="nofloat colony-confirm">
+      <span v-if="selectedColony" class="colony-destination" role="status">{{ $t(selectedColony) }}</span>
       <AppButton hotkey="confirm" @click="saveData()" :title="playerinput.buttonLabel" :disabled="!canSave()" />
     </div>
   </div>
+  <TabPanelFooterSlot v-if="selectedColony && (!showsave || colonyPresentation !== undefined)">
+    <span class="colony-destination" role="status">{{ $t(selectedColony) }}</span>
+  </TabPanelFooterSlot>
 </template>
 <script lang="ts">
 import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
 
 import {defineComponent} from 'vue';
 import {ColonyChoiceBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import TabPanelFooterSlot from '@/client/wrybit/visuals/TabPanelFooterSlot.vue';
 import {getColonyOrThrow} from '@/client/colonies/ClientColonyManifest';
 import Colony from '@/client/components/colonies/Colony.vue';
 import AppButton from '@/client/components/common/AppButton.vue';
@@ -30,6 +35,7 @@ type DataModel = {
 
 export default defineComponent({
   name: 'SelectColony',
+  inheritAttrs: false,
   setup() {
     return {colonyPresentation: useInputPresentation('colony')};
   },
@@ -61,6 +67,7 @@ export default defineComponent({
   components: {
     Colony,
     AppButton,
+    TabPanelFooterSlot,
   },
   computed: {
     presentationBinding(): ColonyChoiceBinding {

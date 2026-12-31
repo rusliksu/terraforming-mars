@@ -6,6 +6,12 @@
     "Select colony tile to remove": "Выберите колонию, которая будет убрана из игры",
     "Colony Bonus": "Бонус колонии",
     "Trade Income": "Торговый доход",
+    "You pay": "Оплата",
+    "Pay ${0} energy": "Заплатить ${0} энергии",
+    "Current trade track": "Доход по шкале торговли",
+    "Pick a colony …": "Выберите колонию",
+    "Insufficient stock": "Не хватает ресурсов",
+    "Colony bonus:": "Бонус колонии для",
     "Select where to build a colony": "Выберите колонию",
     "Bonus": "Бонус",
     "/ party": "/ группа",
@@ -65,7 +71,7 @@
 
     "Luna": "Луна",
     "Gain 2 M€ production": "Повысьте производство M€ на 2",
-    "Gain n M€": "Повысьте производство M€ на X",
+    "Gain n M€": "Получите X M€",
     "Gain 2 M€": "Получите 2 M€",
 
     "Miranda": "Миранда",
@@ -73,7 +79,7 @@
     "Add n animals to ANY card": "Добавьте X животных на любую карту",
 
     "Pluto": "Плутон",
-    "Draw n cards": "Коберите X карт",
+    "Draw n cards": "Возьмите X карт",
     "Draw 1 card and then discard 1 card": "Доберите 1 карту, затем сбросьте 1 карту",
 
     "Titan": "Титан",
@@ -111,7 +117,7 @@
 
     "Leavitt": "Ливитт",
     "Gain 1 science tag": "Получите 1 метку науки",
-    "Draw n cards, keep 1": "Доберите X карт, оставьте себе 1 одних, остальные сбросьте",
+    "Draw n cards, keep 1": "Возьмите X карт и оставьте одну",
     "Reveal 1 card which you may pay to keep": "Доберите 1 карту, можете оставить ее себе",
 
     "Pallas": "Паллада",

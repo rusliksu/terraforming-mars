@@ -20,6 +20,7 @@
     <div v-if="showsave && selectedOption && !showChildSaveButton(selectedOption)">
       <div style="margin: 5px 30px 10px" class="wf-action">
         <ActionStepChips v-if="turnStep" :step="turnStep" />
+        <PresentationHost v-if="asTabs && hasColonyChoice" :hosts="footerHost" class="colony-action-details" />
         <AppButton :title="$t(selectedOption.buttonLabel)" type="submit" size="normal" hotkey="confirm" @click="saveData()" />
       </div>
     </div>
@@ -108,6 +109,10 @@ export default defineComponent({
     },
     originalIndices(): Array<number> {
       return this.displayedOptions.map((option) => this.playerinput.options.indexOf(option));
+    },
+    hasColonyChoice(): boolean {
+      const option = this.selectedOption;
+      return option?.type === 'colony' || (option?.type === 'and' && option.options.some((child) => child.type === 'colony'));
     },
     presentationBinding(): OrOptionsBinding {
       const turmoil = this.playerView.game.turmoil;

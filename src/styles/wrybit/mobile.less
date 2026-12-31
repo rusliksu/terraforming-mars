@@ -618,8 +618,8 @@
     flex-direction: column;
   }
 
-  // Keep the payment and initial selection footers above the navigation bar at the end of the scroll.
-  .mb-screen--turn [data-player-input-host]:has(.payments_form--project, .select-initial-cards) {
+  // Let the last row, including the trade receipt, scroll clear of the footer and navigation bar.
+  .mb-screen--turn [data-player-input-host]:has(.payments_form--project, .select-initial-cards, .trade-colony) {
     flex-shrink: 0;
   }
 

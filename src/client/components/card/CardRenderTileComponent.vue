@@ -228,7 +228,9 @@ export default defineComponent({
     },
     tiles(): ReadonlyArray<string> {
       const classes: string[] = ['card-tile'];
-      if (this.lunarSteel) classes.push('card-tile-lunar-steel');
+      if (this.lunarSteel) {
+        classes.push('card-tile-lunar-steel');
+      }
       if (this.item.hasSymbol) {
         classes.push('card-tile-canvas');
       }

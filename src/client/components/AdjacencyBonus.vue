@@ -44,7 +44,9 @@ const props = defineProps<{
 }>();
 
 const bonus: ComputedRef<Array<string>> = computed(() => {
-  if (LUNAR_STEEL_BONUS_TILES.has(props.tileType)) return ['steel'];
+  if (LUNAR_STEEL_BONUS_TILES.has(props.tileType)) {
+    return ['steel'];
+  }
   return tileToSuffix[props.tileType] ?? [];
 });
 

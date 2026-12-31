@@ -7,12 +7,16 @@ const widths = [10, 13, 16, 17, 18, 19, 18, 17, 16, 13, 10];
 
 /** In the editor this oval is carved out of a side-ten hexagon, centered on row nine. */
 export function isEpicOval(game: GameModel): boolean {
-  if (game.gameOptions.boardName !== BoardName.CUSTOM || game.gameOptions.customBoardRows !== 19) {
+  return game.gameOptions.boardName === BoardName.CUSTOM && hasEpicOutline(game.gameOptions.customBoardRows, game.spaces);
+}
+
+export function hasEpicOutline(rows: number | undefined, spaces: ReadonlyArray<Pick<SpaceModel, 'x' | 'y' | 'spaceType'>>): boolean {
+  if (rows !== 19) {
     return false;
   }
   // The codec guarantees unique coordinates. Never rely on the board name or the number of off-world spaces.
   let count = 0;
-  for (const space of game.spaces) {
+  for (const space of spaces) {
     if (space.spaceType === SpaceType.COLONY) {
       continue;
     }

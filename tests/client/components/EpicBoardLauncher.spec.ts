@@ -2,18 +2,19 @@ import {mount} from '@vue/test-utils';
 import {h} from 'vue';
 import {expect} from 'chai';
 import EpicBoardLauncher from '@/client/components/epic/EpicBoardLauncher.vue';
-import type {GameModel} from '@/common/models/GameModel';
+import {EPIC_OVAL_PARAMETERS} from '@/common/GlobalParameterConfig';
+import {fakeGameModel} from './testHelpers';
 import {globalConfig} from './getLocalVue';
 
 describe('EpicBoardLauncher', () => {
   it('only mounts the table while the overview is open', async () => {
-    const game = {generation: 3} as GameModel;
+    const game = fakeGameModel({generation: 3, gameOptions: {globalParameters: EPIC_OVAL_PARAMETERS}});
     const wrapper = mount(EpicBoardLauncher, {
       props: {game},
       global: {
         ...globalConfig.global,
         stubs: {
-          EpicTable: (props: {game: GameModel}) => h('div', {'data-test': 'epic-table-stub'}, String(props.game.generation)),
+          EpicTable: (props: {game: typeof game}) => h('div', {'data-test': 'epic-table-stub'}, String(props.game.generation)),
         },
       },
     });
@@ -30,6 +31,7 @@ describe('EpicBoardLauncher', () => {
 
     await wrapper.get('[data-test="epic-table-open"]').trigger('click');
     expect(dialog.open).to.be.true;
+    expect(dialog.querySelector('.epic-table-rule')?.textContent).to.include('×2');
     expect(dialog.querySelector('[data-test="epic-table-stub"]')?.textContent).to.equal('3');
 
     dialog.querySelector<HTMLButtonElement>('[data-test="epic-table-close"]')!.click();

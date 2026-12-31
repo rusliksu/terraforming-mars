@@ -15,5 +15,11 @@
   "Delegates in party": "Делегаты",
   "Epic Rift": "Большой разлом",
   "No active module": "Модуль выключен",
-  "Epic party reserve": "Резерв партий"
+  "Epic party reserve": "Резерв партий",
+  "Ocean requirement badges already show the multiplied values. The ocean track and placement effects are unchanged.": "На значках требований океанов уже показаны умноженные значения. Множитель не меняет шкалу океанов и эффекты размещения.",
+  "Place one ocean tile": "Разместите плитку океана",
+  "Raise temperature one step": "Повысьте температуру на один шаг",
+  "Heat production bonus": "Бонус производства тепла",
+  "Apply EPIC tracks and ocean requirements": "Применить шкалы и требования EPIC",
+  "Ocean requirements on cards: ×2": "Требования к океанам на картах: ×2"
 }

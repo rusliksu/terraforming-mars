@@ -6,6 +6,9 @@
       :aria-label="$t('Epic · Table overview')" @close="onClose">
       <header class="epic-table-toolbar">
         <h2 v-i18n>Epic · Table overview</h2>
+        <p v-if="oceanRequirementMultiplier > 1" class="epic-table-rule">
+          <strong>×{{ oceanRequirementMultiplier }}</strong> · <span v-i18n>Ocean requirement badges already show the multiplied values. The ocean track and placement effects are unchanged.</span>
+        </p>
         <button type="button" class="epic-table-button" data-test="epic-table-close"
           @click="closeOverview" v-i18n>Close</button>
       </header>
@@ -19,11 +22,12 @@
 </template>
 
 <script setup lang="ts">
-import {ref} from 'vue';
+import {computed, ref} from 'vue';
 import EpicTable from '@/client/components/epic/EpicTable.vue';
 import type {GameModel} from '@/common/models/GameModel';
 
-defineProps<{game: GameModel}>();
+const props = defineProps<{game: GameModel}>();
+const oceanRequirementMultiplier = computed(() => props.game.gameOptions.globalParameters?.oceans.requirementMultiplier ?? 1);
 
 const dialog = ref<HTMLDialogElement>();
 const overviewOpen = ref(false);
@@ -105,6 +109,11 @@ function onClose() {
 .epic-table-toolbar h2 {
   margin: 0;
   font-size: 16px;
+}
+
+.epic-table-rule {
+  margin: 0;
+  font-size: 13px;
 }
 
 .epic-table-viewport {

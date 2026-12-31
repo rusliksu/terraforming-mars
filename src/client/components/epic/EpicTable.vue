@@ -91,7 +91,10 @@
       <rect width="552" height="88" rx="12" fill="#152939" stroke="#344e60" />
       <text x="21" y="36" class="label">{{ t(track.label) }}</text>
       <text x="532" y="36" text-anchor="end" class="count" :fill="track.color">{{ track.value }} / {{ track.max }}{{ track.unit }}</text>
-      <rect v-for="n in track.steps" :key="n" :x="21+(n-1)*510/track.steps" y="56" :width="Math.max(1,510/track.steps-3)" height="13" rx="2" :fill="n <= track.filled ? track.color : '#415665'" />
+      <rect v-for="n in track.steps" :key="n" :x="21+(n-1)*510/track.steps" y="56" :width="Math.max(1,510/track.steps-3)" height="13" rx="2"
+        :fill="n <= track.filled ? track.color : '#415665'" :stroke="track.bonusTitles.get(n) ? '#f3efe6' : undefined">
+        <title v-if="track.bonusTitles.has(n)">{{ track.min + n * track.step }}{{ track.unit }}: {{ track.bonusTitles.get(n) }}</title>
+      </rect>
     </g>
     <g v-if="game.pathfinders" transform="translate(41 1068)">
       <text class="label" fill="#8eaabc">{{ t('Planetary progress') }}</text>
@@ -115,6 +118,7 @@ import {PartyModel} from '@/common/models/TurmoilModel';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {DEFAULT_GLOBAL_PARAMETERS} from '@/common/GlobalParameterConfig';
+import {parameterBonusDescription} from '@/client/utils/parameterBonusDescription';
 import {projectHexes} from './epicOval';
 
 const props = defineProps<{game: GameModel}>();
@@ -173,12 +177,23 @@ const tracks = computed(() => {
   return [
     {label: 'Temperature', value: g.temperature, ...params.temperature, unit: ' °C', color: '#ff966e'},
     {label: 'Oxygen', value: g.oxygenLevel, ...params.oxygen, unit: '%', color: '#a2df9e'},
-    {label: 'Oceans', value: g.oceans, min: 0, max: params.oceans.max, step: 1, unit: '', color: '#6ccdf5'},
-  ].map((track) => ({
-    ...track,
-    steps: Math.min(100, Math.max(1, Math.round((track.max - track.min) / track.step) || 1)),
-    filled: Math.round((track.value - track.min) / track.step),
-  }));
+    {label: 'Oceans', value: g.oceans, min: 0, max: params.oceans.max, step: 1, bonuses: [], unit: '', color: '#6ccdf5'},
+  ].map((track) => {
+    const bonusTitles = new Map<number, string>();
+    for (const bonus of track.bonuses) {
+      const description = parameterBonusDescription(bonus);
+      if (description !== undefined) {
+        const step = Math.round((bonus.value - track.min) / track.step);
+        const previous = bonusTitles.get(step);
+        bonusTitles.set(step, previous === undefined ? description : `${previous} · ${description}`);
+      }
+    }
+    return {
+      ...track, bonusTitles,
+      steps: Math.min(100, Math.max(1, Math.round((track.max - track.min) / track.step) || 1)),
+      filled: Math.round((track.value - track.min) / track.step),
+    };
+  });
 });
 
 const icons = new Set([SpaceBonus.TITANIUM, SpaceBonus.STEEL, SpaceBonus.PLANT, SpaceBonus.DRAW_CARD, SpaceBonus.HEAT, SpaceBonus.ENERGY]);

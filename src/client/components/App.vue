@@ -113,6 +113,7 @@ import type {WrybitViews} from '@/client/wrybit/shell/presentationViews';
 import {inputContext} from '@/client/wrybit/shell/inputContext';
 import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
 import WaitingFor from '@/client/components/WaitingFor.vue';
+import {OCEAN_REQUIREMENT_MULTIPLIER} from '@/client/components/card/cardRequirementContext';
 import {createInputHosts, INPUT_HOSTS} from '@/client/wrybit/shell/inputHosts';
 import {INPUT_PRESENTATIONS} from '@/client/wrybit/inputs/presentation';
 import {createInputBridge, INPUT_BRIDGE} from '@/client/wrybit/shell/inputBridge';
@@ -223,6 +224,14 @@ export default defineComponent({
     provide(CREATE_PRESENTATION, computed(() => getPreferences().experimental_layout && wrybitReady.value ? wrybitViews.value.create : undefined));
     provide(CREATE_CONTROLS, computed(() => getPreferences().experimental_layout && wrybitReady.value ? wrybitViews.value.createControls : undefined));
     return {inputHosts, wrybitReady, wrybitViews};
+  },
+  provide() {
+    return {[OCEAN_REQUIREMENT_MULTIPLIER as symbol]: computed(() => {
+      if (this.screen === 'player-home' || this.screen === 'spectator-home' || this.screen === 'the-end') {
+        return this.participant?.game.gameOptions.globalParameters?.oceans.requirementMultiplier ?? 1;
+      }
+      return 1;
+    })};
   },
   data(): MainAppData {
     const restoredGameShell = restoreGameShellAppState(getLastPathSegment() === paths.PLAYER);

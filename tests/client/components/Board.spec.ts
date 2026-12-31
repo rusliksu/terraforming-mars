@@ -3,6 +3,8 @@ import {globalConfig} from './getLocalVue';
 import {expect} from 'chai';
 import Board from '@/client/components/Board.vue';
 import BoardSpace from '@/client/components/BoardSpace.vue';
+import WrybitBoard from '@/client/wrybit/visuals/Board.vue';
+import {EPIC_OVAL_PARAMETERS} from '@/common/GlobalParameterConfig';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {SpaceType} from '@/common/boards/SpaceType';
 import {DEFAULT_EXPANSIONS} from '@/common/cards/GameModule';
@@ -354,6 +356,32 @@ describe('Board', () => {
     expect(wrapper.find('.global-numbers--custom').exists()).to.be.true;
     expect(wrapper.find('.board-cont--custom').exists()).to.be.true;
   });
+
+  for (const [layout, component] of [['Classic', Board], ['Wrybit', WrybitBoard]] as const) {
+    it(`renders the configured oval tracks and their active marks in ${layout}`, async () => {
+      const wrapper = shallowMount(component, {
+        ...globalConfig,
+        props: {
+          spaces: customSpaces, boardName: BoardName.CUSTOM, expansions: DEFAULT_EXPANSIONS, venusScaleLevel: 0,
+          globalParameters: EPIC_OVAL_PARAMETERS, temperature: -23, oxygen_level: 6.5, oceans_count: 12,
+        },
+      });
+      const temperature = wrapper.get('.global-numbers-temperature');
+      const oxygen = wrapper.get('.global-numbers-oxygen');
+      expect(temperature.findAll('.global-numbers-value')).to.have.length(40);
+      expect(oxygen.findAll('.global-numbers-value')).to.have.length(31);
+      expect(temperature.get('.val-is-active').text()).to.eq('-23');
+      expect(oxygen.get('.val-is-active').text()).to.eq('6.5');
+      expect(oxygen.get('.val-6').attributes('title')).to.eq('Raise temperature one step');
+      expect(oxygen.get('.val-8').attributes('title')).to.be.undefined;
+      expect(wrapper.get('.global-numbers-oceans').text()).to.eq('12/21');
+
+      await wrapper.setProps({temperature: 9, oxygen_level: 15, oceans_count: 21});
+      expect(temperature.get('.val-is-active').text()).to.eq('+9');
+      expect(oxygen.get('.val-is-active').text()).to.eq('15');
+      expect(wrapper.get('.global-numbers-oceans .board-ocean-checkmark').attributes('alt')).to.eq('Completed!');
+    });
+  }
 
   it('updates off-Mars spaces when the spaces change', async () => {
     const wrapper = shallowMount(Board, {

@@ -1795,7 +1795,7 @@ export class Game implements IGame, Logger {
   }
 
   public increaseOxygenLevel(player: IPlayer, increments: -2 | -1 | 1 | 2): void {
-    const oxygen = this.parameters.oxygen;
+    const {min, step} = this.parameters.oxygen;
     if (this.oxygenLevel >= this.max.oxygen) {
       return undefined;
     }
@@ -1803,15 +1803,14 @@ export class Game implements IGame, Logger {
     // PoliticalAgendas Reds P3 && Magnetic Field Stimulation Delays hook
     if (increments < 0) {
       const before = this.oxygenLevel;
-      this.oxygenLevel = Math.max(oxygen.min, this.oxygenLevel + increments);
-      this.recordReplayGlobalEffect(player, GlobalParameter.OXYGEN, this.oxygenLevel - before);
+      this.oxygenLevel = Math.max(min, before + increments * step);
+      this.recordReplayGlobalEffect(player, GlobalParameter.OXYGEN, (this.oxygenLevel - before) / step);
       return undefined;
     }
 
-    // Literal typing makes |increments| a const
-    const steps = Math.min(increments, this.max.oxygen - this.oxygenLevel);
+    const steps = Math.min(increments, (this.max.oxygen - this.oxygenLevel) / step);
     this.triggerForAllCards((owner, card) => card.onGlobalParameterIncreaseByAnyPlayer?.(owner, player, GlobalParameter.OXYGEN, steps));
-    const newOxygenLevel = this.oxygenLevel + steps;
+    const newOxygenLevel = this.oxygenLevel + steps * step;
 
     if (this.phase !== Phase.SOLAR) {
       TurmoilHandler.onGlobalParameterIncrease(player, GlobalParameter.OXYGEN, steps);
@@ -1908,22 +1907,21 @@ export class Game implements IGame, Logger {
   }
 
   public increaseTemperature(player: IPlayer, increments: -2 | -1 | 1 | 2 | 3, options?: {log?: boolean}): undefined {
-    const temperatureTrack = this.parameters.temperature;
+    const {min, step} = this.parameters.temperature;
     if (this.temperature >= this.max.temperature) {
       return undefined;
     }
 
     if (increments === -2 || increments === -1) {
       const before = this.temperature;
-      this.temperature = Math.max(temperatureTrack.min, this.temperature + increments * 2);
-      this.recordReplayGlobalEffect(player, GlobalParameter.TEMPERATURE, (this.temperature - before) / 2);
+      this.temperature = Math.max(min, before + increments * step);
+      this.recordReplayGlobalEffect(player, GlobalParameter.TEMPERATURE, (this.temperature - before) / step);
       return undefined;
     }
 
-    // Literal typing makes |increments| a const
-    const steps = Math.min(increments, (this.max.temperature - this.temperature) / 2);
+    const steps = Math.min(increments, (this.max.temperature - this.temperature) / step);
     this.triggerForAllCards((owner, card) => card.onGlobalParameterIncreaseByAnyPlayer?.(owner, player, GlobalParameter.TEMPERATURE, steps));
-    const newTemperature = this.temperature + steps * 2;
+    const newTemperature = this.temperature + steps * step;
 
     if (this.phase !== Phase.SOLAR) {
       for (const card of player.playedCards) {

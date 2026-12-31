@@ -15,7 +15,10 @@ import {awardNames, AwardName, maybeRenamedAward} from '../ma/AwardName';
 import {bytesToBase64url, base64urlToBytes} from '../utils/base64url';
 
 const PREFIX = 'TMB3';
+// Keep the TMB3 family prefix and byte-for-byte v3 output for existing maps. Older
+// readers reject v4 at the version byte instead of silently playing it with v3 rules.
 const FORMAT_VERSION = 3;
+const FINE_TRACKS_VERSION = 4;
 
 export class CustomBoardCodecError extends Error {
   constructor(message: string) {
@@ -134,7 +137,9 @@ function readTrack(r: ByteReader): ParameterTrack {
 
 export function encodeCustomBoard(def: CustomBoardDefinition): string {
   const w = new ByteWriter();
-  w.u8(FORMAT_VERSION);
+  const params = def.globalParameters;
+  const fineTracks = params !== undefined && (!Number.isInteger(params.oxygen.step) || params.oceans.requirementMultiplier === 2);
+  w.u8(fineTracks ? FINE_TRACKS_VERSION : FORMAT_VERSION);
   w.u8(def.rows);
   w.str(def.name);
 
@@ -194,10 +199,15 @@ export function encodeCustomBoard(def: CustomBoardDefinition): string {
   } else {
     w.u8(1);
     writeTrack(w, def.globalParameters.temperature);
-    writeTrack(w, def.globalParameters.oxygen);
+    // Version 4 stores the oxygen step in half percentage points.
+    const oxygen = def.globalParameters.oxygen;
+    writeTrack(w, fineTracks ? {...oxygen, step: oxygen.step * 2} : oxygen);
     writeTrack(w, def.globalParameters.venus);
     w.u8(def.globalParameters.oceans.max);
     w.u8(def.globalParameters.heatForTemperature);
+    if (fineTracks) {
+      w.u8(def.globalParameters.oceans.requirementMultiplier ?? 1);
+    }
   }
 
   // Placement bonus costs (SpaceBonus.OCEAN / TEMPERATURE / COLONY).
@@ -227,7 +237,8 @@ export function decodeCustomBoard(code: string): CustomBoardDefinition {
   const r = new ByteReader(bytes);
 
   const formatVersion = r.u8();
-  if (formatVersion !== FORMAT_VERSION) {
+  const fineTracks = formatVersion === FINE_TRACKS_VERSION;
+  if (formatVersion !== FORMAT_VERSION && !fineTracks) {
     throw new CustomBoardCodecError(`Unsupported map code version ${formatVersion}`);
   }
   const rows = r.u8();
@@ -296,8 +307,23 @@ export function decodeCustomBoard(code: string): CustomBoardDefinition {
     const temperature = readTrack(r);
     const oxygen = readTrack(r);
     const venus = readTrack(r);
-    const oceans = {max: r.u8()};
+    const oceans: GlobalParametersConfig['oceans'] = {max: r.u8()};
     const heatForTemperature = r.u8();
+    if (fineTracks) {
+      oxygen.step /= 2;
+      const multiplier = r.u8();
+      if (multiplier === 2) {
+        oceans.requirementMultiplier = 2;
+      } else if (multiplier !== 1) {
+        throw new CustomBoardCodecError('Invalid ocean requirement multiplier');
+      }
+    }
+    // A round must never grant fractional TR or be stuck on a zero-sized step.
+    for (const track of [temperature, oxygen]) {
+      if (track.step <= 0 || (track.max - track.min) % track.step !== 0) {
+        throw new CustomBoardCodecError('Invalid Mars parameter step');
+      }
+    }
     def.globalParameters = {temperature, oxygen, venus, oceans, heatForTemperature};
   }
 

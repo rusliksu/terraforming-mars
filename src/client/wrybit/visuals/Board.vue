@@ -14,14 +14,14 @@
 
     <div class="global-numbers" :class="{'global-numbers--custom': isCustomBoard && !useStandardTrackLayout}">
       <div class="global-numbers-temperature">
-        <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('temperature')" :key="idx">{{ lvl.strValue }}</div>
+        <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('temperature')" :key="idx" :title="trackBonusTitle('temperature', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-temperature-extra" v-if="extraStepsBeyondOfficial('temperature') > 0">+{{ extraStepsBeyondOfficial('temperature') }}</div>
       </div>
 
       <MarsScaleBonuses :pins="scalePins" />
 
       <div class="global-numbers-oxygen">
-        <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('oxygen')" :key="idx">{{ lvl.strValue }}</div>
+        <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('oxygen')" :key="idx" :title="trackBonusTitle('oxygen', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-oxygen-extra" v-if="extraStepsBeyondOfficial('oxygen') > 0">+{{ extraStepsBeyondOfficial('oxygen') }}</div>
       </div>
 
@@ -385,3 +385,10 @@ export default defineComponent({
 </script>
 
 <style lang="less" src="../../../styles/wrybit/visuals.less"></style>
+
+<style scoped>
+.global-numbers.global-numbers--custom > :is(.global-numbers-oxygen, .global-numbers-venus, .global-numbers-oceans) {
+  position: static;
+  margin: 0;
+}
+</style>

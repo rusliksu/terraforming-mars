@@ -8,7 +8,6 @@ import {OrOptions} from '../../inputs/OrOptions';
 import {SelectOption} from '../../inputs/SelectOption';
 import {CardRenderer} from '../render/CardRenderer';
 import {Size} from '../../../common/cards/render/Size';
-import * as constants from '../../../common/constants';
 
 export class AlienReactorAtivation extends Card implements IProjectCard {
   constructor() {
@@ -80,10 +79,10 @@ export class AlienReactorAtivation extends Card implements IProjectCard {
   }
 
   private temperatureIsMaxed(game: IGame) {
-    return game.getTemperature() === constants.MAX_TEMPERATURE;
+    return game.getTemperature() === game.max.temperature;
   }
 
   private oxygenIsMaxed(game: IGame) {
-    return game.getOxygenLevel() === constants.MAX_OXYGEN_LEVEL;
+    return game.getOxygenLevel() === game.max.oxygen;
   }
 }

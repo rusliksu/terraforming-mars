@@ -3,7 +3,8 @@ import {globalConfig} from './getLocalVue';
 import {expect} from 'chai';
 import MapEditor from '@/client/components/MapEditor.vue';
 import {decodeCustomBoard, encodeCustomBoard} from '@/common/boards/customBoardCodec';
-import {blankCustomBoard} from '@/common/boards/CustomBoardDefinition';
+import {blankCustomBoard, customSpaceId} from '@/common/boards/CustomBoardDefinition';
+import {EPIC_OVAL_PARAMETERS} from '@/common/GlobalParameterConfig';
 import {SpaceType} from '@/common/boards/SpaceType';
 
 describe('MapEditor', () => {
@@ -83,6 +84,40 @@ describe('MapEditor', () => {
     expect((wrapper.vm as any).name).to.eq('Loaded');
     expect(wrapper.findAll('.map-editor-hex').length).to.eq(19);
     expect(decodeCustomBoard((wrapper.vm as any).code)).to.deep.eq(source);
+  });
+
+  it('keeps the EPIC step and card requirements when editing a map', async () => {
+    const wrapper = mount(MapEditor, {...globalConfig});
+    const source = blankCustomBoard(19, 'Oval');
+    source.globalParameters = EPIC_OVAL_PARAMETERS;
+    await wrapper.get('.map-editor-load-input').setValue(encodeCustomBoard(source));
+    (wrapper.vm as any).loadCode();
+    await wrapper.vm.$nextTick();
+    expect(decodeCustomBoard((wrapper.vm as any).code)).deep.eq(source);
+  });
+
+  it('applies the EPIC profile only on demand and keeps the carved board intact', async () => {
+    const wrapper = mount(MapEditor, {...globalConfig});
+    const selector = '[data-test=epic-tracks]';
+    expect(wrapper.find(selector).exists()).is.false;
+    const source = blankCustomBoard(19, 'Oval');
+    const widths = [10, 13, 16, 17, 18, 19, 18, 17, 16, 13, 10];
+    source.spaces = widths.flatMap((width, i) => {
+      const row = source.spaces.filter((s) => s.y === 4 + i);
+      const trim = (row.length - width) / 2;
+      return row.slice(trim, trim + width);
+    });
+    source.spaces[0].spaceType = SpaceType.OCEAN;
+    // The editor assigns consecutive IDs to the remaining cells after carving.
+    source.spaces.forEach((space, index) => {
+      space.id = customSpaceId(index);
+    });
+    await wrapper.get('.map-editor-load-input').setValue(encodeCustomBoard(source));
+    (wrapper.vm as any).loadCode();
+    await wrapper.vm.$nextTick();
+    expect(decodeCustomBoard((wrapper.vm as any).code)).deep.eq(source);
+    await wrapper.get(selector).trigger('click');
+    expect(decodeCustomBoard((wrapper.vm as any).code)).deep.eq({...source, globalParameters: EPIC_OVAL_PARAMETERS});
   });
 
   it('Load preserves void cells (does not re-fill carved holes with land)', async () => {

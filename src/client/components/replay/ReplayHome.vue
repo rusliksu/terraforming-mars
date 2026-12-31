@@ -102,8 +102,9 @@
 </template>
 
 <script setup lang="ts">
-import {computed, onBeforeUnmount, onMounted, ref, watch} from 'vue';
+import {computed, onBeforeUnmount, onMounted, provide, ref, watch} from 'vue';
 import GameBoardView from '@/client/components/GameBoardView.vue';
+import {OCEAN_REQUIREMENT_MULTIPLIER} from '@/client/components/card/cardRequirementContext';
 import PlayersOverview from '@/client/components/overview/PlayersOverview.vue';
 import Colony from '@/client/components/colonies/Colony.vue';
 import LogMessageComponent from '@/client/components/logpanel/LogMessageComponent.vue';
@@ -125,6 +126,7 @@ const replayId = params.get('id') ?? '';
 const requestedSaveId = params.get('saveId');
 const initialSaveId = requestedSaveId !== null && /^\d+$/.test(requestedSaveId) ? Number(requestedSaveId) : undefined;
 const {state, initialize, seek, play, pause, setSpeed} = useReplay(replayId, initialSaveId);
+provide(OCEAN_REQUIREMENT_MULTIPLIER, computed(() => state.frame?.view.game.gameOptions.globalParameters?.oceans.requirementMultiplier ?? 1));
 const backHref = computed(() => {
   if (isGameId(replayId)) {
     return '/game?id=' + encodeURIComponent(state.index?.gameId ?? replayId);

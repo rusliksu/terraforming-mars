@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {EPIC_OVAL_PARAMETERS} from '@/common/GlobalParameterConfig';
 import {SelectProjectCardToPlay} from '../../src/server/inputs/SelectProjectCardToPlay';
 import {LunaTradeStation} from '../../src/server/cards/moon/LunaTradeStation';
 import {BotanicalExperience} from '../../src/server/cards/pathfinders/BotanicalExperience';
@@ -198,6 +199,18 @@ describe('cardImpact', () => {
     card.play(player);
     runAllActions(game);
     expect(player.production.heat).eq(2);
+  });
+
+  it('only previews a bonus when the actual EPIC step crosses its threshold', () => {
+    [game, player] = testGame(2, {globalParameters: EPIC_OVAL_PARAMETERS});
+    setOxygenLevel(game, 5);
+    setTemperature(game, -26);
+    const bonus = () => impact(new MiningExpedition()).find((line) => line.basis.type === 'trackBonus');
+    expect(bonus()).is.undefined;
+    setOxygenLevel(game, 5.5);
+    expect(bonus()?.gains).deep.eq([{resource: 'temperature', amount: 1}, {resource: 'tr', amount: 1}]);
+    setTemperature(game, -25);
+    expect(bonus()?.gains).to.deep.include({resource: 'heat', amount: 1, production: true});
   });
 
   it('follows the oxygen bonus into a temperature step and its own bonus', () => {

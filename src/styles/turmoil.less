@@ -262,7 +262,7 @@
   populists #d6249f #fff,
   spome #a4d90c @grey_900,
   empower #8e44ad #fff,
-  bureaucrats #59616b #fff,
+  bureaucrats #c4c4c4 @grey_900,
   centrists #f1c40f @grey_900,
   transhumanists #17c9d1 @grey_900;
 
@@ -296,11 +296,6 @@ each(@party-palette, {
     color: if(@text = #fff, inherit, @text);
   }
 });
-
-.party-name.party-name--scientists {
-  background: linear-gradient(#fff, #e5e9ef);
-  box-shadow: inset 0 0 0 2px #52616e;
-}
 
 .party-badge {
   clip-path: polygon(0 0, 80% 0%, 100% 20%, 100% 100%, 20% 100%, 0% 80%);

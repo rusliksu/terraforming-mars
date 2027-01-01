@@ -179,6 +179,32 @@ describe('PlayerTags', () => {
     }
   });
 
+  it('keeps discounts visible without lighting up tags until they are played', async () => {
+    const tags = [Tag.EARTH, Tag.JOVIAN, Tag.VENUS];
+    const player = {...wrapper.props('player'), tableau: [
+      {name: CardName.SPACE_LANES, discount: tags.map((tag) => ({tag, amount: 2}))},
+    ]};
+    const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
+    try {
+      for (const tag of tags) {
+        const cell = overview.get(`.tag-and-discount:has(.tag-${tag})`);
+        expect(cell.get('.tag-display').classes()).contains('tag-no-show');
+        expect(cell.get('.tag-count-display').classes()).contains('tag-count-no-show');
+        expect(cell.get('.tag-discount').text()).eq('-2');
+      }
+      const earth = overview.get('.tag-and-discount:has(.tag-earth)');
+      await earth.trigger('pointerenter', {pointerType: 'mouse'});
+      expect(document.querySelector('.tag-buffs-source')?.textContent).eq(CardName.SPACE_LANES);
+      await overview.setProps({player: {...player, tags: {...player.tags, [Tag.EARTH]: 1}}});
+      expect(earth.get('.tag-display').classes()).not.contains('tag-no-show');
+      expect(earth.get('.tag-count-display').classes()).not.contains('tag-count-no-show');
+      expect(earth.get('.tag-count-display').text()).eq('1');
+      expect(earth.get('.tag-discount').text()).eq('-2');
+    } finally {
+      overview.unmount();
+    }
+  });
+
   it('does not mark ordinary discounts on the tag or the hand as additional effects', async () => {
     const player = {...wrapper.props('player'), tableau: [
       {name: CardName.EARTH_OFFICE, discount: [{tag: Tag.EARTH, amount: 3}]},
@@ -253,6 +279,7 @@ describe('PlayerTags', () => {
     const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
     try {
       expect(overview.get('[data-test="rebate-event"]').text()).eq('+5');
+      expect(overview.get('.tag-and-discount:has(.tag-event) .tag-count-display').classes()).contains('tag-count-no-show');
       expect(overview.find('[data-test="rebate-space"]').exists()).is.false;
       await overview.get('.hand-discount').trigger('pointerenter', {pointerType: 'mouse'});
       const tooltip = document.querySelector('.hand-discount-tooltip')!;
@@ -418,6 +445,7 @@ describe('PlayerTags', () => {
     const overview = mount(PlayerTags, {...globalConfig, props: {...wrapper.props(), player, hideZeroTags: true}});
     const triggers = overview.findAll('.player-tags-secondary .tag-buffs-toggle');
     expect(triggers).to.have.length(3);
+    expect(triggers[0].get('.tag-display').classes()).contains('tag-no-show');
     await triggers[0].trigger('focus');
     expect(document.querySelector('.tag-buffs-source')?.textContent).eq(CardName.VIRAL_ENHANCERS);
     expect(overview.find('.tag-jovian').exists()).is.false;

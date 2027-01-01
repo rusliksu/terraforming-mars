@@ -31,8 +31,7 @@
           <PlayerTagDiscount v-if="tagDetail.discount > 0" class="tag-discount" :amount="tagDetail.discount"
             :hasHint="buffsFor(tagDetail.name).some(needsTagHint)" :data-test="'discount-' + tagDetail.name" />
           <PlayerTagSubstitution v-if="tagDetail.substitution !== undefined" :tag="tagDetail.substitution" :data-test="'substitution-' + tagDetail.name" />
-          <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'"
-            :showWhenZero="!!tagDetail.score || !!tagDetail.fleet || buffsFor(tagDetail.name).length > 0" />
+          <TagCount :tag="tagDetail.name" :count="tagDetail.count" :size="'big'" :type="'secondary'" :showWhenZero="!!tagDetail.fleet" />
         </TagBuffs>
       </div>
     </div>

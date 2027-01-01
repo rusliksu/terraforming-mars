@@ -58,7 +58,9 @@ describe('source trade over permanent native composite inputs', () => {
       expect(wrapper.get<HTMLButtonElement>('[data-test="trade-offer-Titan"]').element.disabled).is.true;
       expect(wrapper.get<HTMLButtonElement>('[data-test="trade-submit"]').element.disabled).is.true;
       await wrapper.get('[data-test="trade-fee-option-1"]').trigger('click');
+      expect(wrapper.find('.colony-destination').exists()).is.false;
       await wrapper.get('[data-test="trade-offer-Luna"]').trigger('click');
+      expect(wrapper.get('.colony-destination').text()).eq(ColonyName.LUNA);
       await wrapper.setProps({playerinput: JSON.parse(JSON.stringify(playerinput)), playerView: {...playerView,
         game: {...playerView.game, colonies: [{...luna, trackPosition: 6}, titan]}}});
       expect(wrapper.get('.trade-colony__receipt').text()).contains('17');
@@ -68,6 +70,7 @@ describe('source trade over permanent native composite inputs', () => {
       await flushPromises();
       expect(or.selectedIdx).eq(1);
       expect(colony.selectedColony).eq(ColonyName.LUNA);
+      expect(wrapper.get('.colony-destination').text()).eq(ColonyName.LUNA);
       registry.value = views;
       await flushPromises();
       expect([and.$.uid, or.$.uid, colony.$.uid]).deep.eq(owners);

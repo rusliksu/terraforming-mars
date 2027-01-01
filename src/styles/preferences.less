@@ -358,10 +358,12 @@
 /* Only on devices with a real pointer; on touch screens :hover sticks after a tap. */
 @media (hover: hover) and (pointer: fine) {
   .preferences-magnify-cards {
-    .filter-div:where(:not([data-page-scrolling] *)) {
+    .filter-div {
       transition: transform 0.15s;
 
-      &:hover {
+      // Keep the original card enlarged. A wildcard here would restyle the whole page.
+      &:hover:where(:not([data-page-scrolling] .filter-div)),
+      &[data-scroll-origin] {
         transform: scale(1.2);
         z-index: 100;
       }
@@ -387,9 +389,30 @@
       z-index: 2;
     }
   }
-  /* Magnify the wee little cards in a special way, if requested */
-  .preferences-small-cards.preferences-magnify-cards .filter-div:hover:where(:not([data-page-scrolling] *)) {
-    transform: scale(0.95);
+
+  // Show the colony tooltip once the pointer has settled on a colony.
+  [data-page-scrolling] .colony-card.tooltip:not(:focus)::after {
+    display: none;
+  }
+
+  // Don't reorder the stack as it passes under the pointer.
+  [data-page-scrolling] :is(.cards-stack, .cards-stack-first) {
+    &:hover {
+      z-index: 1;
+      transform: none;
+    }
+
+    &:has(> [data-scroll-origin]) {
+      z-index: 2;
+      transform: scale(1);
+    }
+  }
+
+  .preferences-small-cards.preferences-magnify-cards .filter-div {
+    &:hover:where(:not([data-page-scrolling] .filter-div)),
+    &[data-scroll-origin] {
+      transform: scale(0.95);
+    }
   }
 }
 

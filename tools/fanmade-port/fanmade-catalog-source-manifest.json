@@ -1150,7 +1150,7 @@
     "src/server/cards/ares/MiningRightsAres.ts": "b652a236b7ef294376792aceaee6869ec0bce974b99dc55a99364ec1ce79b659",
     "src/server/cards/ares/MoholeAreaAres.ts": "81f0e8d951b0b9251e27804509e9f7b86774a0bd16b95ddd602b808014c974b6",
     "src/server/cards/ares/NaturalPreserveAres.ts": "739f2a96da086814712fd82bc01cc676c9092f51dc0b6d21cce5fb8ed559427b",
-    "src/server/cards/ares/NuclearZoneAres.ts": "8bf7ded227576c6db0607f01f44cfca5cf9329c5585dd384b4494e34fa542279",
+    "src/server/cards/ares/NuclearZoneAres.ts": "724438a8169275f0b27ba47910cb5556b8aadbf1cf62e98ea6cb00b183a1028e",
     "src/server/cards/ares/OceanCity.ts": "e33d055c3ecb54fcb472ed412762cd7bad888001f7cdd01bc41aabaef4b6a05e",
     "src/server/cards/ares/OceanFarm.ts": "ed915470ef8bd906b691b541133d675dbe594a2e7bff0aa5e480da9d6f4bce23",
     "src/server/cards/ares/OceanSanctuary.ts": "107b84a5cc9f59497050b6ea20a1078425baf3ce571b41310405ec3243d1b00c",

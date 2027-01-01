@@ -390,6 +390,11 @@
     }
   }
 
+  // Keep the wheel on the page as the log passes under the pointer.
+  [data-page-scrolling] #logpanel-scrollable:not(:focus-within) {
+    overflow-y: hidden;
+  }
+
   // Show the colony tooltip once the pointer has settled on a colony.
   [data-page-scrolling] .colony-card.tooltip:not(:focus)::after {
     display: none;

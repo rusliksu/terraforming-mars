@@ -6,12 +6,13 @@
     </header>
     <div class="epic-opposition__parties">
       <div v-for="party in parties" :key="party.name" class="epic-opposition__party"
-        :class="{'epic-opposition__party--emerging': turmoil.emerging === party.name}" :data-party="party.name">
-        <b>{{ $t(party.name) }}</b>
+        :class="[classic ? 'board-party--' + party.css : '', {'epic-opposition__party--emerging': turmoil.emerging === party.name}]" :data-party="party.name">
+        <div v-if="classic" :class="['party-name', 'party-name--' + party.css]">{{ $t(party.name) }}</div>
+        <b v-else>{{ $t(party.name) }}</b>
         <div class="epic-opposition__seats">
           <span v-for="n in OPPOSITION_CAPACITY" :key="n" :class="{'epic-opposition__leader': n === 1}"
             :title="n === 1 ? $t('Party leader') : $t('Delegate')">
-            <span v-if="party.seats[n-1]" class="epic-delegate" :class="delegateColorClass(party.seats[n-1])"></span>
+            <i v-if="party.seats[n-1]" :class="['player-token', party.seats[n-1]]"></i>
           </span>
         </div>
         <small v-if="turmoil.emerging === party.name">{{ $t('Emerging party') }}<template v-if="turmoil.emergingInfluence !== false"> · +1 {{ $t('Influence') }}</template></small>
@@ -20,7 +21,7 @@
     <div v-if="turmoil.governmentRewards?.length" class="epic-opposition__rewards">
       <strong>{{ $t('Rewards for entering the government') }}</strong>
       <span v-for="reward in turmoil.governmentRewards" :key="reward.title" :class="{'is-claimed': reward.claimedBy !== undefined}">
-        <span v-if="reward.claimedBy !== undefined" class="epic-delegate" :class="delegateColorClass(reward.claimedBy)"></span>
+        <i v-if="reward.claimedBy !== undefined" :class="['player-token', reward.claimedBy]"></i>
         {{ $t(reward.title) }}
       </span>
     </div>
@@ -32,12 +33,6 @@ import {computed} from 'vue';
 import type {PartyModel, TurmoilModel} from '@/common/models/TurmoilModel';
 import type {Color} from '@/common/Color';
 import {OPPOSITION_CAPACITY} from '@/common/turmoil/Types';
-import {playerColorClass} from '@/common/utils/utils';
-
-function delegateColorClass(color: Color | undefined): string {
-  return color === undefined ? '' : playerColorClass(color, 'bg');
-}
-
 function seatedDelegates(party: PartyModel): Array<Color> {
   const delegates = party.delegates.flatMap((delegate) => Array.from({length: delegate.number}, () => delegate.color));
   const leader = party.partyLeader === undefined ? -1 : delegates.indexOf(party.partyLeader);
@@ -47,9 +42,9 @@ function seatedDelegates(party: PartyModel): Array<Color> {
   return delegates;
 }
 
-const props = defineProps<{turmoil: TurmoilModel}>();
+const props = defineProps<{turmoil: TurmoilModel, classic?: boolean}>();
 const parties = computed(() => props.turmoil.opposition?.map((party) => ({
-  name: party.name, seats: [party.partyLeader, ...seatedDelegates(party)],
+  name: party.name, css: party.name.toLowerCase().replaceAll(' ', '_'), seats: [party.partyLeader, ...seatedDelegates(party)],
 })));
 </script>
 
@@ -144,14 +139,6 @@ const parties = computed(() => props.turmoil.opposition?.map((party) => ({
   color: #addbcf;
 }
 
-.epic-delegate {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 35%);
-  vertical-align: middle;
-}
 
 .epic-opposition__rewards .is-claimed {
   text-decoration: line-through;

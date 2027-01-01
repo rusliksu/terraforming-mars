@@ -83,7 +83,7 @@
         <div class="turmoil-party-transition-arrow"></div>
       </div>
     </div>
-    <OppositionRow v-if="turmoil.opposition" :turmoil="turmoil" />
+    <OppositionRow v-if="turmoil.opposition" :turmoil="turmoil" :classic="true" />
     <ChairmanRewards v-if="turmoil.chairmanClaims" :claims="turmoil.chairmanClaims" />
   </div>
   <Teleport to="body">

@@ -67,6 +67,10 @@
   vertical-align: top;
   transform: scale(0.88);
   margin: -40px 0 -45px -60px;
+
+  &:has(> .epic-opposition, > .chairman-rewards) {
+    .classic-epic-panels();
+  }
 }
 
 .events-board {
@@ -258,7 +262,7 @@
   populists #d6249f #fff,
   spome #a4d90c @grey_900,
   empower #8e44ad #fff,
-  bureaucrats #c4c4c4 @grey_900,
+  bureaucrats #59616b #fff,
   centrists #f1c40f @grey_900,
   transhumanists #17c9d1 @grey_900;
 
@@ -292,6 +296,11 @@ each(@party-palette, {
     color: if(@text = #fff, inherit, @text);
   }
 });
+
+.party-name.party-name--scientists {
+  background: linear-gradient(#fff, #e5e9ef);
+  box-shadow: inset 0 0 0 2px #52616e;
+}
 
 .party-badge {
   clip-path: polygon(0 0, 80% 0%, 100% 20%, 100% 100%, 20% 100%, 0% 80%);
@@ -331,6 +340,181 @@ each(@party-palette, {
     // "Transhumanists" is longer than any official party name and overflows the
     // fixed-width pill at the default font size.
     font-size: 10px;
+  }
+}
+
+// Classic EPIC uses the chamber's six columns, banners and delegate sprites.
+// Wrybit renders the same reward data in its own panels outside .turmoil.
+.classic-epic-panels() {
+  .epic-opposition, .chairman-rewards {
+    margin: 10px 0;
+    padding: 10px 12px;
+    color: #fff3e4;
+    font: 15px / 1.3 Prototype, sans-serif;
+    background: linear-gradient(110deg, #55382c, #765240 50%, #51352a);
+    box-shadow: inset 0 0 0 2px #30201a, inset 0 0 20px #25171266;
+    border: 2px solid #aa8971;
+    border-radius: 8px;
+  }
+
+  .epic-opposition {
+    padding: 0;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+
+    header {
+      align-items: baseline;
+      margin: 0 0 8px;
+      padding: 5px 10px;
+      background: linear-gradient(100deg, #503527, #795641);
+      border: 2px solid #a87c62;
+      border-radius: 6px;
+    }
+
+    header span {
+      color: #fff3e4;
+      font-size: 14px;
+    }
+
+    .player-token {
+      position: absolute;
+      box-sizing: content-box;
+      transform: scale(0.52);
+    }
+
+    .epic-opposition__parties {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .epic-opposition__party {
+      position: relative;
+      padding: 5px 2px 6px;
+      color: #221e1b;
+      background: linear-gradient(135deg, #0001 35%, transparent 35% 70%, #fff5 70%), var(--party-panel-color);
+      border: 2px solid white;
+      border-radius: 8px;
+      box-shadow: inset 0 0 0 2px var(--party-panel-border);
+    }
+
+    .party-name {
+      margin: 0;
+      width: 100%;
+      font-size: 15px;
+
+      &.party-name--transhumanists {
+        font-size: 11px;
+      }
+    }
+
+    .epic-opposition__party--emerging {
+      border-color: #ffdb42;
+      box-shadow: inset 0 0 0 2px #b77600, 0 0 7px #ffcd4299;
+    }
+
+    .epic-opposition__seats {
+      margin: 8px 0 4px;
+      align-items: center;
+      gap: 9px;
+
+      span {
+        position: relative;
+        width: 34px;
+        height: 36px;
+        background: #36251e40;
+        border: 1px solid #32221c80;
+        box-shadow: inset 0 2px 3px #0003;
+      }
+
+      .epic-opposition__leader {
+        height: 41px;
+        width: 38px;
+        border-radius: 0;
+        background: #241e19;
+        border: 0;
+        clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      }
+    }
+
+    small {
+      display: block;
+      padding: 2px;
+      color: #281d0b;
+      font: 12px / 1.25 Prototype, sans-serif;
+      background: #ffda60;
+    }
+
+    .epic-opposition__rewards {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: stretch;
+      gap: 4px 6px;
+      padding: 8px 10px 10px;
+      background: #52382c;
+      border: 2px solid #98755e;
+      border-radius: 7px;
+
+      strong {
+        grid-column: 1 / -1;
+      }
+
+      span {
+        justify-content: center;
+        padding: 5px;
+        color: #fff3e4;
+        background: #30221d;
+        border: 1px solid #937462;
+        text-align: center;
+        font-size: 14px;
+      }
+
+      .is-claimed {
+        color: #d3bda9;
+      }
+
+      .player-token {
+        position: relative;
+        flex-shrink: 0;
+        margin: -13px -10px;
+      }
+    }
+  }
+
+  .epic-opposition strong, .chairman-rewards strong {
+    color: #ffdc98;
+    text-transform: uppercase;
+    font: 17px / 1.3 Prototype, sans-serif;
+  }
+
+  .chairman-rewards {
+    p {
+      color: #fff3e4;
+      font-size: 14px;
+    }
+
+    b {
+      color: #ffdc98;
+      font-weight: normal;
+      text-transform: uppercase;
+    }
+
+    .chairman-rewards__slot {
+      padding: 4px 8px;
+      background: #39271f;
+      border: 1px solid #a47e65;
+      box-shadow: inset 0 2px 3px #21130f99;
+
+      &.is-claimed {
+        background: #251b17;
+        color: #d6bdab;
+      }
+    }
+
+    .chairman-rewards__cube:empty {
+      border-color: #ccad92;
+      background: #241b16;
+    }
   }
 }
 

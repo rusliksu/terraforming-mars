@@ -132,6 +132,7 @@ export class ApiCloneableGame extends Handler {
       showVP: showVPFromLegacy(options.showOtherPlayersVP),
       privateHands: options.privateHands !== false,
       aresExtremeVariant: options.aresExtremeVariant,
+      epicOptions: options.epicOptions,
       politicalAgendasExtension: options.politicalAgendasExtension,
       solarPhaseOption: options.solarPhaseOption,
       removeNegativeGlobalEventsOption: options.removeNegativeGlobalEventsOption,

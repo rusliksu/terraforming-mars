@@ -6,6 +6,7 @@ import {CreateGameModel} from './CreateGameModel';
 export function defaultCreateGameModel(): CreateGameModel {
   return {
     firstIndex: 1,
+    epicOptions: undefined,
     customBoardCode: undefined,
     customMoonBoardCode: undefined,
     customVenusSurfaceBoardCode: undefined,

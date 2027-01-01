@@ -51,6 +51,9 @@ export class EpicParliament {
   }
 
   public seatRewards(game: IGame) {
+    if (game.gameOptions.epicOptions?.seatRewards === false) {
+      return [];
+    }
     return (Object.keys(SEAT_REWARDS) as Array<SeatReward>)
       .filter((seat) => seat !== 'planet' || game.pathfindersData !== undefined)
       .map((seat) => {
@@ -80,6 +83,10 @@ export class EpicParliament {
     const players = game.playersInGenerationOrder;
     players.forEach((player, index) => {
       const inside = this.turmoil.government[index];
+      if (game.gameOptions.epicOptions?.partyDraft === false) {
+        this.chooseAgenda(player, inside);
+        return;
+      }
       const outside = this.opposition[index];
       player.defer(() => new OrOptions(...[inside, outside].map((party) =>
         new SelectOption(message('Government: ${0} · Opposition: ${1}', (b) => b.party(party).party(party === inside ? outside : inside)))
@@ -97,6 +104,11 @@ export class EpicParliament {
 
   /** Replayed from the private initial research answers, never included in the public game model. */
   private collectBids(game: IGame, players: ReadonlyArray<IPlayer>, done: () => void): void {
+    if (game.gameOptions.epicOptions?.openingBids === false) {
+      this.startGovernment(game, this.turmoil.government[0]);
+      game.deferredActions.runAll(done);
+      return;
+    }
     const bids = new Map<IPlayer, number>();
     players.forEach((player, index) => {
       const title = message('Secret bid for ${0} (M€). Others pay half the winning bid, rounded up.', (b) => b.party(this.turmoil.government[index]));
@@ -121,6 +133,10 @@ export class EpicParliament {
       player.stock.deduct(Resource.MEGACREDITS, cost);
       game.log('${0} bid ${1} M€ and paid ${2} M€', (b) => b.player(player).number(amounts[index]).number(cost));
     });
+    this.startGovernment(game, party);
+  }
+
+  private startGovernment(game: IGame, party: IParty): void {
     this.turmoil.rulingParty = party;
     this.turmoil.dominantParty = party;
     game.log('${0} are in power in the first generation.', (b) => b.party(party));
@@ -130,6 +146,9 @@ export class EpicParliament {
   }
 
   private chooseAgenda(player: IPlayer, party: IParty): void {
+    if (this.turmoil.politicalAgendasData.agendaStyle === 'Standard') {
+      return;
+    }
     const agenda = PoliticalAgendas.getAgenda(this.turmoil, party.name);
     player.game.defer(new ChooseNewPartyAgenda(player, party, 'both', (bonusId, policyId) => {
       if (bonusId !== undefined && policyId !== undefined) {
@@ -175,10 +194,14 @@ export class EpicParliament {
 
     const leader = incoming.partyLeader;
     if (leader === 'NEUTRAL') {
-      turmoil.politicalAgendasData.agendas.set(incoming.name, PoliticalAgendas.getRandomAgenda(incoming, game.rng));
+      if (turmoil.politicalAgendasData.agendaStyle !== 'Standard') {
+        turmoil.politicalAgendasData.agendas.set(incoming.name, PoliticalAgendas.getRandomAgenda(incoming, game.rng));
+      }
     } else if (leader !== undefined) {
       this.chooseAgenda(leader, incoming);
-      leader.defer(() => this.chooseReward(leader));
+      if (game.gameOptions.epicOptions?.seatRewards !== false) {
+        leader.defer(() => this.chooseReward(leader));
+      }
     }
     return true;
   }

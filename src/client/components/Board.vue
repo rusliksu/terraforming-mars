@@ -22,7 +22,7 @@
       <BoardSpace v-if="hasSpace(SpaceName.TROPOSPHERIC_CITY)" :space="getSpace(SpaceName.TROPOSPHERIC_CITY)" text="Tropospheric City" :tileView="tileView" />
     </div>
 
-    <div class="global-numbers" :class="{'global-numbers--custom': isCustomBoard && !useStandardTrackLayout, 'global-numbers--large': isLargeBoard}">
+    <div class="global-numbers" :class="{'global-numbers--custom': useFlowTracks, 'global-numbers--large': isLargeBoard}">
       <div class="global-numbers-temperature">
         <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('temperature')" :key="idx" :title="trackBonusTitle('temperature', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-temperature-extra" v-if="extraStepsBeyondOfficial('temperature') > 0">+{{ extraStepsBeyondOfficial('temperature') }}</div>
@@ -77,7 +77,7 @@
       </div>
     </div>
 
-    <div :class="['board', {'board--custom': isCustomBoard && !useStandardTrackLayout, 'board--custom-fit': useStandardTrackLayout, 'board--large': isLargeBoard}]" :style="boardStyle" id="main_board">
+    <div :class="['board', {'board--custom': useFlowTracks, 'board--custom-fit': useStandardTrackLayout, 'board--large': isLargeBoard}]" :style="boardStyle" id="main_board">
       <BoardSpace
         v-for="curSpace in allSpacesOnMars"
         :key="curSpace.id"
@@ -528,7 +528,8 @@ export default defineComponent({
       return Math.round((curValue - official.max) / track.step);
     },
     trackBonusTitle(target: 'temperature' | 'oxygen', value: number): string | undefined {
-      if (this.globalParameters === undefined || !this.isCustomBoard || this.useStandardTrackLayout) {
+      if (this.globalParameters === undefined || !this.useFlowTracks ||
+          (!this.isCustomBoard && this.globalParameters[target].step === DEFAULT_GLOBAL_PARAMETERS[target].step)) {
         return undefined;
       }
       return this.globalParameters[target].bonuses.filter((bonus) => bonus.value === value)
@@ -562,6 +563,13 @@ export default defineComponent({
     },
     BoardName(): typeof BoardName {
       return BoardName;
+    },
+    useFlowTracks(): boolean {
+      if (this.isCustomBoard) {
+        return !this.useStandardTrackLayout;
+      }
+      const parameters = this.globalParameters ?? DEFAULT_GLOBAL_PARAMETERS;
+      return parameters.temperature.step !== DEFAULT_GLOBAL_PARAMETERS.temperature.step || parameters.oxygen.step !== DEFAULT_GLOBAL_PARAMETERS.oxygen.step;
     },
     isCustomBoard(): boolean {
       return this.boardName === BoardName.CUSTOM;
@@ -667,7 +675,7 @@ export default defineComponent({
     gameBoardClassName(): string {
       const large = this.isLargeBoard ? ' board-cont--large' : '';
       const relocated = this.expansions.venusPhase2 ? ' board-cont--venus-relocated' : '';
-      if (this.isCustomBoard && !this.useStandardTrackLayout) {
+      if (this.useFlowTracks) {
         return 'board-cont board-cont--custom' + large + relocated;
       }
       return (this.expansions.venus ? 'board-cont board-with-venus' : 'board-cont board-without-venus') + large + relocated;

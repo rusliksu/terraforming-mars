@@ -90,7 +90,7 @@
       <template #header>
         <h2 ref="referenceTitle" id="agenda-reference-title" tabindex="-1" v-i18n>{{ agendaStyle === 'Chairman' ? 'Party reference' : 'Policies' }}</h2>
       </template>
-      <TurmoilAgendaReference :parties="referenceParties" :rulingParty="turmoil.ruling" :agendaStyle="agendaStyle" :morePartiesExpansion="morePartiesExpansion" :betterMarsExpansion="betterMarsExpansion" />
+      <TurmoilAgendaReference :parties="referenceParties" :rulingParty="turmoil.ruling" :agendaStyle="turmoil.fixedAgendas ? 'Standard' : agendaStyle" :morePartiesExpansion="morePartiesExpansion" :betterMarsExpansion="betterMarsExpansion" />
     </PopupPanel>
   </Teleport>
 </template>

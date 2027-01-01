@@ -1,3 +1,4 @@
+import type {EpicOptions} from '@/common/game/EpicOptions';
 import {CardName} from '@/common/cards/CardName';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {GameId} from '@/common/Types';
@@ -51,6 +52,7 @@ export type CreateGameModel = {
   requiresDiscordLogin: boolean;
   players: Array<NewPlayerModel>;
   playersCount: number;
+  epicOptions?: EpicOptions;
   politicalAgendasExtension: AgendaStyle;
   preludeDraftVariant: boolean | undefined;
   randomFirstPlayer: boolean;

@@ -138,6 +138,7 @@ export type SelectDelegateModel = BaseInputModel & {
 export type SelectPartyModel = BaseInputModel & {
   type: 'party';
   parties: Array<PartyName>;
+  lastDelegate?: boolean;
 }
 
 export type SelectProductionToLoseModel = BaseInputModel & {

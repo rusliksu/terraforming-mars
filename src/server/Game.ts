@@ -429,9 +429,13 @@ export class Game implements IGame, Logger {
     this.marsBotPlayer?.setup(this);
 
     this.tags = tags;
-    this.globalParameterTracks = configured === undefined ?
-      getGlobalParameterTracks(gameOptions.boardName) :
-      tracksForConfig(this.parameters);
+    const printed = getGlobalParameterTracks(gameOptions.boardName);
+    const tracks = configured === undefined ? printed : tracksForConfig(this.parameters);
+    this.globalParameterTracks = this.hasEpicTrackOverrides() ? {
+      temperature: gameOptions.epicOptions?.temperature ? tracks.temperature : printed.temperature,
+      oxygen: gameOptions.epicOptions?.oxygen ? tracks.oxygen : printed.oxygen,
+      venus: printed.venus,
+    } : tracks;
     this.standardProjects = this.computeStandardProjects();
   }
 
@@ -1772,7 +1776,12 @@ export class Game implements IGame, Logger {
    * track, or a custom board's own track) rather than a map's printed track.
    */
   private usesConfiguredVenusTrack(): boolean {
-    return this.gameOptions.expansions.venusPhase2 || this.gameOptions.globalParameters !== undefined;
+    return this.gameOptions.expansions.venusPhase2 || (this.gameOptions.globalParameters !== undefined && !this.hasEpicTrackOverrides());
+  }
+
+  /** An EPIC switch on a printed board leaves its other tracks and bonuses intact. */
+  private hasEpicTrackOverrides(): boolean {
+    return this.gameOptions.boardName !== BoardName.CUSTOM && this.gameOptions.epicOptions !== undefined && this.gameOptions.globalParameters !== undefined;
   }
 
   /**
@@ -1796,7 +1805,7 @@ export class Game implements IGame, Logger {
    * tracks apply.
    */
   private grantParameterTrackBonuses(player: IPlayer, type: keyof GlobalParameterTracks, from: number, to: number): void {
-    if (this.gameOptions.globalParameters === undefined) {
+    if (this.gameOptions.globalParameters === undefined || this.hasEpicTrackOverrides()) {
       grantGlobalParameterTrackBonuses(player, type, from, to);
       return;
     }

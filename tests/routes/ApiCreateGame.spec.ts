@@ -278,6 +278,27 @@ describe('ApiCreateGame', () => {
     await Promise.all([emit, post]);
   }
 
+  it('keeps printed Amazonis tracks when only EPIC oxygen is selected', async () => {
+    const config = newGameConfig([{name: 'Player', color: 'blue', beginner: false, handicap: 0, first: true, isBot: false}]);
+    config.boards = [BoardName.AMAZONIS_PLANITIA];
+    config.epicOptions = {oxygen: true, temperature: false};
+    await postNewGameConfig(config);
+    expect(res.statusCode).eq(statusCode.ok);
+    const game = await scaffolding.ctx.gameLoader.getGame(JSON.parse(res.content).id);
+    expect(game!.max).deep.eq({oxygen: 15, temperature: 14, venus: 33, oceans: 11});
+    expect(game!.globalParameterTracks.temperature.some((t) => t.bonus === 'plant')).is.true;
+    expect(game!.globalParameterTracks.oxygen).deep.eq([{value: 6, bonus: 'temperature'}]);
+  });
+
+  it('rejects EPIC ocean overflow before creating a game', async () => {
+    const config = newGameConfig([{name: 'Player', color: 'blue', beginner: false, handicap: 0, first: true, isBot: false}]);
+    config.epicOptions = {oceans: true};
+    await postNewGameConfig(config);
+    expect(res.statusCode).eq(statusCode.badRequest);
+    expect(res.content).to.contain('21 ocean spaces');
+    expect(await scaffolding.ctx.gameLoader.getIds()).to.be.empty;
+  });
+
   it('rejects EPIC without the Moon before creating a game', async () => {
     const config = newGameConfig([
       {name: 'First', color: 'blue', beginner: false, handicap: 0, first: true, isBot: false},

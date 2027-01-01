@@ -142,7 +142,7 @@
                   </label>
                 </div>
               </div>
-              <p v-if="politicalAgendasExtension === 'Epic'" v-i18n>Bid for the first government. Opposition parties can take seats after global events.</p>
+              <p v-if="politicalAgendasExtension === 'Epic'" v-i18n>Configure individual rules under EPIC modules on the board panel.</p>
 
               <input type="checkbox" name="moreParties" id="moreParties-checkbox" v-model="expansions.moreParties">
               <label for="moreParties-checkbox" class="expansion-button">
@@ -339,6 +339,10 @@
               v-model:shuffleMap="shuffleMapOption"
               :customBoardName="customBoardCode !== undefined ? customBoardName : undefined"
             />
+
+            <EpicSettings v-model:options="epicOptions" :oval="epicOvalSelected" :tracks="selectedCustomBoard?.globalParameters"
+              :oceans="epicOceansAvailable" :players="playersCount" :available="epicParliamentAvailable"
+              :parliament="politicalAgendasExtension === 'Epic'" @oval="toggleEpicOval" @parliament="toggleEpicParliament" />
 
             <div class="create-game-subsection-label" style="margin-top: 8px;">
               <label for="custom-map-code" v-i18n>Custom map code</label>
@@ -877,7 +881,11 @@ import type {PlayerProfile} from '@/common/PlayerProfiles';
 import {BoardName, normalizeBoardName} from '@/common/boards/BoardName';
 import {boardColorClass} from '@/client/utils/boardColorClass';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
-import {decodeCustomBoard} from '@/common/boards/customBoardCodec';
+import {decodeCustomBoard, encodeCustomBoard} from '@/common/boards/customBoardCodec';
+import type {CustomBoardDefinition} from '@/common/boards/CustomBoardDefinition';
+import {supportsEpicOceans} from '@/common/game/EpicOptions';
+import {EPIC_OVAL_CODE, LEGACY_EPIC_OVAL_CODE} from './epicOvalBoard';
+import EpicSettings from './EpicSettings.vue';
 import {decodeSimpleBoard} from '@/common/boards/simpleBoardCodec';
 import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
@@ -974,6 +982,7 @@ type Refs = {
 };
 
 type FormModel = {
+  beforeEpicOval?: {boards: Array<BoardName>, code: string};
   autoSaveReady: boolean;
   showValidationErrors: boolean;
   preludeToggled: boolean;
@@ -1024,6 +1033,7 @@ export default defineComponent({
   data(): CreateGameModel & FormModel {
     return {
       ...defaultCreateGameModel(),
+      beforeEpicOval: undefined,
       autoSaveReady: false,
       showValidationErrors: false,
       preludeToggled: false,
@@ -1053,6 +1063,7 @@ export default defineComponent({
     };
   },
   components: {
+    EpicSettings,
     BoardSelector,
     GoalButton,
     AppButton,
@@ -1066,6 +1077,11 @@ export default defineComponent({
     ValidationErrorsPopup,
   },
   watch: {
+    epicOceansAvailable(available: boolean) {
+      if (!available && this.epicOptions?.oceans) {
+        this.epicOptions = {...this.epicOptions, oceans: false};
+      }
+    },
     epicParliamentAvailable() {
       this.resetUnavailableEpicParliament();
     },
@@ -1296,6 +1312,18 @@ export default defineComponent({
     isCustomBoardSelection(): boolean {
       return this.boards.includes(BoardName.CUSTOM);
     },
+    selectedCustomBoard(): CustomBoardDefinition | undefined {
+      if (this.boards.length === 1 && this.isCustomBoardSelection && this.customBoardCode) {
+        return decodeCustomBoard(this.customBoardCode);
+      }
+      return undefined;
+    },
+    epicOvalSelected(): boolean {
+      return this.selectedCustomBoard !== undefined && encodeCustomBoard({...this.selectedCustomBoard, globalParameters: undefined}) === EPIC_OVAL_CODE;
+    },
+    epicOceansAvailable(): boolean {
+      return supportsEpicOceans(this.selectedCustomBoard);
+    },
     epicParliamentAvailable(): boolean {
       return canUseEpicParliament(this.expansions, this.playersCount);
     },
@@ -1376,6 +1404,7 @@ export default defineComponent({
         seed: this.seed,
         solarPhaseOption: this.solarPhaseOption,
         aresExtremeVariant: this.aresExtremeVariant,
+        epicOptions: this.epicOptions,
         politicalAgendasExtension: this.politicalAgendasExtension,
         undoOption: this.undoOption,
         undoStepOption: this.undoStepOption,
@@ -1540,6 +1569,27 @@ export default defineComponent({
       this.customBoardCodeInput = code;
       this.applyCustomBoardCode();
     },
+    toggleEpicParliament(enabled: boolean) {
+      if (enabled) {
+        this.expansions.turmoil = true;
+        this.expansions.moreParties = true;
+        this.expansions.moon = true;
+      }
+      this.politicalAgendasExtension = enabled ? 'Epic' : 'Chairman';
+    },
+    toggleEpicOval(enabled: boolean) {
+      if (enabled) {
+        this.beforeEpicOval = {boards: [...this.boards], code: this.customBoardCodeInput};
+        this.customBoardCodeInput = EPIC_OVAL_CODE;
+        this.applyCustomBoardCode();
+      } else {
+        const previous = this.beforeEpicOval;
+        this.beforeEpicOval = undefined;
+        this.customBoardCodeInput = previous?.code ?? '';
+        this.applyCustomBoardCode();
+        this.boards = previous?.boards ?? [BoardName.THARSIS];
+      }
+    },
     applyCustomBoardCode() {
       const code = this.customBoardCodeInput.trim();
       if (code === '') {
@@ -1553,6 +1603,9 @@ export default defineComponent({
       }
       try {
         this.customBoardName = decodeCustomBoard(code).name;
+        if (code === LEGACY_EPIC_OVAL_CODE) {
+          this.epicOptions = {temperature: true, oxygen: true, oceans: true, oceanRequirements: true, ...this.epicOptions};
+        }
         this.customBoardCode = code;
         this.customBoardCodeError = '';
         this.board = BoardName.CUSTOM;
@@ -1694,6 +1747,7 @@ export default defineComponent({
       const processor = new JSONProcessor(component);
       this.uploading = true;
       try {
+        this.beforeEpicOval = undefined;
         processor.applyJSON(json, options);
         this.resetUnavailableEpicParliament();
         this.allOfficialExpansions = OFFICIAL_EXPANSIONS.every((expansion) => this.expansions[expansion]);
@@ -2856,6 +2910,7 @@ export default defineComponent({
         seed,
         solarPhaseOption,
         aresExtremeVariant: this.aresExtremeVariant,
+        epicOptions: this.epicOptions,
         politicalAgendasExtension: politicalAgendasExtension,
         undoOption,
         undoStepOption,

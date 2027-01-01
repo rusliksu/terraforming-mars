@@ -1,3 +1,4 @@
+import {epicParameters, parseEpicOptions} from '@/common/game/EpicOptions';
 import {getAutomationCompatibility, automationUnavailableReason} from '../bot/AutomationCompatibility';
 import {sendGameStartNotice} from '../TelegramBot';
 import * as responses from '../server/responses';
@@ -363,12 +364,22 @@ export class ApiCreateGame extends Handler {
         }
       }
 
+      let epicOptions;
+      let globalParameters;
+      try {
+        epicOptions = parseEpicOptions(gameReq.epicOptions);
+        globalParameters = epicParameters(customBoard, epicOptions, boardName);
+      } catch (error) {
+        responses.badRequest(req, res, error instanceof Error ? error.message : String(error));
+        return;
+      }
       const gameOptions: GameOptions = {
         altVenusBoard: gameReq.altVenusBoard,
         customBoard,
         customMoonBoard,
         customVenusSurfaceBoard,
-        globalParameters: customBoard?.globalParameters,
+        epicOptions,
+        globalParameters,
         aresHazards: true, // Not a runtime option.
         aresExtremeVariant: gameReq.aresExtremeVariant,
         automa: {

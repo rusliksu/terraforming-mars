@@ -60,7 +60,9 @@ export class SendDelegateToArea extends DeferredAction {
       return undefined;
     }
 
-    const sendDelegate = new SelectParty(this.title, 'Send delegate', availableParties)
+    const lastDelegate = this.turmoil.parliament && this.turmoil.delegateReserve.get(this.player) === numDelegateToSend &&
+      this.turmoil.parliament.opposition.some((party) => availableParties.includes(party.name));
+    const sendDelegate = new SelectParty(this.title, 'Send delegate', availableParties, lastDelegate)
       .andThen((partyName) => {
         if (this.turmoil.parliament && (!this.getAvailableParties(numDelegateToSend).includes(partyName) ||
             this.turmoil.delegateReserve.get(this.player) < numDelegateToSend)) {

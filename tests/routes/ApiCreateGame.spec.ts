@@ -278,6 +278,20 @@ describe('ApiCreateGame', () => {
     await Promise.all([emit, post]);
   }
 
+  it('rejects EPIC without the Moon before creating a game', async () => {
+    const config = newGameConfig([
+      {name: 'First', color: 'blue', beginner: false, handicap: 0, first: true, isBot: false},
+      {name: 'Second', color: 'red', beginner: false, handicap: 0, first: false, isBot: false},
+    ]);
+    config.expansions.turmoil = true;
+    config.expansions.moreParties = true;
+    config.politicalAgendasExtension = 'Epic';
+    await postNewGameConfig(config);
+    expect(res.statusCode).eq(statusCode.badRequest);
+    expect(res.content).to.contain('EPIC parliament requires');
+    expect(await scaffolding.ctx.gameLoader.getIds()).to.be.empty;
+  });
+
   it('allows guest games without a session', async () => {
     const config = newGameConfig([{name: 'Player', color: 'blue', beginner: false, handicap: 0, first: true, isBot: false}]);
     delete config.players[0].discordId;

@@ -269,7 +269,11 @@ export class Executor implements BehaviorExecutor {
     if (behavior.turmoil) {
       const turmoil = Turmoil.getTurmoil(game);
       if (behavior.turmoil.sendDelegates) {
+        const {party} = behavior.turmoil.sendDelegates;
         const count = ctx.count(behavior.turmoil.sendDelegates.count);
+        if (party !== undefined && turmoil.parliament && !turmoil.canAddDelegates(turmoil.getPartyByName(party), count)) {
+          return false;
+        }
         if (turmoil.delegateReserve.get(player) < count) {
           return false;
         }
@@ -659,9 +663,10 @@ export class Executor implements BehaviorExecutor {
         const count = ctx.count(sendDelegates.count);
         if (sendDelegates.party !== undefined) {
           for (let i = 0; i < count; i++) {
-            turmoil.sendDelegateToParty(player, sendDelegates.party, game);
+            if (turmoil.sendDelegateToParty(player, sendDelegates.party, game)) {
+              player.totalDelegatesPlaced++;
+            }
           }
-          player.totalDelegatesPlaced += count;
         } else if (sendDelegates.manyParties) {
           for (let i = 0; i < count; i++) {
             game.defer(new SendDelegateToArea(player, 'Select where to send delegate'));

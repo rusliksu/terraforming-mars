@@ -74,7 +74,7 @@ import {DeltaProject} from './cards/delta/DeltaProject';
 import {MiningCard} from './cards/base/MiningCard';
 import {AddResourcesToCard} from './deferredActions/AddResourcesToCard';
 import {ColonyDeserializer} from './colonies/ColonyDeserializer';
-import {DEFAULT_GAME_OPTIONS, GameOptions, LegacyExpansionFlags, normalizeExpansionFlags} from './game/GameOptions';
+import {DEFAULT_GAME_OPTIONS, GameOptions, LegacyExpansionFlags, normalizeExpansionFlags, validateEpicParliament} from './game/GameOptions';
 import {normalizeEscapeVelocityOptions} from '../common/game/EscapeVelocityOptions';
 import {GlobalParametersConfig, ParameterBonus, resolveGlobalParameters} from '../common/GlobalParameterConfig';
 import {isShowVP, showVPFromLegacy} from '../common/game/ShowVP';
@@ -455,6 +455,7 @@ export class Game implements IGame, Logger {
     saveGame?: SaveGame,
     engine?: EngineRuntime): Game {
     const gameOptions = normalizeExpansionFlags({...DEFAULT_GAME_OPTIONS, ...partialOptions, fanmadeCardPool: true});
+    validateEpicParliament(gameOptions, players.length);
     if (gameOptions.undoStepOption) {
       gameOptions.undoOption = true;
     }
@@ -1522,6 +1523,14 @@ export class Game implements IGame, Logger {
       this.activePlayer.takeAction();
       return;
     }
+    if (this.turmoil?.parliament?.opening) {
+      this.turmoil.parliament.elect(this, () => this.startActionPhase());
+      return;
+    }
+    this.startActionPhase();
+  }
+
+  private startActionPhase(): void {
     this.initialResearch = undefined;
     this.phase = Phase.ACTION;
     this.passedPlayers.clear();

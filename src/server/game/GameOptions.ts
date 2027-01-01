@@ -4,7 +4,7 @@ import {CardName} from '../../common/cards/CardName';
 import {ColonyName} from '../../common/colonies/ColonyName';
 import {GameId} from '../../common/Types';
 import {RandomMAOptionType} from '../../common/ma/RandomMAOptionType';
-import {AgendaStyle} from '../../common/turmoil/Types';
+import {AgendaStyle, canUseEpicParliament} from '@/common/turmoil/Types';
 import {DEFAULT_EXPANSIONS, Expansion, Expansions} from '../../common/cards/GameModule';
 import {AutomaOptions, EscapeVelocityOptions, ExperimentOptions} from '../../common/game/NewGameConfig';
 import {CustomBoardDefinition} from '../../common/boards/CustomBoardDefinition';
@@ -184,6 +184,12 @@ export function normalizeExpansionFlags<T extends Partial<GameOptions>>(options:
   }
   (options as GameOptions).expansions = expansions;
   return options;
+}
+
+export function validateEpicParliament(options: GameOptions, playerCount: number): void {
+  if (options.politicalAgendasExtension === 'Epic' && !canUseEpicParliament(options.expansions, playerCount)) {
+    throw new Error('EPIC parliament requires Turmoil, More Parties, the Moon and 2–6 players.');
+  }
 }
 
 export const DEFAULT_GAME_OPTIONS: GameOptions = {

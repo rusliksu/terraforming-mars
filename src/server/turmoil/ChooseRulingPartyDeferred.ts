@@ -13,7 +13,7 @@ export class ChooseRulingPartyDeferred extends DeferredAction<IParty> {
   }
 
   public execute() {
-    const partyNames = this.turmoil.parties.map((p) => p.name);
+    const partyNames = this.turmoil.government.map((p) => p.name);
     return new SelectParty('Select new ruling party', 'Select', partyNames)
       .andThen((partyName) => {
         const party = this.turmoil.getPartyByName(partyName);

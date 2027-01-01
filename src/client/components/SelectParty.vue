@@ -1,12 +1,16 @@
 <template>
   <div data-hotkey-group class="wf-component wf-component--select-party">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
-    <div class="wf-component--list-party" v-if="turmoil !== undefined">
-      <label v-for="party in turmoil.parties" :key="party.name">
-        <input type="radio" v-model="selectedParty" :value="party.name" v-if="partyAvailableToSelect(party.name)">
-        <Party :party="party" :isDominant="isDominant(party.name)" :isAvailable="partyAvailableToSelect(party.name)" />
-      </label>
-    </div>
+    <template v-for="row in partyRows" :key="row.label">
+      <div v-if="turmoil?.opposition" class="wf-component-title">{{ $t(row.label) }}</div>
+      <div class="wf-component--list-party" :class="{'epic-party-options': turmoil?.opposition}">
+        <label v-for="party in row.parties" :key="party.name">
+          <input type="radio" v-model="selectedParty" :value="party.name" v-if="partyAvailableToSelect(party.name)">
+          <Party :party="party" :isDominant="isDominant(party.name)" :isAvailable="partyAvailableToSelect(party.name)" />
+          <small v-if="party.name === turmoil?.emerging">{{ $t('Emerging party') }} · +1</small>
+        </label>
+      </div>
+    </template>
     <div v-if="showsave === true" class="nofloat">
       <AppButton hotkey="confirm" @click="saveData()" :title="playerinput.buttonLabel" :disabled="selectedParty === undefined" />
     </div>
@@ -75,9 +79,31 @@ export default defineComponent({
     },
   },
   computed: {
+    partyRows() {
+      if (!this.turmoil) {
+        return [];
+      }
+      const rows = [{label: 'Active coalition', parties: this.turmoil.parties}];
+      if (this.turmoil.opposition) {
+        rows.push({label: 'Opposition · up to 3 delegates', parties: this.turmoil.opposition});
+      }
+      return rows;
+    },
     turmoil(): TurmoilModel | undefined {
       return this.playerView.game.turmoil;
     },
   },
 });
 </script>
+
+<style scoped>
+.wf-component--list-party.epic-party-options {
+  flex-wrap: wrap;
+}
+
+.epic-party-options small {
+  display: block;
+  text-align: center;
+  color: #f5c46e;
+}
+</style>

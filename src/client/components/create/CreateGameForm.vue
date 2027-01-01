@@ -122,20 +122,27 @@
                 <span v-i18n>Agendas</span>&nbsp;<a href="https://www.notion.so/Political-Agendas-8c6b0b018a884692be29b3ef44b340a9" class="tooltip" v-i18n data-tooltip="Link opens in a new tab/window" target="_blank">&#9432;</a>
               </label>
 
-              <div class="create-game-page-column-row" v-if="isPoliticalAgendasExtensionEnabled()">
+              <div v-if="isPoliticalAgendasExtensionEnabled()" :class="epicParliamentAvailable ? 'create-game-parliament' : 'create-game-page-column-row'">
                 <div>
                   <input type="radio" name="agendaStyle" v-model="politicalAgendasExtension" :value="getPoliticalAgendasExtensionAgendaStyle('random')" id="randomAgendaStyle-radio">
-                  <label class="label-agenda-style agenda-style-random" for="randomAgendaStyle-radio">
+                  <label :class="{'label-agenda-style agenda-style-random': !epicParliamentAvailable}" for="randomAgendaStyle-radio">
                     <span class="agendas-text" v-i18n>{{ getPoliticalAgendasExtensionAgendaStyle('random') }}</span>
                   </label>
                 </div>
                 <div>
                   <input type="radio" name="agendaStyle" v-model="politicalAgendasExtension" :value="getPoliticalAgendasExtensionAgendaStyle('chairman')" id="chairmanAgendaStyle-radio">
-                  <label class="label-agenda-style agenda-style-chairman" for="chairmanAgendaStyle-radio">
+                  <label :class="{'label-agenda-style agenda-style-chairman': !epicParliamentAvailable}" for="chairmanAgendaStyle-radio">
                     <span class="agendas-text" v-i18n>{{ getPoliticalAgendasExtensionAgendaStyle('chairman') }}</span>
                   </label>
                 </div>
+                <div v-if="epicParliamentAvailable">
+                  <input type="radio" name="agendaStyle" v-model="politicalAgendasExtension" value="Epic" id="epicAgendaStyle-radio">
+                  <label for="epicAgendaStyle-radio">
+                    <span class="agendas-text" v-i18n>EPIC 6 + 6</span>
+                  </label>
+                </div>
               </div>
+              <p v-if="politicalAgendasExtension === 'Epic'" v-i18n>Bid for the first government. Opposition parties can take seats after global events.</p>
 
               <input type="checkbox" name="moreParties" id="moreParties-checkbox" v-model="expansions.moreParties">
               <label for="moreParties-checkbox" class="expansion-button">
@@ -889,7 +896,7 @@ import {objectKeys, playerColorClass} from '@/common/utils/utils';
 import GoalButton from '@/client/components/create/goals/GoalButton.vue';
 import {toGameOptions} from '@/client/components/create/goals/conversions';
 import {GameId, JSONObject} from '@/common/Types';
-import {AgendaStyle} from '@/common/turmoil/Types';
+import {AgendaStyle, canUseEpicParliament} from '@/common/turmoil/Types';
 import PreferencesIcon from '@/client/components/PreferencesIcon.vue';
 import {byType, getCard, getCards, getCardReplacementRules} from '@/client/cards/ClientCardManifest';
 import {filterReplacedCards, getCardReplacementNames} from '@/common/cards/CardReplacementRules';
@@ -1059,6 +1066,9 @@ export default defineComponent({
     ValidationErrorsPopup,
   },
   watch: {
+    epicParliamentAvailable() {
+      this.resetUnavailableEpicParliament();
+    },
     'lastGameSettings': {
       flush: 'post',
       handler(settings: JSONObject) {
@@ -1285,6 +1295,9 @@ export default defineComponent({
   computed: {
     isCustomBoardSelection(): boolean {
       return this.boards.includes(BoardName.CUSTOM);
+    },
+    epicParliamentAvailable(): boolean {
+      return canUseEpicParliament(this.expansions, this.playersCount);
     },
     lastGameSettings(): JSONObject {
       return TemplateManager.serializeFormState(this, 'lastGame');
@@ -1670,6 +1683,11 @@ export default defineComponent({
         console.warn('Could not restore create game settings:', e);
       }
     },
+    resetUnavailableEpicParliament() {
+      if (this.politicalAgendasExtension === 'Epic' && !this.epicParliamentAvailable) {
+        this.politicalAgendasExtension = this.expansions.turmoil ? 'Chairman' : 'Standard';
+      }
+    },
     applySettings(json: JSONObject, options: ApplySettingsOptions = {}): JSONProcessor {
       const component: CreateGameModel = this;
       const hasCustomColonyExclusions = Array.isArray(json['customColonyExclusions']);
@@ -1677,6 +1695,7 @@ export default defineComponent({
       this.uploading = true;
       try {
         processor.applyJSON(json, options);
+        this.resetUnavailableEpicParliament();
         this.allOfficialExpansions = OFFICIAL_EXPANSIONS.every((expansion) => this.expansions[expansion]);
         this.customBoardCodeInput = this.customBoardCode ?? '';
         this.customMoonBoardCodeInput = this.customMoonBoardCode ?? '';
@@ -2964,6 +2983,11 @@ export default defineComponent({
 </script>
 
 <style scoped>
+.create-game-parliament .agendas-text {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
 .create-game-telegram-banner {
   margin: 8px 0 14px;
   font-size: 14px;

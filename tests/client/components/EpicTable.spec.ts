@@ -24,6 +24,23 @@ function oval() {
 }
 
 describe('Epic table overview', () => {
+  it('keeps the opposition in server order and shows the emerging party and occupied seats', () => {
+    const game = oval();
+    const names = Object.values(PartyName);
+    game.turmoil = fakeGameModel({turmoil: {
+      parties: names.slice(0, 6).map((name) => ({name, delegates: []})),
+      opposition: names.slice(6).reverse().map((name) => ({name, delegates: [{color: 'red', number: 2}]})),
+      emerging: names[11],
+    }}).turmoil;
+    const wrapper = mount(EpicTable, {props: {game}});
+    const opposition = wrapper.findAll('.party-line')[1].findAll('.party-seat');
+    expect(opposition).has.length(6);
+    expect(opposition[0].get('title').text()).to.include('Emerging party');
+    expect(opposition[0].text()).to.include(names[11]);
+    expect(opposition[0].text()).to.include('2/3');
+    expect(opposition[1].get('title').text()).not.to.include('Emerging party');
+  });
+
   it('only enables the overview for the centered oval, ignoring colony spaces', () => {
     const game = oval();
     expect(game.spaces.length).eq(167);

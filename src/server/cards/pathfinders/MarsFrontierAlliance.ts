@@ -40,7 +40,7 @@ export class MarsFrontierAlliance extends CorporationCard implements ICorporatio
     const game = player.game;
     const turmoil = Turmoil.getTurmoil(game);
 
-    game.defer(new ChooseAlliedParty(player, turmoil.parties, (selectedParty) => {
+    game.defer(new ChooseAlliedParty(player, turmoil.government, (selectedParty) => {
       player.setAlliedParty(selectedParty);
     }));
     return undefined;

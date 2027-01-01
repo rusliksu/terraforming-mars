@@ -1,4 +1,5 @@
 import {PartyName} from './PartyName';
+import {Expansions} from '@/common/cards/GameModule';
 
 export type AgendaStyle =
   /** Use the standard policies and bonuses. */
@@ -11,9 +12,18 @@ export type AgendaStyle =
    * More Parties: whoever becomes (or already is) a party's leader immediately chooses
    * that party's bonus, and its policy too unless the party is currently ruling (its policy
    * stays locked until the next Chairman election). A neutral delegate becoming leader
-   * re-randomizes both instead. Forced on whenever the More Parties expansion is enabled.
+   * re-randomizes both instead.
    */
-  'PartyLeaders';
+  'PartyLeaders' |
+  /** Six government parties and six opposition parties, with a secret opening election. */
+  'Epic';
+
+export function canUseEpicParliament(expansions: Expansions, playerCount: number): boolean {
+  return expansions.turmoil && expansions.moreParties && expansions.moon && playerCount >= 2 && playerCount <= 6;
+}
+
+export const OPPOSITION_CAPACITY = 3;
+export const GOVERNMENT_SIZE = 6;
 
 const PARTIES = ['m', 's', 'u', 'k', 'r', 'g', 'pop', 'spo', 'emp', 'bur', 'cen', 'tra'] as const;
 const BONUS_SUFFIXES = ['b01', 'b02'] as const;

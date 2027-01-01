@@ -32,14 +32,16 @@ export class FirstManMonument extends Card implements IProjectCard {
   }
 
   private sendDelegate(player: IPlayer, turmoil: Turmoil, partyName: PartyName) {
-    turmoil.sendDelegateToParty(player, partyName, player.game);
+    if (!turmoil.sendDelegateToParty(player, partyName, player.game)) {
+      return;
+    }
     player.totalDelegatesPlaced += 1;
     player.game.log('${0} sent a delegate to ${1}', (b) => b.player(player).partyName(partyName));
   }
 
   public override bespokePlay(player: IPlayer) {
     const turmoil = Turmoil.getTurmoil(player.game);
-    const allParties = turmoil.parties.map((party) => party.name);
+    const allParties = turmoil.availableParties().map((party) => party.name);
 
     return new SelectParty('Select party to send a delegate (1 of 2)', 'Send delegate', allParties)
       .andThen((firstParty) => {

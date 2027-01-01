@@ -4,6 +4,7 @@ import {LegacySerializedGlobalEventDealer} from './globalEvents/LegacySerialized
 import {SerializedDeck} from '@/server/cards/SerializedDeck';
 import {SerializedPoliticalAgendasData} from './PoliticalAgendas';
 import {PlayerId} from '../../common/Types';
+import type {SerializedParliament} from './EpicParliament';
 
 export type SerializedParty = {
     name: PartyName;
@@ -21,6 +22,7 @@ export type SerializedTurmoil = {
     usedFreeDelegateAction: Array<PlayerId>;
     delegateReserve: Array<SerializedDelegate>;
     parties: Array<SerializedParty>;
+    parliament?: SerializedParliament;
     playersInfluenceBonus: Array<[PlayerId, number]>;
     // TODO(kberg): Remove LegacySerializedGlobalEventDealer by 2027-01-01
     globalEventDealer: SerializedDeck<GlobalEventName> | LegacySerializedGlobalEventDealer;

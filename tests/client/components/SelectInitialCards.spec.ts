@@ -184,6 +184,24 @@ describe('SelectInitialCards', () => {
     expect(confirmationDialog.$data.shown).is.true;
   });
 
+  it('Shows the Project 10 refund in both opening summaries and restores normal pricing on a switch', async () => {
+    const projects = [CardName.ANTS, CardName.TARDIGRADES, CardName.BIRDS, CardName.ALGAE, CardName.ARCTIC_ALGAE,
+      CardName.BIG_ASTEROID, CardName.OPTIMAL_AEROBRAKING, CardName.LAND_CLAIM, CardName.AIR_RAID, CardName.BRIBED_COMMITTEE];
+    const component = createComponent([CardName.PROJECT_TEN, CardName.ECOLINE], projects);
+    const [corporations, cards] = component.findAllComponents({name: 'select-card'});
+    corporations.vm.$emit('cardschanged', [CardName.PROJECT_TEN]);
+    cards.vm.$emit('cardschanged', projects);
+    await component.vm.$nextTick();
+
+    expect(component.find('.starting-megacredits').text()).eq('45');
+    expect(component.vm.presentationBinding).to.include({starting: 45, purchase: 0, cardCost: 0, purchasedCount: 10, remaining: 45});
+
+    corporations.vm.$emit('cardschanged', [CardName.ECOLINE]);
+    await component.vm.$nextTick();
+    expect(component.find('.starting-megacredits').text()).eq('6');
+    expect(component.vm.presentationBinding).to.include({starting: 36, purchase: 30, cardCost: 3, remaining: 6});
+  });
+
   it('Counts Head Start in the M€ after preludes', async () => {
     const component = createComponent(
       [CardName.ECOLINE],

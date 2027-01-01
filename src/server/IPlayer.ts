@@ -408,7 +408,7 @@ export interface IPlayer {
   checkPaymentAndPlayCard(selectedCard: IProjectCard, payment: Payment, cardAction?: CardAction): void;
   pay(payment: Payment): void;
   availableHeat(): number;
-  spendHeat(amount: number, cb?: () => (undefined | PlayerInput)) : PlayerInput | undefined;
+  spendHeat(amount: number, cb?: () => (undefined | PlayerInput), options?: {log?: boolean, reservedFloaters?: number}): PlayerInput | undefined;
   availableEnergy(): number;
   spendEnergy(amount: number, cb?: () => (undefined | PlayerInput)): PlayerInput | undefined;
 

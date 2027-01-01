@@ -402,7 +402,7 @@ export class Executor implements BehaviorExecutor {
         player.defer(player.spendHeat(spend.heat, () => {
           this.execute(remainder, player, inputCard, executionOptions);
           return undefined;
-        }));
+        }, {log: true}));
         // Exit early as the rest of handled by the deferred action.
         return;
       }

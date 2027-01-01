@@ -1192,7 +1192,7 @@ export class Player implements IPlayer {
       this.stock.deduct(Resource.ENERGY, payment.energy);
     }
     if (heatToPay > 0) {
-      this.defer(this.spendHeat(heatToPay, () => undefined, reservedFloaters), Priority.COST);
+      this.defer(this.spendHeat(heatToPay, undefined, {reservedFloaters}), Priority.COST);
     }
 
     if (payment.anyFloaters > 0) {
@@ -1477,21 +1477,22 @@ export class Player implements IPlayer {
     return total;
   }
 
-  public spendHeat(amount: number, cb: () => (undefined | PlayerInput) = () => undefined, reservedFloaters: number = 0): PlayerInput | undefined {
+  public spendHeat(amount: number, cb: () => (undefined | PlayerInput) = () => undefined,
+    options: {log?: boolean, reservedFloaters?: number} = {}): PlayerInput | undefined {
     if (amount === 0) {
       return cb();
     }
     const stormcraft = <StormCraftIncorporated> this.tableau.get(CardName.STORMCRAFT_INCORPORATED);
     if (stormcraft?.resourceCount > 0) {
-      return stormcraft.spendHeat(this, amount, cb, reservedFloaters);
+      return stormcraft.spendHeat(this, amount, cb, options.reservedFloaters);
     }
     if (this.tableau.has(CardName.SISTEMAS_SEEBECK) && this.heat < amount) {
       const fromHeat = Math.min(this.heat, amount);
-      this.stock.deduct(Resource.HEAT, fromHeat);
-      this.stock.deduct(Resource.ENERGY, amount - fromHeat);
+      this.stock.deduct(Resource.HEAT, fromHeat, {log: options.log});
+      this.stock.deduct(Resource.ENERGY, amount - fromHeat, {log: options.log});
       return cb();
     }
-    this.stock.deduct(Resource.HEAT, amount);
+    this.stock.deduct(Resource.HEAT, amount, {log: options.log});
     return cb();
   }
 

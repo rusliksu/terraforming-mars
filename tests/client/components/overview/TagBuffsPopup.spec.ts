@@ -50,7 +50,7 @@ describe('TagBuffs', () => {
       expect(rule?.querySelector('.space-event-draw')?.textContent).contains('+1');
       const space = forTag(Tag.SPACE, cards);
       expect(space).deep.equal(forTag(Tag.EVENT, cards));
-      expect(space[0].icons.result[0]).deep.include({type: 'cards', amount: 1});
+      expect(rule?.querySelector('.space-event-draw img')?.getAttribute('src')).eq('/assets/resources/card.png');
       await wrapper.setProps({label: Tag.SPACE, buffs: space});
       expect(wrapper.find('.space-event-card').exists()).is.false;
       expect(wrapper.find('.synergy-hint').exists()).is.false;
@@ -61,6 +61,74 @@ describe('TagBuffs', () => {
       wrapper.unmount();
     }
   });
+
+  it('keeps all event sources once and limits the space tag to space events', async () => {
+    const cards = [CardName.SOLAR_LOGISTICS, CardName.SPACE_TELESCOPE, CardName.SPACEWAYS,
+      CardName.COMMUNICATION_CENTER, CardName.MARTIAN_STOCK_EXCHANGE];
+    const wrapper = mount(TagBuffs, {...globalConfig, props: {label: Tag.EVENT, buffs: forTag(Tag.EVENT, cards)}});
+    try {
+      await wrapper.trigger('focus');
+      const sources = () => Array.from(document.querySelectorAll('.tag-buffs-source'), (el) => el.textContent?.trim());
+      expect(sources()).deep.eq(cards);
+      expect(wrapper.findAll('.space-event-card')).to.have.length(1);
+      expect(wrapper.find('.synergy-hint').exists()).is.false;
+      expect(document.querySelector('.tag-buffs-list')?.textContent).contains('3 data');
+      await wrapper.setProps({label: Tag.SPACE, buffs: forTag(Tag.SPACE, cards)});
+      expect(sources()).deep.eq([CardName.SOLAR_LOGISTICS, CardName.SPACE_TELESCOPE, CardName.SPACEWAYS]);
+      expect(wrapper.find('.space-event-card').exists()).is.false;
+      expect(document.querySelector('.tag-buffs-list')?.textContent).contains('your own space event');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('distinguishes the Splice owner from the player adding a microbe', async () => {
+    const wrapper = mount(TagBuffs, {...globalConfig, props: {label: Tag.MICROBE, buffs: forTag(Tag.MICROBE, [CardName.SPLICE])}});
+    try {
+      await wrapper.trigger('focus');
+      const row = document.querySelector('.tag-buffs-row');
+      expect(row?.textContent).contains('Card owner');
+      expect(row?.textContent).contains('Player who played the card');
+      expect(row?.textContent).contains('if it can hold microbes');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  const examples: Array<[CardName, Tag, string]> = [
+    [CardName.SATURN_SYSTEMS, Tag.JOVIAN, '+1 M€ production per tag'],
+    [CardName.MARTIAN_SAFARI, Tag.ANIMAL, '+1 M€ production per tag'],
+    [CardName.RINGCOM, Tag.JOVIAN, '+1 titanium per card'],
+    [CardName.URANUS_SEA_CREATURES, Tag.JOVIAN, '+1 animal per tag'],
+    [CardName.INTRAGEN_SANCTUARY_HEADQUARTERS, Tag.ANIMAL, '+1 animal per tag'],
+    [CardName.NECROTIC_BLOOM, Tag.PLANT, 'Only once, even with both tags'],
+    [CardName.NECROTIC_BLOOM, Tag.MICROBE, '+1 microbe per card'],
+    [CardName.NEIL, Tag.MOON, '+1 M€ per tag'],
+    [CardName.DETECTIVE_TV_SERIES, Tag.CRIME, '+2 M€ per tag'],
+    [CardName.PHARMACY_ON_LUNA, Tag.MICROBE, 'spend 2 M€ to draw 1 card'],
+    [CardName.PHARMACY_UNION, Tag.MICROBE, 'Lose up to 4 M€'],
+    [CardName.SPLICE_REBALANCED, Tag.MICROBE, 'if it can hold microbes'],
+    [CardName.COPYLEFT, Tag.SCIENCE, 'First option to buy for 3 M€'],
+    [CardName.MARTIAN_STOCK_EXCHANGE, Tag.EVENT, 'may move one active colony track'],
+    [CardName.SPACE_TELESCOPE, Tag.EVENT, '2 data = 1 VP'],
+  ];
+  for (const [name, tag, reward] of examples) {
+    it(`shows the public ${tag} effect of ${name} exactly once`, async () => {
+      const wrapper = mount(TagBuffs, {...globalConfig, props: {label: tag, buffs: forTag(tag, [name])}});
+      try {
+        expect(wrapper.findAll('.space-event-card')).to.have.length(1);
+        expect(wrapper.find('.synergy-hint').exists()).is.false;
+        await wrapper.trigger('focus');
+        const rows = document.querySelectorAll('.tag-buffs-row');
+        expect(rows).to.have.length(1);
+        expect(rows[0].textContent).contains('Any player');
+        expect(rows[0].textContent).contains('Card owner');
+        expect(rows[0].textContent).contains(reward);
+      } finally {
+        wrapper.unmount();
+      }
+    });
+  }
 
   it('uses a single shield for protection and keeps other triggers discoverable', async () => {
     const sources = [CardName.PROTECTED_HABITATS, CardName.MARTIAN_RANGERS];

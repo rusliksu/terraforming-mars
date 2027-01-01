@@ -42,6 +42,11 @@ export class Greta extends CeoCard implements ICeoCard {
 
   private readonly oncePerAction = new OncePerAction();
 
+  public previewTrReward(player: IPlayer): number {
+    return this.oncePerAction.isAvailable(player.game) && this.opgActionIsActive && this.data.effectTriggerCount < MAX_TRIGGER_COUNT &&
+      player.game.activePlayer === player && player.game.phase === Phase.ACTION ? MEGA_CREDITS_GAINED : 0;
+  }
+
   public onIncreaseTerraformRatingByAnyPlayer(cardOwner: IPlayer, player: IPlayer) {
     const game = player.game;
     this.oncePerAction.oncePerAction(game, () => {

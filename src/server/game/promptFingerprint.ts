@@ -47,7 +47,8 @@ function withoutStockPreviews(value: unknown): unknown {
     return {...value, options: value.options.map(withoutStockPreviews)};
   }
   if ('type' in value && value.type === 'projectCard' && 'cards' in value && Array.isArray(value.cards)) {
-    const cards = value.cards.map((card: CardModel) => card?.stockChanges ? {...card, stockChanges: undefined} : card);
+    const cards = value.cards.map((card: CardModel) => card?.stockChanges || card?.stockChoices || card?.boardChanges ?
+      {...card, stockChanges: undefined, stockChoices: undefined, boardChanges: undefined} : card);
     return {...value, cards};
   }
   return value;

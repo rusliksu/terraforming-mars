@@ -11,6 +11,10 @@ export class OncePerAction {
   constructor() {
     this.lastAction = -1;
   }
+  public isAvailable(game: IGame): boolean {
+    return this.lastAction !== game.getActionCount();
+  }
+
   public oncePerAction(game: IGame, cb: () => void) {
     const actionCount = game.getActionCount();
     if (this.lastAction !== actionCount) {

@@ -19,6 +19,38 @@ describe('permanent payment controller presentation', () => {
     ]},
   };
 
+  it('separates board changes and later choices from spendable stock', async () => {
+    const registry = computed(() => ({paymentForm: markRaw(SourcePaymentForm)}));
+    const projectCard: CardModel = {
+      name: CardName.VOLCANIC_MINERALS, calculatedCost: 3,
+      stockChanges: [{source: CardName.VOLCANIC_MINERALS, resource: 'heat', amount: -4}],
+      boardChanges: [{kind: 'event', before: 0, amount: 1}, {kind: 'hand', before: 3, amount: -1}],
+      stockChoices: [{
+        source: CardName.VOLCANIC_MINERALS,
+        outcomes: [{amounts: [{resource: 'titanium', amount: 4}]}, {amounts: [{resource: 'steel', amount: 6}]}],
+      }],
+    };
+    const wrapper = mount(PaymentForm, {...globalConfig, props: {
+      project: true, cost: 3, order: ['megacredits'],
+      ledger: {...newDefaultLedger(), megacredits: {available: 12, rate: 1}},
+      projectCard, projectStock: Units.of({megacredits: 12, heat: 7}),
+      showsave: true, buttonLabel: 'Save',
+    }, global: {...globalConfig.global, provide: {[INPUT_PRESENTATIONS as symbol]: registry}}});
+    try {
+      expect(wrapper.get('[data-test=balance-heat] b').text()).eq('3');
+      expect(wrapper.findAll('.payment-outcome')).has.length(2);
+      expect(wrapper.get('[data-test=board-event] b').text()).eq('1');
+      expect(wrapper.get('[data-test=board-hand] b').text()).eq('2');
+      expect(wrapper.find('[data-test=balance-titanium]').exists()).is.false;
+      expect(wrapper.find('[data-test=balance-steel]').exists()).is.false;
+      expect(wrapper.find('[data-test=heat]').exists()).is.false;
+      await wrapper.get('[data-test=save]').trigger('click');
+      expect(wrapper.emitted('save')?.[0][0]).to.include({megacredits: 3, heat: 0, titanium: 0, steel: 0});
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('updates projected stock without making future gains spendable', async () => {
     const registry = computed(() => ({paymentForm: markRaw(SourcePaymentForm)}));
     const wrapper = mount(PaymentForm, {...globalConfig, props: {

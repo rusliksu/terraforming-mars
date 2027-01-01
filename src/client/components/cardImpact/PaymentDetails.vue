@@ -40,6 +40,11 @@
         </tr>
       </tbody>
     </table>
+    <PaymentBoardChanges v-if="card?.boardChanges?.length" :changes="card.boardChanges" :balances="balances" :descriptions="descriptions" />
+    <PaymentChoices v-if="choices.length" :choices="choices" :descriptions="descriptions" />
+    <small v-if="card?.name === CardName.REDISTRIBUTION_OF_WEALTH" class="payment-later">{{ $t('The prelude is drawn at random. Its effects are not included.') }}</small>
+    <small v-if="card?.name === CardName.GAMBLING_PROBLEM" class="payment-later">{{ $t('Cards revealed at random determine the tags.') }}</small>
+    <small v-if="card?.boardChanges?.some(({kind}) => kind === 'underground')" class="payment-later">{{ $t('The excavation reward depends on the token.') }}</small>
     <small v-for="note in notes" :key="note" class="payment-later">{{ $t(note) }}</small>
     <small v-if="card?.additionalProjectCosts?.redsCost" class="payment-later">{{ $t('The Reds fee is paid separately.') }}</small>
   </div>
@@ -47,9 +52,12 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
+import PaymentBoardChanges from '@/client/components/cardImpact/PaymentBoardChanges.vue';
+import PaymentChoices from '@/client/components/cardImpact/PaymentChoices.vue';
 import {PaymentBalance} from '@/client/components/PaymentBalance';
 import {paymentIconClass as iconClass} from '@/client/components/paymentIcon';
 import {SpendableResource} from '@/common/inputs/Spendable';
+import {CardName} from '@/common/cards/CardName';
 import {CardModel} from '@/common/models/CardModel';
 import {sum} from '@/common/utils/utils';
 
@@ -60,6 +68,13 @@ const props = defineProps<{
 }>();
 
 const signed = (amount: number) => (amount < 0 ? '−' : '+') + Math.abs(amount);
+const choices = computed(() => (props.card?.stockChoices ?? []).filter(({maxPayment}) => {
+  if (!maxPayment) {
+    return true;
+  }
+  const paid = props.balances.find((balance) => balance.unit === maxPayment.resource)?.paid ?? 0;
+  return paid <= maxPayment.amount;
+}));
 const hasChanges = computed(() => props.balances.some((balance) => balance.changes.length));
 const clamped = computed(() => {
   const cost = props.card?.playCost;

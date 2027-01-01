@@ -58,21 +58,27 @@ const impact = computed(() => props.card?.impact);
 const detailsId = useId();
 const expanded = ref(true);
 const affected = computed(() => props.balances?.filter((balance) => balance.paid || balance.changes.length) ?? []);
-const hasDetails = computed(() => props.balances && (affected.value.length || props.card?.playCost?.changes.length));
+const hasDetails = computed(() => props.balances && (affected.value.length || props.card?.playCost?.changes.length || props.card?.stockChoices?.length || props.card?.boardChanges?.length));
 const price = computed(() => {
   if (!props.card) {
     return undefined;
   }
   const {calculatedCost: cost, playCost, additionalProjectCosts} = props.card;
-  if (!playCost || cost === undefined) {
+  if (cost === undefined) {
     return undefined;
   }
   const reds = additionalProjectCosts?.redsCost;
-  const rebates = rebatesByResource(props.card).get('megacredits');
-  if (!playCost.changes.length && !reds && !rebates) {
+  const changes = props.balances?.find(({unit}) => unit === 'megacredits')?.changes;
+  const returns = changes ? new Map<string, number>() : rebatesByResource(props.card).get('megacredits') ?? new Map<string, number>();
+  for (const {source, amount, rebate} of changes ?? []) {
+    if (rebate) {
+      returns.set(source, (returns.get(source) ?? 0) + amount);
+    }
+  }
+  if (!playCost?.changes.length && !reds && !returns.size) {
     return undefined;
   }
-  return {base: playCost.base, changes: playCost.changes, cost, reds, rebates};
+  return {base: playCost?.base ?? cost, changes: playCost?.changes ?? [], cost, reds, rebates: returns.size ? returns : undefined};
 });
 
 const signed = (amount: number) => (amount < 0 ? '−' : '+') + Math.abs(amount);

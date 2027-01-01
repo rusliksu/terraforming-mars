@@ -18,6 +18,10 @@
   text-align: left;
 }
 
+.card-impact-frame:has(.payment-choices, .payment-board) {
+  max-height: 38vh;
+}
+
 // Reserve space for the magnified card and its selection glow without moving the payment form on hover.
 @media (hover: hover) and (pointer: fine) {
   .preferences-magnify-cards .payments-cont > .project-checkout {
@@ -94,7 +98,9 @@
   display: grid;
   gap: 6px 32px;
   margin-top: 4px;
+}
 
+.card-impact, .payment-choices, .payment-board {
   .log-effect {display: inline-flex; gap: 4px; align-items: center;}
   .log-effect--production {background: #825535; padding: 2px 5px; border: 1px solid #c88d5a;}
   .log-effect--loss {color: #ff9a8a;}

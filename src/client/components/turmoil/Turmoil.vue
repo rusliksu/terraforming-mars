@@ -84,6 +84,7 @@
       </div>
     </div>
     <OppositionRow v-if="turmoil.opposition" :turmoil="turmoil" />
+    <ChairmanRewards v-if="turmoil.chairmanClaims" :claims="turmoil.chairmanClaims" />
   </div>
   <Teleport to="body">
     <PopupPanel v-if="showReference" class="agenda-reference-popup" role="dialog" aria-labelledby="agenda-reference-title" @close="closeReference">
@@ -99,6 +100,7 @@
 
 import {defineComponent} from 'vue';
 import {partyAgenda} from './partyAgenda';
+import ChairmanRewards from '@/client/components/turmoil/ChairmanRewards.vue';
 import OppositionRow from './OppositionRow.vue';
 import {vueRoot} from '@/client/components/vueRoot';
 import {Color, isReservedPlayerColor} from '@/common/Color';
@@ -195,6 +197,7 @@ export default defineComponent({
     },
   },
   components: {
+    ChairmanRewards,
     OppositionRow,
     GlobalEvent,
     TurmoilAgenda,

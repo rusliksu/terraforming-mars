@@ -6,7 +6,7 @@ import {DEFAULT_GLOBAL_PARAMETERS, EPIC_OVAL_PARAMETERS, GlobalParametersConfig}
 
 export const EPIC_TRACKS = ['temperature', 'oxygen', 'oceans', 'oceanRequirements'] as const;
 export const EPIC_PARLIAMENT_RULES = ['partyDraft', 'openingBids', 'partyAgendas', 'seatRewards', 'neutralDelegate', 'emergingInfluence'] as const;
-const RULES = [...EPIC_TRACKS, ...EPIC_PARLIAMENT_RULES] as const;
+const RULES = [...EPIC_TRACKS, ...EPIC_PARLIAMENT_RULES, 'chairmanRewards'] as const;
 export type EpicRule = typeof RULES[number];
 /** Missing switches inherit the board tracks and the original full 6 + 6 rules. */
 export type EpicOptions = Partial<Record<EpicRule, boolean>>;

@@ -79,6 +79,8 @@ export function getTurmoilModel(game: IGame): TurmoilModel | undefined {
     dominant,
     parties,
     opposition: turmoil.parliament && getParties(turmoil.parliament.opposition),
+    chairmanClaims: turmoil.chairmanRewards && Object.fromEntries(Object.entries(turmoil.chairmanRewards.claims)
+      .map(([kind, claim]) => [kind, {color: delegateColor(game.getPlayerById(claim.owner)), level: claim.level}])),
     emerging: turmoil.parliament?.emerging?.name,
     fixedAgendas: turmoil.parliament && turmoil.politicalAgendasData.agendaStyle === 'Standard',
     emergingInfluence: turmoil.parliament && game.gameOptions.epicOptions?.emergingInfluence !== false,

@@ -1,3 +1,4 @@
+import type {ChairmanClaims} from './ChairmanRewards';
 import {GlobalEventName} from '../../common/turmoil/globalEvents/GlobalEventName';
 import {PartyName} from '../../common/turmoil/PartyName';
 import {LegacySerializedGlobalEventDealer} from './globalEvents/LegacySerializedGlobalEventDealer';
@@ -23,6 +24,7 @@ export type SerializedTurmoil = {
     delegateReserve: Array<SerializedDelegate>;
     parties: Array<SerializedParty>;
     parliament?: SerializedParliament;
+    chairmanClaims?: ChairmanClaims;
     playersInfluenceBonus: Array<[PlayerId, number]>;
     // TODO(kberg): Remove LegacySerializedGlobalEventDealer by 2027-01-01
     globalEventDealer: SerializedDeck<GlobalEventName> | LegacySerializedGlobalEventDealer;

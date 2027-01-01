@@ -27,7 +27,7 @@
       </details>
       <div class="start-screen-header start-screen-link--languages">
         <LanguageSwitcher />
-        <a v-if="user !== undefined" class="start-screen-login" :href="'/' + (user.hasAccount ? paths.ME : paths.LOGIN)"><span v-i18n>Logged in as</span>&nbsp;<strong tm-has-i18n="true">{{ user.name }}</strong></a>
+        <a v-if="user !== undefined" class="start-screen-login" :href="'/' + (user.hasAccount ? paths.ME : paths.LOGIN)"><span v-i18n>Logged in as</span><strong tm-has-i18n="true">&nbsp;{{ user.name }}</strong></a>
         <a v-else-if="canLogIn" class="start-screen-login" :href="'/' + paths.LOGIN" v-i18n>Log in</a>
         <div class="start-screen-version-cont">
           <div class="nowrap start-screen-date"><span v-i18n>deployed</span>: {{ raw_settings.builtAt }}</div>

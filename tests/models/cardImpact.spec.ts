@@ -215,6 +215,35 @@ describe('cardImpact', () => {
     expect(bonus()?.gains).to.deep.include({resource: 'heat', amount: 1, production: true});
   });
 
+  it('uses whole EPIC track steps for the payment balance and the Manutech payout', () => {
+    [game, player] = testGame(2, {globalParameters: EPIC_OVAL_PARAMETERS});
+    const card = new MiningExpedition();
+    const manutech = new Manutech();
+    player.playedCards.push(manutech);
+    player.cardsInHand.push(card);
+    player.megaCredits = card.cost;
+    const input = new SelectProjectCardToPlay(player, [card]).andThen(() => undefined);
+    const preview = (oxygen: number, temperature: number) => {
+      setOxygenLevel(game, oxygen);
+      setTemperature(game, temperature);
+      const model = input.toModel(player).cards[0];
+      const tr = model.boardChanges?.find(({kind}) => kind === 'tr')?.amount;
+      const heat = model.stockChanges?.find(({source, resource}) => source === manutech.name && resource === 'heat')?.amount ?? 0;
+      return {tr, heat};
+    };
+
+    expect(preview(14.5, -25)).deep.eq({tr: 1, heat: 0});
+    expect(preview(5, -26)).deep.eq({tr: 1, heat: 0});
+    expect(preview(5.5, -26)).deep.eq({tr: 2, heat: 0});
+    const expected = preview(5.5, -25);
+    expect(expected).deep.eq({tr: 2, heat: 1});
+
+    const before = player.terraformRating;
+    input.process({type: 'projectCard', card: card.name, payment: Payment.of({megacredits: card.cost})});
+    runAllActions(game);
+    expect({tr: player.terraformRating - before, heat: player.heat}).deep.eq(expected);
+  });
+
   it('follows the oxygen bonus into a temperature step and its own bonus', () => {
     setOxygenLevel(game, 7);
     setTemperature(game, -26);

@@ -3110,7 +3110,7 @@
     "src/server/models/projectSpaceBonus.ts": "83f90bb9709f15967140c1012f5538c97601b36361250a388157337dffbf995b",
     "src/server/models/projectStock.ts": "519d92211aad43b05aa16ed7908d39730e9e1fd69121d4cecb1c94c2ec6c0350",
     "src/server/models/projectTokens.ts": "71980c19ba4a08a308e749366403eead86559391005ba7219884a7e39ea8b21b",
-    "src/server/models/projectTracks.ts": "f79d95ff23e5d494e5c367fd71a067ed144db079c8a5254763d025b39e2fd0af",
+    "src/server/models/projectTracks.ts": "6ed77ea8b6ad8c574f1232838a5a1ef954745bf5a3fc67894c4c7442ee6b3cb0",
     "src/server/models/promptId.ts": "a4908f8c18d003bd6bf5e9d886304a91a7cb4609f4d5b981cdc213204aa3eb9b",
     "src/server/models/publicConditionalDiscounts.ts": "8e3ea14458c9499453ddbb69fe8f9c6de2302ffe8c4dcdcc033a2d3bb39157d5",
     "src/server/moon/BasePlaceMoonTile.ts": "25bb5cfd47c9cde77525902d8a5a8813adbfa20f3c8feda5d1a98254540fa353",

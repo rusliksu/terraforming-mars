@@ -220,11 +220,13 @@ export function projectTracks(effects: ProjectEffects, alternative?: TRSource): 
   }
 
   const oxygen = game.getOxygenLevel();
-  const oxygenSteps = Math.max(0, Math.min(source.oxygen ?? 0, game.max.oxygen - oxygen));
-  cross('oxygen', oxygen, oxygen + oxygenSteps);
+  const oxygenStep = game.parameters.oxygen.step;
+  const oxygenSteps = Math.max(0, Math.min(source.oxygen ?? 0, (game.max.oxygen - oxygen) / oxygenStep));
+  cross('oxygen', oxygen, oxygen + oxygenSteps * oxygenStep);
   const temperature = game.getTemperature();
-  const heatSteps = Math.max(0, Math.min(temperatureCount, (game.max.temperature - temperature) / 2));
-  cross('temperature', temperature, temperature + heatSteps * 2);
+  const temperatureStep = game.parameters.temperature.step;
+  const heatSteps = Math.max(0, Math.min(temperatureCount, (game.max.temperature - temperature) / temperatureStep));
+  cross('temperature', temperature, temperature + heatSteps * temperatureStep);
   if (heatSteps && effects.owns(CardName.COLD_BLOODED)) {
     effects.tokens(CardResource.ANIMAL, heatSteps, CardName.COLD_BLOODED);
   }

@@ -1103,6 +1103,7 @@ describe('TelegramBot', () => {
       completeGame: () => Promise.resolve(),
       maintenance: () => Promise.resolve(),
       deleteGame: () => Promise.resolve(),
+      isCached: () => Promise.resolve(false),
       flush: () => Promise.resolve(),
     };
     const database = new InMemoryDatabase();

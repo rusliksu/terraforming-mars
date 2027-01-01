@@ -23,7 +23,8 @@ export function calculateVictoryPoints(player: IPlayer, marsBot?: IMarsBot) {
   const ignoreOwnNegativeVP = player.tableau.some((c) => c.name === CardName.PUBLIC_RELATIONS);
   let playerOwnsVermin = false; // For Vermin
   for (const playedCard of player.tableau) {
-    if (playedCard.victoryPoints !== undefined) {
+    // MarsBot loses no points from a card put in front of it, like Law Suit (rulebook A, p.11).
+    if (playedCard.victoryPoints !== undefined && !player.isMarsBot) {
       const vp = playedCard.getVictoryPoints(player);
       builder.setVictoryPoints('victoryPoints', ignoreOwnNegativeVP && vp < 0 ? 0 : vp, playedCard.name);
     }
@@ -182,7 +183,7 @@ function giveAwards(player: IPlayer, builder: VictoryPointsBreakdownBuilder) {
   player.game.fundedAwards.forEach((fundedAward) => {
     const award = fundedAward.award;
     const scorer = new AwardScorer(player.game, award);
-    const players: Array<IPlayer> = player.game.players.slice();
+    const players: Array<IPlayer> = player.game.playersPlusMarsBot.slice();
     players.sort((p1, p2) => scorer.get(p2) - scorer.get(p1));
 
     // There is one rank 1 player

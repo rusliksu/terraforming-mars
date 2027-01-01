@@ -107,11 +107,12 @@ export interface ICard {
    * The +/- bonus applied to global parameter requirements, e.g. Adaptation Technology.
    *
    * `parameter` describes which global parameter is being tested.
+   * `card` is the card whose requirements are being tested.
    *
    * NB: Instances of `Card` allow using a JSON object to describe the global parameter bonus,
    * see `globalParameterRequirementBonus` for more information.
    */
-  getGlobalParameterRequirementBonus(player: IPlayer, parameter: GlobalParameter): number;
+  getGlobalParameterRequirementBonus(player: IPlayer, parameter: GlobalParameter, card?: ICard): number;
   /**
    * The +/- bonus applied to a tag-count requirement, e.g. Excavation Syria Planum.
    *
@@ -149,16 +150,10 @@ export interface ICard {
    * since Game.ts's resolution loop may call this more than once while deferred actions drain.
    */
   onFinalGreeneryPlacementComplete?(player: IPlayer): void;
-  /**
-   * Called on every card in every player's tableau whenever anybody moves a marker (either
-   * direction) on the Delta Project track.
-   *
-   * @param cardOwner the player who owns THIS CARD.
-   * @param mover the player whose marker moved.
-   * @param steps how many steps were taken in this one move.
-   * @param forward true if advancing, false if retreating (Epsilon Dample only).
-   */
-  onDeltaTrackMoved?(cardOwner: IPlayer, mover: IPlayer, steps: number, forward: boolean): void;
+  /** Called once per advance, including moves of Epsilon Dample's second marker. */
+  onDeltaProjectAdvance?(cardOwner: IPlayer, mover: IPlayer, steps: number): void;
+  /** A retreat is movement for Social Heating but not an advance for Development Manager. */
+  onDeltaProjectRetreat?(cardOwner: IPlayer, mover: IPlayer, steps: number): void;
   /**
    * Called when `activePlayer` places a tile on `space` which rewards a standard resource bonus.
    *

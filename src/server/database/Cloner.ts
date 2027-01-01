@@ -31,7 +31,7 @@ export class Cloner {
         serialized,
         [GameSetup.neutralPlayerFor(serializedGameId).id],
         [GameSetup.neutralPlayerFor(newGameId).id]);
-      // MarsBot's ID is also derived from the game ID, and it isn't serialized either.
+      // MarsBot's ID is also derived from the game ID, and its player isn't in `serialized.players`.
       Cloner.replacePlayerIds(
         serialized,
         [AutomaGameSetup.createMarsBotPlayer(serializedGameId).id],
@@ -82,6 +82,8 @@ export class Cloner {
     // id is already copied over.
     to.color = from.color;
     to.name = from.name;
+    to.owner = from.owner;
+    to.user = from.user;
     to.telegramID = from.telegramID || undefined;
     to.lastNoticeMessageId = undefined;
     to.lastTurnNoticeKey = undefined;

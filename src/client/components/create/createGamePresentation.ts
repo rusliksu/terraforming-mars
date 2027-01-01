@@ -9,6 +9,7 @@ export function projectCreateModel(owner: CreateGameModel): CreateModelView {
   return {
     allOfficialExpansions: owner.allOfficialExpansions,
     altVenusBoard: owner.altVenusBoard,
+    automa: owner.automa,
     experiment: owner.experiment,
     aresExtremeVariant: owner.aresExtremeVariant,
     bannedCards: owner.bannedCards,

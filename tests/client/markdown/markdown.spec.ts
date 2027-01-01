@@ -97,4 +97,10 @@ describe('markdown', () => {
       '2<span role="img" aria-label="victory point" class="markdown-icon markdown-icon-vp"></span> ' +
       '<span class="markdown-tag tag-venus"></span>');
   });
+
+  it('renders global parameters', () => {
+    expect(renderMarkdown(':g:temp: :g:venus:', {inline: true})).eq(
+      '<span class="markdown-global markdown-global-temp"></span> ' +
+      '<span class="markdown-global markdown-global-venus"></span>');
+  });
 });

@@ -10,6 +10,7 @@ import {assertSaveIdWithinLimit, resolveMaxSavesPerGame} from './HistoryLimits';
 import {ReplayJournalSnapshot} from './ReplayJournal';
 import {MapLibraryEntry, MapLibraryEntryId, MapLibraryStatus} from '../../common/boards/MapLibraryEntry';
 import {CustomCardLibraryEntry, CustomCardEntryId, CustomCardStatus} from '../../common/cards/CustomCardLibraryEntry';
+import {LocalFilesystemAccountStore} from '@/server/database/LocalFilesystemAccountStore';
 
 const path = require('path');
 const defaultDbFolder = path.resolve(process.cwd(), './db/files');
@@ -21,6 +22,7 @@ export class LocalFilesystem implements IDatabase {
   private readonly sessionsFolder: string;
   private readonly mapLibraryFolder: string;
   private readonly customCardLibraryFolder: string;
+  public readonly accounts: LocalFilesystemAccountStore;
   public static quiet: boolean = false;
 
   constructor(dbFolder: string = defaultDbFolder, private readonly maxSavesPerGame: number = resolveMaxSavesPerGame()) {
@@ -30,6 +32,7 @@ export class LocalFilesystem implements IDatabase {
     this.sessionsFolder = path.resolve(dbFolder, 'sessions');
     this.mapLibraryFolder = path.resolve(dbFolder, 'maplibrary');
     this.customCardLibraryFolder = path.resolve(dbFolder, 'customcardlibrary');
+    this.accounts = new LocalFilesystemAccountStore(dbFolder);
   }
 
   public initialize(): Promise<void> {
@@ -40,6 +43,7 @@ export class LocalFilesystem implements IDatabase {
         mkdirSync(folder);
       }
     }
+    this.accounts.initialize();
     return Promise.resolve();
   }
 

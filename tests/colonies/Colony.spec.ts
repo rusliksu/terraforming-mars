@@ -98,7 +98,7 @@ describe('Colony', () => {
   });
 
   it('MarsBot builds without the placement bonus', () => {
-    const [botGame] = testGame(1, {automa: true, expansions: {colonies: true}});
+    const [botGame] = testGame(1, {automa: {enabled: true}, expansions: {colonies: true}});
     const botPlayer = botGame.marsBotPlayer!;
     const botLuna = new Luna();
 
@@ -338,8 +338,8 @@ describe('Colony', () => {
       expect(game.getVenusScaleLevel()).to.eq(game.max.venus);
       const venusLogs = game.gameLog.slice(logStart)
         .map((entry) => entry.message)
-        .filter((message) => message.includes(':i:venus: scale'));
-      expect(venusLogs).to.deep.eq(atMax ? [] : ['${0} raised the :i:venus: scale ${1} step(s)']);
+        .filter((message) => message.includes(':g:venus:'));
+      expect(venusLogs).to.deep.eq(atMax ? [] : ['${0} +${1} :g:venus:']);
     });
   }
 

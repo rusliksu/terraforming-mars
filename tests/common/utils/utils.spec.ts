@@ -155,6 +155,11 @@ describe('utils', () => {
     ]);
   });
 
+  it('objectKeys', () => {
+    const keys: Array<'a' | 'b'> = utils.objectKeys({a: 1, b: 'two'});
+    expect(keys).deep.eq(['a', 'b']);
+  });
+
   it('cast', () => {
     expect(utils.cast(undefined, undefined)).is.undefined;
     const array: Array<unknown> = [];

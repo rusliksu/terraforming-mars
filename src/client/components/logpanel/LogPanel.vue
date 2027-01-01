@@ -24,8 +24,11 @@
     <div class="panel log-panel">
       <div id="logpanel-scrollable" class="panel-body" @scroll="handleScroll">
         <p v-if="searchQuery.trim() && filteredMessages.length === 0" role="status" v-i18n>No matching logs in this view.</p>
-        <ul v-if="messages">
-          <LogMessageComponent v-for="(message, index) in filteredMessages" :key="message.timestamp + '-' + index" :message="message" :viewModel="viewModel" @click="messageClicked(message)" @aiRate="rateAi(message, $event)" @spaceClicked="$emit('spaceClicked', $event)" />
+        <ul>
+          <LogMessageComponent v-for="(message, index) in filteredMessages" :key="message.timestamp + '-' + index"
+            v-memo="[message]"
+            :data-generation="generationStarted(message)"
+            :message="message" :viewModel="viewModel" @click="messageClicked(message)" @aiRate="rateAi(message, $event)" @spaceClicked="$emit('spaceClicked', $event)" />
         </ul>
       </div>
       <button
@@ -75,7 +78,8 @@
 <script lang="ts">
 
 import {defineComponent} from '@/client/vue3-compat';
-import {paths} from '@/common/app/paths';
+import {ClientLog} from '@/client/utils/ClientLog';
+import {fetchLogs} from '@/client/utils/fetchLogs';
 import {LogMessage} from '@/common/logs/LogMessage';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
 import {LogMessageType} from '@/common/logs/LogMessageType';
@@ -94,8 +98,6 @@ import AiAnalysisWelcome from '@/client/components/logpanel/aiAnalysis/AiAnalysi
 import {decisionSummaries, loadAiFeedback, openAiDecision, targetOf, AiLogTarget} from '@/client/components/logpanel/aiAnalysis/aiFeedbackState';
 import {AiFeedbackRating} from '@/common/ai/AiFeedback';
 
-let logAbortController: AbortController | undefined;
-
 type LogPanelViewState = {
   searchQuery: string,
   selectedGeneration: number,
@@ -109,7 +111,8 @@ const logPanelViewStates = new Map<ParticipantId, LogPanelViewState>();
 
 type LogPanelModel = {
   searchQuery: string,
-  messages: Array<LogMessage>,
+  log: ClientLog,
+  clickedScrollTop: number | undefined,
   selectedGeneration: number,
   selectedRecentLimit: number | undefined,
   selectedPlayerColor: Color | undefined,
@@ -139,8 +142,9 @@ export default defineComponent({
   data(): LogPanelModel {
     return {
       searchQuery: '',
-      messages: [],
-      selectedGeneration: -1,
+      log: ClientLog.for(this.viewModel.id),
+      clickedScrollTop: undefined,
+      selectedGeneration: this.viewModel.game.generation,
       selectedRecentLimit: undefined,
       selectedPlayerColor: undefined,
       stickToBottom: true,
@@ -159,7 +163,7 @@ export default defineComponent({
   emits: ['spaceClicked'],
   methods: {
     aiTargets(): ReadonlyArray<AiLogTarget> {
-      return this.messages.map(targetOf).filter((target): target is AiLogTarget => target !== undefined);
+      return this.log.messages.map(targetOf).filter((target): target is AiLogTarget => target !== undefined);
     },
     messageClicked(message: LogMessage) {
       if (this.viewModel.game?.gameOptions?.aiAnalysis === true) {
@@ -181,33 +185,61 @@ export default defineComponent({
       }
     },
     openRating(target: AiLogTarget, rating?: AiFeedbackRating) {
-      const summaries = decisionSummaries(this.messages);
+      const summaries = decisionSummaries(this.log.messages);
       const decision = target.decisionId === undefined ? undefined : summaries.get(target.decisionId);
       openAiDecision(target, decision, this.viewModel, rating, this.aiTargets(), summaries);
     },
-    refreshCurrentView(): void {
-      if (this.selectedRecentLimit !== undefined) {
-        this.getRecentLogs();
-      } else if (this.selectedGeneration === this.generation) {
-        this.getLogsForGeneration(this.generation);
-      }
+    /* The generation `message` starts, if it starts one. */
+    generationStarted(message: LogMessage): number | undefined {
+      return message.type === LogMessageType.NEW_GENERATION ? Number(message.data[0]?.value) : undefined;
+    },
+    generationElements(): Array<HTMLElement> {
+      return Array.from(this.getScrollablePanel()?.querySelectorAll<HTMLElement>('[data-generation]') ?? []);
     },
     selectGeneration(gen: number): void {
-      if (gen !== this.selectedGeneration || this.selectedRecentLimit !== undefined) {
-        this.selectedGeneration = gen;
-        this.selectedRecentLimit = undefined;
-        this.getLogsForGeneration(gen, true);
+      const wasLimited = this.selectedRecentLimit !== undefined;
+      this.selectedRecentLimit = undefined;
+      this.selectedGeneration = gen;
+      if (wasLimited) {
+        this.$nextTick(() => this.selectGeneration(gen));
+        return;
       }
+      const panel = this.getScrollablePanel();
+      if (panel === null) {
+        return;
+      }
+      if (gen === 1) {
+        panel.scrollTop = 0;
+      } else {
+        const element = this.generationElements().find((e) => Number(e.dataset.generation) === gen);
+        if (element !== undefined) {
+          panel.scrollTop += element.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+        }
+      }
+      this.clickedScrollTop = panel.scrollTop;
+      this.stickToBottom = this.isNearBottom();
+      this.showScrollToBottomButton = !this.stickToBottom;
     },
-    getLogsForGeneration(generation: number, forceScrollToEnd = false, restoredState?: LogPanelViewState): void {
-      const url = `${paths.API_GAME_LOGS}?id=${this.id}&generation=${generation}&gameAge=${this.gameAge}`;
-      this.loadLogs(url, generation === this.generation, forceScrollToEnd, restoredState);
+    /* The generation of the lowest message on the screen. */
+    lowestVisibleGeneration(): number {
+      const panel = this.getScrollablePanel();
+      if (panel === null || this.log.messages.length === 0) {
+        return this.generation;
+      }
+      const bottom = panel.getBoundingClientRect().bottom;
+      const element = this.generationElements().findLast((e) => {
+        const rect = e.getBoundingClientRect();
+        // A message counts once at least half of it is showing.
+        return rect.top + rect.height / 2 <= bottom;
+      });
+      return element === undefined ? 1 : Number(element.dataset.generation);
     },
     selectRecentLogs(): void {
       if (this.selectedRecentLimit !== 100) {
         this.selectedGeneration = -1;
         this.selectedRecentLimit = 100;
-        this.getRecentLogs(true);
+        this.stickToBottom = true;
+        this.$nextTick(() => this.scrollToEnd());
       }
     },
     showLatestLogs(): void {
@@ -216,83 +248,53 @@ export default defineComponent({
       this.selectedRecentLimit = 100;
       this.selectedPlayerColor = undefined;
       this.stickToBottom = true;
-      this.getRecentLogs(true);
+      this.$nextTick(() => this.scrollToEnd());
     },
     selectPlayer(color: Color | undefined): void {
       this.selectedPlayerColor = color;
     },
-    getRecentLogs(forceScrollToEnd = false, restoredState?: LogPanelViewState): void {
-      const url = `${paths.API_GAME_LOGS}?id=${this.id}&limit=100&gameAge=${this.gameAge}`;
-      this.loadLogs(url, true, forceScrollToEnd, restoredState);
-    },
-    loadLogs(url: string, liveLogs: boolean, forceScrollToEnd = false, restoredState?: LogPanelViewState): void {
-      const messages = this.messages;
-      const scrollablePanel = this.getScrollablePanel();
-      const previousScrollTop = restoredState?.scrollTop ?? scrollablePanel?.scrollTop ?? 0;
-      const shouldStickToBottom = restoredState?.stickToBottom ?? (liveLogs && (forceScrollToEnd || this.isNearBottom()));
-      this.stickToBottom = shouldStickToBottom;
-      this.isRestoringScrollPosition = (liveLogs || restoredState !== undefined) && !shouldStickToBottom;
-      this.teardownAutoScrollObserver();
-      // abort any pending requests
-      if (logAbortController) {
-        logAbortController.abort();
-        logAbortController = undefined;
+    async updateLog(restored?: LogPanelViewState): Promise<void> {
+      const log = this.log;
+      const panel = this.getScrollablePanel();
+      const previousTop = restored?.scrollTop ?? panel?.scrollTop ?? 0;
+      const follow = restored?.stickToBottom ?? this.isNearBottom();
+      const update = await fetchLogs(log.id, log.cursor);
+      if (update === undefined || log !== this.log) {
+        return;
       }
-
-      const controller = new AbortController();
-      logAbortController = controller;
-
-      fetch(url, {signal: controller.signal, cache: 'no-store'})
-        .then((resp) => {
-          if (!resp.ok) {
-            console.error(`error updating messages, response code ${resp.status}`);
-            return null;
-          }
-          return resp.json();
-        })
-        .then((data) => {
-          if (controller.signal.aborted || logAbortController !== controller) {
-            return;
-          }
-          if (!data) {
-            this.isRestoringScrollPosition = false;
-            return;
-          }
-          messages.splice(0, messages.length);
-          messages.push(...data);
-          if (getPreferences().enable_sounds && window.location.search.includes('experimental=1')) {
-            SoundManager.newLog();
-          }
-          if (liveLogs || restoredState !== undefined) {
-            this.$nextTick(() => {
-              if (liveLogs) {
-                this.installAutoScrollObserver();
-              }
-              if (shouldStickToBottom) {
-                this.scrollToEnd();
-              } else {
-                this.restoreScrollTop(previousScrollTop);
-              }
-              this.isRestoringScrollPosition = false;
-            });
-          } else {
-            this.isRestoringScrollPosition = false;
-          }
-        })
-        .catch((err) => {
-          if (err.name === 'AbortError') {
-            // ignore aborted requests
-            return;
-          }
-          this.isRestoringScrollPosition = false;
-          console.error('error updating messages, unable to reach server');
-        });
+      const changed = log.apply(update);
+      if (!changed && restored === undefined) {
+        return;
+      }
+      if (changed && getPreferences().enable_sounds && window.location.search.includes('experimental=1')) {
+        SoundManager.newLog();
+      }
+      this.clickedScrollTop = undefined;
+      this.stickToBottom = follow;
+      this.isRestoringScrollPosition = !follow;
+      await this.$nextTick();
+      if (follow) {
+        this.scrollToEnd();
+      } else {
+        this.restoreScrollTop(previousTop);
+        if (restored === undefined && this.selectedRecentLimit === undefined && log.messages.length > 0) {
+          this.selectedGeneration = this.lowestVisibleGeneration();
+        }
+        this.showScrollToBottomButton = !this.isNearBottom();
+      }
+      this.isRestoringScrollPosition = false;
     },
     handleScroll() {
-      if (!this.isRestoringScrollPosition) {
-        this.stickToBottom = this.isNearBottom();
+      if (this.isRestoringScrollPosition) {
+        return;
       }
-      this.showScrollToBottomButton = !this.isNearBottom();
+      this.stickToBottom = this.isNearBottom();
+      this.showScrollToBottomButton = !this.stickToBottom;
+      if (this.selectedRecentLimit !== undefined || this.clickedScrollTop === this.getScrollablePanel()?.scrollTop) {
+        return;
+      }
+      this.clickedScrollTop = undefined;
+      this.selectedGeneration = this.lowestVisibleGeneration();
     },
     getScrollablePanel(): HTMLElement | null {
       return document.getElementById('logpanel-scrollable');
@@ -317,7 +319,7 @@ export default defineComponent({
       }
 
       this.resizeObserver = new ResizeObserver(() => {
-        if ((this.selectedGeneration === this.generation || this.selectedRecentLimit !== undefined) && this.stickToBottom) {
+        if (this.stickToBottom) {
           this.scrollToEnd();
         }
       });
@@ -331,6 +333,10 @@ export default defineComponent({
       const scrollablePanel = this.getScrollablePanel();
       if (scrollablePanel !== null) {
         scrollablePanel.scrollTop = scrollablePanel.scrollHeight;
+        this.clickedScrollTop = undefined;
+        if (this.selectedRecentLimit === undefined) {
+          this.selectedGeneration = this.generation;
+        }
         this.showScrollToBottomButton = false;
       }
     },
@@ -339,13 +345,6 @@ export default defineComponent({
       if (scrollablePanel !== null) {
         scrollablePanel.scrollTop = scrollTop;
       }
-    },
-    getClassesGenIndicator(gen: number): string {
-      const classes = ['log-gen-indicator'];
-      if (gen === this.selectedGeneration) {
-        classes.push('log-gen-indicator--selected');
-      }
-      return classes.join(' ');
     },
     getClassesRecentLogs(): string {
       const classes = ['log-recent-indicator'];
@@ -367,20 +366,10 @@ export default defineComponent({
       }
       return classes.join(' ');
     },
-    getGenerationsRange(): Array<number> {
-      const generations: Array<number> = [];
-      for (let i = 1; i <= this.generation; i++) {
-        generations.push(i);
-      }
-      return generations;
-    },
     getTitleClasses(): string {
       const classes = ['log-title'];
       classes.push(playerColorClass(this.viewModel.color, 'shadow'));
       return classes.join(' ');
-    },
-    lastGenerationClass(): string {
-      return this.lastSoloGeneration === this.generation ? 'last-generation blink-animation' : '';
     },
   },
   computed: {
@@ -389,9 +378,6 @@ export default defineComponent({
     },
     generation(): number {
       return this.viewModel.game.generation;
-    },
-    gameAge(): number {
-      return this.viewModel.game.gameAge;
     },
     lastSoloGeneration(): number | undefined {
       const {game} = this.viewModel;
@@ -406,7 +392,8 @@ export default defineComponent({
     filteredMessages(): Array<LogMessage> {
       const query = this.searchQuery.trim().toLowerCase().replace(/\s+/g, ' ');
       const player = this.players.find((player) => player.color === this.selectedPlayerColor);
-      return this.messages.filter((message) => {
+      const messages = this.selectedRecentLimit === undefined ? this.log.messages : this.log.messages.slice(-this.selectedRecentLimit);
+      return messages.filter((message) => {
         if (query && !logSearchText(message, this.players, (text) => this.$t(text)).includes(query) &&
           !logSearchText(message, this.players, (text) => text).includes(query)) {
           return false;
@@ -425,8 +412,15 @@ export default defineComponent({
     },
   },
   watch: {
-    gameAge() {
-      this.refreshCurrentView();
+    viewModel() {
+      if (this.viewModel.id !== this.log.id) {
+        this.log = ClientLog.for(this.viewModel.id);
+        this.selectedPlayerColor = undefined;
+        this.selectedRecentLimit = undefined;
+        this.searchQuery = '';
+        this.scrollToEnd();
+      }
+      void this.updateLog();
     },
   },
   mounted() {
@@ -434,20 +428,20 @@ export default defineComponent({
       void loadAiFeedback(this.id);
     }
     const restoredState = this.id === undefined ? undefined : logPanelViewStates.get(this.id);
-    if (restoredState === undefined) {
-      this.selectedRecentLimit = 100;
-    } else {
+    if (restoredState !== undefined) {
       this.searchQuery = restoredState.searchQuery;
       this.selectedGeneration = restoredState.selectedGeneration;
       this.selectedRecentLimit = restoredState.selectedRecentLimit;
       this.selectedPlayerColor = restoredState.selectedPlayerColor;
       this.stickToBottom = restoredState.stickToBottom;
     }
-    if (this.selectedRecentLimit !== undefined) {
-      this.getRecentLogs(restoredState === undefined, restoredState);
-    } else {
-      this.getLogsForGeneration(this.selectedGeneration, false, restoredState);
+    this.installAutoScrollObserver();
+    if (this.stickToBottom) {
+      this.scrollToEnd();
+    } else if (restoredState !== undefined) {
+      this.restoreScrollTop(restoredState.scrollTop);
     }
+    void this.updateLog(restoredState);
   },
   beforeUnmount() {
     const scrollablePanel = this.getScrollablePanel();

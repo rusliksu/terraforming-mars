@@ -132,7 +132,7 @@ export class PlayerInput extends Handler {
       responses.badRequest(req, res, 'This player is controlled by the AI.');
       return;
     }
-    const legacyUnownedOverride = player.user === undefined &&
+    const legacyUnownedOverride = player.owner === undefined &&
       game.gameOptions.requiresDiscordLogin === true &&
       process.env.ALLOW_LEGACY_UNAUTHENTICATED_PLAYER_INPUT === '1';
     if (!this.hasServerIdAccess(ctx) && !legacyUnownedOverride && !this.isPlayerUser(player, ctx)) {
@@ -157,10 +157,10 @@ export class PlayerInput extends Handler {
     if (!legacyLogin && options.experiment?.auth === true && !ctx.requireLoginEnabled) {
       return true;
     }
-    if (player.user === undefined) {
+    if (player.owner === undefined) {
       return !legacyLogin || process.env.ALLOW_LEGACY_UNAUTHENTICATED_PLAYER_INPUT === '1';
     }
-    return this.isUser(player.user, ctx);
+    return this.isUser(player.owner, ctx);
   }
 
   private isWaitingForUndo(player: IPlayer, entity: InputResponse): boolean {

@@ -41,7 +41,7 @@ export class ConvertPlants extends StandardActionCard {
   }
 
   public canAct(player: IPlayer): boolean {
-    const spaces = player.game.board.getAvailableSpacesForGreenery(player);
+    const spaces = player.game.board.getAvailableSpacesForGreenery(player, {cost: 0, tr: {oxygen: 1}});
     if (spaces.length === 0) {
       return false;
     }
@@ -64,7 +64,7 @@ export class ConvertPlants extends StandardActionCard {
   public action(player: IPlayer) {
     return new SelectSpace(
       message('Convert plants into a greenery'),
-      player.game.board.getAvailableSpacesForGreenery(player), TileType.GREENERY)
+      player.game.board.getAvailableSpacesForGreenery(player, {cost: 0, tr: {oxygen: 1}}), TileType.GREENERY)
       .andThen((space) => {
         this.actionUsed(player);
         const cost = player.plantsNeededForGreenery - InsectPollinators.getDiscount(player, space);

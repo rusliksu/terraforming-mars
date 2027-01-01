@@ -62,7 +62,7 @@ export class PlayerBootstrapV2 extends Handler {
       responses.notFound(req, res);
       return;
     }
-    if (!this.isUser(player.user, ctx) && !this.hasServerIdAccess(ctx)) {
+    if (!this.isPlayerUser(player, ctx) && !this.hasServerIdAccess(ctx)) {
       ctx.accessAudit.record({
         event: 'player_view_denied',
         method: req.method ?? '',
@@ -90,7 +90,7 @@ export class PlayerBootstrapV2 extends Handler {
     try {
       await bootstrap.gateway.initialize();
       const result = await bootstrap.gateway.bootstrap({
-        principal: ctx.user,
+        principal: ctx.user === undefined ? undefined : {...ctx.user, accountId: ctx.account?.id},
         game,
         actorId: playerId,
       });

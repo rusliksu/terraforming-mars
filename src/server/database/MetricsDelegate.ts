@@ -8,6 +8,9 @@ import {Session, SessionId} from '../auth/Session';
 import {MapLibraryEntry, MapLibraryEntryId, MapLibraryStatus} from '../../common/boards/MapLibraryEntry';
 import {CustomCardLibraryEntry, CustomCardEntryId, CustomCardStatus} from '../../common/cards/CustomCardLibraryEntry';
 import {ReplayJournalSnapshot} from './ReplayJournal';
+import {IAccountStore} from '@/server/database/IAccountStore';
+import {Account, AccountId, AccountSeat} from '@/server/server/auth/Account';
+import {AuthUserId} from '@/server/server/auth/AuthUser';
 
 // Operation names that get routed to `maintenanceLatency` instead of `operationLatency`. These are
 // batch/background jobs (purge, compress) that run on a much longer timescale than a typical
@@ -71,6 +74,31 @@ export async function withDatabaseMetrics<T>(operation: string, fn: () => Promis
   }
 }
 
+/** An account store that adds the metrics `MetricsDelegate` describes to another one. */
+class AccountStoreMetricsDelegate implements IAccountStore {
+  constructor(private delegate: IAccountStore) {}
+
+  getAccount(accountId: AccountId): Promise<Account | undefined> {
+    return withDatabaseMetrics('getAccount', () => this.delegate.getAccount(accountId));
+  }
+
+  getAccountIdForLogin(loginId: AuthUserId): Promise<AccountId | undefined> {
+    return withDatabaseMetrics('getAccountIdForLogin', () => this.delegate.getAccountIdForLogin(loginId));
+  }
+
+  createAccount(account: Account, loginId: AuthUserId): Promise<void> {
+    return withDatabaseMetrics('createAccount', () => this.delegate.createAccount(account, loginId));
+  }
+
+  addAccountSeat(seat: AccountSeat): Promise<void> {
+    return withDatabaseMetrics('addAccountSeat', () => this.delegate.addAccountSeat(seat));
+  }
+
+  getAccountSeats(accountId: AccountId, limit: number): Promise<Array<AccountSeat>> {
+    return withDatabaseMetrics('getAccountSeats', () => this.delegate.getAccountSeats(accountId, limit));
+  }
+}
+
 /**
  * Wraps any IDatabase implementation with Prometheus operation-count, latency, and error metrics,
  * generically, for whatever crosses the IDatabase interface boundary.
@@ -81,7 +109,13 @@ export async function withDatabaseMetrics<T>(operation: string, fn: () => Promis
  * the same `databaseMetrics` this class uses (see PostgreSQL.ts).
  */
 export class MetricsDelegate implements IDatabase {
-  constructor(private delegate: IDatabase) {}
+  public readonly accounts?: IAccountStore;
+
+  constructor(private delegate: IDatabase) {
+    if (delegate.accounts !== undefined) {
+      this.accounts = new AccountStoreMetricsDelegate(delegate.accounts);
+    }
+  }
 
   initialize(): Promise<unknown> {
     return withDatabaseMetrics('initialize', () => this.delegate.initialize());

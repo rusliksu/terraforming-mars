@@ -5,7 +5,7 @@ import {TestPlayer} from '../TestPlayer';
 import {BoardName} from '../../src/common/boards/BoardName';
 import {SpaceName} from '../../src/common/boards/SpaceName';
 import {HellasBoard} from '../../src/server/boards/HellasBoard';
-import {maxOutOceans, runAllActions} from '../TestingUtils';
+import {maxOutOceans, runAllActions, setTemperature} from '../TestingUtils';
 import {DEFAULT_GAME_OPTIONS} from '../../src/server/game/GameOptions';
 import {SeededRandom} from '../../src/common/utils/Random';
 import {Manutech} from '../../src/server/cards/venusNext/Manutech';
@@ -14,7 +14,9 @@ import {Resource} from '../../src/common/Resource';
 import {SelectSpace} from '../../src/server/inputs/SelectSpace';
 import {cast, toID} from '../../src/common/utils/utils';
 import {Space} from '../../src/server/boards/Space';
-import {TileType} from '../../src/common/TileType';
+import {CardName} from '@/common/cards/CardName';
+import {TileType} from '@/common/TileType';
+import {newProjectCard} from '@/server/createCard';
 
 describe('HellasBoard', () => {
   let board: HellasBoard;
@@ -161,18 +163,29 @@ describe('HellasBoard', () => {
     expect(player.megaCredits).eq(0);
   });
 
-  it('Does not charge the ocean bonus when oceans are already maxed', () => {
-    const southPole = board.getSpaceOrThrow(SpaceName.HELLAS_OCEAN_TILE);
-    maxOutOceans(player);
-    player.megaCredits = 0;
+  for (const run of [
+    {cardName: CardName.CORPORATE_STRONGHOLD, megacredits: 5, steel: 6, expected: false},
+    {cardName: CardName.CORPORATE_STRONGHOLD, megacredits: 6, steel: 6, expected: true},
+    {cardName: CardName.ARTIFICIAL_LAKE, megacredits: 5, steel: 8, expected: false},
+    {cardName: CardName.ARTIFICIAL_LAKE, megacredits: 6, steel: 8, expected: true},
+  ] as const) {
+    it('Steel does not pay for the ocean space ' + JSON.stringify(run), () => {
+      for (const space of board.getNonReservedLandSpaces()) {
+        if (space.id !== SpaceName.HELLAS_OCEAN_TILE) {
+          space.tile = {tileType: TileType.GREENERY};
+        }
+      }
 
-    expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(southPole.id);
+      // Artificial Lake needs -6 °C, and Corporate Stronghold energy production to decrease.
+      setTemperature(game, -6);
+      player.production.add(Resource.ENERGY, 1);
 
-    game.addTile(player, southPole, {tileType: TileType.CITY});
-    runAllActions(game);
+      player.megaCredits = run.megacredits;
+      player.steel = run.steel;
 
-    expect(player.megaCredits).eq(0);
-  });
+      expect(player.canPlay(newProjectCard(run.cardName)!)).eq(run.expected);
+    });
+  }
 
   it('Cannot place on ocean space EVEN if Manutech can make up the difference - replicates #931', () => {
     player.playedCards.push(new Manutech());
@@ -183,5 +196,16 @@ describe('HellasBoard', () => {
     const selectSpace = cast(player.popWaitingFor(), SelectSpace);
     // This is still a bug because this ought to be true.
     expect(selectSpace.spaces.map(toID)).to.not.include(SpaceName.HELLAS_OCEAN_TILE);
+  });
+
+  it('Hellas bonus ocean space costs M€ when all oceans are placed', () => {
+    maxOutOceans(player);
+    player.megaCredits = 6;
+
+    game.addCity(player, board.getSpaceOrThrow(SpaceName.HELLAS_OCEAN_TILE));
+    runAllActions(game);
+
+    expect(player.megaCredits).to.eq(0);
+    expect(player.popWaitingFor()).is.undefined;
   });
 });

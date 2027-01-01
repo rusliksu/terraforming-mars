@@ -20,7 +20,7 @@ export class DeltaWorks extends Card implements IProjectCard {
       cost: 4,
 
       metadata: {
-        cardNumber: 'DP05',
+        cardNumber: 'DP05a',
         renderData: CardRenderer.builder((b) => {
           b.effect('When doing the Delta Project action, or when you trade with a colony, you may use steel as energy.', (eb) => {
             eb.steel(1).startEffect.energy(1);

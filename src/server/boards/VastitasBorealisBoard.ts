@@ -8,7 +8,6 @@ import {
   VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST,
 } from '../../common/constants';
 import {SpaceCosts} from './Board';
-import {IPlayer} from '../IPlayer';
 
 export class VastitasBorealisBoard extends MarsBoard {
   public static newInstance(gameOptions: GameOptions, rng: Random): VastitasBorealisBoard {
@@ -50,15 +49,6 @@ export class VastitasBorealisBoard extends MarsBoard {
     if (space.bonus.includes(SpaceBonus.TEMPERATURE)) {
       costs.megacredits = VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST;
       costs.tr.temperature = 1;
-    }
-    return costs;
-  }
-
-  protected override spaceCostsFor(player: IPlayer, space: Space): SpaceCosts {
-    const costs = super.spaceCostsFor(player, space);
-    if (space.bonus.includes(SpaceBonus.TEMPERATURE) && player.game.getTemperature() >= player.game.max.temperature) {
-      costs.megacredits = 0;
-      delete costs.tr.temperature;
     }
     return costs;
   }

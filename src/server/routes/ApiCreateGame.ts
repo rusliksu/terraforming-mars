@@ -33,6 +33,9 @@ import {validateCustomMA} from '../../common/ma/CustomMA';
 import {validateCustomMAExpansions} from '../ma/MilestoneAwardSelector';
 import {hasNegativeEscapeVelocityOption} from '../../common/game/escapeVelocity';
 import {authUserId} from '../server/auth/AuthUser';
+import {CardName} from '@/common/cards/CardName';
+import {Difficulty} from '@/common/automa/AutomaTypes';
+import {settingsMarsBotCannotPlay} from '@/common/game/validateNewGameConfig';
 
 export function normalizeTelegramId(telegramID: string | undefined): string {
   return (telegramID ?? '').trim();
@@ -150,12 +153,13 @@ function getQuotaConfigs(): Array<QuotaConfig> {
 function validateCustomLists(config: NewGameConfig): void {
   const playerCount = config.players.length;
 
-  function validateList(list: ReadonlyArray<unknown> | undefined, perPlayerCount: number, type: string): void {
-    if (list === undefined) {
+  function validateList(list: ReadonlyArray<CardName> | undefined, perPlayerCount: number, type: string): void {
+    if (list === undefined || list.length === 0) {
       return;
     }
     const required = playerCount * perPlayerCount;
-    if (list.length > 0 && list.length < required) {
+    const available = config.automa?.enabled === true ? list.filter((name) => name !== CardName.MONS_INSURANCE) : list;
+    if (available.length < required) {
       throw RouteError.badRequest(`Must select at least ${required} ${type}`);
     }
   }
@@ -221,6 +225,13 @@ export class ApiCreateGame extends Handler {
       gameReq.expansions.betterMars &&= gameReq.expansions.pathfinders;
       normalizeLegacyBoardSelection(gameReq);
       validateCustomLists(gameReq);
+      if (gameReq.automa?.enabled === true && gameReq.players.length !== 1) {
+        throw RouteError.badRequest('MarsBot plays against one player only');
+      }
+      const notPlayable = settingsMarsBotCannotPlay(gameReq);
+      if (notPlayable.length > 0) {
+        throw RouteError.badRequest('MarsBot cannot play with: ' + notPlayable.join(', '));
+      }
       const requiresDiscordLogin = gameReq.requiresDiscordLogin === true;
       if (requiresDiscordLogin) {
         // Compatibility: the old custom-server flag is an alias for the canonical experiment option.
@@ -360,7 +371,10 @@ export class ApiCreateGame extends Handler {
         globalParameters: customBoard?.globalParameters,
         aresHazards: true, // Not a runtime option.
         aresExtremeVariant: gameReq.aresExtremeVariant,
-        automa: false, // No create-game UI yet.
+        automa: {
+          enabled: gameReq.automa?.enabled === true,
+          difficulty: Difficulty.NORMAL,
+        },
         bannedCards: gameReq.bannedCards,
         bannedColonies: gameReq.bannedColonies ?? [],
         boardName: boardName,

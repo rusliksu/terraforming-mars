@@ -1,3 +1,4 @@
+import {Difficulty} from '../automa/AutomaTypes';
 import {BoardName} from '../boards/BoardName';
 import {RandomBoardOption} from '../boards/RandomBoardOption';
 import {CardName} from '../cards/CardName';
@@ -75,6 +76,13 @@ export function isLoginRequired(options: LoginOptions): boolean {
   return options.experiment?.auth === true || options.requiresDiscordLogin === true;
 }
 
+/** The settings of a 1 player game played against MarsBot. */
+export type AutomaOptions = {
+  /** True when the game is played against MarsBot. */
+  enabled: boolean;
+  difficulty: Difficulty;
+};
+
 /**
  * Like GameOptions, but the data structure sent from the new game page.
  */
@@ -135,7 +143,7 @@ export type NewGameConfig = {
   randomMA: RandomMAOptionType;
   includeFanMA: boolean,
   soloTR: boolean; // Solo victory by getting TR 63 by game end
-  customCorporationsList: ReadonlyArray<CardName>;
+  customCorporationsList: Array<CardName>;
   bannedCards: ReadonlyArray<CardName>;
   includedCards: ReadonlyArray<CardName>;
   customColoniesList: ReadonlyArray<ColonyName>;
@@ -149,9 +157,10 @@ export type NewGameConfig = {
   altVenusBoard: boolean;
   escapeVelocity: EscapeVelocityOptions | undefined;
   twoCorpsVariant: boolean;
-  customCeos: ReadonlyArray<CardName>;
+  customCeos: Array<CardName>;
   startingCeos: number;
   startingPreludes: number;
   customMA?: CustomMA;
+  automa?: AutomaOptions;
   experiment?: ExperimentOptions;
 }

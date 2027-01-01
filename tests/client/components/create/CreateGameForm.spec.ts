@@ -2050,5 +2050,67 @@ describe('CreateGameForm', () => {
     expect(payload.experiment).deep.eq({auth: true});
     expect(payload.requiresDiscordLogin).is.false;
   });
+
+  for (const run of [
+    {selector: '#prelude-checkbox', option: 'twoCorpsVariant'},
+    {selector: '#venusNext-checkbox', option: 'altVenusBoard'},
+  ] as const) {
+    it('turns an option off with its expansion ' + JSON.stringify(run), async () => {
+      const wrapper = shallowMount(CreateGameForm, {
+        ...globalConfig,
+      });
+      const expansion = wrapper.get<HTMLInputElement>(run.selector);
+      await expansion.setValue(true);
+      wrapper.vm[run.option] = true;
+      await wrapper.vm.$nextTick();
+      expect(wrapper.vm.newGameConfig[run.option]).is.true;
+
+      await expansion.setValue(false);
+      expect(wrapper.vm[run.option]).is.false;
+      expect(wrapper.vm.newGameConfig[run.option]).is.false;
+    });
+  }
+
+  it('creates a MarsBot game', async () => {
+    const wrapper = shallowMount(CreateGameForm, {
+      ...globalConfig,
+    });
+    await wrapper.find('#automa-radio').setValue(true);
+    expect(wrapper.vm.validationErrors.notPlayableByMarsBot).is.empty;
+    await wrapper.find('#draft-checkbox').setValue(true);
+    expect(wrapper.vm.validationErrors.notPlayableByMarsBot).deep.eq(['Draft variant']);
+
+    await wrapper.find('#draft-checkbox').setValue(false);
+    expect(wrapper.vm.validationErrors.notPlayableByMarsBot).is.empty;
+    const config = await wrapper.vm.serializeSettings();
+    expect(JSON.parse(config!).automa.enabled).is.true;
+
+    const settings = wrapper.vm.lastGameSettings;
+    const restored = shallowMount(CreateGameForm, {...globalConfig});
+    restored.vm.applySettings(settings, {preserveAsyncGame: true, preserveBotGame: true});
+    await restored.vm.$nextTick();
+    expect(restored.vm.playersChoice).eq('automa');
+    expect(restored.vm.validationErrors.notPlayableByMarsBot).is.empty;
+  });
+
+  for (const run of [
+    {choice: '1', expected: {players: 1, automa: false}},
+    {choice: 'automa', expected: {players: 1, automa: true}},
+    {choice: '2', expected: {players: 2, automa: false}},
+  ] as const) {
+    it('picks the number of players ' + JSON.stringify(run), async () => {
+      const wrapper = shallowMount(CreateGameForm, {
+        ...globalConfig,
+      });
+      // Starts from the other kind of game, so that MarsBot has to come or go.
+      wrapper.vm.automa = !run.expected.automa;
+      await wrapper.vm.$nextTick();
+
+      await wrapper.find(`[id="${run.choice}-radio"]`).setValue(true);
+
+      expect(wrapper.vm.newGameConfig.players).has.length(run.expected.players);
+      expect(wrapper.vm.newGameConfig.automa?.enabled).eq(run.expected.automa);
+    });
+  }
 });
 

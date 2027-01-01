@@ -1,4 +1,5 @@
 import {expect} from 'chai';
+import {Difficulty} from '@/common/automa/AutomaTypes';
 import {BonusCardName} from '@/common/automa/BonusCardName';
 import {Tag} from '@/common/cards/Tag';
 import {SeededRandom} from '@/common/utils/Random';
@@ -417,20 +418,34 @@ describe('MarsBotActionDeck', () => {
     expect(deck.cards).has.length(1);
   });
 
+  it('saves and loads the action deck and the destroyed bonus card count', () => {
+    const expected = {actionDeckCardNames: ['Mine', 'Meteor Shower'], destroyedBonusCards: 2};
+    const {deck, marsBot} = setup();
+    deck.cards = [new Mine(), new TestBonusCard(BonusCardName.METEOR_SHOWER)];
+    deck.destroyedBonusCards = 2;
+
+    const restored = MarsBotActionDeck.deserialize(deck.serialize(), marsBot);
+
+    expect(deck.serialize()).deep.eq(expected);
+    expect(restored.serialize()).deep.eq(expected);
+    expect(bonusIds(restored.cards)).deep.eq([BonusCardName.METEOR_SHOWER]);
+  });
+
   for (const run of [
-    {destroyedBonusCards: 0, expected: {actionDeckCardNames: ['Mine', 'Meteor Shower']}},
-    {destroyedBonusCards: 2, expected: {actionDeckCardNames: ['Mine', 'Meteor Shower'], destroyedBonusCards: 2}},
-  ]) {
-    it('saves and loads the action deck and the destroyed bonus card count: ' + JSON.stringify(run), () => {
-      const {deck, marsBot} = setup();
-      deck.cards = [new Mine(), new TestBonusCard(BonusCardName.METEOR_SHOWER)];
-      deck.destroyedBonusCards = run.destroyedBonusCards;
+    {difficulty: Difficulty.EASY, expected: {first: 3, research: 3}},
+    {difficulty: Difficulty.NORMAL, expected: {first: 3, research: 3}},
+    {difficulty: Difficulty.HARD, expected: {first: 3, research: 3}},
+    {difficulty: Difficulty.BRUTAL, expected: {first: 4, research: 4}},
+  ] as const) {
+    it('draws one more project card on Brutal: ' + JSON.stringify(run), () => {
+      const {deck} = setup({}, {difficulty: run.difficulty});
 
-      const restored = MarsBotActionDeck.deserialize(deck.serialize(), marsBot);
+      deck.buildInitialDeck();
+      const first = projectCardCount(deck.cards);
+      deck.buildResearchDeck();
 
-      expect(deck.serialize()).deep.eq(run.expected);
-      expect(restored.serialize()).deep.eq(run.expected);
-      expect(bonusIds(restored.cards)).deep.eq([BonusCardName.METEOR_SHOWER]);
+      const actual = {first, research: projectCardCount(deck.cards)};
+      expect(actual).deep.eq(run.expected);
     });
   }
 });

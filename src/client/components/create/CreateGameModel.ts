@@ -78,4 +78,5 @@ export type CreateGameModel = {
   twoCorpsVariant: boolean;
   undoOption: boolean;
   undoStepOption: boolean;
+  automa: boolean;
 }

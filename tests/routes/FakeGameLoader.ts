@@ -17,6 +17,9 @@ export class FakeGameLoader implements IGameLoader {
         return {gameId: gameId, participantIds: []};
       });
   }
+  isCached(gameId: GameId): Promise<boolean> {
+    return Promise.resolve(this.games.has(gameId));
+  }
   public getGame(id: GameId | PlayerId | SpectatorId): Promise<IGame | undefined> {
     this.getGameCallCount++;
     if (isGameId(id)) {

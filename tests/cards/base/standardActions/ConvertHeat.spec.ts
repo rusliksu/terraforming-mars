@@ -23,7 +23,7 @@ describe('ConvertHeat', () => {
   });
 
   function heatAndTemperatureLogs() {
-    return game.gameLog.map(formatMessage).filter((message) => message.includes(':r:heat:') || message.includes(':i:temperature:'));
+    return game.gameLog.map(formatMessage).filter((message) => message.includes(':r:heat:') || message.includes(':i:temperature:') || message.includes(':g:temp:'));
   }
 
   it('Can not act without heat', () => {
@@ -69,7 +69,7 @@ describe('ConvertHeat', () => {
 
     expect(player.energy).eq(0);
     expect(game.getTemperature()).eq(-28);
-    expect(heatAndTemperatureLogs()).deep.eq(['blue raised the :i:temperature: 1 step(s)']);
+    expect(heatAndTemperatureLogs()).deep.eq(['blue +1 :g:temp:']);
   });
 
   it('Spending heat when the global parameter is at its goal is a valid stall action', () => {

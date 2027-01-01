@@ -7,6 +7,7 @@ import {fakeGameModel, fakePublicPlayerModel, fakeViewModel} from '../testHelper
 import {Phase} from '@/common/Phase';
 import PlayerTimer from '@/client/components/overview/PlayerTimer.vue';
 import MarsBotRow from '@/client/components/automa/MarsBotRow.vue';
+import MarsBotPanel from '@/client/components/automa/MarsBotPanel.vue';
 
 describe('PlayersOverview', () => {
   it('shows a recorded view without fetching current ratings or ticking live timers', async () => {
@@ -131,6 +132,7 @@ describe('PlayersOverview', () => {
       });
 
       expect(wrapper.findComponent(MarsBotRow).exists()).eq(run.expected);
+      expect(wrapper.findComponent(MarsBotPanel).exists()).eq(run.expected);
       expect(wrapper.classes().includes('players-overview--marsbot')).eq(run.expected);
       expect(wrapper.findAllComponents(PlayerInfo).some((info) => info.props('player').color === 'bronze')).eq(!run.expected);
     });

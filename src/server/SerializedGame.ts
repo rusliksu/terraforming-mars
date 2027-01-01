@@ -24,6 +24,7 @@ import {GlobalParameter} from '../common/GlobalParameter';
 import {HighOrbitMarketRow} from '../common/highOrbit/HighOrbitMarket';
 import {MilestoneName} from '../common/ma/MilestoneName';
 import {Tag} from '../common/cards/Tag';
+import {SerializedMarsBot} from '@/server/automa/SerializedMarsBot';
 import {CardName} from '../common/cards/CardName';
 
 /** Return state for a research phase that interrupts an action turn. */
@@ -43,6 +44,7 @@ export type SerializedGame = {
     };
     activePlayer: PlayerId;
     aresData?: AresData;
+    automaState?: SerializedMarsBot;
     awards: Array<AwardName>;
     beholdTheEmperor?: boolean;
     backstabbingPlayer?: PlayerId;

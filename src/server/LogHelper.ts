@@ -9,12 +9,12 @@ import {Logger} from './logs/Logger';
 import {CardResource} from '../common/CardResource';
 import {From} from './logs/From';
 import {SpaceType} from '@/common/boards/SpaceType';
+import {Phase} from '@/common/Phase';
 
 /** Tiles whose log line shows the board artwork instead of the tile's name. */
 const TILE_ICONS: Partial<Record<TileType, string>> = {
   [TileType.CITY]: ':i:city:',
   [TileType.GREENERY]: ':i:greenery:',
-  [TileType.OCEAN]: ':i:ocean:',
 };
 
 export class LogHelper {
@@ -40,19 +40,35 @@ export class LogHelper {
   }
 
   static logTilePlacement(player: IPlayer, space: Space, tileType: TileType) {
+    if (tileType === TileType.OCEAN) {
+      if (this.shouldLogBoardTile(player, space)) {
+        const message = player.game.phase === Phase.SOLAR ?
+          '${0} (as World Government) placed :g:ocean: at ${1}' :
+          '${0} placed :g:ocean: at ${1}';
+        player.game.log(message, (b) => b.player(player).space(space));
+      }
+      return;
+    }
     // A tile with artwork reads as the board icon instead of the word, like the parameter lines.
     const icon = TILE_ICONS[tileType];
     const description = icon ?? tileTypeToString[tileType] + ' tile';
     this.logBoardTileAction(player, space, description);
   }
 
-  static logBoardTileAction(player: IPlayer, space: Space, description: string, action: string = 'placed') {
+  private static shouldLogBoardTile(player: IPlayer, space: Space): boolean {
     // Skip off-grid tiles
     if (space.spaceType === SpaceType.COLONY) {
-      return;
+      return false;
     }
     // Skip solo play random tiles
     if (player.name === 'neutral') {
+      return false;
+    }
+    return true;
+  }
+
+  static logBoardTileAction(player: IPlayer, space: Space, description: string, action: string = 'placed') {
+    if (!this.shouldLogBoardTile(player, space)) {
       return;
     }
 
@@ -68,18 +84,6 @@ export class LogHelper {
   static logColonyTrackDecrease(player: IPlayer, colony: IColony) {
     player.game.log('${0} decreased ${1} colony track 1 step', (b) =>
       b.player(player).colony(colony));
-  }
-
-  static logVenusIncrease(player: IPlayer, steps: number) {
-    player.game.log('${0} raised the :i:venus: scale ${1} step(s)', (b) => b.player(player).number(steps));
-  }
-
-  static logTemperatureIncrease(player: IPlayer, steps: number) {
-    player.game.log('${0} raised the :i:temperature: ${1} step(s)', (b) => b.player(player).number(steps));
-  }
-
-  static logOxygenIncrease(player: IPlayer, steps: number) {
-    player.game.log('${0} raised the :i:oxygen: level ${1} step(s)', (b) => b.player(player).number(steps));
   }
 
   static logDiscardedCards(logger: Logger, cards: ReadonlyArray<ICard> | ReadonlyArray<CardName>) {

@@ -24,6 +24,7 @@ import {finishGeneration, runAllActions} from '../TestingUtils';
 function setup(): NewGameConfig {
   return {
     ...DEFAULT_GAME_OPTIONS,
+    customCeos: [],
     players: [{name: 'Lifecycle player', color: 'blue', beginner: false, handicap: 0, first: true, isBot: false}],
     expansions: {...DEFAULT_EXPANSIONS, corpera: true, prelude: true, prelude2: true,
       turmoil: true, pathfinders: true, rebalanced: true, betterMars: true},

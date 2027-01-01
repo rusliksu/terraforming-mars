@@ -24,6 +24,8 @@ import {ApiIPs} from '../routes/ApiIPs';
 import {ApiLogout} from '../routes/ApiLogout';
 import {ApiMapLibrary} from '../routes/ApiMapLibrary';
 import {ApiMapLibraryReview} from '../routes/ApiMapLibraryReview';
+import {ApiMe} from '../routes/ApiMe';
+import {ApiMeGames} from '../routes/ApiMeGames';
 import {ApiMetrics} from '../routes/ApiMetrics';
 import {ApiMyGames} from '@/server/routes/ApiMyGames';
 import {ApiPlayer} from '../routes/ApiPlayer';
@@ -57,11 +59,13 @@ import {newIpBlocklist} from './IPBlocklist';
 import {newIpTracker} from './IPTracker';
 import {accessAuditFromEnv, accessAuditWithClientId} from './AccessAudit';
 import {SessionManager} from './auth/SessionManager';
+import {Database} from '@/server/database/Database';
 import {AuthCookies} from '@/server/server/auth/authcookies';
 import {CookieName} from '@/server/server/auth/CookieName';
 import {AuthUser, configuredLoginProviders} from '@/server/server/auth/AuthUser';
 import {getOrSetAccessAuditClientId} from './accessAuditClientId';
 import {getClientIp} from './clientIp';
+import {Account} from '@/server/server/auth/Account';
 import {EndGameLog} from '../routes/EndGameLog';
 import {UrlParams} from '../routes/UrlParams';
 import * as responses from './responses';
@@ -133,14 +137,22 @@ const handlers: Map<string, IHandler> = new Map(
     [paths.API_GAMES, ApiGames.INSTANCE],
     [paths.API_HEAP_SNAPSHOT, ApiHeapSnapshot.INSTANCE],
     [paths.API_IPS, ApiIPs.INSTANCE],
+    [paths.API_LOGOUT, ApiLogout.INSTANCE],
+    [paths.API_ME, ApiMe.INSTANCE],
+    [paths.API_ME_GAMES, ApiMeGames.INSTANCE],
     [paths.API_METRICS, ApiMetrics.INSTANCE],
     [paths.API_MY_GAMES, ApiMyGames.INSTANCE],
     [paths.API_PLAYER, ApiPlayer.INSTANCE],
     [paths.API_REPLAY, ApiReplay.INSTANCE],
-    [paths.API_STATS, ApiStats.INSTANCE],
+    [paths.API_PROFILE, ApiProfile.INSTANCE],
     [paths.API_SPECTATOR, ApiSpectator.INSTANCE],
+    [paths.API_STATS, ApiStats.INSTANCE],
     [paths.API_WAITING_FOR, ApiWaitingFor.INSTANCE],
     [paths.API_WRYBIT_STATS, ApiWrybitStats.INSTANCE],
+    [paths.AUTH_DISCORD_CALLBACK, AuthDiscordCallback.INSTANCE],
+    [paths.AUTH_DISCORD_START, AuthDiscordStart.INSTANCE],
+    [paths.AUTH_GOOGLE_CALLBACK, AuthGoogleCallback.INSTANCE],
+    [paths.AUTH_GOOGLE_START, AuthGoogleStart.INSTANCE],
     [paths.AUTOPASS, Autopass.INSTANCE],
     [paths.CARD_LIBRARY, ServeApp.INSTANCE],
     [paths.CARDS, ServeApp.INSTANCE],
@@ -159,19 +171,15 @@ const handlers: Map<string, IHandler> = new Map(
     [paths.MAP_LIBRARY, ServeApp.INSTANCE],
     [paths.API_MAP_LIBRARY, ApiMapLibrary.INSTANCE],
     [paths.API_MAP_LIBRARY_REVIEW, ApiMapLibraryReview.INSTANCE],
-    [paths.API_LOGOUT, ApiLogout.INSTANCE],
     ['release.json', ServeAsset.INSTANCE],
-    [paths.AUTH_DISCORD_CALLBACK, AuthDiscordCallback.INSTANCE],
-    [paths.AUTH_DISCORD_START, AuthDiscordStart.INSTANCE],
-    [paths.AUTH_GOOGLE_CALLBACK, AuthGoogleCallback.INSTANCE],
-    [paths.AUTH_GOOGLE_START, AuthGoogleStart.INSTANCE],
+    [paths.ME, ServeApp.INSTANCE],
+    [paths.ME_GAMES, ServeApp.INSTANCE],
     [paths.NEW_GAME, ServeApp.INSTANCE],
     [paths.PLAYER, ServeApp.INSTANCE],
     [paths.PLAYER_INPUT, PlayerInput.INSTANCE],
     [paths.PLAYER_INPUT_V2, PlayerInputV2.INSTANCE],
     [paths.PLAYER_BOOTSTRAP_V2, PlayerBootstrapV2.INSTANCE],
     [paths.PLAYER_UNDO_V2, PlayerUndoV2.INSTANCE],
-    [paths.API_PROFILE, ApiProfile.INSTANCE],
     [paths.RESET, Reset.INSTANCE],
     [paths.REPLAY, ServeApp.INSTANCE],
     [paths.SPECTATOR, ServeApp.INSTANCE],
@@ -223,19 +231,24 @@ export function metricsPathOf(pathname: string): string {
 const AUTH_ENABLED = stringToBoolean(process.env.AUTH_ENABLED, false);
 const LOGIN_PROVIDERS = configuredLoginProviders();
 
-function getAuthenticatedUser(req: Request): { user: AuthUser | undefined; sessionid: SessionId | undefined } {
+async function getAuthenticatedUser(req: Request): Promise<{user: AuthUser | undefined, account: Account | undefined, sessionid: SessionId | undefined}> {
   const sessionManager = SessionManager.getInstance();
   let user: AuthUser | undefined = undefined;
+  let account: Account | undefined = undefined;
   let sessionid: SessionId | undefined = undefined;
   try {
     sessionid = AuthCookies.extract(req, CookieName.sessionId);
     if (sessionid !== undefined) {
-      user = sessionManager.get(sessionid);
+      const session = sessionManager.get(sessionid);
+      user = session?.authUser;
+      if (session?.accountId !== undefined) {
+        account = await Database.getInstance().accounts?.getAccount(session.accountId);
+      }
     }
   } catch (e) {
     console.error('While extracting cookies', e);
   }
-  return {user, sessionid};
+  return {user, account, sessionid};
 }
 
 type CaptureError = (error: unknown, context: ErrorDiagnosticContext) => void;
@@ -278,7 +291,7 @@ export async function processRequest(
     const handler = getHandler(pathname);
     if (handler !== undefined) {
       metricsPathname = metricsPathOf(pathname);
-      const {user, sessionid} = getAuthenticatedUser(req);
+      const {user, account, sessionid} = await getAuthenticatedUser(req);
       const sessionManager = SessionManager.getInstance();
       loggedIn = user !== undefined;
       const ctx: Context = {
@@ -296,6 +309,7 @@ export async function processRequest(
         },
         sessionid: sessionid,
         user: user,
+        account: account,
         requireLoginEnabled: AUTH_ENABLED,
         loginProviders: LOGIN_PROVIDERS,
         urlParams: new UrlParams(url.searchParams),

@@ -1,5 +1,6 @@
 import {LogMessage} from '../../common/logs/LogMessage';
 import {LogMessageType} from '../../common/logs/LogMessageType';
+import {LogCursor, LogUpdate} from '@/common/models/LogUpdate';
 import {ParticipantId} from '../../common/Types';
 import {IGame} from '../IGame';
 import {Phase} from '../../common/Phase';
@@ -132,7 +133,14 @@ export class GameLogs {
     return newMessages;
   }
 
-  public getLogsForGameView(playerId: ParticipantId, game: IGame, generation: string | null, limit: string | null = null): Array<LogMessage> {
+  public getLogsForGameView(playerId: ParticipantId, game: IGame, generation: string | number | null | undefined, limit: string | null = null): Array<LogMessage> {
+    if (generation === null || generation === undefined) {
+      return this.visibleMessages(playerId, game, game.gameLog, this.getRecentLogLimit(limit));
+    }
+    return this.visibleMessages(playerId, game, this.getLogsForGeneration(game.gameLog, Number(generation)));
+  }
+
+  private visibleMessages(playerId: ParticipantId, game: IGame, source: ReadonlyArray<LogMessage>, max = source.length): Array<LogMessage> {
     const showAllMessages = playerId === game.spectatorId && game.phase === Phase.END;
     const messagesForPlayer = (message: LogMessage) => {
       try {
@@ -155,9 +163,6 @@ export class GameLogs {
         return false;
       }
     };
-
-    // Default view keeps the payload small. An explicit generation request should
-    // always return the full generation, including the current one.
     const labelOwner = (message: LogMessage): LogMessage => {
       const normalized = this.normalizeCorporationSelection(message);
       const labeled = showAllMessages ? this.labelPrivateMessageOwner(normalized, game) : normalized;
@@ -168,9 +173,7 @@ export class GameLogs {
       }
       return this.forReader(game, result, playerId);
     };
-    const source = generation === null ? game.gameLog : this.getLogsForGeneration(game.gameLog, Number(generation));
     const reader = game.players.find((player) => player.id === playerId);
-    const max = generation === null ? this.getRecentLogLimit(limit) : source.length;
     const visible: Array<LogMessage> = [];
     // Count displayed entries, including a complete purchase at the edge of the recent view.
     for (let index = source.length - 1; index >= 0 && visible.length < max; index--) {
@@ -207,6 +210,29 @@ export class GameLogs {
     const copy: LogMessage = {...message, aiInsight: owner.color};
     delete copy.playerId;
     return copy;
+  }
+
+  /**
+   * The lines missing from a copy of the log that ends at `cursor`.
+   *
+   * If the cursor's timestamp doesn't match the game's log, some of the copy's lines were undone,
+   * and the result is the whole log. An undefined `cursor` is an empty copy.
+   */
+  public getLogUpdate(playerId: ParticipantId, game: IGame, cursor: LogCursor | undefined): LogUpdate {
+    const {gameLog} = game;
+    // The caller expects the line at `cursor` to have the cursor's timestamp. If it doesn't, there was
+    // an undo, so send the entire log.
+    const isCurrent = cursor !== undefined && gameLog[cursor.lines - 1]?.timestamp === cursor.timestamp;
+    // Some earlier lines become visible when the AI makes a choice or the spectator reaches game end.
+    const visibilityMayChange = game.gameOptions.aiAnalysis === true ||
+      (game.phase === Phase.END && playerId === game.spectatorId);
+    const start = isCurrent && !visibilityMayChange ? cursor.lines : 0;
+    const finalLine = gameLog.at(-1);
+    return {
+      from: start,
+      messages: this.visibleMessages(playerId, game, gameLog.slice(start)),
+      cursor: finalLine === undefined ? undefined : {lines: gameLog.length, timestamp: finalLine.timestamp},
+    };
   }
 
   public getLogsForGameEnd(game: IGame): Array<string> {

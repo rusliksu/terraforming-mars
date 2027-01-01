@@ -41,7 +41,7 @@ describe('More Parties: party swap', () => {
     turmoil.parties.forEach((party) => party.delegates.clear());
     turmoil.rulingParty = turmoil.getPartyByName(PartyName.MARS);
     turmoil.dominantParty = turmoil.getPartyByName(PartyName.MARS);
-    turmoil.politicalAgendasData = PoliticalAgendas.newInstance('Standard', turmoil.parties);
+    turmoil.politicalAgendasData = PoliticalAgendas.newInstance('Standard', turmoil.parties, game.rng);
     turmoil.delegateReserve.clear();
     turmoil.delegateReserve.add('NEUTRAL', 20);
     turmoil.delegateReserve.add(player, 5);

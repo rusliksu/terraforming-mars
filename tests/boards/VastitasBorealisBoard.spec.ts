@@ -149,19 +149,15 @@ describe('VastitasBorealisBoard', () => {
     expect(game.getTemperature()).eq(-28);
   });
 
-  it('Does not charge the temperature bonus when temperature is already maxed', () => {
+  it('Temperature space costs M€ when the temperature is maxed out', () => {
     const [game, player] = testGame(2, {boardName: BoardName.VASTITAS_BOREALIS});
-    const board = cast(game.board, VastitasBorealisBoard);
-    const space = board.spaces.find((space) => space.bonus.includes(SpaceBonus.TEMPERATURE))!;
+    const space = game.board.spaces.find((space) => space.bonus.includes(SpaceBonus.TEMPERATURE))!;
     setTemperature(game, game.max.temperature);
-    player.megaCredits = 0;
+    player.megaCredits = 4;
 
-    expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(space.id);
-
-    game.addTile(player, space, {tileType: TileType.CITY});
+    game.addCity(player, space);
     runAllActions(game);
 
     expect(player.megaCredits).eq(0);
-    expect(game.getTemperature()).eq(game.max.temperature);
   });
 });

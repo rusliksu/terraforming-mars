@@ -186,16 +186,8 @@ export abstract class Board {
     return {megacredits: 0, production: {...EMPTY_ARES_PRODUCTION_COST}, tr: {}};
   }
 
-  /**
-   * Costs of the space's paid placement bonuses for `player`. Subclasses waive a bonus cost
-   * when its effect is unavailable (e.g. temperature already maxed, or no ocean tile left).
-   */
-  protected spaceCostsFor(_player: IPlayer, space: Space): SpaceCosts {
-    return this.spaceCosts(space);
-  }
-
   private effectiveSpaceCosts(player: IPlayer, space: Space, multiplier: number | undefined): SpaceCosts {
-    const costs: SpaceCosts = this.spaceCostsFor(player, space);
+    const costs: SpaceCosts = this.spaceCosts(space);
     if (player.isMarsBot) {
       // MarsBot never collects placement bonuses, so it never pays what they cost either.
       costs.megacredits = 0;
@@ -223,9 +215,7 @@ export abstract class Board {
 
     const aresCosts = AresHandler.computePlacementCosts(player, this, space, subjectToHazardAdjacency);
     costs.megacredits += aresCosts.megacredits;
-    if (aresCosts.tr > 0) {
-      costs.tr.tr = (costs.tr.tr ?? 0) + aresCosts.tr;
-    }
+    costs.tr = TRSource.add(costs.tr, {tr: aresCosts.tr});
     costs.production = aresCosts.production;
     return costs;
   }
@@ -254,9 +244,15 @@ export abstract class Board {
       // Ares adjacency/hazard M€ costs are mandatory and paid before placement bonuses.
       const paidByPlacementBonus = Math.min(placementCosts.megacredits, this.placementMegacredits(player, space));
       plan.cost += additionalCosts.megacredits - paidByPlacementBonus;
-      plan.tr = additionalCosts.tr;
+      plan.tr = TRSource.add(plan.tr, additionalCosts.tr);
 
-      const afford = player.canAfford(plan);
+      // Steel, titanium and the like can pay for a card, but not for the space of its tile.
+      const spacePlan: CanAffordOptions = {
+        cost: plan.cost - (canAffordOptions?.cost ?? 0),
+        tr: plan.tr,
+        reserveUnits: plan.reserveUnits,
+      };
+      const afford = player.canAfford(plan) && player.canAfford(spacePlan);
       if (afford === false) {
         return false;
       }

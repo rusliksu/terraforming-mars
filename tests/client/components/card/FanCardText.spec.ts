@@ -199,12 +199,13 @@ describe('Fan card captions', () => {
   it('uses the same threshold for both Development Manager effects', () => {
     const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.DEVELOPMENT_MANAGER}}});
     const rows = wrapper.findAll('.card-effect-box-row');
-    expect(rows.map((row) => row.get('.card-text-size--M').text())).deep.eq(['2+', '2+']);
-    expect(wrapper.get('.card-content').text()).contains('raise a production at least 2 steps');
-    expect(wrapper.get('.card-content').text()).contains('advance at least 2 steps');
+    expect(rows).to.have.length(1);
+    expect(rows[0].get('.card-text-size--M').text()).eq('2+');
+    expect(wrapper.get('.card-content').text()).contains('raise one production by 2+ steps');
+    expect(wrapper.get('.card-content').text()).contains('advance 2+ steps');
     const rules = compactFanCard(getCardOrThrow(CardName.DEVELOPMENT_MANAGER))?.helpText;
-    expect(rules).contains('increase a production 2 or more steps');
-    expect(rules).contains('advance 2 or more steps on the Delta Project track');
+    expect(rules).contains('increase one type of production by at least two steps');
+    expect(rules).contains('advance at least two steps on the Delta Project track');
     wrapper.unmount();
   });
 

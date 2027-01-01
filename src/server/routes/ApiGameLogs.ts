@@ -36,6 +36,13 @@ export class ApiGameLogs extends Handler {
       if (isPlayerId(id) && !this.isPlayerUser(game.getPlayerById(id), ctx)) {
         throw RouteError.forbidden();
       }
+      const from = ctx.urlParams.numberOrUndefined('from');
+      if (from !== undefined) {
+        const last = ctx.urlParams.numberOrUndefined('last');
+        const cursor = last === undefined ? undefined : {lines: from, timestamp: last};
+        responses.writeJson(res, ctx, this.gameLogs.getLogUpdate(id, game, cursor));
+        return;
+      }
       const generation = searchParams.get('generation');
       const limit = searchParams.get('limit');
       const logs = this.gameLogs.getLogsForGameView(id, game, generation, limit);

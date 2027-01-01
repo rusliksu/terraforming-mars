@@ -203,6 +203,8 @@ function restoreLiveOnlyState(replayed: Game, current: IGame): void {
   replayed.undoCount = current.undoCount;
   for (const replayedPlayer of replayed.players) {
     const currentPlayer = current.getPlayerById(replayedPlayer.id);
+    replayedPlayer.owner = currentPlayer.owner;
+    replayedPlayer.user = currentPlayer.user;
     replayedPlayer.telegramID = currentPlayer.telegramID;
     replayedPlayer.lastNoticeMessageId = currentPlayer.lastNoticeMessageId;
     replayedPlayer.lastTurnNoticeKey = currentPlayer.lastTurnNoticeKey;

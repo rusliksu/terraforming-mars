@@ -1,32 +1,25 @@
 import {expect} from 'chai';
-import {IGame} from '../../../src/server/IGame';
 import {TestPlayer} from '../../TestPlayer';
-import {runAllActions, forceGenerationEnd, churn, formatMessage} from '../../TestingUtils';
+import {churn, formatMessage} from '../../TestingUtils';
 import {testGame} from '../../TestGame';
 import {Clarke} from '../../../src/server/cards/ceos/Clarke';
+import {assertCanOnlyActOncePerGame} from '@tests/ceos/ceoAssertions';
 
 describe('Clarke', () => {
   let card: Clarke;
   let player: TestPlayer;
-  let game: IGame;
 
   beforeEach(() => {
     card = new Clarke();
-    [game, player] = testGame(1);
+    [/* game */, player] = testGame(1);
   });
 
   it('Can only act once per game', () => {
-    expect(card.canAct(player)).is.true;
-
-    card.action(player);
-    runAllActions(game);
-    forceGenerationEnd(game);
-
-    expect(card.isDisabled).is.true;
-    expect(card.canAct(player)).is.false;
+    assertCanOnlyActOncePerGame(card, player);
   });
 
   it('Takes action', () => {
+    const game = player.game;
     game.gameLog.length = 0;
     expect(churn(card.action(player), player)).is.undefined;
     expect(player.production.plants).eq(1);

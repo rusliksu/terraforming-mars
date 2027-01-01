@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {TrackAction, TrackDefinition} from '@/common/automa/AutomaTypes';
+import {Difficulty, TrackAction, TrackDefinition} from '@/common/automa/AutomaTypes';
 import {CardResource} from '@/common/CardResource';
 import {CardType} from '@/common/cards/CardType';
 import {Tag} from '@/common/cards/Tag';
@@ -11,7 +11,7 @@ import {MarsBotTurnResolver} from '@/server/automa/MarsBotTurnResolver';
 import {THARSIS_MARSBOT_BOARD} from '@/server/automa/boards/TharsisMarsBot';
 import {Splice} from '@/server/cards/promo/Splice';
 import {testGame} from '../TestGame';
-import {fakeCard, maxOutOceans, runAllActions, setTemperature} from '../TestingUtils';
+import {fakeCard, maxOutOceans, runAllActions, setTemperature, setVenusScaleLevel} from '../TestingUtils';
 import {recordingMarsBot} from './corps/RecordingMarsBot';
 
 /** The Tharsis tracks without their icons, with `action` on space 1 of the Building track. */
@@ -26,8 +26,8 @@ function tracksWith(action?: TrackAction): ReadonlyArray<TrackDefinition> {
 }
 
 /** A resolver on a bot that records the calls it gets, and the notices for its corp in `notices`. */
-function setup(action?: TrackAction, fields: Partial<IMarsBot> = {}) {
-  const [game, human, botPlayer] = testGame(2);
+function setup(action?: TrackAction, fields: Partial<IMarsBot> = {}, venus: boolean = false) {
+  const [game, human, botPlayer] = testGame(2, {expansions: {venus}});
   const notices: Array<string> = [];
   const {marsBot, calls} = recordingMarsBot({
     game,
@@ -233,4 +233,39 @@ describe('MarsBotTurnResolver', () => {
     expect(positions()).deep.eq([0, 0, 0, 0, 0, 0, 0]);
     expect(calls).is.empty;
   });
+
+  for (const run of [
+    {difficulty: Difficulty.EASY, expected: [1, 0, 0, 0, 0, 0, 0]},
+    {difficulty: Difficulty.NORMAL, expected: [2, 0, 0, 0, 0, 0, 0]},
+    {difficulty: Difficulty.HARD, expected: [2, 0, 0, 0, 0, 0, 0]},
+    {difficulty: Difficulty.BRUTAL, expected: [2, 0, 0, 0, 0, 0, 0]},
+  ] as const) {
+    it('ignores the Advance icon on Easy: ' + JSON.stringify(run), () => {
+      const {resolver, positions} = setup('advance', {difficulty: run.difficulty});
+
+      resolver.advanceTrack(0);
+
+      expect(positions()).deep.eq(run.expected);
+    });
+  }
+
+  for (const run of [
+    {action: 'venus', venus: true, level: 0, intercepted: false, expected: {level: 2, terraformRating: 21, calls: []}},
+    {action: 'venus', venus: true, level: 30, intercepted: false, expected: {level: 30, terraformRating: 20, calls: ['gainMc(5)']}},
+    {action: 'venus', venus: true, level: 0, intercepted: true, expected: {level: 0, terraformRating: 20, calls: []}},
+    {action: 'venus', venus: false, level: 0, intercepted: false, expected: {level: 0, terraformRating: 20, calls: []}},
+    {action: 'floater', venus: true, level: 0, intercepted: false, expected: {level: 0, terraformRating: 20, calls: ['addFloaters(1)']}},
+    {action: 'floater2', venus: true, level: 0, intercepted: false, expected: {level: 0, terraformRating: 20, calls: ['addFloaters(2)']}},
+    {action: 'floater', venus: false, level: 0, intercepted: false, expected: {level: 0, terraformRating: 20, calls: []}},
+  ] as const) {
+    it('raises Venus or gains floaters for the icon of the space reached, only with Venus Next: ' + JSON.stringify(run), () => {
+      const {game, botPlayer, resolver, calls} = setup(run.action, {interceptsParameterRaise: () => run.intercepted}, run.venus);
+      setVenusScaleLevel(game, run.level);
+
+      resolver.advanceTrack(0);
+
+      const actual = {level: game.getVenusScaleLevel(), terraformRating: botPlayer.terraformRating, calls};
+      expect(actual).deep.eq(run.expected);
+    });
+  }
 });

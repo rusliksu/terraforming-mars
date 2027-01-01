@@ -9,9 +9,10 @@ import {BoardName} from '../../src/common/boards/BoardName';
 import {SpaceBonus} from '../../src/common/boards/SpaceBonus';
 import {TileType} from '../../src/common/TileType';
 import {cast, toID} from '../../src/common/utils/utils';
-import {runAllActions} from '../TestingUtils';
+import {runAllActions, testRedsCosts} from '../TestingUtils';
 import {SelectColony} from '../../src/server/inputs/SelectColony';
 import {Space} from '../../src/server/boards/Space';
+import {Europa} from '@/server/colonies/Europa';
 
 describe('TerraCimmeriaBoard', () => {
   it('sanity test', () => {
@@ -121,5 +122,14 @@ describe('TerraCimmeriaBoard', () => {
       runAllActions(game);
       expect(colony.colonies).includes(player.id);
     });
+  });
+
+  it('Colony spaces need M€ for the Reds tax too when only Europa is left', () => {
+    const [game, player] = testGame(2, {boardName: BoardName.TERRA_CIMMERIA, expansions: {colonies: true, turmoil: true}});
+    game.colonies = [new Europa()];
+
+    testRedsCosts(
+      () => game.board.getAvailableSpacesOnLand(player).some((space) => space.bonus.includes(SpaceBonus.COLONY)),
+      player, 5, 3);
   });
 });

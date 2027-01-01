@@ -8,7 +8,6 @@ import {CustomBoardDefinition, PlacementBonusCosts} from '../../common/boards/Cu
 import {addExpansionColonySpaces, colonySpace} from './BoardBuilder';
 import {SpaceBonus} from '../../common/boards/SpaceBonus';
 import {SpaceCosts} from './Board';
-import {IPlayer} from '../IPlayer';
 import * as constants from '../../common/constants';
 
 /**
@@ -70,29 +69,6 @@ export class CustomBoard extends MarsBoard {
     }
     if (space.bonus.includes(SpaceBonus.COLONY)) {
       costs.megacredits += this.colonyBonusCost();
-    }
-    return costs;
-  }
-
-  protected override spaceCostsFor(player: IPlayer, space: Space): SpaceCosts {
-    const costs = super.spaceCostsFor(player, space);
-    if (space.bonus.includes(SpaceBonus.OCEAN) && !player.game.canAddOcean()) {
-      costs.megacredits -= this.oceanBonusCost();
-      const remaining = (costs.tr.oceans ?? 0) - 1;
-      if (remaining > 0) {
-        costs.tr.oceans = remaining;
-      } else {
-        delete costs.tr.oceans;
-      }
-    }
-    if (space.bonus.includes(SpaceBonus.TEMPERATURE) && player.game.getTemperature() >= player.game.max.temperature) {
-      costs.megacredits -= this.temperatureBonusCost();
-      const remaining = (costs.tr.temperature ?? 0) - 1;
-      if (remaining > 0) {
-        costs.tr.temperature = remaining;
-      } else {
-        delete costs.tr.temperature;
-      }
     }
     return costs;
   }

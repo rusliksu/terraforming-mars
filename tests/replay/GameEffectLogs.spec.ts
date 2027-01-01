@@ -38,9 +38,9 @@ describe('Game effect logs across saves', () => {
     expect(replay.view.players[0].terraformRating).to.eq(36);
     expect(replay.view.game.temperature).to.eq(-10);
     expect(replay.logs.slice(logStart).map(formatMessage)).to.deep.eq([
-      'blue gained 9:r:mc: from 3 :i:ocean:',
+      'blue gained 9:r:mc: from 3:g:ocean:',
       'blue paid for the temperature placement bonus at 33 [ -4:r:mc: ]',
-      'blue raised the :i:temperature: 1 step(s)',
+      'blue +1 :g:temp:',
     ]);
   });
 
@@ -72,7 +72,7 @@ describe('Game effect logs across saves', () => {
       expect(replay.view.game.colonies?.[0].colonies).to.deep.eq(Array(priorColonies + 1).fill(player.color));
       expect(replay.logs.slice(logStart).map(formatMessage)).to.deep.eq([
         'blue built a colony on Venus',
-        'blue raised the :i:venus: scale 1 step(s)',
+        'blue +1 :g:venus:',
       ]);
     });
   }

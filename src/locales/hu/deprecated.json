@@ -64,5 +64,17 @@
   "${0} had no events": "${0} nem volt esemény.",
   "${0} has the most ${1} tags and earns 1VP": "${0} rendelkezik a legtöbb ${1} ikonnal és kapott 1 GyP-t.",
   "${0} has the most ${1} tags and earns 2VP": "${0} rendelkezik a legtöbb ${1} ikonnal és kapott 2 GyP-t.",
-  "All unidentified underground resources have been shuffled back into the pile.": "Minden nem azonosított földalatti erőforrás újra lett keverve."
+  "All unidentified underground resources have been shuffled back into the pile.": "Minden nem azonosított földalatti erőforrás újra lett keverve.",
+  "${0} acted as World Government and increased Venus scale": "${0} a Világkormányzat nyomására növelte a Vénusz szintet.",
+  "${0} acted as World Government and placed an ocean": "${0} a Világkormányzat nyomására lehelyezett egy Óceánlapkát.",
+  "${0} acted as World Government and increased oxygen level": "${0} a Világkormányzat nyomására növelte az oxigén szintet.",
+  "${0} acted as World Government and increased temperature": "${0} a Világkormányzat nyomására növelte a hőmérsékletet.",
+  "${0} acted as World Government and raised the mining rate ${1} step(s)": "${0} a Világkormányzat nyomására növelte a Hold bányászati rátát ${1} értékkel.",
+  "${0} raised the mining rate ${1} step(s)": "${0} növelte a Hold bányászati rátát ${1} értékkel.",
+  "${0} acted as World Government and raised the habitat rate ${1} step(s)": "${0} a Világkormányzat nyomására növelte a Hold élőhely rátát ${1} értékkel.",
+  "${0} raised the habitat rate ${1} step(s)": "${0} növelte a Hold élőhely rátát ${1} értékkel.",
+  "${0} acted as World Government and raised the logistic rate ${1} step(s)": "${0} a Világkormányzat nyomására növelte a Hold logisztikai rátát ${1} értékkel.",
+  "${0} raised the logistic rate ${1} step(s)": "${0} növelte a Hold logisztikai rátát ${1} értékkel.",
+  "${0} increased Venus scale ${1} step(s)": "${0} növelte a Vénusz szintet ${1} értékkel.",
+  "${0} raised the Venus scale ${1} step(s)": "${0} növelte a Vénusz szintent ${1} értékkel."
 }

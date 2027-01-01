@@ -46,8 +46,10 @@ import {SpaceBonus} from '../common/boards/SpaceBonus';
 import {TileType, GREENERY_TILES} from '../common/TileType';
 import {Turmoil} from './turmoil/Turmoil';
 import {AutomaGameSetup} from './automa/AutomaGameSetup';
-import {getAutomaMaxGeneration} from '@/common/automa/AutomaTypes';
+import {MarsBot} from './automa/MarsBot';
+import {Difficulty, getAutomaMaxGeneration} from '@/common/automa/AutomaTypes';
 import {GameMode} from '@/common/game/GameMode';
+import {AutomaOptions} from '@/common/game/NewGameConfig';
 import {RandomMAOptionType} from '../common/ma/RandomMAOptionType';
 import {AresHandler} from './ares/AresHandler';
 import {AresData} from '../common/ares/AresData';
@@ -187,6 +189,10 @@ function deserializeGameOptions(d: SerializedGame): GameOptions {
     gameOptions.showVP = showVPFromLegacy(legacyOptions.showOtherPlayersVP);
   }
   delete gameOptions.showOtherPlayersVP;
+  const automa: AutomaOptions | boolean | undefined = serializedOptions.automa;
+  if (automa === undefined || typeof automa === 'boolean') {
+    gameOptions.automa = {enabled: automa === true, difficulty: Difficulty.NORMAL};
+  }
   return gameOptions;
 }
 
@@ -211,6 +217,8 @@ export class Game implements IGame, Logger {
   public readonly playersPlusMarsBot: ReadonlyArray<IPlayer>;
   // The API makes this readonly.
   public playersInGenerationOrder: ReadonlyArray<IPlayer> = [];
+  /** `playersInGenerationOrder`, with MarsBot in its place when the game has one. */
+  public playersPlusMarsBotInGenerationOrder: ReadonlyArray<IPlayer> = [];
 
   // Game-level data
   public lastSaveId: number = 0;
@@ -328,6 +336,8 @@ export class Game implements IGame, Logger {
   public readonly globalParameterTracks: GlobalParameterTracks;
   public readonly standardProjects: ReadonlyArray<IStandardProjectCard>;
 
+  public marsBot: MarsBot | undefined;
+
   private constructor(
     id: GameId,
     name: string,
@@ -358,17 +368,21 @@ export class Game implements IGame, Logger {
     this.temperature = this.parameters.temperature.min;
     this.venusScaleLevel = this.parameters.venus.min;
     this.players = players;
-    if (gameOptions.automa) {
+    if (gameOptions.automa.enabled) {
       this.gameMode = 'automa';
     } else {
       this.gameMode = players.length === 1 ? 'solo' : 'multiplayer';
     }
+    // Set before the active player is looked up, since MarsBot can be the active player.
+    this.marsBotPlayer = marsBotPlayer;
+    this.playersPlusMarsBot = marsBotPlayer === undefined ? players : [...players, marsBotPlayer];
     const playerIds = players.map(toID);
-    if (playerIds.includes(first) === false) {
-      throw new Error('Cannot find first player ' + first + ' in [' + playerIds + ']');
+    const playersPlusMarsBotIds = this.playersPlusMarsBot.map(toID);
+    if (playersPlusMarsBotIds.includes(first) === false) {
+      throw new Error('Cannot find first player ' + first + ' in [' + playersPlusMarsBotIds + ']');
     }
-    if (playerIds.includes(activePlayer) === false) {
-      throw new Error('Cannot find active player ' + activePlayer + ' in [' + playerIds + ']');
+    if (playersPlusMarsBotIds.includes(activePlayer) === false) {
+      throw new Error('Cannot find active player ' + activePlayer + ' in [' + playersPlusMarsBotIds + ']');
     }
     if (new Set(playerIds).size !== players.length) {
       throw new Error('Duplicate player found: [' + playerIds + ']');
@@ -412,8 +426,6 @@ export class Game implements IGame, Logger {
         this.monsInsuranceOwner = player;
       }
     });
-    this.marsBotPlayer = marsBotPlayer;
-    this.playersPlusMarsBot = marsBotPlayer === undefined ? players : [...players, marsBotPlayer];
     this.marsBotPlayer?.setup(this);
 
     this.tags = tags;
@@ -428,9 +440,10 @@ export class Game implements IGame, Logger {
       this.log('First player this generation is ${0}', (b) => b.player(first));
     }
     this.first = first;
-    const e = [...this.players, ...this.players];
+    const e = [...this.playersPlusMarsBot, ...this.playersPlusMarsBot];
     const idx = e.findIndex((p) => p.id === this.first.id);
-    this.playersInGenerationOrder = e.slice(idx, idx + this.players.length);
+    this.playersPlusMarsBotInGenerationOrder = e.slice(idx, idx + this.playersPlusMarsBot.length);
+    this.playersInGenerationOrder = this.playersPlusMarsBotInGenerationOrder.filter((p) => p !== this.marsBotPlayer);
   }
 
   public static newInstance(id: GameId,
@@ -468,7 +481,11 @@ export class Game implements IGame, Logger {
     const projectDeck = new ProjectDeck(gameCards.getProjectCards(), [], rng);
     projectDeck.shuffle();
 
-    const corporationDeck = new CorporationDeck(gameCards.getCorporationCards(), [], rng);
+    let corporationCards = gameCards.getCorporationCards();
+    if (gameOptions.automa.enabled) {
+      corporationCards = AutomaGameSetup.filterCorporationCards(corporationCards);
+    }
+    const corporationDeck = new CorporationDeck(corporationCards, [], rng);
     corporationDeck.shuffle();
 
     const preludeDeck = new PreludeDeck(gameCards.getPreludeCards(), [], rng);
@@ -489,7 +506,7 @@ export class Game implements IGame, Logger {
       }
     }
 
-    if (players.length === 1) {
+    if (players.length === 1 && !gameOptions.automa.enabled) {
       gameOptions.draftVariant = false;
       gameOptions.initialDraftVariant = false;
       gameOptions.initialDraftOneWay = false;
@@ -504,7 +521,7 @@ export class Game implements IGame, Logger {
     const name = engine === undefined ?
       generateGameName(UnseededRandom.INSTANCE) :
       generateGameName(engine.random.create(typeof seedOrRng === 'number' ? seedOrRng : 0));
-    const marsBotPlayer = gameOptions.automa ? AutomaGameSetup.createMarsBotPlayer(id) : undefined;
+    const marsBotPlayer = gameOptions.automa.enabled ? AutomaGameSetup.createMarsBotPlayer(id) : undefined;
     const game = new Game(id, name, players, marsBotPlayer, firstPlayerId, activePlayer, spectatorId, gameOptions, rng, board, projectDeck, corporationDeck, preludeDeck, ceoDeck, Array.from(tags), saveGame, engine);
     game.createdTime = engine === undefined ? new Date() : new Date(engine.clock.now());
     // Assembler (fan): seed the deck with generated cards before anyone is dealt a hand.
@@ -560,7 +577,7 @@ export class Game implements IGame, Logger {
 
     if (players.length === 1) {
       if (marsBotPlayer !== undefined) {
-        AutomaGameSetup.setup(game, marsBotPlayer);
+        game.marsBot = AutomaGameSetup.setup(game, marsBotPlayer);
       } else {
         //  Setup solo player's starting tiles
         GameSetup.setupNeutralPlayer(game);
@@ -771,12 +788,15 @@ export class Game implements IGame, Logger {
     if (this.turmoil !== undefined) {
       result.turmoil = this.turmoil.serialize();
     }
+    if (this.marsBot !== undefined) {
+      result.automaState = this.marsBot.serialize();
+    }
     return result;
   }
 
   // Function to retrieve a player by it's id
   public getPlayerById(id: PlayerId): IPlayer {
-    const player = this.players.find((p) => p.id === id);
+    const player = this.playersPlusMarsBot.find((p) => p.id === id);
     if (player === undefined) {
       throw new Error(`player ${id} does not exist on game ${this.id}`);
     }
@@ -835,7 +855,7 @@ export class Game implements IGame, Logger {
 
     const venusMaxed = this.getVenusScaleLevel() === this.max.venus;
     // Solo games with Venus needs Venus maxed to end the game.
-    if (this.players.length === 1 && this.gameOptions.expansions.venus) {
+    if (this.gameMode === 'solo' && this.gameOptions.expansions.venus) {
       return globalParametersMaxed && venusMaxed;
     }
     // Option "requiresVenusTrackCompletion" also makes maximizing Venus a game-end requirement
@@ -853,7 +873,7 @@ export class Game implements IGame, Logger {
       return testOverride;
     }
     const options = this.gameOptions;
-    if (options.automa) {
+    if (options.automa.enabled) {
       return getAutomaMaxGeneration(options.expansions.prelude);
     }
     let lastGeneration = 14;
@@ -982,6 +1002,7 @@ export class Game implements IGame, Logger {
         beforePlay.gameLog = [];
         for (const p of beforePlay.players) {
           delete p.user;
+          delete p.owner;
           delete p.telegramID;
           delete p.lastNoticeMessageId;
           delete p.lastTurnNoticeKey;
@@ -1041,12 +1062,12 @@ export class Game implements IGame, Logger {
 
   // Public for testing.
   public incrementFirstPlayer(): void {
-    let firstIndex = this.players.map(toID).indexOf(this.first.id);
+    let firstIndex = this.playersPlusMarsBot.map(toID).indexOf(this.first.id);
     if (firstIndex === -1) {
       throw new Error('Didn\'t find player');
     }
-    firstIndex = (firstIndex + 1) % this.players.length;
-    const first = this.players[firstIndex];
+    firstIndex = (firstIndex + 1) % this.playersPlusMarsBot.length;
+    const first = this.playersPlusMarsBot[firstIndex];
     this.setFirstPlayer(first);
   }
 
@@ -1093,6 +1114,7 @@ export class Game implements IGame, Logger {
     if (this.additionalResearch === undefined) {
       this.save();
     }
+    this.marsBot?.hooks.handleResearchPhase();
     this.players.forEach((player) => {
       player.runResearchPhase();
     });
@@ -1130,7 +1152,7 @@ export class Game implements IGame, Logger {
       // Solo games continue until the designated generation end even if Mars is already terraformed
       return this.generation === this.lastSoloGeneration();
     }
-    return this.marsIsTerraformed();
+    return this.marsBot?.hooks.isGameOver() ?? this.marsIsTerraformed();
   }
 
   public async finishAfterSurrender(): Promise<boolean> {
@@ -1225,6 +1247,7 @@ export class Game implements IGame, Logger {
     this.players.forEach((player) => {
       player.victoryPointsByGeneration.push(player.getVictoryPoints().total);
     });
+    this.marsBot?.hooks.updateVPForGeneration();
   }
 
   private updateGlobalsForTheGeneration(): void {
@@ -1267,6 +1290,14 @@ export class Game implements IGame, Logger {
       }
     }
     this.log('Generation ${0}', (b) => b.forNewGeneration().number(this.generation));
+
+    const marsBot = this.marsBot;
+    if (marsBot?.isInstantWin()) {
+      this.log('${0} wins! (Generation limit reached)', (b) => b.player(marsBot.player));
+      this.gotoEndGame();
+      return;
+    }
+
     this.setNextFirstPlayer();
 
     this.players.forEach((player) => {
@@ -1337,7 +1368,6 @@ export class Game implements IGame, Logger {
           .annotate(GlobalParameter.TEMPERATURE)
           .andThen(() => {
             this.increaseTemperature(player, 1);
-            this.log('${0} acted as World Government and increased :i:temperature:', (b) => b.player(player));
             return undefined;
           }),
       );
@@ -1348,7 +1378,6 @@ export class Game implements IGame, Logger {
           .annotate(GlobalParameter.OXYGEN)
           .andThen(() => {
             this.increaseOxygenLevel(player, 1);
-            this.log('${0} acted as World Government and increased :i:oxygen: level', (b) => b.player(player));
             return undefined;
           }),
       );
@@ -1359,7 +1388,6 @@ export class Game implements IGame, Logger {
           .annotate(GlobalParameter.OCEANS)
           .andThen((space) => {
             this.addOcean(player, space);
-            this.log('${0} acted as World Government and placed an :i:ocean:', (b) => b.player(player));
             return undefined;
           }),
       );
@@ -1368,7 +1396,6 @@ export class Game implements IGame, Logger {
       orOptions.options.push(
         new SelectOption('Increase Venus scale', 'Increase').andThen(() => {
           this.increaseVenusScaleLevel(player, 1);
-          this.log('${0} acted as World Government and increased :i:venus: scale', (b) => b.player(player));
           return undefined;
         }),
       );
@@ -1383,7 +1410,7 @@ export class Game implements IGame, Logger {
             'Remove an unprotected hazard',
             unprotectedHazardSpaces).andThen((space) => {
             space.tile = undefined;
-            this.log('${0} acted as World Government and removed a hazard tile', (b) => b.player(player));
+            this.log('${0} (as World Government) removed a hazard tile', (b) => b.player(player));
             return undefined;
           }),
         );
@@ -1424,7 +1451,8 @@ export class Game implements IGame, Logger {
   }
 
   public worldGovernmentTerraforming(): void {
-    const player = this.first;
+    // Not `first`, since that can be MarsBot.
+    const player = this.playersInGenerationOrder[0];
     const input = this.worldGovernmentTerraformingInput(player);
     player.setWaitingFor(input, () => {
       this.finishSolarPhase();
@@ -1445,7 +1473,7 @@ export class Game implements IGame, Logger {
   }
 
   private allPlayersHavePassed(): boolean {
-    for (const player of this.players) {
+    for (const player of this.playersPlusMarsBot) {
       if (!this.hasPassedThisActionPhase(player)) {
         return false;
       }
@@ -1507,24 +1535,24 @@ export class Game implements IGame, Logger {
   }
 
   public getPlayerBefore(player: IPlayer): IPlayer {
-    const playerIndex = this.players.indexOf(player);
+    const playerIndex = this.playersPlusMarsBot.indexOf(player);
     if (playerIndex === -1) {
       throw new Error(`Player ${player.id} not in game ${this.id}`);
     }
 
     // Go to the end of the array if stand at the start
-    return this.players[(playerIndex === 0) ? this.players.length - 1 : playerIndex - 1];
+    return this.playersPlusMarsBot[(playerIndex === 0) ? this.playersPlusMarsBot.length - 1 : playerIndex - 1];
   }
 
   public getPlayerAfter(player: IPlayer): IPlayer {
-    const playerIndex = this.players.indexOf(player);
+    const playerIndex = this.playersPlusMarsBot.indexOf(player);
 
     if (playerIndex === -1) {
       throw new Error(`Player ${player.id} not in game ${this.id}`);
     }
 
     // Go to the beginning of the array if we reached the end
-    return this.players[(playerIndex + 1 >= this.players.length) ? 0 : playerIndex + 1];
+    return this.playersPlusMarsBot[(playerIndex + 1 >= this.playersPlusMarsBot.length) ? 0 : playerIndex + 1];
   }
 
   public playerIsFinishedTakingActions(): void {
@@ -1654,10 +1682,16 @@ export class Game implements IGame, Logger {
    * If nobody can add a greenery, end the game.
    */
   public /* for testing */ takeNextFinalGreeneryAction(): void {
-    for (const player of this.playersInGenerationOrder) {
+    for (const player of this.playersPlusMarsBotInGenerationOrder) {
       if (this.donePlayers.has(player.id)) {
         continue;
       }
+
+      if (this.marsBot?.player === player) {
+        this.marsBot.hooks.handleFinalGreenery();
+        return;
+      }
+
       // You many not place greeneries in solo mode unless you have already won the game
       // (e.g. completed global parameters, reached TR63.)
       if (this.gameMode === 'solo' && !this.isSoloModeWin()) {
@@ -1713,6 +1747,9 @@ export class Game implements IGame, Logger {
     player.actionsTakenThisGame++;
     player.actionsTakenThisRound = 0;
 
+    if (this.marsBot?.hooks.handleStartActions(player)) {
+      return;
+    }
     // Turmoil More Parties Bureaucrats P2: this is the one place in the codebase that fires
     // exactly once per player turn (not once per action, and not re-entered by the various
     // deferred-action/prelude/CEO loops inside Player.takeAction) -- see TurmoilHandler.
@@ -1794,6 +1831,15 @@ export class Game implements IGame, Logger {
     }
   }
 
+  /* Logs a global parameter increase, attributed to World Government during the solar phase. */
+  private logGlobalParameterIncrease(player: IPlayer, steps: number, icon: string): void {
+    if (this.phase === Phase.SOLAR) {
+      this.log('${0} (as World Government) +${1} ' + icon, (b) => b.player(player).number(steps));
+    } else {
+      this.log('${0} +${1} ' + icon, (b) => b.player(player).number(steps));
+    }
+  }
+
   public increaseOxygenLevel(player: IPlayer, increments: -2 | -1 | 1 | 2): void {
     const {min, step} = this.parameters.oxygen;
     if (this.oxygenLevel >= this.max.oxygen) {
@@ -1811,6 +1857,7 @@ export class Game implements IGame, Logger {
     const steps = Math.min(increments, (this.max.oxygen - this.oxygenLevel) / step);
     this.triggerForAllCards((owner, card) => card.onGlobalParameterIncreaseByAnyPlayer?.(owner, player, GlobalParameter.OXYGEN, steps));
     const newOxygenLevel = this.oxygenLevel + steps * step;
+    this.logGlobalParameterIncrease(player, steps, ':g:oxygen:');
 
     if (this.phase !== Phase.SOLAR) {
       TurmoilHandler.onGlobalParameterIncrease(player, GlobalParameter.OXYGEN, steps);
@@ -1822,10 +1869,6 @@ export class Game implements IGame, Logger {
 
     this.oxygenLevel = newOxygenLevel;
     this.recordReplayGlobalEffect(player, GlobalParameter.OXYGEN, steps);
-
-    if (steps > 0 && this.phase !== Phase.SOLAR) {
-      LogHelper.logOxygenIncrease(player, steps);
-    }
 
     AresHandler.ifAres(this, (aresData) => {
       AresHandler.onOxygenChange(this, aresData);
@@ -1853,6 +1896,7 @@ export class Game implements IGame, Logger {
     const steps = Math.min(increments, this.venusTrackStepsBetween(this.venusScaleLevel, this.max.venus));
     this.triggerForAllCards((owner, card) => card.onGlobalParameterIncreaseByAnyPlayer?.(owner, player, GlobalParameter.VENUS, steps));
     const newValue = this.venusLevelAfterTrackSteps(this.venusScaleLevel, steps);
+    this.logGlobalParameterIncrease(player, steps, ':g:venus:');
 
     this.grantParameterTrackBonuses(player, 'venus', this.venusScaleLevel, newValue);
 
@@ -1894,11 +1938,6 @@ export class Game implements IGame, Logger {
     this.venusScaleLevel = newValue;
     this.recordReplayGlobalEffect(player, GlobalParameter.VENUS, steps);
 
-    // Every Venus raise shows the amount in the game log; callers no longer have to.
-    if (steps > 0 && this.phase !== Phase.SOLAR) {
-      LogHelper.logVenusIncrease(player, steps);
-    }
-
     return steps;
   }
 
@@ -1922,6 +1961,9 @@ export class Game implements IGame, Logger {
     const steps = Math.min(increments, (this.max.temperature - this.temperature) / step);
     this.triggerForAllCards((owner, card) => card.onGlobalParameterIncreaseByAnyPlayer?.(owner, player, GlobalParameter.TEMPERATURE, steps));
     const newTemperature = this.temperature + steps * step;
+    if (options?.log !== false) {
+      this.logGlobalParameterIncrease(player, steps, ':g:temp:');
+    }
 
     if (this.phase !== Phase.SOLAR) {
       for (const card of player.playedCards) {
@@ -1936,10 +1978,6 @@ export class Game implements IGame, Logger {
 
     this.temperature = newTemperature;
     this.recordReplayGlobalEffect(player, GlobalParameter.TEMPERATURE, steps);
-
-    if (steps > 0 && this.phase !== Phase.SOLAR && options?.log !== false) {
-      LogHelper.logTemperatureIncrease(player, steps);
-    }
 
     AresHandler.ifAres(this, (aresData) => {
       AresHandler.onTemperatureChange(this, aresData);
@@ -2002,7 +2040,7 @@ export class Game implements IGame, Logger {
     this.simpleAddTile(player, space, tile, options);
 
     // Part 5. Collect the bonuses
-    if (this.phase !== Phase.SOLAR) {
+    if (this.phase !== Phase.SOLAR && !player.isMarsBot) {
       if (options?.placementBonuses !== false) {
         this.grantPlacementBonuses(player, space, coveringExistingTile);
       }
@@ -2017,7 +2055,7 @@ export class Game implements IGame, Logger {
         const [inside, outside] = partition(spaces, ((space) => space.spaceType === SpaceType.DEFLECTION_ZONE));
         player.withinDeflectionZone = inside.length > 0 && outside.length === 0;
       }
-    } else {
+    } else if (this.phase === Phase.SOLAR) {
       // This still applies during the solar phase, but only rewards the
       // bonus for tile owners.
       AresHandler.ifAres(this, () => {
@@ -2044,6 +2082,9 @@ export class Game implements IGame, Logger {
     }
 
     this.triggerForAllCards((p, c) => c.onTilePlaced?.(p, player, space, BoardType.MARS));
+    if (this.marsBot?.player === player) {
+      this.marsBot.hooks.handleTilePlaced(space);
+    }
 
     if (initialTileType !== undefined) {
       AresHandler.ifAres(this, () => {
@@ -2072,7 +2113,7 @@ export class Game implements IGame, Logger {
     const oceanAdjacencyBonus = adjacentOceanCount * player.oceanBonus;
     if (oceanAdjacencyBonus > 0) {
       player.stock.add(Resource.MEGACREDITS, oceanAdjacencyBonus);
-      this.log('${0} gained ${1}:r:mc: from ${2} :i:ocean:', (b) => b.player(player).number(oceanAdjacencyBonus).number(adjacentOceanCount));
+      this.log('${0} gained ${1}:r:mc: from ${2}:g:ocean:', (b) => b.player(player).number(oceanAdjacencyBonus).number(adjacentOceanCount));
     }
   }
 
@@ -2156,36 +2197,36 @@ export class Game implements IGame, Logger {
       break;
     case SpaceBonus.OCEAN:
       // Hellas special requirements ocean tile
-      if (this.canAddOcean()) {
-        const oceanCost = this.gameOptions.customBoard?.placementBonusCosts?.ocean ?? constants.HELLAS_BONUS_OCEAN_COST;
-        const title = 'Select how to pay for placement bonus ocean';
-        if (player.canAfford(oceanCost)) {
+      const oceanCost = this.gameOptions.customBoard?.placementBonusCosts?.ocean ?? constants.HELLAS_BONUS_OCEAN_COST;
+      const title = 'Select how to pay for placement bonus ocean';
+      if (!this.canAddOcean()) {
+        this.defer(new SelectPaymentDeferred(player, oceanCost, {title}));
+      } else if (player.canAfford(oceanCost)) {
+        this.defer(new SelectPaymentDeferred(player, oceanCost, {title}))
+          .andThen(() => {
+            this.defer(new PlaceOceanTile(player, {title: 'Select space for ocean from placement bonus'}));
+            return undefined;
+          });
+      } else {
+        // The Hellas south-pole fee is a placement effect, so the bonus ocean's
+        // adjacency income may fund it. Choose an ocean space that covers the fee,
+        // place it first, then charge the fee.
+        const redsTax = PartyHooks.reds01PolicyInEffect(player) ? constants.REDS_RULING_POLICY_COST : 0;
+        const initialOceanBonus = space === undefined ? 0 : this.board.getAdjacentSpaces(space).filter(Board.isOceanSpace).length * player.oceanBonus;
+        const affordableSpaces = this.board.getAvailableSpacesForOcean(player).filter((oceanSpace) =>
+          player.megaCredits + initialOceanBonus + this.board.megacreditsFromOceanPlacement(player, oceanSpace) >= oceanCost + redsTax);
+        if (affordableSpaces.length > 0) {
+          this.defer(new PlaceOceanTile(player, {spaces: affordableSpaces, title: 'Select space for ocean from placement bonus'}))
+            .andThen(() => {
+              this.defer(new SelectPaymentDeferred(player, oceanCost, {title}));
+              return undefined;
+            });
+        } else {
           this.defer(new SelectPaymentDeferred(player, oceanCost, {title}))
             .andThen(() => {
               this.defer(new PlaceOceanTile(player, {title: 'Select space for ocean from placement bonus'}));
               return undefined;
             });
-        } else {
-          // The Hellas south-pole fee is a placement effect, so the bonus ocean's
-          // adjacency income may fund it. Choose an ocean space that covers the fee,
-          // place it first, then charge the fee.
-          const redsTax = PartyHooks.reds01PolicyInEffect(player) ? constants.REDS_RULING_POLICY_COST : 0;
-          const initialOceanBonus = space === undefined ? 0 : this.board.getAdjacentSpaces(space).filter(Board.isOceanSpace).length * player.oceanBonus;
-          const affordableSpaces = this.board.getAvailableSpacesForOcean(player).filter((oceanSpace) =>
-            player.megaCredits + initialOceanBonus + this.board.megacreditsFromOceanPlacement(player, oceanSpace) >= oceanCost + redsTax);
-          if (affordableSpaces.length > 0) {
-            this.defer(new PlaceOceanTile(player, {spaces: affordableSpaces, title: 'Select space for ocean from placement bonus'}))
-              .andThen(() => {
-                this.defer(new SelectPaymentDeferred(player, oceanCost, {title}));
-                return undefined;
-              });
-          } else {
-            this.defer(new SelectPaymentDeferred(player, oceanCost, {title}))
-              .andThen(() => {
-                this.defer(new PlaceOceanTile(player, {title: 'Select space for ocean from placement bonus'}));
-                return undefined;
-              });
-          }
         }
       }
       break;
@@ -2205,23 +2246,21 @@ export class Game implements IGame, Logger {
       this.defer(new AddResourcesToCard(player, CardResource.SCIENCE, {count: count}));
       break;
     case SpaceBonus.TEMPERATURE:
-      if (this.getTemperature() < this.max.temperature) {
-        this.defer(new SelectPaymentDeferred(
-          player,
-          this.gameOptions.customBoard?.placementBonusCosts?.temperature ?? constants.VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST,
-          {title: 'Select how to pay for placement bonus temperature'}))
-          .andThen((payment) => {
-            if (paymentTotal(payment) > 0) {
-              const paid = Payment.toLogString(payment);
-              if (space === undefined) {
-                this.log('${0} paid for the temperature placement bonus [ ${1} ]', (b) => b.player(player).markdown(paid));
-              } else {
-                this.log('${0} paid for the temperature placement bonus at ${1} [ ${2} ]', (b) => b.player(player).space(space).markdown(paid));
-              }
+      this.defer(new SelectPaymentDeferred(
+        player,
+        this.gameOptions.customBoard?.placementBonusCosts?.temperature ?? constants.VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST,
+        {title: 'Select how to pay for placement bonus temperature'}))
+        .andThen((payment) => {
+          if (paymentTotal(payment) > 0) {
+            const paid = Payment.toLogString(payment);
+            if (space === undefined) {
+              this.log('${0} paid for the temperature placement bonus [ ${1} ]', (b) => b.player(player).markdown(paid));
+            } else {
+              this.log('${0} paid for the temperature placement bonus at ${1} [ ${2} ]', (b) => b.player(player).space(space).markdown(paid));
             }
-            return this.increaseTemperature(player, 1);
-          });
-      }
+          }
+          return this.increaseTemperature(player, 1);
+        });
       break;
     case SpaceBonus.ENERGY:
       player.stock.add(Resource.ENERGY, count, {log: true});
@@ -2524,8 +2563,8 @@ export class Game implements IGame, Logger {
     const gameOptions = deserializeGameOptions(d);
 
     const players = d.players.map((element) => Player.deserialize(element, {restoreTimerClock: !options.viewOnly}));
-    // MarsBot isn't serialized with the players, so it is recreated from the game id.
-    const marsBotPlayer = gameOptions.automa ? AutomaGameSetup.createMarsBotPlayer(d.id) : undefined;
+    const marsBotPlayer = d.automaState === undefined ? undefined :
+      Player.deserialize(d.automaState.player, {restoreTimerClock: !options.viewOnly});
     const board = GameSetup.deserializeBoard(marsBotPlayer === undefined ? players : [...players, marsBotPlayer], gameOptions, d);
 
     let rng: GameRandom;
@@ -2633,6 +2672,9 @@ export class Game implements IGame, Logger {
     game.aiDecisionCount = d.aiDecisionCount ?? 0;
     game.temperature = d.temperature;
     game.venusScaleLevel = d.venusScaleLevel;
+    if (d.automaState !== undefined) {
+      game.marsBot = AutomaGameSetup.deserialize(d.automaState, game);
+    }
     game.activePlayer = game.getPlayerById(d.activePlayer);
     game.draftRound = d.draftRound;
     game.initialDraftIteration = d.initialDraftIteration;

@@ -9,8 +9,8 @@
           <div class="create-game-page-container">
             <div class="create-game-page-column">
               <h4 v-i18n>№ of Players</h4>
-              <div v-for="pCount in [1,2,3,4,5,6]" :key="pCount">
-                <input type="radio" :value="pCount" name="playersCount" v-model="playersCount" :id="pCount+'-radio'">
+              <div v-for="pCount in PLAYERS_CHOICES" :key="pCount">
+                <input type="radio" :value="pCount" name="playersCount" v-model="playersChoice" :id="pCount+'-radio'">
                 <label :for="pCount+'-radio'">
                   {{ getPlayersCountText(pCount) }}
                 </label>
@@ -529,7 +529,7 @@
               </div>
             </div>
 
-            <div class="create-game-page-column" v-if="playersCount > 1">
+            <div class="create-game-page-column" v-if="playersCount > 1 || automa">
               <h4 v-i18n>Multiplayer Options</h4>
 
               <div class="create-game-page-column-row">
@@ -924,7 +924,7 @@ import {ColonyName} from '@/common/colonies/ColonyName';
 import {COMMUNITY_COLONY_NAMES, OFFICIAL_COLONY_NAMES, PATHFINDERS_COLONY_NAMES} from '@/common/colonies/AllColonies';
 import CardsFilter from '@/client/components/create/CardsFilter.vue';
 import AppButton from '@/client/components/common/AppButton.vue';
-import {playerColorClass} from '@/common/utils/utils';
+import {objectKeys, playerColorClass} from '@/common/utils/utils';
 import GoalButton from '@/client/components/create/goals/GoalButton.vue';
 import {toGameOptions} from '@/client/components/create/goals/conversions';
 import {GameId, JSONObject} from '@/common/Types';
@@ -955,6 +955,7 @@ import {validateNewGameConfig, validationDetails, ValidationErrors} from '@/comm
 import ValidationErrorsPopup from './ValidationErrorsPopup.vue';
 import {ProfileResponse, ProfileUser} from '@/common/app/ProfileResponse';
 import {LoginProvider} from '@/common/app/LoginProvider';
+import {Difficulty} from '@/common/automa/AutomaTypes';
 
 const PROFILE_TELEGRAM_IDS_KEY = 'tm_player_profile_telegram_ids';
 const lastGameStorage = new CreateGameSettingsStorage();
@@ -1046,6 +1047,10 @@ type ApplySettingsOptions = JSONProcessorOptions & {
 
 const OFFICIAL_EXPANSIONS: ReadonlyArray<Expansion> = ['corpera', 'promo', 'venus', 'colonies', 'prelude', 'prelude2', 'turmoil'];
 
+/** The number of players, or `automa` for one player against MarsBot. */
+type PlayersChoice = number | 'automa';
+const PLAYERS_CHOICES: ReadonlyArray<PlayersChoice> = [1, 'automa', 2, 3, 4, 5, 6];
+
 export default defineComponent({
   name: 'CreateGameForm',
   setup() {
@@ -1125,6 +1130,9 @@ export default defineComponent({
       this.handleExpansionChanged('corpera', value);
     },
     'expansions.venus': function(value: boolean) {
+      if (value === false) {
+        this.altVenusBoard = false;
+      }
       this.handleExpansionChanged('venus', value);
     },
     'expansions.colonies': function(value: boolean) {
@@ -1250,6 +1258,9 @@ export default defineComponent({
         this.preludeDraftVariant = true;
       }
       this.handleExpansionChanged('prelude', value);
+      if (value === false) {
+        this.twoCorpsVariant = false;
+      }
     },
     'expansions.prelude2': function(value: boolean) {
       if (value === true && this.preludeToggled === false && this.uploading === false) {
@@ -1485,7 +1496,7 @@ export default defineComponent({
         requiresMoonTrackCompletion: this.requiresMoonTrackCompletion,
         moonStandardProjectVariant: this.moonStandardProjectVariant,
         moonStandardProjectVariant1: this.moonStandardProjectVariant1,
-        altVenusBoard: this.altVenusBoard,
+        altVenusBoard: this.expansions.venus && this.altVenusBoard,
         // Not sanitized, so validation can catch negative values.
         escapeVelocity: this.escapeVelocityMode ? {
           thresholdMinutes: this.escapeVelocityThreshold,
@@ -1493,9 +1504,13 @@ export default defineComponent({
           penaltyPeriodMinutes: this.escapeVelocityPeriod,
           penaltyVPPerPeriod: this.escapeVelocityPenalty,
         } : undefined,
-        twoCorpsVariant: this.twoCorpsVariant,
+        twoCorpsVariant: this.expansions.prelude && this.twoCorpsVariant,
         startingCeos: this.startingCeos,
         startingPreludes: this.startingPreludes,
+        automa: {
+          enabled: this.automa && this.playersCount === 1,
+          difficulty: Difficulty.NORMAL,
+        },
         experiment: {...this.experiment},
       };
     },
@@ -1513,7 +1528,7 @@ export default defineComponent({
       return Object.values(this.validationErrors).some((value) => Array.isArray(value) ? value.length > 0 : Boolean(value));
     },
     hasBlockingValidationErrors(): boolean {
-      return (Object.keys(validationDetails) as Array<keyof ValidationErrors>).some((key) => {
+      return objectKeys(validationDetails).some((key) => {
         const value = this.validationErrors[key];
         return validationDetails[key].blocking && (Array.isArray(value) ? value.length > 0 : Boolean(value));
       });
@@ -1537,6 +1552,24 @@ export default defineComponent({
     },
     DEFAULT_PLAYER_COLORS(): typeof DEFAULT_PLAYER_COLORS {
       return DEFAULT_PLAYER_COLORS;
+    },
+    PLAYERS_CHOICES(): typeof PLAYERS_CHOICES {
+      return PLAYERS_CHOICES;
+    },
+    playersChoice: {
+      get(): PlayersChoice {
+        return this.automa && this.playersCount === 1 ? 'automa' : this.playersCount;
+      },
+      set(choice: PlayersChoice) {
+        this.automa = choice === 'automa';
+        this.playersCount = choice === 'automa' ? 1 : choice;
+        if (this.automa) {
+          this.draftVariant = false;
+          this.initialDraft = false;
+          this.soloTR = false;
+        }
+        this.syncSolarPhaseOptionToPlayerCount();
+      },
     },
     board: {
       get(): BoardName | RandomBoardOption {
@@ -2071,7 +2104,7 @@ export default defineComponent({
       this.promoteAutomaticPlayerColors();
     },
     getDefaultSolarPhaseOption(playersCount?: number): boolean {
-      return (playersCount ?? this.playersCount) <= 3;
+      return !this.automa && (playersCount ?? this.playersCount) <= 3;
     },
     syncSolarPhaseOptionToPlayerCount(playersCount?: number) {
       this.solarPhaseOption = this.getDefaultSolarPhaseOption(playersCount);
@@ -2651,9 +2684,12 @@ export default defineComponent({
     isBeginnerToggleEnabled(): Boolean {
       return !(this.initialDraft || this.expansions.prelude || this.expansions.venus || this.expansions.colonies || this.expansions.turmoil);
     },
-    getPlayersCountText(count: number): string {
+    getPlayersCountText(count: PlayersChoice): string {
       if (count === 1) {
         return translateText('Solo');
+      }
+      if (count === 'automa') {
+        return translateText('Automa');
       }
       return count.toString();
     },
@@ -2863,7 +2899,7 @@ export default defineComponent({
       const soloTR = this.soloTR;
       const randomFirstPlayer = this.randomFirstPlayer;
       const requiresVenusTrackCompletion = this.requiresVenusTrackCompletion;
-      const twoCorpsVariant = this.twoCorpsVariant;
+      const twoCorpsVariant = this.expansions.prelude && this.twoCorpsVariant;
       const customCeos = this.customCeos;
       const startingCeos = this.startingCeos;
       const startingPreludes = this.startingPreludes;
@@ -2947,7 +2983,7 @@ export default defineComponent({
         requiresMoonTrackCompletion: this.requiresMoonTrackCompletion,
         moonStandardProjectVariant: this.moonStandardProjectVariant,
         moonStandardProjectVariant1: this.moonStandardProjectVariant1,
-        altVenusBoard: this.altVenusBoard,
+        altVenusBoard: this.expansions.venus && this.altVenusBoard,
         escapeVelocity: this.escapeVelocityMode ?
           sanitizeEscapeVelocityOptions({
             thresholdMinutes: this.escapeVelocityThreshold,
@@ -2958,6 +2994,7 @@ export default defineComponent({
         twoCorpsVariant,
         startingCeos,
         startingPreludes,
+        automa: this.newGameConfig.automa,
         experiment: {...this.experiment},
       };
       return JSON.stringify(dataToSend, undefined, 4);

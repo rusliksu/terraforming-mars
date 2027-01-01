@@ -13,6 +13,7 @@ import {testGame} from '@tests/TestGame';
 import {statusCode} from '@/common/http/statusCode';
 import {cardsFromJSON} from '@/server/createCard';
 import {keep, LogType} from '@/server/deferredActions/ChooseCards';
+import {LogMessage} from '@/common/logs/LogMessage';
 use(chaiAsPromised);
 
 describe('ApiGameLogs', () => {
@@ -98,11 +99,21 @@ describe('ApiGameLogs', () => {
       {type: LogMessageDataType.MARKDOWN, value: '12:r:mc:'},
     ]);
 
+    res = new MockResponse();
+    scaffolding.url = '/api/game/logs?id=' + buyer.id + '&from=0';
+    await scaffolding.get(ApiGameLogs.INSTANCE, res);
+    expect(JSON.parse(res.content).messages).deep.eq([previous, purchase]);
+
     for (const id of [other.id, game.spectatorId]) {
       res = new MockResponse();
       scaffolding.url = '/api/game/logs?id=' + id + '&generation=1';
       await scaffolding.get(ApiGameLogs.INSTANCE, res);
       expect(JSON.parse(res.content)).deep.eq(JSON.parse(stored).slice(0, 2));
+
+      res = new MockResponse();
+      scaffolding.url = '/api/game/logs?id=' + id + '&from=0';
+      await scaffolding.get(ApiGameLogs.INSTANCE, res);
+      expect(JSON.parse(res.content).messages).deep.eq(JSON.parse(stored).slice(0, 2));
     }
     expect(JSON.stringify(game.gameLog)).eq(stored);
   });
@@ -431,12 +442,99 @@ describe('ApiGameLogs', () => {
     const player = TestPlayer.BLACK.newPlayer();
     const game = Game.newInstance('game-id', [player], player.id, 'spectatorid', {experiment: {auth: true}});
     await scaffolding.ctx.gameLoader.add(game);
-    player.user = 'discord:111';
+    player.owner = 'discord:111';
     scaffolding.ctx.requireLoginEnabled = true;
     scaffolding.ctx.user = {id: 'discord:222', provider: 'discord', name: 'bob'};
 
     scaffolding.url = '/api/game/logs?id=' + player.id;
     await scaffolding.get(ApiGameLogs.INSTANCE, res);
     expect(res.statusCode).eq(statusCode.forbidden);
+  });
+
+  // Each run starts with a client that has lines a, b and c, with timestamps 1, 2 and 3.
+  for (const run of [
+    {
+      description: 'first request',
+      query: 'from=0',
+      log: [['a', 1], ['b', 2], ['c', 3]],
+      expected: {from: 0, messages: ['a', 'b', 'c'], cursor: {lines: 3, timestamp: 3}},
+    },
+    {
+      description: 'empty log',
+      query: 'from=0',
+      log: [],
+      expected: {from: 0, messages: [], cursor: undefined},
+    },
+    {
+      description: 'nothing new',
+      query: 'from=3&last=3',
+      log: [['a', 1], ['b', 2], ['c', 3]],
+      expected: {from: 3, messages: [], cursor: {lines: 3, timestamp: 3}},
+    },
+    {
+      description: 'new lines',
+      query: 'from=3&last=3',
+      log: [['a', 1], ['b', 2], ['c', 3], ['d', 4], ['e', 5]],
+      expected: {from: 3, messages: ['d', 'e'], cursor: {lines: 5, timestamp: 5}},
+    },
+    {
+      description: 'undo',
+      query: 'from=3&last=3',
+      log: [['a', 1], ['b', 2]],
+      expected: {from: 0, messages: ['a', 'b'], cursor: {lines: 2, timestamp: 2}},
+    },
+    {
+      description: 'undo, then the same number of lines',
+      query: 'from=3&last=3',
+      log: [['a', 1], ['b', 2], ['x', 6]],
+      expected: {from: 0, messages: ['a', 'b', 'x'], cursor: {lines: 3, timestamp: 6}},
+    },
+    {
+      description: 'undo, then more lines',
+      query: 'from=3&last=3',
+      log: [['a', 1], ['b', 2], ['x', 6], ['y', 7]],
+      expected: {from: 0, messages: ['a', 'b', 'x', 'y'], cursor: {lines: 4, timestamp: 7}},
+    },
+    {
+      description: 'missing last',
+      query: 'from=3',
+      log: [['a', 1], ['b', 2], ['c', 3]],
+      expected: {from: 0, messages: ['a', 'b', 'c'], cursor: {lines: 3, timestamp: 3}},
+    },
+  ] as const) {
+    it('pulls a log update: ' + run.description, async () => {
+      const [game, player] = testGame(1);
+      await scaffolding.ctx.gameLoader.add(game);
+      game.gameLog.length = 0;
+      for (const [message, timestamp] of run.log) {
+        game.log(message);
+        game.gameLog[game.gameLog.length - 1].timestamp = timestamp;
+      }
+
+      scaffolding.url = `/api/game/logs?id=${player.id}&${run.query}`;
+      await scaffolding.get(ApiGameLogs.INSTANCE, res);
+      const update = JSON.parse(res.content);
+
+      expect(update.from).eq(run.expected.from);
+      expect(update.messages.map((message: LogMessage) => message.message)).deep.eq(run.expected.messages);
+      expect(update.cursor).deep.eq(run.expected.cursor);
+    });
+  }
+
+  it('counts but omits private lines for other players in a log update', async () => {
+    const [game, player, player2] = testGame(2);
+    await scaffolding.ctx.gameLoader.add(game);
+    game.gameLog.length = 0;
+    game.log('Everyone sees this.');
+    game.log('Only player 2 sees this.', (_b) => {}, {reservedFor: player2});
+    game.gameLog[1].timestamp = 1234;
+
+    scaffolding.url = '/api/game/logs?id=' + player.id + '&from=0';
+    await scaffolding.get(ApiGameLogs.INSTANCE, res);
+    const update = JSON.parse(res.content);
+
+    expect(update.messages).has.length(1);
+    expect(update.messages[0].message).eq('Everyone sees this.');
+    expect(update.cursor).deep.eq({lines: 2, timestamp: 1234});
   });
 });

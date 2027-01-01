@@ -367,10 +367,7 @@ export const fanCardCaptions: Partial<Record<GameModule, Partial<Record<CardName
   deltaProject: {
     [CardName.DELTA_SURGE]: {effect: 'Effect: When moving several steps on the Delta track, take each step’s reward. The 2 VP step is exempt.'},
     [CardName.DEVELOPMENT_MANAGER]: {
-      notes: {
-        'Effect: Each time you increase a production 2 or more steps, gain 2 M€.': 'Effect: Gain 2 M€ when you raise a production at least 2 steps at once.',
-        'Effect: Each time you advance 2 or more steps on the Delta Project track, gain 2 M€.': 'Effect: Gain 2 M€ when you advance at least 2 steps at once on the Delta track.',
-      },
+      effect: 'Effect: Gain 2 M€ when you raise one production by 2+ steps or advance 2+ steps on the Delta track.',
     },
     [CardName.DUTCH_MOUNTAINS]: {
       action: 'Action: Spend 3 energy for the reward of your current or any earlier Delta step, except Jovian and VP steps.',

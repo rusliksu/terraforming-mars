@@ -7,6 +7,7 @@ import {Session, SessionId} from '../../src/server/auth/Session';
 import {Clock} from '../../src/common/Timer';
 import {MapLibraryEntry, MapLibraryEntryId, MapLibraryStatus} from '../../src/common/boards/MapLibraryEntry';
 import {CustomCardLibraryEntry, CustomCardEntryId, CustomCardStatus} from '../../src/common/cards/CustomCardLibraryEntry';
+import {IAccountStore} from '@/server/database/IAccountStore';
 
 export class InMemoryDatabase implements IDatabase {
   public games: Map<GameId, Array<SerializedGame | undefined>> = new Map();
@@ -14,6 +15,8 @@ export class InMemoryDatabase implements IDatabase {
   protected sessions: Map<SessionId, Session> = new Map();
   protected mapLibraryEntries: Map<MapLibraryEntryId, MapLibraryEntry> = new Map();
   protected customCardLibraryEntries: Map<CustomCardEntryId, CustomCardLibraryEntry> = new Map();
+  /** Unset unless a test wants this database to store accounts. */
+  public accounts?: IAccountStore;
   private clock: Clock;
 
   constructor(clock: Clock = new Clock()) {

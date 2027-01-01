@@ -348,7 +348,8 @@ describe('PlayerTags', () => {
     expect(document.querySelector('.tag-score-next b')?.textContent).eq('+2 VP');
     expect(document.querySelectorAll('.tag-score-source')).to.have.length(2);
     await overview.setProps({player: {...player, tableau: [...player.tableau, {name: CardName.SATURN_SYSTEMS}]}});
-    expect(jovian.find('.synergy-hint').exists()).is.true;
+    expect(jovian.find('.synergy-hint').exists()).is.false;
+    expect(jovian.get('.space-event-card').attributes('data-effect')).eq('production');
     expect(document.querySelector('.tag-buffs-source')?.textContent).eq(CardName.SATURN_SYSTEMS);
     overview.unmount();
   });

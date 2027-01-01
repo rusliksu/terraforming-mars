@@ -336,6 +336,7 @@
   }
 }
 .player-tags-secondary, .players-table-row {
+  .shared-tag[aria-describedby]:not(.players-table-cell--tag-empty) .tag-count:not(.tag-no-show *),
   &:has(.space-event[aria-describedby]) .space-event:not(.players-table-cell--tag-empty) .tag-count:not(.tag-no-show *) {
     outline: 2px solid #ffe079;
     outline-offset: 1px;

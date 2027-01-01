@@ -1,7 +1,10 @@
 <template>
   <TradeFleet v-if="fleet" :fleet="fleet"><slot></slot></TradeFleet>
-  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !needsHint" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled, 'space-event': spaceEvent}">
-    <span v-if="spaceEvent && label === Tag.EVENT" class="space-event-card" :class="{'space-event-offset': hasBadge || needsHint}" aria-hidden="true"></span>
+  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !needsHint" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled, 'space-event': spaceEvent, 'shared-tag': !!badge}">
+    <span v-if="badge" class="space-event-card" :class="{'space-event-offset': hasBadge || needsHint}" :data-effect="badge.icon" aria-hidden="true">
+      <img v-if="badge.icon !== 'card'" :src="effectIcon(badge)" alt="">
+      <b v-if="badgeCount > 1">{{ badgeCount }}</b>
+    </span>
     <slot></slot>
     <span v-if="protectedTag" class="tag-protection shield-icon" :data-test="'protection-' + label" role="img" :aria-label="$t('protected')"></span>
     <PointsPerTag v-if="score" :points="score" />
@@ -35,14 +38,32 @@
             <span>{{ $t(buff.source) }}</span>
             <small v-if="buff.duration">{{ $t(buff.duration) }}</small>
           </span>
-          <div v-if="buff.kind === 'space-event'" class="tag-buffs-icons space-event-rule">
-            <div><small>{{ $t('Any player') }}</small><CardRowData :rowData="buff.icons.condition" /></div>
-            <span class="card-red-arrow"></span>
-            <div>
-              <small>{{ $t('Card owner') }}</small>
-              <div class="space-event-draw">+1 <CardRowData :rowData="buff.icons.result" /></div>
+          <template v-if="buff.shared">
+            <div class="tag-buffs-icons space-event-rule">
+              <div>
+                <small>{{ $t('Any player') }}</small>
+                <div class="shared-tags">
+                  <template v-for="(item, i) in buff.icons.condition" :key="i">
+                    <small v-if="i && buff.shared.match === 'either'">{{ $t('or') }}</small>
+                    <CardRowData :rowData="[item]" />
+                  </template>
+                </div>
+              </div>
+              <span class="card-red-arrow"></span>
+              <div>
+                <small>{{ $t('Card owner') }}</small>
+                <div class="space-event-draw" :data-effect="buff.shared.icon">
+                  <img :src="effectIcon(buff.shared)" alt="">
+                  <span>{{ $t(buff.shared.reward) }}</span>
+                </div>
+              </div>
             </div>
-          </div>
+            <div v-if="buff.shared.note" class="shared-note">{{ $t(buff.shared.note) }}</div>
+            <div v-if="buff.shared.playerBonus" class="shared-note">
+              <strong>{{ $t('Player who played the card') }}</strong>
+              {{ $t(buff.shared.playerBonus) }}
+            </div>
+          </template>
           <div v-else-if="!buff.explainAction || buff.icons.condition.length || buff.icons.result.length" class="tag-buffs-icons">
             <template v-if="!plain">
               <div class="tag-buffs-condition">
@@ -60,7 +81,14 @@
         </li>
       </ul>
       <span v-for="(buff, index) in buffs" :key="index" class="tag-buffs-description">
-        {{ $t(buff.source) }} {{ buff.text ? $t(buff.text) : '' }}
+        {{ $t(buff.source) }}
+        <template v-if="buff.shared">
+          {{ $t('Any player') }} {{ buff.shared.tags.map(translateText).join(buff.shared.match === 'either' ? ' / ' : ' + ') }}
+          → {{ $t('Card owner') }} {{ $t(buff.shared.reward) }}
+          <template v-if="buff.shared.note">{{ $t(buff.shared.note) }}</template>
+          <template v-if="buff.shared.playerBonus">{{ $t('Player who played the card') }} {{ $t(buff.shared.playerBonus) }}</template>
+        </template>
+        <template v-else>{{ buff.text ? $t(buff.text) : '' }}</template>
         <template v-if="buff.duration"> {{ $t(buff.duration) }}</template>
       </span>
     </template>
@@ -78,6 +106,7 @@ import {needsTagHint, Synergy} from '@/client/components/overview/tagBuffs';
 import {TagScore} from '@/client/components/overview/tagScores';
 import {translateText} from '@/client/directives/i18n';
 import {Tag} from '@/common/cards/Tag';
+import {SharedTagEffect} from './sharedTagEffects';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {PartyName} from '@/common/turmoil/PartyName';
 
@@ -89,7 +118,20 @@ const props = defineProps<{
   fleet?: TradeFleetDetails;
 }>();
 
-const spaceEvent = computed(() => props.buffs.some((buff) => buff.kind === 'space-event'));
+const spaceEvent = computed(() => props.buffs.some((buff) => buff.shared?.match === 'space-event'));
+const badges = computed(() => props.buffs.flatMap(({shared}) =>
+  shared && (shared.match !== 'space-event' || props.label === Tag.EVENT) ? [shared] : []));
+const badgeCount = computed(() => badges.value.length);
+const badge = computed(() => badges.value.find((effect) => effect.icon === 'disease') ?? badges.value[0]);
+
+function effectIcon({icon}: SharedTagEffect): string {
+  if (icon === 'colony') {
+    return '/assets/tiles/colony.png';
+  }
+  const image = icon === 'production' ? 'megacredit' : icon === 'reveal' ? 'card' : icon;
+  return '/assets/resources/' + image + '.png';
+}
+
 const protectedTag = computed(() => props.buffs.some((buff) => buff.kind === 'protection'));
 const needsHint = computed(() => props.buffs.some(needsTagHint));
 const enabled = computed(() => !!props.score || props.buffs.length > 0);
@@ -155,7 +197,25 @@ const sources = computed(() => {
   background: linear-gradient(145deg, #375077, #10182b 75%);
   box-shadow: 0 1px 3px #000;
 
-  &::before {
+  img {width: 90%; max-height: 100%; object-fit: contain;}
+  &[data-effect="disease"] {background: #9c2528; border-color: #ffaca5;}
+  &[data-effect="disease"] img {filter: hue-rotate(-48deg);}
+  &[data-effect="production"] {background: #8e542d; border-color: #f0bf91;}
+
+  b {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 13px;
+    text-align: center;
+    border-radius: 50%;
+    color: #122036;
+    background: #e2f1ff;
+    font: bold 11px / 13px Ubuntu, sans-serif;
+    text-shadow: none;
+  }
+
+  &[data-effect="card"]::before {
     content: "";
     width: 95%;
     aspect-ratio: 1 / 1;
@@ -163,7 +223,7 @@ const sources = computed(() => {
     clip-path: polygon(50% 0, 58% 34%, 86% 13%, 66% 42%, 100% 50%, 66% 58%, 86% 86%, 58% 66%, 50% 100%, 42% 66%, 14% 86%, 34% 58%, 0 50%, 34% 42%, 14% 13%, 42% 34%);
   }
 
-  &.space-event-offset {left: -3px; right: auto;}
+  &.space-event-offset {top: -9px; left: -3px; right: auto;}
 }
 
 .players-table-cell--tag .space-event-card {top: 0; width: 15px;}
@@ -180,7 +240,34 @@ const sources = computed(() => {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  font-weight: bold;
+  font-size: 15px;
+  max-width: 138px;
+  white-space: normal;
+
+  &[data-effect="disease"] {color: #ffaaa6;}
+  &[data-effect="production"] img {background: #905533; padding: 3px; border-radius: 3px;}
+}
+
+.shared-tags {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+}
+
+.shared-note {
+  box-sizing: border-box;
+  width: 244px;
+  max-width: 100%;
+  padding: 6px 8px;
+  background: #242d3b;
+  border-radius: 5px;
+  font: 13px / 1.3 Ubuntu, sans-serif;
+  text-align: center;
+  white-space: normal;
+  color: #e1e9f4;
+
+  strong {display: block; color: #a4e7cd; margin-bottom: 3px;}
 }
 
 .space-event-rule {
@@ -315,7 +402,7 @@ const sources = computed(() => {
 
   .tag-buffs-separator {color: #b7c3d6; font-size: 22px;}
   .shield-icon {position: static;}
-  img {width: 30px; height: 30px; background-size: contain; object-fit: contain;}
+  img {width: 30px; height: 30px; flex: none; background-size: contain; object-fit: contain;}
 }
 
 .tag-buffs-plain {

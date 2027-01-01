@@ -30,7 +30,9 @@ describe('tagBuffs', () => {
     const active = model([{name: CardName.PHARMACY_UNION}]);
     expect(buildTagBuffs(active.player, active.view)[Tag.SCIENCE]?.map((buff) => buff.source)).deep.eq([CardName.PHARMACY_UNION]);
 
+    expect(buildTagBuffs(active.player, active.view)[Tag.MICROBE]?.map((buff) => buff.source)).deep.eq([CardName.PHARMACY_UNION]);
     const inactive = model([{name: CardName.PHARMACY_UNION, isDisabled: true}, {name: CardName.VENUSIAN_ANIMALS}]);
+    expect(buildTagBuffs(inactive.player, inactive.view)[Tag.MICROBE]).is.undefined;
     expect(buildTagBuffs(inactive.player, inactive.view)[Tag.SCIENCE]?.map((buff) => buff.source)).deep.eq([CardName.VENUSIAN_ANIMALS]);
   });
 

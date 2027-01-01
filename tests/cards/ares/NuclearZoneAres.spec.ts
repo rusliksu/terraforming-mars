@@ -21,7 +21,7 @@ describe('NuclearZoneAres', () => {
     expect(space.adjacency).deep.eq({bonus: [], cost: 2});
     expect(game.getTemperature()).to.eq(-26);
   });
-  it('charges existing owners per tile, capping the loss and excluding empty claims', () => {
+  it('charges existing owners once each, capping the loss and excluding empty claims', () => {
     const [game, owner, other] = testGame(2, {expansions: {ares: true}});
     game.board = EmptyBoard.newInstance();
     const zone = game.board.getAvailableSpacesOnLand(owner).find((s) => game.board.getAdjacentSpaces(s).length === 6)!;
@@ -38,7 +38,7 @@ describe('NuclearZoneAres', () => {
     cast(owner.popWaitingFor(), SelectSpace).cb(zone);
     runAllActions(game);
     expect(owner.megaCredits).eq(0);
-    expect(other.megaCredits).eq(1);
+    expect(other.megaCredits).eq(3);
     expect(zone.adjacency?.cost).eq(2);
   });
 });

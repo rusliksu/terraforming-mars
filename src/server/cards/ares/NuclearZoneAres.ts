@@ -21,7 +21,7 @@ export class NuclearZoneAres extends NuclearZone {
         renderData: CardRenderer.builder((b) => {
           b.tile(TileType.NUCLEAR_ZONE, false, true).temperature(2);
         }),
-        description: 'Raise temperature 2 steps. Place the Nuclear Zone. Players pay 2 M€ for each adjacent tile they own now or place later.',
+        description: 'Raise temperature 2 steps. Place the Nuclear Zone. Each player with one or more adjacent tiles pays 2 M€ once. Each later placement next to the zone costs 2 M€ extra.',
       });
   }
   public override bespokePlay(player: IPlayer) {
@@ -34,9 +34,8 @@ export class NuclearZoneAres extends NuclearZone {
       }
       const adjacent = board.getAdjacentSpaces(zone);
       for (const owner of player.game.players) {
-        const tiles = adjacent.filter((space) => space.tile !== undefined && space.player === owner).length;
-        if (tiles > 0) {
-          const cost = Math.min(owner.spendableMegacredits(), 2 * tiles);
+        if (adjacent.some((space) => space.tile !== undefined && space.player === owner)) {
+          const cost = Math.min(owner.spendableMegacredits(), 2);
           player.game.defer(new SelectPaymentDeferred(owner, cost, {title: 'Pay for tiles next to the Nuclear Zone'}));
         }
       }

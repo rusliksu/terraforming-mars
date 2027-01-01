@@ -12,7 +12,7 @@ import {SpecialTags} from '@/client/cards/SpecialTags';
 import {cardDiscounts, cardRebates, hasActiveEffects} from '@/client/components/overview/discounts';
 import {InterfaceTagsType} from '@/client/components/overview/playerTagDetails';
 
-export type TagBuffKind = 'trigger' | 'discount' | 'rebate' | 'protection' | 'substitution';
+export type TagBuffKind = 'trigger' | 'discount' | 'rebate' | 'protection' | 'substitution' | 'space-event';
 
 type IconRow = {condition: Array<ItemType>; result: Array<ItemType>};
 
@@ -35,7 +35,7 @@ export type TagBuff = Synergy & {
 export type TagBuffMap = Partial<Record<InterfaceTagsType, ReadonlyArray<TagBuff>>>;
 
 export function needsTagHint(buff: Synergy): boolean {
-  return buff.kind !== 'protection' && buff.kind !== 'discount' && !buff.hasAmountBadge;
+  return buff.kind !== 'space-event' && buff.kind !== 'protection' && buff.kind !== 'discount' && !buff.hasAmountBadge;
 }
 
 type PrintedRule = IconRow & {action: boolean; text: string; hasFormula?: boolean};
@@ -250,7 +250,11 @@ export function buildTagBuffs(player: PublicPlayerModel, view: ViewModel): TagBu
       continue;
     }
     for (const rule of rulesOf(card.name)) {
-      if (!rule.action && isTagPlayEffect(rule.text)) {
+      if (card.name === CardName.SOLAR_LOGISTICS && rule.condition.some((item) => isICardRenderItem(item) && item.tag === Tag.EVENT)) {
+        const draw: TagBuff = {kind: 'space-event', source: card.name, text: rule.text, icons: rule};
+        add(Tag.EVENT, draw);
+        add(Tag.SPACE, draw);
+      } else if (!rule.action && isTagPlayEffect(rule.text)) {
         for (const item of rule.condition) {
           if (isICardRenderItem(item) && item.tag) {
             add(item.tag, {kind: 'trigger', source: card.name, text: rule.text, icons: rule});

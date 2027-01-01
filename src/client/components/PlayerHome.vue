@@ -207,6 +207,7 @@ type PlayerHomeModel = {
   handSortOrder: SortOrder | undefined;
   layoutPanel: PlayerLayoutPanel;
   layoutWidth: number;
+  magnifiedCard: HTMLElement | undefined;
   scrollTimer: number | undefined;
 }
 
@@ -239,6 +240,7 @@ export default defineComponent({
       handSortOrder: undefined,
       layoutPanel: this.playerView.waitingFor === undefined || hasSpaceInput(this.playerView.waitingFor) ? 'board' : 'actions',
       layoutWidth: window.innerWidth,
+      magnifiedCard: undefined,
       scrollTimer: undefined,
     };
   },
@@ -329,6 +331,7 @@ export default defineComponent({
     setDocumentTitle(this.game.name);
     window.addEventListener('resize', this.updateLayoutWidth);
     if (!window.matchMedia?.('(hover: none)').matches) {
+      this.$el.addEventListener('transitionrun', this.onCardTransition);
       window.addEventListener('scroll', this.onPageScroll, {passive: true});
     }
     if (this.experimentalLayout && hasSpaceInput(this.playerView.waitingFor)) {
@@ -337,25 +340,44 @@ export default defineComponent({
   },
   beforeUnmount() {
     window.removeEventListener('resize', this.updateLayoutWidth);
+    this.$el.removeEventListener('transitionrun', this.onCardTransition);
     window.removeEventListener('scroll', this.onPageScroll);
     window.clearTimeout(this.scrollTimer);
     this.updateLayoutViewport(false);
   },
   methods: {
     hasSpaceInput,
-    // Cards passing under a stationary pointer shouldn't each start a zoom animation.
+    // A wheel tick can put a different card under the pointer before scroll fires.
+    onCardTransition(event: TransitionEvent) {
+      const card = event.target;
+      if (this.scrollTimer !== undefined || event.propertyName !== 'transform' ||
+          !(card instanceof HTMLElement) || !card.classList.contains('filter-div')) {
+        return;
+      }
+      if (card.matches(':hover')) {
+        this.magnifiedCard = card;
+      } else if (this.magnifiedCard === card) {
+        this.magnifiedCard = undefined;
+      }
+    },
     onPageScroll() {
-      if (this.experimentalLayout || !getPreferences().magnify_cards) {
+      if (this.experimentalLayout) {
         return;
       }
       if (this.scrollTimer === undefined) {
+        if (getPreferences().magnify_cards) {
+          this.magnifiedCard?.setAttribute('data-scroll-origin', '');
+        }
+        // Hover also raises stacked cards when magnification is off.
         this.$el.setAttribute('data-page-scrolling', '');
       }
       window.clearTimeout(this.scrollTimer);
+      // Allow for the gap between individual mouse wheel ticks.
       this.scrollTimer = window.setTimeout(() => {
+        this.magnifiedCard?.removeAttribute('data-scroll-origin');
         this.$el.removeAttribute('data-page-scrolling');
         this.scrollTimer = undefined;
-      }, 120);
+      }, 220);
     },
     navigateLayout(panel: PlayerLayoutPanel) {
       this.layoutPanel = panel;

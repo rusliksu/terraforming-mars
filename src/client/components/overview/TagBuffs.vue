@@ -1,6 +1,7 @@
 <template>
   <TradeFleet v-if="fleet" :fleet="fleet"><slot></slot></TradeFleet>
-  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !needsHint" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled}">
+  <SynergyTooltip v-else :enabled="enabled" :hasBadge="hasBadge || !needsHint" popupClass="tag-buffs-popup" :class="{'tag-buffs-toggle': enabled, 'space-event': spaceEvent}">
+    <span v-if="spaceEvent && label === Tag.EVENT" class="space-event-card" :class="{'space-event-offset': hasBadge || needsHint}" aria-hidden="true"></span>
     <slot></slot>
     <span v-if="protectedTag" class="tag-protection shield-icon" :data-test="'protection-' + label" role="img" :aria-label="$t('protected')"></span>
     <PointsPerTag v-if="score" :points="score" />
@@ -34,7 +35,15 @@
             <span>{{ $t(buff.source) }}</span>
             <small v-if="buff.duration">{{ $t(buff.duration) }}</small>
           </span>
-          <div v-if="!buff.explainAction || buff.icons.condition.length || buff.icons.result.length" class="tag-buffs-icons">
+          <div v-if="buff.kind === 'space-event'" class="tag-buffs-icons space-event-rule">
+            <div><small>{{ $t('Any player') }}</small><CardRowData :rowData="buff.icons.condition" /></div>
+            <span class="card-red-arrow"></span>
+            <div>
+              <small>{{ $t('Card owner') }}</small>
+              <div class="space-event-draw">+1 <CardRowData :rowData="buff.icons.result" /></div>
+            </div>
+          </div>
+          <div v-else-if="!buff.explainAction || buff.icons.condition.length || buff.icons.result.length" class="tag-buffs-icons">
             <template v-if="!plain">
               <div class="tag-buffs-condition">
                 <img v-if="image" :src="image" alt="">
@@ -68,6 +77,7 @@ import CardRowData from '@/client/components/card/CardRowData.vue';
 import {needsTagHint, Synergy} from '@/client/components/overview/tagBuffs';
 import {TagScore} from '@/client/components/overview/tagScores';
 import {translateText} from '@/client/directives/i18n';
+import {Tag} from '@/common/cards/Tag';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {PartyName} from '@/common/turmoil/PartyName';
 
@@ -79,6 +89,7 @@ const props = defineProps<{
   fleet?: TradeFleetDetails;
 }>();
 
+const spaceEvent = computed(() => props.buffs.some((buff) => buff.kind === 'space-event'));
 const protectedTag = computed(() => props.buffs.some((buff) => buff.kind === 'protection'));
 const needsHint = computed(() => props.buffs.some(needsTagHint));
 const enabled = computed(() => !!props.score || props.buffs.length > 0);
@@ -128,6 +139,58 @@ const sources = computed(() => {
 </script>
 
 <style scoped lang="less">
+.space-event-card {
+  position: absolute;
+  z-index: 10;
+  pointer-events: none;
+  top: -2px;
+  right: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 18px;
+  aspect-ratio: 0.74 / 1;
+  border: 1.5px solid #cce5ff;
+  border-radius: 3px;
+  background: linear-gradient(145deg, #375077, #10182b 75%);
+  box-shadow: 0 1px 3px #000;
+
+  &::before {
+    content: "";
+    width: 95%;
+    aspect-ratio: 1 / 1;
+    background: linear-gradient(#fff5b2, #ffcc0e 60%, #ffb400);
+    clip-path: polygon(50% 0, 58% 34%, 86% 13%, 66% 42%, 100% 50%, 66% 58%, 86% 86%, 58% 66%, 50% 100%, 42% 66%, 14% 86%, 34% 58%, 0 50%, 34% 42%, 14% 13%, 42% 34%);
+  }
+
+  &.space-event-offset {left: -3px; right: auto;}
+}
+
+.players-table-cell--tag .space-event-card {top: 0; width: 15px;}
+.players-table-tag-strip-item .space-event-card {
+  position: static;
+  order: 1;
+  flex: none;
+  width: 12px;
+  border-width: 1px;
+}
+
+.space-event-draw {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-weight: bold;
+}
+
+.space-event-rule {
+  text-align: center;
+
+  small {display: block; margin-bottom: 5px;}
+  :deep(.card-row) {justify-content: center;}
+  .card-red-arrow {margin-top: 18px;}
+}
+
 .tag-protection {
   position: absolute;
   z-index: 10;

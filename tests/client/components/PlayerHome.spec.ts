@@ -67,24 +67,48 @@ describe('PlayerHome', () => {
     expect(mountPlayerHome().exists()).to.be.true;
   });
 
-  it('pauses card magnification until the page stops scrolling', () => {
+  it('pauses card hover effects between mouse wheel ticks', () => {
     const wrapper = mountPlayerHome();
     const home = wrapper.element;
+    const first = document.createElement('div');
+    const next = document.createElement('div');
+    first.className = 'filter-div';
+    next.className = 'filter-div';
+    home.append(first, next);
+    document.body.append(home);
     vi.useFakeTimers();
     try {
+      next.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));
       window.dispatchEvent(new Event('scroll'));
-      vi.advanceTimersByTime(80);
+      expect(home.querySelector('[data-scroll-origin]')).is.null;
+      vi.advanceTimersByTime(220);
+
+      first.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));
+      first.dispatchEvent(new TransitionEvent('transitionrun', {bubbles: true, propertyName: 'transform'}));
+      next.dispatchEvent(new MouseEvent('mouseover', {bubbles: true}));
       window.dispatchEvent(new Event('scroll'));
-      vi.advanceTimersByTime(80);
+      vi.advanceTimersByTime(160);
       expect(home.hasAttribute('data-page-scrolling')).is.true;
+      next.dispatchEvent(new TransitionEvent('transitionrun', {bubbles: true, propertyName: 'transform'}));
+      window.dispatchEvent(new Event('scroll'));
+      vi.advanceTimersByTime(160);
+      expect(home.hasAttribute('data-page-scrolling')).is.true;
+      expect(first.hasAttribute('data-scroll-origin')).is.true;
+      expect(next.hasAttribute('data-scroll-origin')).is.false;
       vi.advanceTimersByTime(100);
       expect(home.hasAttribute('data-page-scrolling')).is.false;
+      expect(first.hasAttribute('data-scroll-origin')).is.false;
+
       PreferencesManager.INSTANCE.set('magnify_cards', false);
       window.dispatchEvent(new Event('scroll'));
+      expect(home.hasAttribute('data-page-scrolling')).is.true;
+      expect(home.querySelector('[data-scroll-origin]')).is.null;
+      vi.advanceTimersByTime(220);
       expect(home.hasAttribute('data-page-scrolling')).is.false;
       PreferencesManager.INSTANCE.set('magnify_cards', true);
     } finally {
       wrapper.unmount();
+      home.remove();
       vi.useRealTimers();
     }
     window.dispatchEvent(new Event('scroll'));

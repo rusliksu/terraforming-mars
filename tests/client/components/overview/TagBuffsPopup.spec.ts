@@ -37,6 +37,31 @@ describe('TagBuffs', () => {
     }
   });
 
+  it('links Solar Logistics to both tags with one badge and a separate Earth discount', async () => {
+    const cards = [CardName.SOLAR_LOGISTICS];
+    const wrapper = mount(TagBuffs, {...globalConfig, props: {label: Tag.EVENT, buffs: forTag(Tag.EVENT, cards)}});
+    try {
+      expect(wrapper.findAll('.space-event-card')).to.have.length(1);
+      expect(wrapper.find('.synergy-hint').exists()).is.false;
+      await wrapper.trigger('focus');
+      const rule = document.querySelector('.space-event-rule');
+      expect(rule?.textContent).contains('Any player');
+      expect(rule?.textContent).contains('Card owner');
+      expect(rule?.querySelector('.space-event-draw')?.textContent).contains('+1');
+      const space = forTag(Tag.SPACE, cards);
+      expect(space).deep.equal(forTag(Tag.EVENT, cards));
+      expect(space[0].icons.result[0]).deep.include({type: 'cards', amount: 1});
+      await wrapper.setProps({label: Tag.SPACE, buffs: space});
+      expect(wrapper.find('.space-event-card').exists()).is.false;
+      expect(wrapper.find('.synergy-hint').exists()).is.false;
+      await wrapper.setProps({label: Tag.EARTH, buffs: forTag(Tag.EARTH, cards)});
+      expect(wrapper.find('.space-event').exists()).is.false;
+      expect(document.querySelector('.space-event-rule')).to.equal(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('uses a single shield for protection and keeps other triggers discoverable', async () => {
     const sources = [CardName.PROTECTED_HABITATS, CardName.MARTIAN_RANGERS];
     const wrapper = mount(TagBuffs, {...globalConfig, props: {label: Tag.ANIMAL, buffs: forTag(Tag.ANIMAL, sources)}});

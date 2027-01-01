@@ -3118,7 +3118,7 @@
     "src/server/moon/SellSteel.ts": "ea26a11a36496de2e9fbe1ee4565ae1a30cfc6fb657992f9b717b90d936a094a",
     "src/server/moon/SerializedMoonData.ts": "4e25fb7bf2ec7898dbc97cd981e3363f838db6dd5d95aa7a8dcb397d3bec2684",
     "src/server/pathfinders/CrashlandingBonus.ts": "878842e3434e07e29d2cdd1ea165590c50274ca1badf856d77f13a21930af637",
-    "src/server/pathfinders/DeclareCloneTag.ts": "3f3db2642871973c454b65f042ff376499c205c891dfdf6c3ccab871f1e628b6",
+    "src/server/pathfinders/DeclareCloneTag.ts": "d65e1027377baade6bf17a11ed993caaa5346a51974086c3731dfb0c887dfe15",
     "src/server/pathfinders/GrantResourceDeferred.ts": "65b1fc3211a397cfd4c17cb7a71ea799e2f66ea5a942588583a57c1082c5a24d",
     "src/server/pathfinders/PathfindersData.ts": "ce68d8d471934a93db6d5106a8c1821b6bb0612c9ee8d25af55c3f4ba4fcf03c",
     "src/server/pathfinders/PathfindersExpansion.ts": "7705344c600a2bfe574ddda30b49064bee8146e5b9aec4c7df9d4164609a732f",

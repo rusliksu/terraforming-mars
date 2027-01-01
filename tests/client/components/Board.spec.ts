@@ -11,6 +11,8 @@ import {BoardName} from '@/common/boards/BoardName';
 import {SpaceName} from '@/common/boards/SpaceName';
 import {TileType} from '@/common/TileType';
 import {blankCustomBoard} from '@/common/boards/CustomBoardDefinition';
+import {decodeCustomBoard} from '@/common/boards/customBoardCodec';
+import {EPIC_OVAL_CODE} from '@/client/components/create/epicOvalBoard';
 
 const spaces: SpaceModel[] = [
   {
@@ -194,6 +196,34 @@ describe('Board', () => {
     const spaceWrappers = wrapper.findAllComponents(BoardSpace)
       .filter((w) => w.attributes('data-test') === 'board-space');
     expect(spaceWrappers).to.have.length(2);
+  });
+
+  it('centres the Classic EPIC oval on the playable rows with either set of tracks', async () => {
+    const oval = decodeCustomBoard(EPIC_OVAL_CODE);
+    const wrapper = shallowMount(Board, {
+      ...globalConfig,
+      props: {
+        spaces: [...oval.spaces, spaces[0]], boardName: BoardName.CUSTOM, customBoardRows: oval.rows, epicOval: true,
+        expansions: DEFAULT_EXPANSIONS, venusScaleLevel: 0, globalParameters: EPIC_OVAL_PARAMETERS,
+      },
+    });
+    const grid = wrapper.get('#main_board').element as HTMLElement;
+    expect(grid.style.width).eq('928px');
+    expect(grid.style.height).eq('461px');
+    const cells = wrapper.findAllComponents(BoardSpace).filter((cell) => cell.props('pixel') !== undefined);
+    expect(cells).to.have.length(167);
+    const pixels = cells.map((cell) => cell.props('pixel')!);
+    expect(pixels[0].top).eq(0);
+    expect(pixels[166].top + 51).eq(461);
+    for (const top of new Set(pixels.map((pixel) => pixel.top))) {
+      const row = pixels.filter((pixel) => pixel.top === top).map((pixel) => pixel.left);
+      expect(Math.min(...row) + Math.max(...row) + 46).eq(928);
+    }
+
+    await wrapper.setProps({globalParameters: undefined});
+    expect(wrapper.classes()).to.include('board-cont--epic');
+    expect(grid.style.transform).eq('');
+    expect(wrapper.findAll('.global-numbers-oxygen .global-numbers-value')).to.have.length(15);
   });
 
   it('keeps a carved custom board centred on its declared row count', () => {

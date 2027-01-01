@@ -1,8 +1,8 @@
 <!-- Common widgets between player and spectator views -->
 <template>
   <a name="board" class="player-home-anchor hotkey-target"></a>
-  <EpicBoardLauncher v-if="isEpicOval(game)" :game="game" />
   <Board
+    :epicOval="isEpicOval(game)"
     :spaces="game.spaces"
     :expansions="game.gameOptions.expansions"
     :venusScaleLevel="game.venusScaleLevel"
@@ -17,7 +17,9 @@
     :tileView="tileView"
     @toggleTileView="$emit('toggleTileView')"
     id="shortkey-board"
-  />
+  >
+    <EpicBoardLauncher :game="game" />
+  </Board>
 
   <template v-if="game.turmoil">
     <a class="hotkey-target"></a>

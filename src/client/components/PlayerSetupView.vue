@@ -78,6 +78,7 @@
       </summary>
       <div class="accordion-body">
         <Board
+          :epicOval="isEpicOval(game)"
           :spaces="game.spaces"
           :expansions="game.gameOptions.expansions"
           :venusScaleLevel="game.venusScaleLevel"
@@ -113,6 +114,7 @@ import VenusSurfaceBoard from '@/client/components/venusPhase2/VenusSurfaceBoard
 import HighOrbitMarket from '@/client/components/highOrbit/HighOrbitMarket.vue';
 import ConglomeratesTeams from '@/client/components/conglomerates/ConglomeratesTeams.vue';
 import Board from '@/client/components/Board.vue';
+import {isEpicOval} from '@/client/components/epic/epicOval';
 import Card from '@/client/components/card/Card.vue';
 import DeltaProjectBoard from '@/client/components/delta/DeltaProjectBoard.vue';
 import DynamicTitle from '@/client/components/common/DynamicTitle.vue';
@@ -170,6 +172,7 @@ export default defineComponent({
     LogPanel,
   },
   methods: {
+    isEpicOval,
     getPlayerCssForTurnOrder: (
       player: PublicPlayerModel,
       highlightActive: boolean,

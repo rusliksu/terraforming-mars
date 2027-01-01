@@ -1,6 +1,10 @@
 <template>
   <div :class="gameBoardClassName">
-    <div class="hide-tile-button-container">
+    <div v-if="epicOval" class="epic-board-tools">
+      <slot></slot>
+      <button type="button" class="epic-board-toggle" @click="$emit('toggleTileView')" data-test="hide-tiles-button" v-i18n>{{ tileView }} tiles</button>
+    </div>
+    <div v-else class="hide-tile-button-container">
       <div class="hide-tile-button" @click="$emit('toggleTileView')" data-test="hide-tiles-button" v-i18n>
         {{ tileView }} tiles
       </div>
@@ -23,21 +27,21 @@
     </div>
 
     <div class="global-numbers" :class="{'global-numbers--custom': useFlowTracks, 'global-numbers--large': isLargeBoard}">
-      <div class="global-numbers-temperature">
+      <div class="global-numbers-temperature" :data-label="epicOval ? $t('Temperature') : undefined">
         <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('temperature')" :key="idx" :title="trackBonusTitle('temperature', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-temperature-extra" v-if="extraStepsBeyondOfficial('temperature') > 0">+{{ extraStepsBeyondOfficial('temperature') }}</div>
       </div>
 
-      <div class="global-numbers-oxygen">
+      <div class="global-numbers-oxygen" :data-label="epicOval ? $t('Oxygen') : undefined">
         <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('oxygen')" :key="idx" :title="trackBonusTitle('oxygen', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-oxygen-extra" v-if="extraStepsBeyondOfficial('oxygen') > 0">+{{ extraStepsBeyondOfficial('oxygen') }}</div>
       </div>
 
-      <div class="global-numbers-venus" v-if="expansions.venus && !expansions.venusPhase2">
+      <div class="global-numbers-venus" :data-label="epicOval ? $t('Venus') : undefined" v-if="expansions.venus && !expansions.venusPhase2">
         <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('venus')" :key="idx">{{ lvl.strValue }}</div>
       </div>
 
-      <div class="global-numbers-oceans">
+      <div class="global-numbers-oceans" :data-label="epicOval ? $t('Oceans') : undefined">
         <span v-if="oceans_count === oceanMax">
           <img width="26" src="assets/misc/circle-checkmark.png" class="board-ocean-checkmark" :alt="$t('Completed!')">
         </span>
@@ -402,6 +406,7 @@ export default defineComponent({
       type: Object as () => GlobalParametersConfig | undefined,
       default: undefined,
     },
+    epicOval: Boolean,
     customBoardRows: {
       type: Number,
       default: undefined,
@@ -436,7 +441,12 @@ export default defineComponent({
   },
   methods: {
     pixelFor(space: SpaceModel): {left: number, top: number} {
-      return customSpacePixel(space.x, space.y, this.customExtent.maxY);
+      const pixel = customSpacePixel(space.x, space.y, this.customExtent.maxY);
+      if (this.epicOval) {
+        pixel.left -= this.customBounds.left;
+        pixel.top -= this.customBounds.top;
+      }
+      return pixel;
     },
     hasSpace(spaceId: SpaceId): boolean {
       return spacesById(this.spaces).has(spaceId);
@@ -586,7 +596,7 @@ export default defineComponent({
     // extraStepsBeyondOfficial()), since the painted diamond and hex-fit have nothing to do with
     // parameter ranges. Venus, and any min/step deviation, still require an exact match.
     useStandardTrackLayout(): boolean {
-      if (!this.isCustomBoard) {
+      if (!this.isCustomBoard || this.epicOval) {
         return false;
       }
       if (this.globalParameters === undefined) {
@@ -625,6 +635,10 @@ export default defineComponent({
       if (!this.isCustomBoard) {
         return undefined;
       }
+      if (this.epicOval) {
+        const {width, height} = this.customBounds;
+        return {'width': `${width}px`, 'height': `${height}px`, '--oval-width': `${width}px`};
+      }
       if (this.useStandardTrackLayout) {
         // Scale + shift the hex cloud so it fills the standard painted diamond, leaving the
         // curved parameter scales (siblings, not children) exactly where the artwork puts them.
@@ -633,7 +647,7 @@ export default defineComponent({
       const {width, height} = customBoardPixelSize(this.customExtent.maxX, this.customExtent.maxY);
       return {width: `${width}px`, height: `${height}px`};
     },
-    fitTransform(): string {
+    customBounds() {
       const maxY = this.customExtent.maxY;
       let minL = Infinity;
       let minT = Infinity;
@@ -649,8 +663,10 @@ export default defineComponent({
         maxL = Math.max(maxL, p.left);
         maxT = Math.max(maxT, p.top);
       }
-      const custW = (maxL - minL) + 46;
-      const custH = (maxT - minT) + 51;
+      return {left: minL, top: minT, width: maxL - minL + 46, height: maxT - minT + 51};
+    },
+    fitTransform(): string {
+      const {left: minL, top: minT, width: custW, height: custH} = this.customBounds;
       // The standard 9-row diamond, in #main_board local pixels (from customSpacePixel).
       const std = {left: 6, top: 34, width: 438, height: 379};
       const scale = Math.min(std.width / custW, std.height / custH);
@@ -673,6 +689,9 @@ export default defineComponent({
         .toSorted((space1, space2) => parseInt(space1.id) - parseInt(space2.id));
     },
     gameBoardClassName(): string {
+      if (this.epicOval) {
+        return 'board-cont board-cont--epic';
+      }
       const large = this.isLargeBoard ? ' board-cont--large' : '';
       const relocated = this.expansions.venusPhase2 ? ' board-cont--venus-relocated' : '';
       if (this.useFlowTracks) {

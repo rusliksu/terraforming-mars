@@ -101,8 +101,9 @@ export default defineConfig({
     ],
   },
   define: {
-    // Optional user-provided artwork. A normal build sends no request for a missing asset.
-    __EPIC_MARS_ART__: JSON.stringify(fs.existsSync('assets/board/epic-mars-tts.png') ? '/assets/board/epic-mars-tts.png' : ''),
+    // Keep Classic's rendered hexes even when a local print was imported for comparison.
+    __EPIC_MARS_ART__: JSON.stringify(process.env.EPIC_MARS_PRINT === '1' && fs.existsSync('assets/board/epic-mars-tts.png') ?
+      '/assets/board/epic-mars-tts.png' : ''),
     __VUE_OPTIONS_API__: 'true',
     __VUE_PROD_DEVTOOLS__: 'false',
     __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',

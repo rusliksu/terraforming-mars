@@ -129,7 +129,7 @@ function pictograms(items: Array<ItemType>, action = false) {
       return item.type !== ' ' && item.type !== 'vspace' && item.type !== 'nbsp';
     }
     if (isICardRenderItem(item) && item.type === 'text') {
-      return action && /^[+±\-−×x\d][+±\-−–×x\d]*$/i.test(item.text?.trim() ?? '');
+      return action && /^(?:↻|[+±\-−×x\d][+±\-−–×x\d]*)$/i.test(item.text?.trim() ?? '');
     }
     return (isICardRenderItem(item) && item.type !== 'nbsp') ||
       isICardRenderProductionBox(item) || isICardRenderTile(item);

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 50">
+  <defs>
+    <linearGradient id="back" x2="0" y2="1">
+      <stop stop-color="#435268"/><stop offset="1" stop-color="#182132"/>
+    </linearGradient>
+    <g id="card">
+      <rect x="1" y="1" width="25" height="35" rx="4" fill="url(#back)" stroke="#d7e1ef" stroke-width="1.5"/>
+      <circle cx="13.5" cy="18.5" r="8" fill="#d55c36"/>
+      <path d="M6 21q7-8 15-6a8 8 0 0 1-15 6" fill="#9e3829"/>
+    </g>
+    <path id="arrow" d="M0 5h14V0l10 8-10 8v-5H0Z" fill="#ffb24c" stroke="#572e12" stroke-linejoin="round"/>
+  </defs>
+  <use href="#card" x="3" y="11"/><use href="#card" x="7" y="7"/><use href="#card" x="11" y="3"/>
+  <rect x="0" y="12" width="43" height="27" rx="6" fill="#1a2434"/>
+  <path d="M6 19h4c10 0 11 13 20 13h4M6 32h4c10 0 11-13 20-13h4m-4-4 5 4-5 4m0 5 5 4-5 4"
+    fill="none" stroke="#ffd076" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#arrow" x="48" y="17"/>
+  <use href="#card" x="78" y="6"/><use href="#card" x="89" y="6"/><use href="#card" x="100" y="6"/>
+  <use href="#arrow" x="131" y="17"/>
+  <rect x="161" y="3" width="46" height="20" rx="5" fill="#176242" stroke="#93e8b8"/>
+  <rect x="161" y="27" width="46" height="20" rx="5" fill="#932e30" stroke="#ffc2b3"/>
+  <path d="m168 13 4 4 8-9m-11 24 10 10m0-10-10 10m20-31 4-3v10m-3 0h7m-8 16c1-5 10-4 8 0-1 3-7 5-8 8h9"
+    fill="none" stroke="white" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

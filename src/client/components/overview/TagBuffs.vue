@@ -56,6 +56,8 @@
             <CardRowData v-if="buff.icons.result.length" :rowData="buff.icons.result" />
             <span v-else-if="buff.kind === 'protection'" class="shield-icon"></span>
           </div>
+          <img v-if="buff.kind === 'action' && buff.source === CardName.JUNK_VENTURES"
+            class="junk-action" src="/assets/community/junk-ventures-action.svg" alt="">
           <small v-if="buff.explainAction && buff.text" class="tag-action-text">{{ $t(buff.text) }}</small>
         </li>
       </ul>
@@ -77,6 +79,7 @@ import CardRowData from '@/client/components/card/CardRowData.vue';
 import {needsTagHint, Synergy} from '@/client/components/overview/tagBuffs';
 import {TagScore} from '@/client/components/overview/tagScores';
 import {translateText} from '@/client/directives/i18n';
+import {CardName} from '@/common/cards/CardName';
 import {Tag} from '@/common/cards/Tag';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {PartyName} from '@/common/turmoil/PartyName';
@@ -301,6 +304,12 @@ const sources = computed(() => {
   }
 
   .tag-buffs-icons {gap: 5px;}
+  img.junk-action {
+    width: 210px;
+    max-width: 100%;
+    height: auto;
+  }
+
   .tag-action-text {
     max-width: 242px;
     font: 14px / 1.35 Ubuntu, sans-serif;

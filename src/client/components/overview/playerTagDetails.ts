@@ -7,12 +7,16 @@ import {buildTagScores, TagScore} from '@/client/components/overview/tagScores';
 import {fleetActions, FleetAction} from '@/client/components/overview/tradeFleetActions';
 import {Phase} from '@/common/Phase';
 import {CardName} from '@/common/cards/CardName';
+import {ColonyName} from '@/common/colonies/ColonyName';
 import {cardDiscounts, cardRebates, PublicDiscount, Rebate} from '@/client/components/overview/discounts';
 import {Resource} from '@/common/Resource';
 import {sum} from '@/common/utils/utils';
 
 export type InterfaceTagsType = Tag | SpecialTags | 'separator' | 'all';
 export type TradeFleetDetails = TradeFleetModel & {
+  unspent: number;
+  inFlight: number;
+  destinations: ReadonlyArray<ColonyName>;
   payments?: ColonyTradeContextModel['payments'];
   actions?: ReadonlyArray<FleetAction>;
   showPoints?: boolean;
@@ -23,7 +27,7 @@ export type TagDetail = {
   rebate?: number;
   score?: TagScore;
   fleet?: TradeFleetDetails;
-  count: number;
+  count: number | `${number}/${number}`;
   substitution?: Tag;
 };
 
@@ -143,10 +147,22 @@ export function buildTagDetails(player: PublicPlayerModel, view: ViewModel): Tag
   const owner = view.thisPlayer?.color === player.color ? view.thisPlayer : undefined;
   const trading = owner?.colonyTradeContext;
   const actions = owner && trading ? fleetActions(owner, trading) : undefined;
-  if (player.tradeFleet || actions?.length) {
-    details[SpecialTags.FLEET_COUNT].fleet = {
+  if (view.game.gameOptions.expansions.colonies || player.tradeFleet || trading) {
+    const tag = details[SpecialTags.FLEET_COUNT];
+    const size = player.fleetSize ?? 0;
+    // Huan marks the whole fleet as blocked with a sentinel, not a number of flights.
+    const inFlight = player.tradeFleet?.blockedBy === CardName.HUAN ? 0 : player.tradesThisGeneration ?? 0;
+    // The Einstein-Rosen Gateway can visit another colony after the last regular flight.
+    const unspent = Math.max(0, size - inFlight);
+    const destinations = (view.game.colonies ?? []).flatMap((colony) =>
+      colony.visitors.filter((color) => color === player.color).map(() => colony.name));
+    tag.count = `${player.tradeFleet?.blockedBy ? 0 : unspent}/${size}`;
+    tag.fleet = {
       effects: [],
       ...player.tradeFleet,
+      unspent,
+      inFlight,
+      destinations: destinations.slice(0, inFlight),
       payments: trading?.payments,
       actions,
       showPoints: !hidden,

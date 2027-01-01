@@ -7,10 +7,14 @@ import {TradeFleetDetails, buildTagDetails} from '@/client/components/overview/p
 import {fakePlayerViewModel, fakePublicPlayerModel} from '../testHelpers';
 import {SpecialTags} from '@/client/cards/SpecialTags';
 import {CardName} from '@/common/cards/CardName';
+import {ColonyName} from '@/common/colonies/ColonyName';
 import {fleetActions} from '@/client/components/overview/tradeFleetActions';
 
 describe('TradeFleet', () => {
   const fleet: TradeFleetDetails = {
+    unspent: 1,
+    inFlight: 0,
+    destinations: [],
     effects: [
       {source: CardName.CRYO_SLEEP, kind: 'discount', amount: 1},
       {source: CardName.RIM_FREIGHTERS, kind: 'discount', amount: 1},
@@ -23,6 +27,78 @@ describe('TradeFleet', () => {
       {resource: 'megacredits', amount: 7, available: true},
     ],
   };
+
+  it('shows the remaining fleets and their actual destinations, including repeated visits', async () => {
+    const player = fakePublicPlayerModel({color: 'blue', fleetSize: 3, tradesThisGeneration: 2});
+    const view = fakePlayerViewModel({players: [player], game: {
+      gameOptions: {expansions: {colonies: true}},
+      colonies: [
+        {name: ColonyName.LUNA, visitors: ['red', 'blue', 'blue']},
+        {name: ColonyName.CERES, visitors: ['red']},
+      ],
+    }});
+    const tag = () => buildTagDetails(player, view).tagsInOrder.find((detail) => detail.name === SpecialTags.FLEET_COUNT)!;
+    expect(tag().count).eq('1/3');
+    const wrapper = mount(TradeFleet, {...globalConfig, props: {fleet: tag().fleet!}});
+    try {
+      expect(wrapper.find('.fleet-marker').exists()).is.false;
+      expect(wrapper.attributes('aria-haspopup')).eq(undefined);
+      await wrapper.trigger('pointerenter', {pointerType: 'mouse'});
+      expect(document.querySelector('.tag-buffs-popup')?.getAttribute('role')).eq('tooltip');
+      const popup = document.querySelector('.fleet-details')!;
+      expect([...popup.querySelectorAll('.fleet-totals strong')].map((el) => el.textContent)).deep.eq(['1', '2']);
+      expect([...popup.querySelectorAll('.fleet-destinations span')].map((el) => el.textContent)).deep.eq(['Luna', 'Luna']);
+      expect([...popup.querySelectorAll('.fleet-fees strong')].map((el) => el.textContent)).deep.eq(['9', '3', '3']);
+      player.fleetSize = 1;
+      expect(tag().count).eq('0/1');
+      expect(tag().fleet?.destinations).deep.eq([ColonyName.LUNA, ColonyName.LUNA]);
+      player.fleetSize = 3;
+      player.tradesThisGeneration = 0;
+      expect(tag().count).eq('3/3');
+      await wrapper.setProps({fleet: tag().fleet!});
+      expect(popup.querySelector('.fleet-destinations')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('distinguishes spent fleets, the Huan blockade and an embargo after a flight', () => {
+    const player = fakePublicPlayerModel({fleetSize: 2, tradesThisGeneration: 2, tradeFleet: {effects: [], huanNextGeneration: true}});
+    const view = fakePlayerViewModel({players: [player]});
+    const tag = () => buildTagDetails(player, view).tagsInOrder.find((detail) => detail.name === SpecialTags.FLEET_COUNT)!;
+    expect(tag().count).eq('0/2');
+    expect(tag().fleet?.inFlight).eq(2);
+    player.tradesThisGeneration = 1;
+    expect(tag().count).eq('1/2');
+    player.tradeFleet = {blockedBy: CardName.TRADE_EMBARGO, effects: []};
+    expect(tag().count).eq('0/2');
+    expect(tag().fleet?.inFlight).eq(1);
+    expect(tag().fleet?.unspent).eq(1);
+    player.tradeFleet = {blockedBy: CardName.HUAN, effects: []};
+    player.tradesThisGeneration = 50;
+    expect(tag().count).eq('0/2');
+    expect(tag().fleet?.inFlight).eq(0);
+    expect(tag().fleet?.unspent).eq(2);
+  });
+
+  it('quotes discounted public fees without exposing private payment options or applying income as a discount', async () => {
+    const player = fakePublicPlayerModel({color: 'red', fleetSize: 1, tradesThisGeneration: 1,
+      tradeFleet: {effects: [...fleet.effects, {source: CardName.ADHAI_HIGH_ORBIT_CONSTRUCTIONS, kind: 'cashDiscount', amount: 7}]}});
+    const owner = fakePublicPlayerModel({color: 'blue', colonyTradeContext: {payments: fleet.payments}});
+    const view = fakePlayerViewModel({players: [owner, player], thisPlayer: owner});
+    const details = buildTagDetails(player, view).tagsInOrder.find((detail) => detail.name === SpecialTags.FLEET_COUNT)!.fleet!;
+    expect(details.payments).eq(undefined);
+    const wrapper = mount(TradeFleet, {...globalConfig, props: {fleet: details}});
+    try {
+      await wrapper.trigger('click', {pointerType: 'touch'});
+      const amounts = () => [...document.querySelectorAll('.fleet-fees strong')].map((el) => el.textContent);
+      expect(amounts()).deep.eq(['0', '1', '1']);
+      await wrapper.setProps({fleet: {...details, payments: fleet.payments}});
+      expect(amounts()).deep.eq(['7', '1', '1']);
+    } finally {
+      wrapper.unmount();
+    }
+  });
 
   it('uses a single discount badge and separates fees from track and income bonuses', async () => {
     const wrapper = mount(TradeFleet, {...globalConfig, attachTo: document.body, props: {fleet}});
@@ -56,10 +132,11 @@ describe('TradeFleet', () => {
       await wrapper.setProps({fleet: {...fleet, blockedBy: CardName.HUAN}});
       expect(wrapper.find('.fleet-marker.fleet-blocked svg').exists()).eq(true);
       expect(popup.textContent).contains('Huan');
+      expect(popup.textContent).contains('Fleets blocked');
       expect(popup.textContent).contains('end of this generation');
-      expect(popup.querySelector('.fleet-fees')).eq(null);
+      expect(popup.querySelector('.fleet-fees')).not.eq(null);
       expect(popup.querySelectorAll('.fleet-effect')).has.length(4);
-      await wrapper.setProps({fleet: {effects: [], blockedBy: CardName.TRADE_EMBARGO}});
+      await wrapper.setProps({fleet: {...fleet, effects: [], blockedBy: CardName.TRADE_EMBARGO}});
       expect(popup.textContent).contains(CardName.TRADE_EMBARGO);
       expect(popup.textContent).not.contains('Huan');
     } finally {

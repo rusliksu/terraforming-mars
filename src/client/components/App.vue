@@ -55,6 +55,8 @@
       <component :is="wrybitMode && wrybitReady && wrybitViews.loginHome ? wrybitViews.loginHome : 'LoginHome'" v-else-if="screen === 'login-home'" />
       <component :is="wrybitMode && wrybitReady && wrybitViews.help ? wrybitViews.help : 'Help'" v-else-if="screen === 'help'" />
       <component :is="wrybitViews.stats ?? 'StartScreen'" v-else-if="screen === 'stats'" />
+      <MyAccount v-else-if="screen === 'my-account'" />
+      <MyGames v-else-if="screen === 'my-games'" />
     </div>
     <InputPortal v-if="screen === 'player-home' && playerView !== undefined && playerView.game.phase !== 'end'"
       :target="inputHosts.target.value">
@@ -89,6 +91,8 @@ const MapEditor = defineAsyncComponent(() => import(/* webpackChunkName: "map-ed
 const CardMaker = defineAsyncComponent(() => import(/* webpackChunkName: "card-maker" */ '@/client/components/cardmaker/CardMaker.vue'));
 const CardLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "card-library" */ '@/client/components/cardlibrary/CardLibrary.vue'));
 const MapLibrary = defineAsyncComponent(() => import(/* webpackChunkName: "map-library" */ '@/client/components/maplibrary/MapLibrary.vue'));
+const MyAccount = defineAsyncComponent(() => import('@/client/components/auth/MyAccount.vue'));
+const MyGames = defineAsyncComponent(() => import('@/client/components/auth/MyGames.vue'));
 import {$t, setTranslationContext} from '@/client/directives/i18n';
 import {paths} from '@/common/app/paths';
 import {GameRequest} from '@/client/utils/GameRequest';
@@ -136,6 +140,8 @@ type Screen = 'admin' |
             'card-library' |
             'map-editor' |
             'map-library' |
+            'my-account' |
+            'my-games' |
             'player-home' |
             'replay' |
             'spectator-home' |
@@ -283,6 +289,8 @@ export default defineComponent({
     Help,
     AdminHome,
     LoginHome,
+    MyAccount,
+    MyGames,
   },
   computed: {
     wrybitMode(): boolean {
@@ -605,6 +613,10 @@ export default defineComponent({
       app.screen = 'admin';
     } else if (currentPathname === paths.LOGIN) {
       app.screen = 'login-home';
+    } else if (window.location.pathname === '/' + paths.ME) {
+      app.screen = 'my-account';
+    } else if (window.location.pathname === '/' + paths.ME_GAMES) {
+      app.screen = 'my-games';
     } else {
       app.screen = 'start-screen';
     }

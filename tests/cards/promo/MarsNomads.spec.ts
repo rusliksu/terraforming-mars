@@ -160,7 +160,7 @@ describe('MarsNomads', () => {
     expect(player.terraformRating).to.eq(tr + 1);
     expect(game.gameLog.slice(logStart).map(formatMessage)).to.deep.eq([
       `blue paid for the temperature placement bonus at ${destination.id} [ -4:r:mc: ]`,
-      'blue raised the :i:temperature: 1 step(s)',
+      'blue +1 :g:temp:',
     ]);
   });
 
@@ -169,7 +169,7 @@ describe('MarsNomads', () => {
     {bonus: SpaceBonus.OCEAN, megaCredits: 6, expected: true},
     {bonus: SpaceBonus.TEMPERATURE, megaCredits: 3, expected: false},
     {bonus: SpaceBonus.TEMPERATURE, megaCredits: 4, expected: true},
-    {bonus: SpaceBonus.TEMPERATURE, megaCredits: 0, temperature: 8, expected: true},
+    {bonus: SpaceBonus.TEMPERATURE, megaCredits: 0, temperature: 8, expected: false},
   ] as const) {
     it('Destination filtered by placement-bonus affordability (Bug #7326) ' + JSON.stringify(run), () => {
       const nomadSpace = board.getAvailableSpacesOnLand(player)[12];

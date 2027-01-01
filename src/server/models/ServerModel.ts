@@ -1,3 +1,5 @@
+import {providerId} from '@/server/server/auth/AuthUser';
+import {isAccountId} from '@/server/server/auth/Account';
 import {availableTurnUndo} from '@/server/game/TurnUndo';
 import {randomUUID} from 'node:crypto';
 import {getAutomationCompatibility} from '../bot/AutomationCompatibility';
@@ -46,7 +48,6 @@ import {AstraMechanica} from '../cards/promo/AstraMechanica';
 import {promptIdForModel} from './promptId';
 import {aiHandOf} from '../aiFeedback/aiHandView';
 import {escapeVelocityPenalty} from '../game/calculateVictoryPoints';
-import {providerId} from '@/server/server/auth/AuthUser';
 
 /* Who a player model is for: the player themselves, another player in the game, or a spectator. */
 type Viewer = 'self' | 'opponent' | 'spectator';
@@ -354,7 +355,7 @@ export class Server {
       citiesCount: game.board.getCities(player).length + VenusPhase2Expansion.getCitiesCount(game, player),
       coloniesCount: player.getColoniesCount(),
       color: player.color,
-      discordId: resolvedViewer === 'spectator' || player.user === undefined ? undefined : providerId(player.user, 'discord'),
+      discordId: resolvedViewer === 'spectator' || isAccountId(player.owner) || player.user === undefined ? undefined : providerId(player.user, 'discord'),
       energy: player.energy,
       energyProduction: player.production.energy,
       fleetSize: player.colonies.getFleetSize(),
@@ -420,8 +421,10 @@ export class Server {
       globalParameterSteps: {},
     };
 
-    if (Server.isVictoryPointsVisible(game, resolvedViewer)) {
-      model.victoryPointsBreakdown = player.getVictoryPoints();
+    const marsBot = player.isMarsBot ? game.marsBot : undefined;
+    // Every viewer gets MarsBot's VP when players get their own.
+    if (Server.isVictoryPointsVisible(game, marsBot === undefined ? resolvedViewer : 'self')) {
+      model.victoryPointsBreakdown = (marsBot ?? player).getVictoryPoints();
       model.victoryPointsByGeneration = player.victoryPointsByGeneration;
       model.globalParameterSteps = player.globalParameterSteps;
     } else {
@@ -455,6 +458,11 @@ export class Server {
     }
 
     model.aiHand = aiHandOf(player, reader);
+
+    if (marsBot !== undefined) {
+      model.megacredits = marsBot.megacredits;
+      model.marsBot = marsBot.toModel();
+    }
 
     return model;
   }
@@ -659,6 +667,7 @@ export class Server {
       twoCorpsVariant: options.twoCorpsVariant,
       undoOption: options.undoOption || options.undoStepOption === true,
       undoStepOption: options.undoStepOption === true,
+      automa: options.automa,
 
       // These are only supplied for the JSON, and
       // some of them can be a bit large.

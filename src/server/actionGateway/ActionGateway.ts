@@ -1,3 +1,4 @@
+import {AccountId} from '@/server/server/auth/Account';
 import {ACTION_SCHEMA_VERSION, ActionBootstrapResponseV1, ActionErrorCode, ActionErrorResponseV1, ActionSuccessResponseV1, ActionRequestV1, ActionResponseV1, ActionUndoSuccessResponseV1, BootstrapResponseV1, MAX_ACTION_REQUEST_BYTES, UndoRequestV1, UndoResponseV1} from '../../common/actionProtocol/ActionProtocol';
 import {canonicalActionPayload} from '../../common/actionProtocol/canonicalActionPayload';
 import {parseActionRequestJson} from '../../common/actionProtocol/parseActionRequest';
@@ -44,6 +45,7 @@ const STATUS = {
 } as const;
 
 export type ActionPrincipal = {
+  readonly accountId?: AccountId;
   readonly id: string;
 };
 
@@ -296,7 +298,7 @@ export class ActionGateway {
       return rejected(STATUS.notFound, 'UNAUTHORIZED');
     }
 
-    const actor = this.authorizedActor(game, principal.id);
+    const actor = this.authorizedActor(game, principal);
     if (actor === undefined) {
       return rejected(STATUS.forbidden, 'UNAUTHORIZED');
     }
@@ -454,8 +456,9 @@ export class ActionGateway {
     );
   }
 
-  private authorizedActor(game: IGame, userId: string): IPlayer | undefined {
-    const matches = game.players.filter((player) => player.user !== undefined && player.user === userId);
+  private authorizedActor(game: IGame, principal: ActionPrincipal): IPlayer | undefined {
+    const matches = game.players.filter(({owner}) =>
+      owner !== undefined && (owner === principal.id || owner === principal.accountId));
     return matches.length === 1 ? matches[0] : undefined;
   }
 
@@ -570,7 +573,7 @@ export class ActionGateway {
     if (this.allowedGameIds !== undefined && !this.allowedGameIds.has(game.id)) {
       return {statusCode: STATUS.notFound, body: rejectedBody('UNAUTHORIZED')};
     }
-    const actor = this.authorizedActor(game, principal.id);
+    const actor = this.authorizedActor(game, principal);
     if (actor === undefined || actor.id !== request.actorId) {
       return {statusCode: STATUS.forbidden, body: rejectedBody('UNAUTHORIZED')};
     }
@@ -641,7 +644,7 @@ export class ActionGateway {
     if (this.allowedGameIds !== undefined && !this.allowedGameIds.has(game.id)) {
       return {statusCode: STATUS.notFound, body: rejectedBody('UNAUTHORIZED')};
     }
-    const actor = this.authorizedActor(game, principal.id);
+    const actor = this.authorizedActor(game, principal);
     if (actor === undefined) {
       return {statusCode: STATUS.forbidden, body: rejectedBody('UNAUTHORIZED')};
     }

@@ -211,6 +211,7 @@ const TEMPLATE_EXPECTED: CreateGameModel = {
   startingPreludes: 4,
   preludeDraftVariant: false,
   ceosDraftVariant: false,
+  automa: false,
 };
 
 const cases: Array<Case> = [
@@ -470,4 +471,19 @@ describe('JSONProcessor', () => {
       expect(model.players[0].name).to.eq(testCase.expectedName);
     }
   });
+
+  for (const run of [
+    {automa: {enabled: true}, expected: true},
+    {automa: {enabled: false}, expected: false},
+    {automa: undefined, expected: false},
+  ] as const) {
+    it('loads whether MarsBot plays ' + JSON.stringify(run), () => {
+      const model = {...defaultCreateGameModel(), automa: true};
+      const processor = new JSONProcessor(model);
+      processor.applyJSON({...TEMPLATE_INPUT, ...(run.automa && {automa: run.automa})});
+
+      expect(processor.warnings).is.empty;
+      expect(model.automa).eq(run.expected);
+    });
+  }
 });

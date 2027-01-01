@@ -1,7 +1,7 @@
 import {IProjectCard} from '../IProjectCard';
 import {Tag} from '../../../common/cards/Tag';
 import {CardType} from '../../../common/cards/CardType';
-import {IPlayer} from '../../IPlayer';
+import {CanAffordOptions, IPlayer} from '../../IPlayer';
 import {CardName} from '../../../common/cards/CardName';
 import {Resource} from '../../../common/Resource';
 import {ColonyName} from '../../../common/colonies/ColonyName';
@@ -27,8 +27,8 @@ export class MinorityRefuge extends Card implements IProjectCard {
     });
   }
 
-  public override bespokeCanPlay(player: IPlayer): boolean {
-    const colonies = player.colonies.getPlayableColonies(false, 0, 2);
+  public override bespokeCanPlay(player: IPlayer, canAffordOptions: CanAffordOptions): boolean {
+    const colonies = player.colonies.getPlayableColonies(false, canAffordOptions, 2);
     if (colonies.length === 0) {
       return false;
     }

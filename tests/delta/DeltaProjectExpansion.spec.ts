@@ -21,6 +21,8 @@ import {GameCards} from '../../src/server/GameCards';
 import {DEFAULT_GAME_OPTIONS} from '../../src/server/game/GameOptions';
 import {cast} from '@/common/utils/utils';
 import {IPlayer} from '@/server/IPlayer';
+import {SocialHeating} from '@/server/cards/delta/SocialHeating';
+import {DevelopmentManager} from '@/server/cards/delta/DevelopmentManager';
 
 function playAllDeltaTrackTags(p: IPlayer) {
   p.playedCards.push(fakeCard({tags: DELTA_TRACK_TAGS.filter((t) => t !== undefined)}));
@@ -172,6 +174,15 @@ describe('DeltaProjectExpansion', () => {
       DeltaProjectExpansion.advance(player, 2);
 
       expect(player.deltaProjectData!.position).eq(VP5_POSITION);
+    });
+
+    it('does not trigger movement effects on a rejected advance', () => {
+      player.playedCards.push(new SocialHeating(), new DevelopmentManager());
+      player.energy = 1;
+
+      expect(() => DeltaProjectExpansion.advance(player, 2)).to.throw();
+      expect(player.heat).eq(0);
+      expect(player.megaCredits).eq(0);
     });
 
     it('throws on out-of-range step count', () => {

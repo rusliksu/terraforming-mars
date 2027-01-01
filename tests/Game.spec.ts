@@ -61,12 +61,14 @@ function noopGameLoader(): IGameLoader {
     completeGame: () => Promise.resolve(),
     maintenance: () => Promise.resolve(),
     deleteGame: () => Promise.resolve(),
+    isCached: () => Promise.resolve(false),
     flush: () => Promise.resolve(),
   };
 }
 import {SpaceName} from '../src/common/boards/SpaceName';
 import {SpaceType} from '../src/common/boards/SpaceType';
 import {DEFAULT_EXPANSIONS} from '@/common/cards/GameModule';
+import {Difficulty} from '@/common/automa/AutomaTypes';
 
 describe('Game', () => {
   it('resumes the initial purchase at each pending colony and corporation choice', () => {
@@ -415,13 +417,13 @@ describe('Game', () => {
     const messages = (): Array<string> => game.gameLog.map(formatMessage);
 
     game.increaseTemperature(player, 2);
-    expect(messages()).to.include('blue raised the :i:temperature: 2 step(s)');
+    expect(messages()).to.include('blue +2 :g:temp:');
 
     game.increaseOxygenLevel(player, 1);
-    expect(messages()).to.include('blue raised the :i:oxygen: level 1 step(s)');
+    expect(messages()).to.include('blue +1 :g:oxygen:');
 
     game.increaseVenusScaleLevel(player, 3);
-    expect(messages()).to.include('blue raised the :i:venus: scale 3 step(s)');
+    expect(messages()).to.include('blue +3 :g:venus:');
   });
 
   it('Logs ocean placements with the ocean icon', () => {
@@ -429,7 +431,7 @@ describe('Game', () => {
 
     addOcean(player, '34');
 
-    expect(game.gameLog.map(formatMessage)).to.include('blue placed :i:ocean: at 34');
+    expect(game.gameLog.map(formatMessage)).to.include('blue placed :g:ocean: at 34');
   });
 
   it('Logs greenery and city placements with their tile icon', () => {
@@ -452,7 +454,7 @@ describe('Game', () => {
 
     addCity(player, landSpace!.id);
 
-    expect(game.gameLog.map(formatMessage)).to.include('blue gained 2:r:mc: from 1 :i:ocean:');
+    expect(game.gameLog.map(formatMessage)).to.include('blue gained 2:r:mc: from 1:g:ocean:');
   });
 
   it('Venus moves 1% per step above 30% on Amazonis Planitia', () => {
@@ -1433,6 +1435,7 @@ describe('Game', () => {
       'inTurmoil',
       'marsBotPlayer',
       'playersPlusMarsBot',
+      'playersPlusMarsBotInGenerationOrder',
       'playersInGenerationOrder',
       'monsInsuranceOwner',
       'parameters',
@@ -2233,6 +2236,20 @@ describe('Game', () => {
     expect(player.timer.getElapsed()).eq(0);
     expect(player2.timer.serialize().enabled).is.false;
   });
+
+  for (const run of [
+    {automa: true, expected: {enabled: true, difficulty: Difficulty.NORMAL}},
+    {automa: false, expected: {enabled: false, difficulty: Difficulty.NORMAL}},
+    {automa: undefined, expected: {enabled: false, difficulty: Difficulty.NORMAL}},
+  ] as const) {
+    it('deserializing a game converts legacy automa ' + JSON.stringify(run), () => {
+      const player = TestPlayer.BLUE.newPlayer();
+      const game = Game.newInstance('gameid', [player], player.id, 'spectatorid');
+      const serialized = game.serialize();
+      Reflect.set(serialized.gameOptions, 'automa', run.automa);
+      expect(Game.deserialize(serialized).gameOptions.automa).deep.eq(run.expected);
+    });
+  }
 });
 
 function assertIsJSON(serialized: unknown) {

@@ -1,5 +1,6 @@
 import {expect} from 'chai';
-import {forceGenerationEnd, formatMessage, runAllActions, simulateFinishingAction} from '../../TestingUtils';
+import {formatMessage, runAllActions, simulateFinishingAction} from '../../TestingUtils';
+import {assertCanOnlyActOncePerGame} from '@tests/ceos/ceoAssertions';
 import {testGame} from '../../TestGame';
 import {Phase} from '../../../src/common/Phase';
 import {PartyName} from '../../../src/common/turmoil/PartyName';
@@ -177,13 +178,11 @@ describe('Greta', () => {
 
 
   it('Can only act once per game, no income when not active', () => {
-    const [game, player] = testGame(1, {expansions: {ceo: true}});
+    const [/* game */, player] = testGame(1, {expansions: {ceo: true}});
     player.playedCards.push(card);
 
-    card.action();
-    forceGenerationEnd(game);
-    expect(card.isDisabled).is.true;
-    expect(card.canAct(player)).is.false;
+    assertCanOnlyActOncePerGame(card, player, /* opgActionIsActive= */ true);
+
     player.megaCredits = 0;
     player.game.increaseVenusScaleLevel(player, 1);
     expect(player.megaCredits).to.eq(0);

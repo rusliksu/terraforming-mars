@@ -9,7 +9,7 @@ import {Handler} from './Handler';
 import {Context} from './IHandler';
 import {Game} from '../Game';
 import {Player} from '../Player';
-import {GameOptions} from '../game/GameOptions';
+import {DEFAULT_GAME_OPTIONS, GameOptions} from '../game/GameOptions';
 import {DEFAULT_PRELUDE_HANDICAP, NewGameConfig, NewPlayerModel, normalizePreludeHandicap} from '../../common/game/NewGameConfig';
 import {normalizeEscapeVelocityOptions} from '../../common/game/EscapeVelocityOptions';
 import {DEFAULT_PLAYER_COLORS, Color} from '../../common/Color';
@@ -262,7 +262,7 @@ export class ApiQuickGame extends Handler {
       const gameOptions: GameOptions = {
         customBoard, customMoonBoard, customVenusSurfaceBoard,
         aiAnalysis: false,
-        automa: false,
+        automa: {...DEFAULT_GAME_OPTIONS.automa},
         globalParameters: customBoard?.globalParameters,
         conglomeratesTeamAssignments: gameReq.expansions.conglomerates ? gameReq.players.map((p) => p.team ?? 0) : undefined,
         altVenusBoard: gameReq.altVenusBoard,

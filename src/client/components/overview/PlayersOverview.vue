@@ -16,7 +16,10 @@
         :actionLabel="getActionLabel(p)"
         :eloDelta="getEloDelta(p)"
         :playerIndex="index" />
-      <MarsBotRow v-else :player="p" :marsBot="p.marsBot" :showVp="showMarsBotVp" />
+      <template v-else>
+        <MarsBotRow :player="p" :marsBot="p.marsBot" :showVp="showMarsBotVp" />
+        <MarsBotPanel :player="p" :marsBot="p.marsBot" :showVp="showMarsBotVp" />
+      </template>
     </template>
     <div v-if="playerView.game.mode !== 'solo' && thisPlayer !== undefined" class="player-divider"></div>
     <PlayerInfo
@@ -39,6 +42,7 @@ import OverviewSettings from '@/client/components/overview/OverviewSettings.vue'
 import SpectatorHand from '@/client/components/overview/SpectatorHand.vue';
 import OtherPlayer from '@/client/components/OtherPlayer.vue';
 import MarsBotRow from '@/client/components/automa/MarsBotRow.vue';
+import MarsBotPanel from '@/client/components/automa/MarsBotPanel.vue';
 import {ViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
 import {ActionLabel} from '@/client/components/overview/ActionLabel';
 import {Phase} from '@/common/Phase';
@@ -114,6 +118,7 @@ export default defineComponent({
     OtherPlayer,
     SpectatorHand,
     MarsBotRow,
+    MarsBotPanel,
   },
   data() {
     return {

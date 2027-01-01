@@ -3,7 +3,6 @@ import {PreludeCard} from '../prelude/PreludeCard';
 import {CardName} from '../../../common/cards/CardName';
 import {CardRenderer} from '../render/CardRenderer';
 import {Tag} from '../../../common/cards/Tag';
-import {TRSource} from '../../../common/cards/TRSource';
 import {digit} from '../Options';
 import {hasFloaterIcon} from '../venusNext/floaterCards';
 import {AltSecondaryTag} from '../../../common/cards/render/AltSecondaryTag';
@@ -37,13 +36,10 @@ export class AtmosphericEnhancers extends PreludeCard {
   }
 
   public override bespokeCanPlay(player: IPlayer, canAffordOptions: CanAffordOptions) {
-    function adjusted(trSource: TRSource) {
-      return {...canAffordOptions, tr: trSource};
-    }
     return (
-      player.canAfford(adjusted({oxygen: 2})) ||
-      player.canAfford(adjusted({temperature: 2})) ||
-      player.canAfford(adjusted({venus: 2}))
+      player.canAfford(canAffordOptions, {oxygen: 2}) ||
+      player.canAfford(canAffordOptions, {temperature: 2}) ||
+      player.canAfford(canAffordOptions, {venus: 2})
     );
   }
 

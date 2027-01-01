@@ -6,6 +6,7 @@ import {Session, SessionId} from '../auth/Session';
 import {MapLibraryEntry, MapLibraryEntryId, MapLibraryStatus} from '../../common/boards/MapLibraryEntry';
 import {CustomCardLibraryEntry, CustomCardEntryId, CustomCardStatus} from '../../common/cards/CustomCardLibraryEntry';
 import {ReplayJournalSnapshot} from './ReplayJournal';
+import {IAccountStore} from '@/server/database/IAccountStore';
 
 export type GameIdLedger = {gameId: GameId, participantIds: Array<ParticipantId>}
 
@@ -198,4 +199,7 @@ export interface IDatabase {
      * Remove every expired session, returning how many were removed.
      */
     deleteExpiredSessions(): Promise<number>;
+
+    /** The account store, or undefined when this database doesn't store accounts. */
+    readonly accounts?: IAccountStore;
 }

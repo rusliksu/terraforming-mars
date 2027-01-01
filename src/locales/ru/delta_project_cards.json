@@ -1,4 +1,7 @@
 {
+    "Requires you to have a city in play.": "Требуется ваш город в игре.",
+    "Effect: Whenever any player moves on the Delta Project track, gain 1 heat per step they moved.": "Эффект: Каждый раз, когда любой игрок перемещается по шкале проекта «Дельта», получайте по 1 теплу за каждый шаг.",
+    "Effect: Gain 2 M€ each time you increase one type of production by at least two steps or advance at least two steps on the Delta Project track.": "Эффект: Получайте 2 M€ каждый раз, когда повышаете один вид производства на 2 шага или больше либо продвигаетесь на 2 шага или больше по шкале проекта «Дельта».",
     "Delta Surge": "Всплеск Дельты",
     "Delta track": "Шкала Дельты",
     "Effect: When advancing multiple steps on the Delta Project track at once, gain the reward for every step, not just the one you land on. Does not apply to the 2VP step.": "Эффект: Когда вы продвигаетесь сразу на несколько шагов по шкале проекта «Дельта», получите награду за каждый шаг, а не только за последний. Это не относится к шагу с 2 ПО.",

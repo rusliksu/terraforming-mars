@@ -31,6 +31,13 @@ export function authUserId(provider: LoginProvider, providerId: string): AuthUse
   return `${provider}:${providerId}`;
 }
 
+/** The id `provider` uses for the user `id`, or undefined when `id` belongs to another provider. */
+export function providerId(id: AuthUserId, provider: LoginProvider): string | undefined {
+  const prefix = provider + ':';
+  return id.startsWith(prefix) ? id.slice(prefix.length) : undefined;
+}
+
+// TODO(kberg): Consider disabling no-undef in ESLint, and typing `env` as `NodeJS.ProcessEnv`.
 /**
  * Reads a saved user id.
  *
@@ -46,12 +53,6 @@ export function toAuthUserId(value: string): AuthUserId {
     throw new Error('Invalid user id ' + value);
   }
   return authUserId(provider, value.slice(colon + 1));
-}
-
-/** The id `provider` uses for the user `id`, or undefined when `id` belongs to another provider. */
-export function providerId(id: AuthUserId, provider: LoginProvider): string | undefined {
-  const prefix = provider + ':';
-  return id.startsWith(prefix) ? id.slice(prefix.length) : undefined;
 }
 
 // TODO(kberg): Consider disabling no-undef in ESLint, and typing `env` as `NodeJS.ProcessEnv`.

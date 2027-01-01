@@ -6,6 +6,7 @@ import {TestPlayer} from '../TestPlayer';
 import {RouteTestScaffolding} from './RouteTestScaffolding';
 import {statusCode} from '../../src/common/http/statusCode';
 import {AccessAuditRecordInput} from '../../src/server/server/AccessAudit';
+import {Difficulty} from '@/common/automa/AutomaTypes';
 
 describe('ApiGame', () => {
   let scaffolding: RouteTestScaffolding;
@@ -111,6 +112,7 @@ describe('ApiGame', () => {
           'includeFanMA': false,
           'initialDraftVariant': false,
           'initialDraftOneWay': false,
+          'automa': {'enabled': false, 'difficulty': Difficulty.NORMAL},
           'ceosDraftVariant': false,
           'noEloGame': false,
           'privateHands': true,

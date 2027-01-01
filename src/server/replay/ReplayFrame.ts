@@ -122,6 +122,7 @@ function publicGame(game: GameModel): GameModel {
     gameOptions: {
       globalParameters: publicParameters(game.gameOptions.globalParameters),
       customBoardRows: game.gameOptions.customBoardRows,
+      automa: pick(game.gameOptions.automa, ['enabled', 'difficulty']),
       ...pick(game.gameOptions, ['altVenusBoard', 'aresExtremeVariant', 'boardName', 'bannedCards', 'bannedColonies', 'expansions',
         'draftVariant', 'fastModeOption', 'includedCards', 'includeFanMA', 'initialDraftVariant', 'initialDraftOneWay',
         'noEloGame', 'turnBasedGame', 'preludeDraftVariant', 'ceosDraftVariant', 'politicalAgendasExtension',

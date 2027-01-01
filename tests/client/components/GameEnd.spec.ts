@@ -6,6 +6,7 @@ import VictoryPointChart from '@/client/components/gameend/VictoryPointChart.vue
 import WrybitGameEnd from '@/client/wrybit/pages/GameEnd.vue';
 import {fakeGameModel, fakePlayerViewModel, fakePublicPlayerModel, fakeVictoryPointsBreakdown} from './testHelpers';
 import {ConglomeratesTeamModel} from '@/common/models/ConglomeratesModel';
+import {Difficulty} from '@/common/automa/AutomaTypes';
 
 function fakeAutomaParticipant(total: number, instantWin: boolean, options: {humanMegacredits?: number, victoryPointsByGeneration?: Array<number>} = {}) {
   const {humanMegacredits = 10, victoryPointsByGeneration = []} = options;
@@ -17,7 +18,7 @@ function fakeAutomaParticipant(total: number, instantWin: boolean, options: {hum
     victoryPointsBreakdown: fakeVictoryPointsBreakdown({total}),
     victoryPointsByGeneration,
     globalParameterSteps: {'temperature': 2, 'oceans': 1},
-    marsBot: {difficulty: 'normal', tracks: [], actionDeckSize: 0, bonusDeckSize: 0, instantWin},
+    marsBot: {difficulty: Difficulty.NORMAL, tracks: [], actionDeckSize: 0, bonusDeckSize: 0, instantWin},
   });
   const participant = fakePlayerViewModel({game: fakeGameModel({mode: 'automa'})});
   participant.players[0].megacredits = humanMegacredits;

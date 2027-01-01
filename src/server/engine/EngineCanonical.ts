@@ -89,6 +89,7 @@ export function canonicalEngineState(snapshot: SerializedGame): unknown {
     delete record.lastTurnNoticeKey;
     delete record.lastTurnReminderNoticeKey;
     delete record.user;
+    delete record.owner;
   }
   return state;
 }

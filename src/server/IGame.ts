@@ -26,6 +26,7 @@ import {GlobalParameterMaximums} from '../common/boards/GlobalParameterMaximums'
 import {TileType} from '../common/TileType';
 import {ICard} from './cards/ICard';
 import {Turmoil} from './turmoil/Turmoil';
+import {MarsBot} from './automa/MarsBot';
 import {AresData} from '../common/ares/AresData';
 import {MoonData} from './moon/MoonData';
 import {VenusPhase2Data} from './venusPhase2/VenusPhase2Data';
@@ -184,6 +185,9 @@ export interface IGame extends Logger {
   pathfindersData: PathfindersData | undefined;
   underworldData: UnderworldData;
   conglomerates: ConglomeratesData;
+
+  /** The game's MarsBot. Undefined in a game without one. */
+  marsBot: MarsBot | undefined;
 
   // Card-specific data
 

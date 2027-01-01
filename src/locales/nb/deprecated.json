@@ -56,5 +56,17 @@
     "${0} lost ${1} TR": "${0} mistet ${1} TR",
     "${0} had no events": "${0} hadde ingen hendelseskort",
     "${0} has the most ${1} tags and earns 1VP": "${0} har flest ${1}-merker og får 1SP",
-    "${0} has the most ${1} tags and earns 2VP": "${0} har flest ${1}-merker og får 2SP"
+    "${0} has the most ${1} tags and earns 2VP": "${0} har flest ${1}-merker og får 2SP",
+    "${0} acted as World Government and increased Venus scale": "${0} handlet på vegne av Verdensregjeringen og økte Venus-skalaen",
+    "${0} acted as World Government and placed an ocean": "${0} handlet på vegne av Verdensregjeringen og plasserte en havbrikke",
+    "${0} acted as World Government and increased oxygen level": "${0} handlet på vegne av Verdensregjeringen og økte oksygennivået",
+    "${0} acted as World Government and increased temperature": "${0} handlet på vegne av Verdensregjeringen og økte temperaturen",
+    "${0} acted as World Government and raised the mining rate ${1} step(s)": "${0} handlet på vegne av Verdensregjeringen og økte gruvedriftsnivået ${1} trinn",
+    "${0} raised the mining rate ${1} step(s)": "${0} økte gruvedriftsnivået ${1} trinn",
+    "${0} acted as World Government and raised the habitat rate ${1} step(s)": "${0} handlet på vegne av Verdensregjeringen og økte habitatnivået ${1} trinn",
+    "${0} raised the habitat rate ${1} step(s)": "${0} økte habitatnivået ${1} trinn",
+    "${0} acted as World Government and raised the logistic rate ${1} step(s)": "${0} handlet på vegne av Verdensregjeringen og økte logistikknivået ${1} trinn",
+    "${0} raised the logistic rate ${1} step(s)": "${0} økte logistikknivået ${1} trinn",
+    "${0} increased Venus scale ${1} step(s)": "${0} økte Venus-skalaen med ${1} trinn",
+    "${0} raised the Venus scale ${1} step(s)": "${0} økte Venus-skalaen med ${1} trinn"
 }

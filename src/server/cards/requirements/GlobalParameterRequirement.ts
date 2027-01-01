@@ -44,7 +44,7 @@ export abstract class GlobalParameterRequirement extends InequalityRequirement {
     const thinkTankResources = player.tableau.get(CardName.THINK_TANK)?.resourceCount ?? 0;
     const sum = aeronGenomicsResources + thinkTankResources;
     if (sum > 0) {
-      const distance = this.distance(player);
+      const distance = this.distance(player, card);
       if (distance <= sum) {
         card.additionalProjectCosts = card.additionalProjectCosts ?? {};
         const animals = Math.min(distance, aeronGenomicsResources);
@@ -61,8 +61,8 @@ export abstract class GlobalParameterRequirement extends InequalityRequirement {
     return false;
   }
 
-  public getScore(player: IPlayer): number {
-    const playerRequirementsBonus = player.getGlobalParameterRequirementBonus(this.parameter) * this.getStep(player);
+  public getScore(player: IPlayer, card: IProjectCard): number {
+    const playerRequirementsBonus = player.getGlobalParameterRequirementBonus(this.parameter, card) * this.getStep(player);
 
     const level = this.getGlobalValue(player);
 
@@ -73,7 +73,7 @@ export abstract class GlobalParameterRequirement extends InequalityRequirement {
     }
   }
 
-  public distance(player: IPlayer): number {
-    return Math.floor(Math.abs(this.getScore(player) - this.getRequiredCount(player)) / this.getStep(player));
+  public distance(player: IPlayer, card: IProjectCard): number {
+    return Math.floor(Math.abs(this.getScore(player, card) - this.getRequiredCount(player)) / this.getStep(player));
   }
 }

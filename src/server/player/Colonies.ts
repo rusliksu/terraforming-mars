@@ -269,15 +269,15 @@ export class Colonies {
             return false;
           }
         }
-        if (colony.name === ColonyName.VENUS && !this.player.canAfford({...options, tr: {venus: 1}})) {
+        if (colony.name === ColonyName.VENUS && !this.player.canAfford(options, {venus: 1})) {
           return false;
         }
-        if (colony.name === ColonyName.EUROPA && !this.player.canAfford({...options, tr: {oceans: 1}})) {
+        if (colony.name === ColonyName.EUROPA && !this.player.canAfford(options, {oceans: 1})) {
           return false;
         }
         if (colony.name === ColonyName.LEAVITT) {
           const pharmacyUnion = this.player.tableau.get(CardName.PHARMACY_UNION);
-          if ((pharmacyUnion?.resourceCount ?? 0) > 0 && !this.player.canAfford({...options, tr: {tr: 1}})) {
+          if ((pharmacyUnion?.resourceCount ?? 0) > 0 && !this.player.canAfford(options, {tr: 1})) {
             return false;
           }
         }

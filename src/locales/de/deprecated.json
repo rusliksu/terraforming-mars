@@ -80,5 +80,18 @@
   "${0} has the most ${1} tags and earns 1VP": "${0} besitzt die meisten ${1}-Symbole und erhält 1 SP",
   "${0} has the most ${1} tags and earns 2VP": "${0} besitzt die meisten ${1}-Symbole und erhält 2 SP",
   "Tradesman": "Händler",
-  "All unidentified underground resources have been shuffled back into the pile.": "Alle nicht identifizierten unterirdischen Ressourcen wurden zurück in den Stapel gemischt."
+  "All unidentified underground resources have been shuffled back into the pile.": "Alle nicht identifizierten unterirdischen Ressourcen wurden zurück in den Stapel gemischt.",
+  "${0} acted as World Government and increased Venus scale": "${0} handelte als Weltregierung und erhöhte die Venus-Skala",
+  "${0} acted as World Government and placed an ocean": "${0} handelte als Weltregierung und platzierte einen Ozean",
+  "${0} acted as World Government and increased oxygen level": "${0} handelte als Weltregierung und erhöhte den Sauerstoffgehalt",
+  "${0} acted as World Government and increased temperature": "${0} handelte als Weltregierung und erhöhte die Temperatur",
+  "${0} acted as World Government and raised the mining rate ${1} step(s)": "${0} agierte als Weltregierung und erhöhte die Minenwertung um ${1} Schritt(e)",
+  "${0} raised the mining rate ${1} step(s)": "${0} erhöhte die Minenwertung um ${1} Schritt(e)",
+  "${0} acted as World Government and raised the habitat rate ${1} step(s)": "${0} agierte als Weltregierung und erhöhte die Habitatwertung um ${1} Schritt(e)",
+  "${0} raised the habitat rate ${1} step(s)": "${0} erhöhte die Habitatwertung um ${1} Schritt(e)",
+  "${0} acted as World Government and raised the logistic rate ${1} step(s)": "${0} agierte als Weltregierung und erhöhte die Logistikwertung um ${1} Schritt(e)",
+  "${0} raised the logistic rate ${1} step(s)": "${0} erhöhte die Logistikwertung um ${1} Schritt(e).",
+  "${0} raised the temperature ${1} step(s)": "${0} hat die Temperatur um ${1} Schritte(n) erhöht",
+  "${0} increased Venus scale ${1} step(s)": "${0} erhöhte die Venuswertung um ${1}",
+  "${0} raised the Venus scale ${1} step(s)": "${0} erhöhte die Venuswertung um ${1}"
 }

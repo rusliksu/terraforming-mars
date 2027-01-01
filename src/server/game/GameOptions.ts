@@ -6,12 +6,13 @@ import {GameId} from '../../common/Types';
 import {RandomMAOptionType} from '../../common/ma/RandomMAOptionType';
 import {AgendaStyle} from '../../common/turmoil/Types';
 import {DEFAULT_EXPANSIONS, Expansion, Expansions} from '../../common/cards/GameModule';
-import {EscapeVelocityOptions, ExperimentOptions} from '../../common/game/NewGameConfig';
+import {AutomaOptions, EscapeVelocityOptions, ExperimentOptions} from '../../common/game/NewGameConfig';
 import {CustomBoardDefinition} from '../../common/boards/CustomBoardDefinition';
 import {SimpleCustomBoardDefinition} from '../../common/boards/SimpleCustomBoardDefinition';
 import {GlobalParametersConfig} from '../../common/GlobalParameterConfig';
 import {CustomMA} from '../../common/ma/CustomMA';
 import {ShowVP} from '../../common/game/ShowVP';
+import {Difficulty} from '@/common/automa/AutomaTypes';
 
 /** Flat expansion flags accepted from older save payloads, API requests and tests, mapped onto `expansions` at game creation. */
 export type LegacyExpansionFlags = {
@@ -107,7 +108,7 @@ export type GameOptions = {
   /** Solo victory by getting TR 63 by game end */
   soloTR: boolean;
   /** A 1 player game played against MarsBot */
-  automa: boolean;
+  automa: AutomaOptions;
   customCorporationsList: ReadonlyArray<CardName>;
   bannedCards: ReadonlyArray<CardName>;
   includedCards: ReadonlyArray<CardName>;
@@ -234,7 +235,7 @@ export const DEFAULT_GAME_OPTIONS: GameOptions = {
   startingPreludes: constants.PRELUDE_CARDS_DEALT_PER_PLAYER,
   venusPhase2Max: 30,
   conglomeratesTeamAssignments: undefined,
-  automa: false,
+  automa: {enabled: false, difficulty: Difficulty.NORMAL},
   undoOption: false,
   undoStepOption: false,
   aiAnalysis: false,

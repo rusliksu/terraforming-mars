@@ -89,21 +89,43 @@
 
 .log-search {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   max-width: 860px;
   margin: 0 5px 8px;
   color: #aaa;
   font-size: 13px;
 
   .form-input {
-    flex: 0 1 240px;
+    flex: 1 1 240px;
     min-width: 0;
     border-color: #666;
     background: @grey_900;
     color: #eee;
+
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
   }
+
+  [role="status"] {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: #ddd;
+  }
+
+  .btn {
+    flex: none;
+    min-width: 32px;
+    padding: 0 6px;
+    font-size: 18px;
+  }
+}
+
+.log-panel li.log-match {
+  outline: 2px solid #ffc454;
+  outline-offset: -2px;
+  background-color: fade(#ffc454, 16%);
 }
 
 .log-player-filters {

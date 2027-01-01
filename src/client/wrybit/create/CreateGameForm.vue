@@ -249,7 +249,8 @@
           <div class="create-game-players-scroll" @scroll="playerListScrolled = ($event.target as HTMLElement).scrollTop > 0">
             <div class="create-game-players-head" :class="{'create-game-players-head--over-list': playerListScrolled}">
               <h2 v-i18n>Players</h2>
-              <SegmentedControl v-model="playersCount" :options="PLAYER_COUNT_OPTIONS" class="create-game-segmented--equal create-game-segmented--seats" />
+              <SegmentedControl :modelValue="binding.playersChoice" @update:modelValue="binding.setPlayersChoice"
+                :options="PLAYER_COUNT_OPTIONS" class="create-game-segmented--seats" />
               <OptionRow v-if="playersCount > 1" class="create-game-players-first" label="Random first player"><SwitchInput v-model="randomFirstPlayer" /></OptionRow>
             </div>
             <PresentationHost :hosts="binding.hosts.players" />
@@ -413,7 +414,11 @@ const banPluto = computed({
 });
 const includedCards = computed(() => props.binding.model.includedCards);
 
-const PLAYER_COUNT_OPTIONS = [1, 2, 3, 4, 5, 6].map((value) => ({value, label: value === 1 ? 'Solo' : String(value)}));
+const PLAYER_COUNT_OPTIONS = [
+  {value: 1, label: 'Solo'},
+  {value: 'automa', label: 'MarsBot'},
+  ...[2, 3, 4, 5, 6].map((value) => ({value, label: String(value)})),
+];
 const AGENDA_OPTIONS = [{value: 'Random', label: 'Random'}, {value: 'Chairman', label: 'Chairman'}];
 const RANDOM_BOARD_OPTIONS = [{value: RandomBoardOption.OFFICIAL, label: 'Official'}, {value: RandomBoardOption.ALL, label: 'All'}];
 const expansionGrouping = ref(loadExpansionGrouping());

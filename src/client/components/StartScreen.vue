@@ -27,6 +27,8 @@
       </details>
       <div class="start-screen-header start-screen-link--languages">
         <LanguageSwitcher />
+        <a v-if="user !== undefined" class="start-screen-login" :href="'/' + (user.hasAccount ? paths.ME : paths.LOGIN)"><span v-i18n>Logged in as</span><strong tm-has-i18n="true">&nbsp;{{ user.name }}</strong></a>
+        <a v-else-if="canLogIn" class="start-screen-login" :href="'/' + paths.LOGIN" v-i18n>Log in</a>
         <div class="start-screen-version-cont">
           <div class="nowrap start-screen-date"><span v-i18n>deployed</span>: {{ raw_settings.builtAt }}</div>
           <div class="nowrap start-screen-version"><span v-i18n>version</span>: {{ raw_settings.head }}</div>
@@ -48,7 +50,7 @@
 
 <script setup lang="ts">
 import {DISCORD_INVITE} from '@/common/constants';
-import {onBeforeUnmount, onMounted} from 'vue';
+import {onBeforeUnmount, onMounted, ref} from 'vue';
 import {RULEBOOK_URLS} from '@/client/utils/WikiLinks';
 import LanguageSwitcher from '@/client/components/LanguageSwitcher.vue';
 import LanguageIcon from '@/client/components/LanguageIcon.vue';
@@ -56,12 +58,36 @@ import PreferencesIcon from '@/client/components/PreferencesIcon.vue';
 import {releaseDeviceViewport, requestDeviceViewport} from '@/client/utils/viewport';
 
 import raw_settings from '@/genfiles/settings.json';
+import {paths} from '@/common/app/paths';
+import {ProfileResponse, ProfileUser} from '@/common/app/ProfileResponse';
 
 // The start screen lays out at the device width so phones get their real CSS viewport.
 // The shared controller restores the classic 1260px viewport when this screen unmounts.
 const VIEWPORT_OWNER = 'classic-start-screen';
 
 onMounted(() => requestDeviceViewport(VIEWPORT_OWNER));
+
+/* The logged-in user. Undefined when nobody is logged in, or this server has Require Login turned off. */
+const user = ref<ProfileUser | undefined>(undefined);
+/* True when this server has Require Login turned on and a way to log in. */
+const canLogIn = ref(false);
+
+onMounted(async () => {
+  try {
+    const response = await fetch('/' + paths.API_PROFILE);
+    if (!response.ok) {
+      console.error('Unexpected server response: ' + response.statusText);
+      return;
+    }
+    const profile: ProfileResponse = await response.json();
+    if (profile.requireLoginEnabled) {
+      user.value = profile.user;
+      canLogIn.value = profile.loginProviders.length > 0;
+    }
+  } catch (err) {
+    console.error(err);
+  }
+});
 
 onBeforeUnmount(() => releaseDeviceViewport(VIEWPORT_OWNER));
 </script>

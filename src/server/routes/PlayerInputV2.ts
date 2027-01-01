@@ -118,7 +118,7 @@ export class PlayerInputV2 extends Handler {
 
     try {
       const result = await gateway.handle({
-        principal: ctx.user,
+        principal: ctx.user === undefined ? undefined : {...ctx.user, accountId: ctx.account?.id},
         rawBody: body.body,
         games: {getGame: (gameId) => ctx.gameLoader.getGame(gameId)},
       });

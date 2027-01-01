@@ -88,6 +88,7 @@ import {IParty} from './turmoil/parties/IParty';
 import {newStandardDraft} from './Draft';
 import {Message} from '../common/logs/Message';
 import {AuthUserId, toAuthUserId} from '@/server/server/auth/AuthUser';
+import {AccountId, isAccountId, SeatOwner, toSeatOwner} from '@/server/server/auth/Account';
 import {AlliedParty} from '../common/turmoil/Types';
 import {PlayedCards} from './cards/PlayedCards';
 import {From} from './logs/From';
@@ -154,8 +155,8 @@ export class Player implements IPlayer {
   public game: IGame;
   public tags: Tags;
   public colonies: Colonies;
-  public readonly production: Production;
-  public readonly stock: Stock;
+  public production: Production;
+  public stock: Stock;
   public readonly opponents: ReadonlyArray<IPlayer> = [];
   private _alliedParty: AlliedParty | undefined;
 
@@ -266,6 +267,19 @@ export class Player implements IPlayer {
   public earlyGameStats: EarlyGameStats = {version: 1};
   public globalParameterSteps: Record<GlobalParameter, number> = {...DEFAULT_GLOBAL_PARAMETER_STEPS};
 
+  private accountId?: AccountId;
+  public get owner(): SeatOwner | undefined {
+    return this.accountId ?? this.user;
+  }
+  public set owner(value: SeatOwner | undefined) {
+    if (isAccountId(value)) {
+      this.accountId = value;
+    } else {
+      this.accountId = undefined;
+      this.user = value;
+    }
+  }
+
   public user?: AuthUserId;
   public telegramID: string = '';
   public lastNoticeMessageId: number = -1;
@@ -374,7 +388,7 @@ export class Player implements IPlayer {
 
   public setup(game: IGame) {
     this.game = game;
-    (this.opponents as Array<IPlayer>).push(...game.players.filter((p) => p !== this));
+    (this.opponents as Array<IPlayer>).push(...game.playersPlusMarsBot.filter((p) => p !== this));
   }
 
   public tearDown() {
@@ -493,10 +507,12 @@ export class Player implements IPlayer {
   }
 
   public decreaseTerraformRating(steps: number = 1, opts: {log?: boolean} = {}) {
-    this.terraformRating -= steps;
+    // TR stops at 0. https://boardgamegeek.com/thread/1705209/article/44044598#44044598
+    const lost = Math.min(steps, this.terraformRating);
+    this.terraformRating -= lost;
     if (opts.log === true) {
-      this.game.log('${0} lost ${1}:i:tr:', (b) => b.player(this).number(steps),
-        {effect: {kind: 'tr', amount: -steps, player: this.color}});
+      this.game.log('${0} lost ${1}:i:tr:', (b) => b.player(this).number(lost),
+        {effect: {kind: 'tr', amount: -lost, player: this.color}});
     }
   }
 
@@ -637,10 +653,10 @@ export class Player implements IPlayer {
     return count;
   }
 
-  public getGlobalParameterRequirementBonus(parameter: GlobalParameter): number {
+  public getGlobalParameterRequirementBonus(parameter: GlobalParameter, card?: ICard): number {
     let requirementsBonus = this.temporaryGlobalParameterRequirementBonus;
-    for (const card of this.tableau) {
-      requirementsBonus += card.getGlobalParameterRequirementBonus(this, parameter);
+    for (const playedCard of this.tableau) {
+      requirementsBonus += playedCard.getGlobalParameterRequirementBonus(this, parameter, card);
     }
 
     // PoliticalAgendas Scientists P2 hook
@@ -806,7 +822,8 @@ export class Player implements IPlayer {
   }
 
   public finishProductionPhase() {
-    this.megaCredits += this.production.megacredits + this.terraformRating;
+    // A negative income takes only the M€ the player has. https://boardgamegeek.com/thread/1705209/article/44044598#44044598
+    this.megaCredits = Math.max(0, this.megaCredits + this.production.megacredits + this.terraformRating);
     this.steel += this.production.steel;
     this.titanium += this.production.titanium;
     this.plants += this.production.plants;
@@ -1142,7 +1159,7 @@ export class Player implements IPlayer {
       plants: reserved.plants + payment.plants,
       heat: reserved.heat + payment.heat,
     };
-    if (!selectedCard.canPlayPostRequirements(this, {cost: 0, reserveUnits: spent})) {
+    if (!selectedCard.canPlayPostRequirements(this, {cost: 0, tr: this.affordOptionsForCard(selectedCard).tr, reserveUnits: spent})) {
       throw new Error('This payment leaves too few M€ for the other costs of this card');
     }
 
@@ -1717,7 +1734,7 @@ export class Player implements IPlayer {
 
     const pharmacyUnion = this.tableau.get(CardName.PHARMACY_UNION);
     if ((pharmacyUnion?.resourceCount ?? 0) > 0 && this.tags.cardHasTag(card, Tag.SCIENCE)) {
-      trSource.tr = (trSource.tr ?? 0) + 1;
+      trSource = TRSource.add(trSource, {tr: 1});
     }
 
     const cost = this.getCardCost(card);
@@ -1938,13 +1955,18 @@ export class Player implements IPlayer {
   /**
    * Returns `true` if the player can afford to pay `options.cost` mc (possibly replaceable with steel, titanium etc.)
    * and additionally pay the reserveUnits (no replaces here)
+   *
+   * `additionalTR` is counted on top of any TR already in `options`.
    */
-  public canAfford(o: number | CanAffordOptions): boolean {
-    // Short circuit when players have enough MC.
-    if (typeof(o) === 'number' && o <= this.stock.megacredits) {
+  public canAfford(o: number | CanAffordOptions, additionalTR?: TRSource): boolean {
+    // Short circuit when players have enough MC. Additional TR might also cost MC, so it can't.
+    if (typeof(o) === 'number' && additionalTR === undefined && o <= this.stock.megacredits) {
       return true;
     }
     const options: CanAffordOptions = typeof(o) === 'number' ? {cost: o} : {...o};
+    if (additionalTR !== undefined) {
+      options.tr = TRSource.add(options.tr, additionalTR);
+    }
     return this.canAffordInternal(options).canAfford;
   }
 
@@ -2393,7 +2415,7 @@ export class Player implements IPlayer {
     if (game.gameMode === 'solo') {
       return true;
     }
-    const players = game.players;
+    const players = game.playersPlusMarsBot;
     const passedPlayers = game.getPassedPlayers();
     return passedPlayers.length === players.length - 1 && passedPlayers.includes(this.color) === false;
   }
@@ -2726,6 +2748,7 @@ export class Player implements IPlayer {
         removedFromPlayCards: serializeDynamicCards(this.removedFromPlayCards),
       },
       id: this.id,
+      owner: this.owner,
       user: this.user,
       telegramID: this.telegramID || undefined,
       lastNoticeMessageId: this.lastNoticeMessageId,
@@ -2853,7 +2876,10 @@ export class Player implements IPlayer {
   }
 
   public static restoreSession(player: IPlayer, d: SerializedPlayer, restoreTimerClock?: boolean): void {
-    player.user = d.user === undefined ? undefined : toAuthUserId(d.user);
+    player.owner = d.owner === undefined ? undefined : toSeatOwner(d.owner);
+    if (d.owner === undefined || isAccountId(d.owner)) {
+      player.user = d.user === undefined ? undefined : toAuthUserId(d.user);
+    }
     player.telegramID = d.telegramID ?? '';
     player.lastNoticeMessageId = d.lastNoticeMessageId ?? -1;
     player.lastTurnNoticeKey = d.lastTurnNoticeKey ?? '';
@@ -2983,5 +3009,13 @@ export class Player implements IPlayer {
     const cb = typeof(input) === 'function' ? input : () => input;
     const action = new SimpleDeferredAction(this, cb, priority);
     this.game.defer(action);
+  }
+
+  public setStock(stock: Stock): void {
+    this.stock = stock;
+  }
+
+  public setProduction(production: Production): void {
+    this.production = production;
   }
 }

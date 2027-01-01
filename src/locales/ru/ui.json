@@ -381,6 +381,9 @@
 
     "Game log": "Лог игры",
     "Last 100": "Последние 100",
+    "Search game log": "Поиск по журналу",
+    "Previous match": "Предыдущее совпадение",
+    "Next match": "Следующее совпадение",
     "Search displayed logs": "Поиск в показанных записях",
     "Clear search": "Сбросить поиск",
     "No matching logs in this view.": "В выбранных записях совпадений нет.",

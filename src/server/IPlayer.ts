@@ -35,6 +35,7 @@ import {IParty} from './turmoil/parties/IParty';
 import {Message} from '../common/logs/Message';
 import {SelectOption} from '@/server/inputs/SelectOption';
 import {AuthUserId} from '@/server/server/auth/AuthUser';
+import {SeatOwner} from '@/server/server/auth/Account';
 import {PlayedCards} from './cards/PlayedCards';
 import {From} from './logs/From';
 import {Tag} from '../common/cards/Tag';
@@ -236,6 +237,8 @@ export interface IPlayer {
    * If this is not set, anybody may act as this player, except in a game that requires login, where a logged-in user
    * must claim the seat first.
    */
+  owner?: SeatOwner;
+  /** Provider login for Discord and Elo. Access checks use the seat owner. */
   user?: AuthUserId;
   telegramID?: string;
   lastNoticeMessageId: number;
@@ -342,8 +345,10 @@ export interface IPlayer {
   /**
    * For the given global parameter, return a sum of all requirements bonuses this
    * player has thanks to played cards, Turmoil policies, etcetera.
+   *
+   * `card` is the card whose requirements are being tested.
    */
-  getGlobalParameterRequirementBonus(parameter: GlobalParameter): number;
+  getGlobalParameterRequirementBonus(parameter: GlobalParameter, card?: ICard): number;
   /**
    * When Ecology Experts evaluates whether it can be played, it needs
    * this temporary requirement bonus for global parameters.
@@ -435,7 +440,10 @@ export interface IPlayer {
    * any associated costs, and ways the player can pay.
    */
   affordOptionsForCard(card: IProjectCard): CanAffordOptions;
-  canAfford(options: number | CanAffordOptions): boolean;
+  /**
+   * Returns `true` if the player can afford `options`, plus `additionalTR`, if supplied.
+   */
+  canAfford(options: number | CanAffordOptions, additionalTR?: TRSource): boolean;
   getStandardProjectOption(): SelectStandardProjectToPlay;
   takeAction(saveBeforeTakingAction?: boolean): void;
   /** Return possible mid-game actions like play a card and fund an award, but not play prelude card. */
@@ -472,6 +480,11 @@ export interface IPlayer {
    * without another player input leaves no stale notice in the chat or store.
    */
   clearTelegramTurnNotices(): void;
+
+  /** Replaces this player's `Stock`, which must be built for this player. */
+  setStock(stock: Stock): void;
+  /** Replaces this player's `Production`, which must be built for this player. */
+  setProduction(production: Production): void;
 }
 
 export function isIPlayer(object: unknown): object is IPlayer {

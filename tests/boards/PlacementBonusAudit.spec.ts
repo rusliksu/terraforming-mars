@@ -78,7 +78,7 @@ describe('Paid placement bonus audit', () => {
       return {def, targetId: target.id};
     }
 
-    it('uses custom costs for tile placement and leaves free when the temperature bonus is maxed', () => {
+    it('charges the custom temperature cost even when temperature is maxed', () => {
       const {def, targetId} = paidBoard([SpaceBonus.TEMPERATURE]);
       const [game, player] = testGame(2, {boardName: BoardName.CUSTOM, customBoard: def});
       const space = game.board.getSpaceOrThrow(targetId);
@@ -95,7 +95,9 @@ describe('Paid placement bonus audit', () => {
       const [maxedGame, maxedPlayer] = testGame(2, {boardName: BoardName.CUSTOM, customBoard: def});
       const maxedSpace = maxedGame.board.getSpaceOrThrow(targetId);
       setTemperature(maxedGame, maxedGame.max.temperature);
-      maxedPlayer.megaCredits = 0;
+      maxedPlayer.megaCredits = 8;
+      expect(maxedGame.board.getAvailableSpacesOnLand(maxedPlayer).map(toID)).does.not.include(maxedSpace.id);
+      maxedPlayer.megaCredits = 9;
       expect(maxedGame.board.getAvailableSpacesOnLand(maxedPlayer).map(toID)).includes(maxedSpace.id);
       maxedGame.addTile(maxedPlayer, maxedSpace, {tileType: TileType.CITY});
       runAllActions(maxedGame);
@@ -165,7 +167,7 @@ describe('Paid placement bonus audit', () => {
       expect(restored.board.getAvailableSpacesOnLand(restoredPlayer).map(toID)).includes(targetId);
     });
 
-    it('does not charge a custom ocean bonus when oceans are maxed', () => {
+    it('pays the custom ocean cost from adjacent oceans even when oceans are maxed', () => {
       const {def, targetId} = paidBoard([SpaceBonus.OCEAN]);
       const [game, player] = testGame(2, {
         boardName: BoardName.CUSTOM,
@@ -185,7 +187,7 @@ describe('Paid placement bonus audit', () => {
         .filter((adjacent) => adjacent.tile?.tileType === TileType.OCEAN).length * player.oceanBonus;
       game.addTile(player, space, {tileType: TileType.CITY});
       runAllActions(game);
-      expect(player.megaCredits).eq(expectedAdjacencyIncome);
+      expect(player.megaCredits).eq(expectedAdjacencyIncome - def.placementBonusCosts!.ocean!);
     });
   });
 

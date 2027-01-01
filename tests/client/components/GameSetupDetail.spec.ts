@@ -108,4 +108,16 @@ describe('GameSetupDetail', () => {
       expect(wrapper.find(`.expansion-icon-${iconClass}`).exists(), iconClass).to.be.false;
     }
   });
+
+  it('shows a MarsBot game', () => {
+    const wrapper = shallowMount(GameSetupDetail, {
+      ...globalConfig,
+      props: {
+        gameMode: 'automa',
+        gameOptions: fakeGameOptionsModel({automa: {enabled: true}}),
+        lastSoloGeneration: 20,
+      },
+    });
+    expect(wrapper.text()).to.include('MarsBot (Automa)');
+  });
 });

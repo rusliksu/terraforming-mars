@@ -241,6 +241,19 @@ describe('ActionGateway', () => {
     expect(await context.store.listIntents(GAME_ID)).length(1);
   });
 
+  it('requires the owning account even when the login matches the saved rating identity', async () => {
+    context.blue.owner = 'account:alice';
+    const submit = (accountId: 'account:alice' | 'account:bob') => context.gateway.handle({
+      principal: {id: BLUE_USER, accountId},
+      rawBody: envelope(context.blue),
+      games: sourceFor(context),
+    });
+
+    expect((await submit('account:bob')).statusCode).eq(403);
+    expect(context.engine.applyCalls).eq(0);
+    expect((await submit('account:alice')).statusCode).eq(200);
+  });
+
   it('derives the seat from ctx.user and rejects foreign or ambiguous principals', async () => {
     const foreign = await handle(context, envelope(context.blue), 'discord-intruder');
     expect(foreign.statusCode).eq(403);

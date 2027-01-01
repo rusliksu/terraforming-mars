@@ -98,11 +98,13 @@ export class DeltaProjectExpansion {
 
   // Notifies every player's tableau (Development Manager, Social Heating) that a marker moved.
   private static notifyMovement(player: IPlayer, steps: number, forward: boolean): void {
-    for (const p of player.game.players) {
-      for (const card of p.tableau) {
-        card.onDeltaTrackMoved?.(p, player, steps, forward);
+    player.game.triggerForAllCards((owner, card) => {
+      if (forward) {
+        card.onDeltaProjectAdvance?.(owner, player, steps);
+      } else {
+        card.onDeltaProjectRetreat?.(owner, player, steps);
       }
-    }
+    });
   }
 
   // Whether the player has enough tags (using wilds to fill gaps) to reach targetPos.

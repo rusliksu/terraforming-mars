@@ -130,6 +130,7 @@ describeDatabaseSuite({
   name: 'PostgreSQL',
   constructor: () => new TestPostgreSQL(),
   omit: {
+    accounts: true,
     purgeUnfinishedGames: true,
     markFinished: true,
   },

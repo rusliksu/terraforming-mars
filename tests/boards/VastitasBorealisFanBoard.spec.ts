@@ -148,12 +148,13 @@ describe('VastitasBorealisFanBoard', () => {
     expect(player.megaCredits).eq(2);
   });
 
-  it('Does not charge the temperature bonus when temperature is already maxed', () => {
+  it('Charges the space fee even when the temperature is maxed', () => {
     const space = board.getSpaceOrThrow(SpaceName.VASTITAS_BOREALIS_NORTH_POLE);
     setTemperature(game, game.max.temperature);
-    player.megaCredits = 0;
+    player.megaCredits = 3;
 
-    expect(board.getAvailableSpacesOnLand(player).map(toID)).includes(space.id);
+    expect(board.getAvailableSpacesOnLand(player).map(toID)).does.not.include(space.id);
+    player.megaCredits = 4;
 
     game.addTile(player, space, {tileType: TileType.CITY});
     runAllActions(game);

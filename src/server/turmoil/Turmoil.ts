@@ -185,7 +185,7 @@ export class Turmoil {
     // One Neutral delegate is already Chairman
     turmoil.delegateReserve.add('NEUTRAL', DELEGATES_FOR_NEUTRAL_PLAYER - 1);
 
-    turmoil.politicalAgendasData = PoliticalAgendas.newInstance(agendaStyle, turmoil.parties);
+    turmoil.politicalAgendasData = PoliticalAgendas.newInstance(agendaStyle, turmoil.parties, game.rng);
     // Note: this call relies on an instance of Game that will not be fully formed.
     // TODO(kberg): split newInstance into create/set-up so this can be done once the whole thing is ready.
     turmoil.onAgendaSelected(game);
@@ -488,7 +488,7 @@ export class Turmoil {
       newPartyName,
       agendaStyle === 'Standard' ?
         {bonusId: incoming.bonuses[0].id, policyId: incoming.policies[0].id} :
-        PoliticalAgendas.getRandomAgenda(incoming),
+        PoliticalAgendas.getRandomAgenda(incoming, game.rng),
     );
 
     game.log('${0} replaced ${1} in play, having the fewest delegates', (b) => b.partyName(newPartyName).partyName(outgoing.name));

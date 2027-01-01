@@ -1,13 +1,12 @@
 import {expect} from 'chai';
 import {Rogers} from '../../../src/server/cards/ceos/Rogers';
-import {IshtarMining} from '../../../src/server/cards/venusNext/IshtarMining';
-import {LocalShading} from '../../../src/server/cards/venusNext/LocalShading';
-import {VenusGovernor} from '../../../src/server/cards/venusNext/VenusGovernor';
-import {VenusianAnimals} from '../../../src/server/cards/venusNext/VenusianAnimals';
 import {IGame} from '../../../src/server/IGame';
-import {forceGenerationEnd} from '../../TestingUtils';
+import {setVenusScaleLevel} from '@tests/TestingUtils';
+import {assertCanOnlyActOncePerGame} from '@tests/ceos/ceoAssertions';
 import {TestPlayer} from '../../TestPlayer';
 import {testGame} from '../../TestGame';
+import {CardName} from '@/common/cards/CardName';
+import {newProjectCard} from '@/server/createCard';
 
 describe('Rogers', () => {
   let card: Rogers;
@@ -22,43 +21,38 @@ describe('Rogers', () => {
   });
 
   it('Can only act once per game', () => {
-    expect(card.isDisabled).is.false;
-    expect(card.canAct(player)).is.true;
-    expect(card.opgActionIsActive).is.false;
-
-    card.action();
-
-    expect(card.isDisabled).is.true;
-    expect(card.canAct(player)).is.false;
-    expect(card.opgActionIsActive).is.true;
-
-    forceGenerationEnd(game);
-
-    expect(card.isDisabled).is.true;
-    expect(card.canAct(player)).is.false;
-    expect(card.opgActionIsActive).is.false;
+    assertCanOnlyActOncePerGame(card, player, /* opgActionIsActive= */ true);
   });
 
-  it('Takes OPG action, cards discounted', () => {
-    // Sanity
-    expect(card.getCardDiscount(player, new LocalShading())).eq(0);
-    expect(card.getCardDiscount(player, new VenusGovernor())).eq(0);
+  for (const run of [
+    {cardName: CardName.LOCAL_SHADING, expected: 3},
+    {cardName: CardName.VENUS_GOVERNOR, expected: 6}, // 2 Venus tags
+  ] as const) {
+    it('Takes OPG action, cards discounted ' + JSON.stringify(run.cardName), () => {
+      const candidate = newProjectCard(run.cardName)!;
+      expect(card.getCardDiscount(player, candidate)).eq(0);
 
-    card.action();
-    expect(card.opgActionIsActive).is.true;
+      card.action();
+      expect(card.opgActionIsActive).is.true;
 
-    // Has discount of 3 M€ when playing Venus tags
-    expect(card.getCardDiscount(player, new LocalShading())).eq(3);
-    expect(card.getCardDiscount(player, new VenusGovernor())).eq(6);
-  });
+      expect(card.getCardDiscount(player, candidate)).eq(run.expected);
+    });
+  }
 
-  it('Takes OPG action, ignored global requirements', () => {
-    card.action();
-    expect(card.opgActionIsActive).is.true;
+  for (const run of [
+    {cardName: CardName.ISHTAR_MINING, venus: 0, expected: true},
+    {cardName: CardName.VENUSIAN_ANIMALS, venus: 0, expected: true},
+    {cardName: CardName.ROTATOR_IMPACTS, venus: 16, expected: false}, // No Venus tag
+  ] as const) {
+    it('Takes OPG action, ignores global requirements only on Venus cards ' + JSON.stringify(run), () => {
+      setVenusScaleLevel(game, run.venus);
+      const candidate = newProjectCard(run.cardName)!;
+      expect(candidate.canPlay(player)).is.false;
 
-    // Can ignore global requirements on Venus cards this generation
-    expect(game.getVenusScaleLevel()).eq(0);
-    expect(new IshtarMining().canPlay(player)).is.true;
-    expect(new VenusianAnimals().canPlay(player)).is.true;
-  });
+      card.action();
+      expect(card.opgActionIsActive).is.true;
+
+      expect(candidate.canPlay(player)).eq(run.expected);
+    });
+  }
 });

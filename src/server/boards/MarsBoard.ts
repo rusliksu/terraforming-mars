@@ -346,11 +346,11 @@ export class MarsBoard extends Board {
     const customCosts = game.gameOptions.customBoard?.placementBonusCosts;
     let cost = 0;
     const tr: {oceans?: number, temperature?: number} = {};
-    if (space.bonus.includes(SpaceBonus.OCEAN) && game.canAddOcean()) {
+    if (space.bonus.includes(SpaceBonus.OCEAN)) {
       cost += customCosts?.ocean ?? constants.HELLAS_BONUS_OCEAN_COST;
       tr.oceans = (tr.oceans ?? 0) + 1;
     }
-    if (space.bonus.includes(SpaceBonus.TEMPERATURE) && game.getTemperature() < game.max.temperature) {
+    if (space.bonus.includes(SpaceBonus.TEMPERATURE)) {
       cost += customCosts?.temperature ?? constants.VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST;
       tr.temperature = (tr.temperature ?? 0) + 1;
     }

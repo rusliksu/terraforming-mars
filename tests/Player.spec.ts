@@ -870,13 +870,52 @@ describe('Player', () => {
   for (const run of [
     {saved: '111', expected: 'discord:111'},
     {saved: 'discord:111', expected: 'discord:111'},
+    {saved: 'account:abc', expected: 'account:abc'},
   ]) {
     it('reads the seat owner ' + JSON.stringify(run), () => {
       const player = new Player('blue', 'blue', false, 0, 'p-blue');
       const json = player.serialize();
-      json.user = run.saved;
+      json.owner = run.saved;
 
-      expect(Player.deserialize(json).user).eq(run.expected);
+      expect(Player.deserialize(json).owner).eq(run.expected);
     });
   }
+
+  it('keeps the Discord login for seats saved before accounts', () => {
+    const player = new Player('blue', 'blue', false, 0, 'p-blue');
+    for (const user of ['111', 'discord:111']) {
+      const restored = Player.deserialize({...player.serialize(), user});
+      expect(restored.owner).eq('discord:111');
+      expect(restored.user).eq('discord:111');
+    }
+  });
+
+  it('preserves both the owning account and the login used for ratings', () => {
+    const player = new Player('blue', 'blue', false, 0, 'p-blue');
+    player.user = 'discord:111';
+    player.owner = 'account:abc';
+    const restored = Player.deserialize(player.serialize());
+    expect(restored.owner).eq('account:abc');
+    expect(restored.user).eq('discord:111');
+  });
+
+  it('production does not take M€ below 0', () => {
+    const [/* game */, player] = testGame(2);
+    player.megaCredits = 1;
+    player.setTerraformRating(3);
+    player.production.override({megacredits: -5});
+
+    player.runProductionPhase();
+
+    expect(player.megaCredits).eq(0);
+  });
+
+  it('does not lose TR below 0', () => {
+    const [/* game */, player] = testGame(2);
+    player.setTerraformRating(1);
+
+    player.decreaseTerraformRating(2);
+
+    expect(player.terraformRating).eq(0);
+  });
 });

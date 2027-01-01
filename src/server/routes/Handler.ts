@@ -4,6 +4,7 @@ import {IHandler, Context} from './IHandler';
 import {Request} from '../Request';
 import {Response} from '../Response';
 import {AuthUserId, authUserId} from '@/server/server/auth/AuthUser';
+import {SeatOwner} from '@/server/server/auth/Account';
 import {IPlayer} from '@/server/IPlayer';
 import {IGame} from '@/server/IGame';
 import {RouteError} from './RouteError';
@@ -65,21 +66,20 @@ export abstract class Handler implements IHandler {
    *
    * A false result doesn't say whether the caller isn't logged in (401) or is someone else (403).
    */
-  protected isUser(userId: AuthUserId | undefined, ctx: Context): boolean {
+  protected isUser(userId: SeatOwner | undefined, ctx: Context): boolean {
     // Nobody's data to protect
     if (userId === undefined) {
       return true;
     }
-    if (ctx.user?.id === undefined) {
-      return false;
-    }
-    if (ctx.user.id === userId) {
+    if (this.isOwner(userId, ctx)) {
       return true;
     }
-    if (DISCORD_ADMIN_USER_IDS.includes(ctx.user.id)) {
-      return true;
-    }
-    return false;
+    return ctx.user !== undefined && DISCORD_ADMIN_USER_IDS.includes(ctx.user.id);
+  }
+
+  /** True when `owner` is the caller, by their account or by their login. */
+  protected isOwner(owner: SeatOwner | undefined, ctx: Context): boolean {
+    return owner !== undefined && (owner === ctx.account?.id || owner === ctx.user?.id);
   }
 
   /** True when `game` requires login and login is enforced on this server. */
@@ -103,9 +103,9 @@ export abstract class Handler implements IHandler {
       return true;
     }
     if (!this.requiresLogin(player.game, ctx)) {
-      return this.isUser(player.user, ctx);
+      return this.isUser(player.owner, ctx);
     }
-    const authorized = player.user !== undefined && this.isUser(player.user, ctx);
+    const authorized = player.owner !== undefined && this.isUser(player.owner, ctx);
     handlerMetrics.seatChecks.inc({result: authorized ? 'authorized' : 'unauthorized'});
     return authorized;
   }

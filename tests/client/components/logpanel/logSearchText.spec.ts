@@ -1,5 +1,5 @@
 import {expect} from 'chai';
-import {logSearchText} from '@/client/components/logpanel/logSearchText';
+import {logSearchText, normalizeLogSearch} from '@/client/components/logpanel/logSearchText';
 import {CardName} from '@/common/cards/CardName';
 import {LogMessage} from '@/common/logs/LogMessage';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
@@ -21,9 +21,24 @@ describe('logSearchText', () => {
     };
     const original = JSON.stringify(message);
     const players = [fakePublicPlayerModel({color: 'blue', name: 'Руслан'})];
-    expect(logSearchText(message, players, (text) => translations[text] ?? text)).eq('руслан сыграл энергосбережение с зелёные');
-    expect(logSearchText(message, players, (text) => text)).eq('руслан played energy saving with greens');
+    expect(logSearchText(message, players, (text) => translations[text] ?? text)).to.include('руслан сыграл энергосбережение с зелёные');
+    expect(logSearchText(message, players, (text) => text)).to.include('руслан played energy saving with greens');
     expect(JSON.stringify(message)).eq(original);
+  });
+
+  it('finds global parameters, inline tags and tags printed on visible cards', () => {
+    const ru: Record<string, string> = {venus: 'Венера', animal: 'животное', Birds: 'Птицы'};
+    const search = (message: LogMessage) => normalizeLogSearch(logSearchText(message, [], (text) => ru[text] ?? text));
+    const parameters = new LogMessage(LogMessageType.DEFAULT, '+1 :g:temp: +1 :g:venus:', []);
+    expect(search(parameters)).contains('temperature');
+    expect(search(parameters)).contains(normalizeLogSearch('Венеру'));
+    const tag = new LogMessage(LogMessageType.DEFAULT, '${0}', [{type: LogMessageDataType.MARKDOWN, value: ':tag:animal:'}]);
+    expect(search(tag)).contains(normalizeLogSearch('тег животного'));
+    const card = new LogMessage(LogMessageType.DEFAULT, '${0}', [{type: LogMessageDataType.CARD, value: CardName.BIRDS}]);
+    expect(search(card)).contains(normalizeLogSearch('метка животного'));
+    card.data[0].attrs = {tags: false};
+    expect(search(card)).eq('птицы');
+    expect(normalizeLogSearch('Зелёные  холмы')).eq(normalizeLogSearch('зеленые холмы'));
   });
 
   it('omits truncated cards, unused data and private metadata from search text', () => {
@@ -33,6 +48,6 @@ describe('logSearchText', () => {
     ], 'p-metadata');
     expect(logSearchText(message, [], (text) => text)).eq('drafted ...');
     message.data[0].attrs = undefined;
-    expect(logSearchText(message, [], (text) => text)).eq('drafted energy saving');
+    expect(logSearchText(message, [], (text) => text)).to.include('drafted energy saving');
   });
 });

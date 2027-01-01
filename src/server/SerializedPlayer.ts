@@ -75,6 +75,7 @@ export interface SerializedPlayer extends DeprecatedFields{
   name: string;
   needsToDraft: boolean | undefined;
   oceanBonus: number;
+  owner?: string;
   pendingInitialActions: Array<CardName> | undefined;
   pickedCorporationCard: CardName | undefined;
   plantProduction: number;

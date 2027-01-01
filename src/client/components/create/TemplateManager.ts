@@ -184,6 +184,9 @@ export class TemplateManager {
 
     state.players = model.players.slice(0, model.playersCount).map((player) => ({...player}));
     state.expansions = {...model.expansions};
+    if (target === 'lastGame' && model.automa && model.playersCount === 1) {
+      state.automa = {enabled: true};
+    }
 
     const simpleFields = [
       'draftVariant', 'showOtherPlayersVP', 'firstIndex', 'solarPhaseOption',

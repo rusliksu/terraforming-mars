@@ -358,7 +358,7 @@
 /* Only on devices with a real pointer; on touch screens :hover sticks after a tap. */
 @media (hover: hover) and (pointer: fine) {
   .preferences-magnify-cards {
-    .filter-div {
+    .filter-div:where(:not(.card-pager-preview *)) {
       transition: transform 0.15s;
 
       // Keep the original card enlarged. A wildcard here would restyle the whole page.

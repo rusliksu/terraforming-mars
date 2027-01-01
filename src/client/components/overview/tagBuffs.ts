@@ -54,7 +54,7 @@ function isTagPlayEffect(text: string): boolean {
   return /\btags?\b/i.test(text) && /\b(when|whenever|each time|after)\b[\s\S]*\bplay(?:ed|ing|s)?\b/i.test(text);
 }
 
-function collectEffectContent(value: unknown, texts: Array<string>): void {
+export function collectEffectContent(value: unknown, texts: Array<string>): void {
   if (typeof value === 'string') {
     texts.push(value);
     return;

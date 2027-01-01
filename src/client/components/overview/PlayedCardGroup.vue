@@ -2,7 +2,7 @@
   <SynergyTooltip :enabled="cards.length > 0" hasBadge popupClass="played-group-popup"
     :interactiveLabel="cards.length ? $t(label) + ' · ' + cards.length : undefined"
     :detail="cards[current]?.name" @close="selected = undefined">
-    {{ cards.length }}
+    {{ rules ? '∞' : cards.length }}
     <template #popup="{contentWidth}">
       <CardPreviewPager v-if="current >= 0" :cards="cards" :index="current" backLabel="Back to list"
         :style="{zoom: Math.min(1, contentWidth / 280)}" @select="select" @back="back">
@@ -14,7 +14,7 @@
           {{ $t(label) }}
         </header>
         <button v-for="(card, index) in cards" :key="card.name + index" type="button" class="played-group-row" @click="select(index, $event)">
-          <span>{{ $t(card.name) }}</span>
+          <span>{{ $t(card.name) }}<small v-for="rule in rules?.[index]" :key="rule">{{ $t(rule) }}</small></span>
           <span class="played-group-tags" aria-hidden="true">
             <span v-for="(tag, i) in displayCardTags(card)" :key="i" class="tag-count" :class="'tag-' + tag"></span>
           </span>
@@ -37,6 +37,7 @@ const props = defineProps<{
   cards: ReadonlyArray<CardModel>;
   type: string;
   label: string;
+  rules?: Array<Array<string>>;
 }>();
 
 const selected = ref<CardName>();
@@ -104,6 +105,13 @@ async function back() {
   white-space: normal;
   overflow-wrap: anywhere;
   cursor: pointer;
+
+  small {
+    display: block;
+    margin-top: 4px;
+    color: #c4d2e3;
+    font: 13px / 1.35 Ubuntu, sans-serif;
+  }
 
   > span:last-child {color: #acbdd3; font-size: 19px; line-height: 1;}
   &:hover, &:focus-visible {background: #2c394d;}

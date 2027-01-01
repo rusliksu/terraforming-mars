@@ -225,8 +225,8 @@ describe('Board', () => {
     expect(wrapper.classes()).to.include('board-cont--epic');
     expect(grid.style.transform).eq('');
     expect(wrapper.findAll('.epic-tracks .oxygen .tick')).to.have.length(15);
-    expect(wrapper.get('.oxygen .tick:has(img)').text()).eq('8');
-    expect(wrapper.findAll('.water i')).to.have.length(9);
+    expect(wrapper.get('.oxygen .tick:has(image)').text()).eq('8');
+    expect(wrapper.findAll('.water .step')).to.have.length(9);
   });
 
   it('aligns Classic EPIC tiles only with the loaded TTS print and restores fallback on error', async () => {
@@ -273,12 +273,23 @@ describe('Board', () => {
       },
     });
     const tracks = wrapper.get('.epic-tracks');
+    const ring = tracks.get('svg');
+    // Both scales increase to the right, one above Mars and one below it.
+    for (const kind of ['oxygen', 'temperature']) {
+      const labels = ring.findAll('.' + kind + ' .tick text');
+      const [left, middle, right] = [labels[0], labels[Math.floor(labels.length / 2)], labels[labels.length - 1]];
+      expect(Number(left.attributes('x'))).lessThan(Number(middle.attributes('x')));
+      expect(Number(middle.attributes('x'))).lessThan(Number(right.attributes('x')));
+      const offset = Number(middle.attributes('y')) - Number(left.attributes('y'));
+      expect(kind === 'oxygen' ? -offset : offset).greaterThan(150);
+    }
+    expect(ring.get('.water [aria-current]').text()).eq('12');
     expect(tracks.findAll('.temperature .tick')).to.have.length(40);
-    expect(tracks.findAll('.temperature .tick:has(img)').map((tick) => tick.text())).deep.eq(['-24', '-20', '0']);
-    expect(tracks.get('.oxygen .tick:has(img)').attributes('title')).eq('6% · Raise temperature one step');
+    expect(tracks.findAll('.temperature .tick:has(image)').map((tick) => tick.text())).deep.eq(['-24', '-20', '0']);
+    expect(tracks.get('.oxygen .tick:has(image)').attributes('title')).eq('6% · Raise temperature one step');
     expect(tracks.findAll('.tick[aria-current]').map((tick) => tick.text())).deep.eq(['-23', '6.5', '16']);
     expect(tracks.findAll('.oxygen .reached')).to.have.length(13);
-    expect(tracks.findAll('.water i')).to.have.length(21);
+    expect(tracks.findAll('.water .step')).to.have.length(21);
     expect(tracks.findAll('.water .reached')).to.have.length(12);
 
     await wrapper.setProps({oceans_count: 21, oxygen_level: 15, expansions: {...DEFAULT_EXPANSIONS, venus: true, venusPhase2: true}});

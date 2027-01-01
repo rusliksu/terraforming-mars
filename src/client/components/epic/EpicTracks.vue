@@ -1,36 +1,47 @@
 <template>
   <div class="epic-tracks">
-    <div v-for="row in rows" :key="row.kind" :class="['track', row.kind]">
-      <div class="track-heading">
+    <div class="track-summary">
+      <div v-for="row in rows" :key="row.kind" :class="['track-heading', row.kind]">
         <img :src="'assets/global-parameters/' + row.kind + '.png'" alt="">
         <span>{{ $t(row.label) }}</span>
         <strong>{{ row.current }}{{ row.unit }}</strong>
       </div>
-      <div class="ticks">
-        <div v-for="level in row.levels" :key="level.value" class="tick"
-          :class="{'reached': level.reached, 'major': level.major}"
-          :aria-current="level.isActive ? 'step' : undefined" :title="level.title">
-          <span>{{ level.strValue }}</span>
-          <img v-if="level.bonus" :src="bonusIcons[level.bonus]" :alt="level.description">
-        </div>
-      </div>
-    </div>
-    <div class="track oceans">
-      <div class="track-heading">
+      <div class="track-heading oceans">
         <img src="assets/tiles/ocean.png" alt="">
         <span>{{ $t('Oceans') }}</span>
         <strong>{{ oceans }} / {{ oceanMax }}</strong>
       </div>
-      <div class="water" aria-hidden="true">
-        <i v-for="n in oceanMax" :key="n" :class="{reached: n <= oceans}"></i>
-      </div>
       <slot></slot>
     </div>
+    <svg class="track-rings" viewBox="0 0 1440 960">
+      <defs>
+        <linearGradient v-for="(colors, kind) in gradients" :key="kind" :id="prefix + kind" gradientUnits="userSpaceOnUse" x1="60" x2="1380">
+          <stop v-for="(color, index) in colors" :key="color" :offset="index / (colors.length - 1)" :stop-color="color" />
+        </linearGradient>
+      </defs>
+      <g v-for="row in rows" :key="row.kind" :class="['track', row.kind]" :aria-label="$t(row.label)">
+        <g v-for="level in row.levels" :key="level.value" class="tick"
+          :class="{'reached': level.reached, 'major': level.major}"
+          :aria-current="level.isActive ? 'step' : undefined" :aria-label="level.title" :title="level.title">
+          <path :d="level.cell.path" :fill="'url(#' + prefix + row.kind + ')'" />
+          <text :x="level.cell.x" :y="level.cell.y" :transform="level.cell.rotate">{{ level.strValue }}</text>
+          <image v-if="level.bonus" :href="bonusIcons[level.bonus]" :x="level.cell.x - 11" :y="level.cell.bonusY - 11"
+            width="22" height="22" :aria-label="level.description" />
+        </g>
+      </g>
+      <g class="track water" :aria-label="$t('Oceans')">
+        <g v-for="(cell, index) in water" :key="index" class="step" :class="{reached: index < oceans}"
+          :aria-current="index + 1 === oceans ? 'step' : undefined">
+          <path :d="cell.path" :fill="'url(#' + prefix + 'water)'" />
+          <text :x="cell.x" :y="cell.y" :transform="cell.rotate">{{ index + 1 }}</text>
+        </g>
+      </g>
+    </svg>
   </div>
 </template>
 
 <script setup lang="ts">
-import {computed} from 'vue';
+import {computed, useId} from 'vue';
 import {DEFAULT_GLOBAL_PARAMETERS, type GlobalParametersConfig, type ParameterBonus} from '@/common/GlobalParameterConfig';
 import {translateText as t} from '@/client/directives/i18n';
 import {parameterBonusDescription} from '@/client/utils/parameterBonusDescription';
@@ -44,6 +55,42 @@ const props = defineProps<{
   oceans: number;
   oceanMax: number;
 }>();
+
+const prefix = useId();
+const gradients = {
+  oxygen: ['#552937', '#805044', '#926646', '#507891', '#167ab0'],
+  temperature: ['#182cbd', '#4022aa', '#89229c', '#ba145a', '#c02923'],
+  venus: ['#956026', '#b88023', '#95672b'],
+  water: ['#12548a', '#107da1', '#09669c'],
+};
+
+// The 1440 × 960 frame shares its centre with the 1240-wide map. Use the same
+// ellipse for the segment boundaries and label centres so a different step count fits.
+function segment(index: number, count: number, side: -1 | 1, inner: boolean) {
+  const rx = inner ? 664 : 706;
+  const ry = inner ? 397 : 445;
+  const half = inner ? 13 : 18;
+  const span = (inner ? 57 : 68) * Math.PI / 180;
+  function angle(position: number) {
+    const t = 2 * position / count - 1;
+    // Allow extra angular room at the steep ends of the oval.
+    return span * t * (0.82 + 0.18 * t * t);
+  }
+  function point(a: number, offset: number) {
+    return [720 + (rx + offset) * Math.sin(a), 480 + side * (ry + offset) * Math.cos(a)];
+  }
+  const a = angle(index);
+  const b = angle(index + 1);
+  const mid = angle(index + 0.5);
+  const [x, y] = point(mid, 0);
+  const rotation = Math.atan2(-side * ry * Math.sin(mid), rx * Math.cos(mid)) * 180 / Math.PI;
+  const sweep = side === 1 ? 0 : 1;
+  const path = `M${point(a, half)} A${rx + half} ${ry + half} 0 0 ${sweep} ${point(b, half)} ` +
+    `L${point(b, -half)} A${rx - half} ${ry - half} 0 0 ${1 - sweep} ${point(a, -half)} Z`;
+  return {x, y, path, rotate: `rotate(${rotation} ${x} ${y})`, bonusY: y - side * (inner ? 25 : 31)};
+}
+
+const water = computed(() => Array.from({length: props.oceanMax}, (_, i) => segment(props.oceanMax - i - 1, props.oceanMax, 1, true)));
 
 const bonusIcons: Record<ParameterBonus['kind'], string> = {
   heatProduction: 'assets/resources/heat.png',
@@ -77,7 +124,7 @@ const rows = computed(() => {
     }
     const {bonuses, step} = params[track.kind];
     const current = values.find((level) => level.isActive);
-    const levels = values.toReversed().map((level) => {
+    const levels = values.toReversed().map((level, index) => {
       const rewards = bonuses.filter((bonus) => bonus.value === level.value);
       const description = rewards.map(describe).join(' · ');
       // On compact scales a nearby bonus takes the place of a regular numbered mark.
@@ -86,6 +133,7 @@ const rows = computed(() => {
       const title = level.strValue + track.unit;
       return {
         ...level,
+        cell: segment(index, values.length, track.kind === 'temperature' ? 1 : -1, track.kind === 'venus'),
         reached: current !== undefined && level.value < current.value,
         major,
         bonus: rewards[0]?.kind,
@@ -100,175 +148,148 @@ const rows = computed(() => {
 
 <style scoped>
 .epic-tracks {
-  flex: 0 0 100%;
-  min-width: 0;
-  display: grid;
-  gap: 11px;
-  padding-top: 5px;
-  font: 600 13px / 1.2 "Segoe UI", sans-serif;
-  font-variant-numeric: tabular-nums;
-  color: #e6ecf6;
+  display: contents;
 }
 
-.temperature {
-  --accent: #ff9865;
-}
-
-.oxygen {
-  --accent: #75e2c1;
-}
-
-.venus {
-  --accent: #ffcf6a;
-}
-
-.oceans {
-  --accent: #72caff;
-}
-
-.track {
+.track-summary {
+  grid-area: 1 / 1;
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-width: 0;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  padding: 4px 8px 10px;
+  border-bottom: 1px solid #806c5d;
+  font: 15px / 1.2 Prototype, sans-serif;
+  color: #f3eadc;
 }
 
 .track-heading {
-  flex: 0 0 198px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
 }
 
 .track-heading img {
   width: 23px;
-  height: 28px;
+  height: 27px;
   object-fit: contain;
 }
 
 .track-heading strong {
-  margin-left: auto;
-  color: var(--accent);
-  font-size: 17px;
+  color: #ffca8d;
+  font-size: 19px;
   white-space: nowrap;
+  font-weight: normal;
 }
 
-.ticks, .water {
-  flex: 1;
-  display: flex;
-  gap: 2px;
-  min-width: 0;
-  container-type: inline-size;
+.track-heading.oxygen strong {
+  color: #ffe599;
 }
 
-.tick {
-  flex: 1;
-  min-width: 0;
-  position: relative;
-  text-align: center;
-  line-height: 29px;
-  font-size: clamp(11px, 1cqw, 14px);
-  color: #cdd8e4;
-  border-radius: 4px;
-  background: linear-gradient(#303e50, #253143);
-  box-shadow: inset 0 1px #ffffff18, inset 0 -3px #0002;
+.track-heading.oceans strong {
+  color: #83d6ff;
 }
 
-.tick.reached {
-  color: #fff;
-  background: color-mix(in srgb, var(--accent) 32%, #15202d);
-  box-shadow: inset 0 -3px color-mix(in srgb, var(--accent) 75%, transparent);
+.track-rings {
+  grid-area: 2 / 1;
+  width: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #000b);
 }
 
-.tick[aria-current] {
-  z-index: 1;
-  background: var(--accent);
-  color: #101923;
-  font-weight: 800;
-  box-shadow: inset 0 0 0 1px #ffffff85, 0 0 9px color-mix(in srgb, var(--accent) 40%, transparent);
+.track path {
+  stroke: #dacaba;
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+  pointer-events: auto;
 }
 
-.tick img {
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 16px;
-  height: 16px;
-  object-fit: contain;
+.track text {
+  fill: #fff;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font: 18px Prototype, sans-serif;
+  paint-order: stroke;
+  stroke: #25172e80;
+  stroke-width: 2px;
+}
+
+.oxygen text {
+  fill: #fff0bc;
+  font-size: 20px;
+}
+
+.water text, .venus text {
+  font-size: 16px;
+}
+
+.track image {
   filter: drop-shadow(0 1px 2px #000);
 }
 
-.tick:hover {
-  outline: 1px solid var(--accent);
-  z-index: 2;
+.track .reached path {
+  stroke: #fff7da;
+  stroke-width: 2;
 }
 
-.water i {
-  flex: 1;
-  height: 13px;
-  background: #24394e;
-  border: 1px solid #38536c;
-  border-radius: 3px;
-  transform: skewX(-12deg);
+.track .step:not(.reached) path {
+  fill: #263c4a;
+  stroke: #819ba9;
 }
 
-.water .reached {
-  background: linear-gradient(#75d8ff, #2e8adb);
-  border-color: #6dc8f8;
+.track .step:not(.reached) text {
+  fill: #a7bdc8;
 }
 
-@container (width < 710px) {
-  .track {
-    flex-wrap: wrap;
-    row-gap: 10px;
-  }
-
-  .track-heading, .ticks, .water {
-    flex-basis: 100%;
-  }
+.track [aria-current] path {
+  fill: #fff7d7;
+  stroke: #ffbc35;
+  stroke-width: 3;
 }
 
-/* Keep every step equally wide even when only the principal graduations fit. */
-@container (width < 940px) {
-  .tick {
-    height: 12px;
-    margin: 6px 0 15px;
-    border-radius: 2px;
-    font-size: 11px;
+.track [aria-current] text {
+  fill: #1b1423;
+  stroke: none;
+  font-weight: bold;
+}
+
+.track path:hover {
+  stroke: #fff;
+  stroke-width: 3;
+}
+
+@container (width < 950px) {
+  .track-summary {
+    gap: 6px 12px;
+    font-size: 13px;
   }
 
-  .tick img {
-    top: -12px;
+  .track-heading strong {
+    font-size: 15px;
   }
 
-  .tick span {
+  .tick:not(.major, :first-child, :last-child, [aria-current]) text {
     display: none;
   }
 
-  .tick:is(.major, :first-child, :last-child) span {
-    display: block;
-    position: absolute;
-    top: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    line-height: 1.15;
-    color: #c9d5e0;
+  .track text {
+    font-size: 21px;
+  }
+}
+
+@container (width < 600px) {
+  .track-summary {
+    justify-content: center;
   }
 
-  .tick:first-child span {
-    left: 0;
-    transform: none;
+  .track-heading span, .step:not([aria-current]) text {
+    display: none;
   }
 
-  .tick:last-child span {
-    left: auto;
-    right: 0;
-    transform: none;
-  }
-
-  .tick[aria-current] span {
-    color: var(--accent);
+  .track [aria-current] path {
+    stroke-width: 5;
   }
 }
 </style>

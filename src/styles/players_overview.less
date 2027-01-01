@@ -335,6 +335,14 @@
     }
   }
 }
+.player-tags-secondary, .players-table-row {
+  &:has(.space-event[aria-describedby]) .space-event:not(.players-table-cell--tag-empty) .tag-count:not(.tag-no-show *) {
+    outline: 2px solid #ffe079;
+    outline-offset: 1px;
+    border-radius: 50%;
+  }
+}
+
 .tag-and-discount {
   position: relative;
 }

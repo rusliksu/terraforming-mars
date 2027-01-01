@@ -13,10 +13,10 @@ describe('FleetCardPreview', () => {
     ];
     const wrapper = mount(FleetCardPreview, {...globalConfig, props: {cards, index: 0, showPoints: true}});
     try {
-      expect(wrapper.get('.fleet-targets').text()).contains('2 → 3');
+      expect(wrapper.get('.card-pager-targets').text()).contains('2 → 3');
       expect(wrapper.find('.fleet-gain').exists()).eq(false);
       await wrapper.setProps({index: 1});
-      expect(wrapper.get('.fleet-targets').text()).contains('3 → 4');
+      expect(wrapper.get('.card-pager-targets').text()).contains('3 → 4');
       expect(wrapper.get('.fleet-gain').text()).eq('+1 VP');
       expect(wrapper.get('.card-resources-counter-number').text()).eq('3');
       await wrapper.setProps({index: 2});

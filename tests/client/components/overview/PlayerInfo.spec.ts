@@ -1,3 +1,4 @@
+import {nextTick} from 'vue';
 import {mount, shallowMount} from '@vue/test-utils';
 import {globalConfig} from '../getLocalVue';
 import {expect} from 'chai';
@@ -41,7 +42,7 @@ describe('PlayerInfo', () => {
       ...globalConfig,
       global: {
         ...globalConfig.global,
-        stubs: {PlayedCardCounts: false, SynergyTooltip: false},
+        stubs: {PlayedCardCounts: false, PlayedCardGroup: false, SynergyTooltip: false},
         mocks: {
           getVisibilityState: () => false,
           setVisibilityState: () => {},
@@ -64,6 +65,51 @@ describe('PlayerInfo', () => {
     expect(actions[0]).deep.include({source: CardName.BIRDS, kind: 'action', text: 'Action: Add an animal to this card.'});
   });
 
+  it('lists only the played cards in the chosen filter and lets the player browse them', async () => {
+    const {tableau} = fakePublicPlayerModel({tableau: [
+      {name: CardName.HELION}, {name: CardName.ASIMOV}, {name: CardName.FOCUSED_ORGANIZATION},
+      {name: CardName.BIRDS}, {name: CardName.ALLIED_BANK}, {name: CardName.MICRO_MILLS}, {name: CardName.ASTEROID},
+    ]});
+    const wrapper = mount(PlayedCardCounts, {...globalConfig, attachTo: document.body, props: {cards: tableau, compact: true}});
+    const names = () => Array.from(document.querySelectorAll('.played-group-row > span:first-child'), (node) => node.textContent);
+    try {
+      const active = wrapper.get('[data-test="played-active"]');
+      await active.trigger('pointerenter', {pointerType: 'mouse'});
+      expect(names()).deep.eq([CardName.BIRDS, CardName.FOCUSED_ORGANIZATION]);
+      expect(document.querySelector('.played-card-popup')).eq(null);
+      const row = document.querySelector<HTMLButtonElement>('.played-group-row');
+      row?.click();
+      await nextTick();
+      await nextTick();
+      const back = document.querySelector<HTMLButtonElement>('.card-pager-return');
+      expect(document.activeElement).eq(back);
+      expect(document.querySelector('.card-pager-header b')?.textContent).eq('1 / 2');
+      back?.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+      await nextTick();
+      expect(document.querySelector('.card-pager-header b')?.textContent).eq('2 / 2');
+      back?.click();
+      await nextTick();
+      await nextTick();
+      expect(document.activeElement).eq(row);
+      await active.trigger('keydown', {key: 'Escape'});
+      expect(names()).deep.eq([]);
+
+      const green = wrapper.get('[data-test="played-automated"]');
+      await green.trigger('focus');
+      expect(names()).deep.eq([CardName.MICRO_MILLS, CardName.ALLIED_BANK]);
+      await green.trigger('keydown', {key: 'Escape'});
+      const events = wrapper.get('[data-test="played-event"]');
+      await events.trigger('pointerenter', {pointerType: 'touch'});
+      expect(names()).deep.eq([]);
+      await events.trigger('click', {pointerType: 'touch'});
+      expect(names()).deep.eq([CardName.ASTEROID]);
+      await wrapper.setProps({cards: []});
+      expect(document.querySelector('.played-group-popup')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('counts preludes with their table filters and explains the rest of the tableau on focus', async () => {
     const {tableau} = fakePublicPlayerModel({tableau: [
       {name: CardName.HELION}, {name: CardName.ASIMOV},
@@ -75,7 +121,7 @@ describe('PlayerInfo', () => {
       expect(counts.findAll('.played-card-tile').map((tile) => tile.text())).deep.eq(['3', '2', '1']);
       expect(counts.get('.played-cards-count').text()).eq('8');
       expect(counts.find('.synergy-hint').exists()).is.false;
-      await counts.trigger('focus');
+      await counts.get('.played-cards-count').trigger('focus');
       const popup = document.querySelector('.played-card-popup')!;
       expect(popup.textContent).contains('Corporations').contains('CEOs').contains('Preludes');
       expect(Array.from(popup.querySelectorAll('b'), (node) => node.textContent)).deep.eq(['3', '2', '1', '1', '1', '8']);
@@ -85,7 +131,7 @@ describe('PlayerInfo', () => {
       expect(counts.get('.played-cards-count').text()).eq('0');
       expect(popup.querySelectorAll('b')).has.length(4);
       expect(popup.querySelector('small')).eq(null);
-      await counts.trigger('keydown', {key: 'Escape'});
+      await counts.get('.played-cards-count').trigger('keydown', {key: 'Escape'});
       expect(document.querySelector('.played-card-popup')).eq(null);
     } finally {
       counts.unmount();

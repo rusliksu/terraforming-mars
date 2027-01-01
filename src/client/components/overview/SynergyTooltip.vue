@@ -135,10 +135,19 @@ function hideOutside(target: EventTarget | null) {
   }
 }
 
-watch(() => props.detail, () => {
-  if (open.value) {
-    open.value = 'pinned';
-    place();
+let listScroll = 0;
+watch(() => props.detail, async (detail, previous) => {
+  if (!open.value) {
+    return;
+  }
+  if (!previous) {
+    listScroll = popup.value?.scrollTop ?? 0;
+  }
+  open.value = 'pinned';
+  await place();
+  await nextTick();
+  if (popup.value) {
+    popup.value.scrollTop = detail ? 0 : listScroll;
   }
 });
 

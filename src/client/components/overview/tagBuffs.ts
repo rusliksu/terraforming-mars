@@ -24,6 +24,7 @@ export type Synergy = {
   hasAmountBadge?: boolean;
   icons: IconRow;
   minimum?: boolean;
+  explainAction?: boolean;
 };
 
 export type TagBuff = Synergy & {
@@ -37,7 +38,7 @@ export function needsTagHint(buff: Synergy): boolean {
   return buff.kind !== 'protection' && buff.kind !== 'discount' && !buff.hasAmountBadge;
 }
 
-type PrintedRule = IconRow & {action: boolean; text: string};
+type PrintedRule = IconRow & {action: boolean; text: string; hasFormula?: boolean};
 const printedRules = new Map<CardName, Array<PrintedRule>>();
 
 const RESOURCE_NAMES: Record<Resource, string> = {
@@ -85,6 +86,28 @@ export function actionText(name: CardName): string {
   return texts.find((text) => text.startsWith('Action:')) ?? '';
 }
 
+// Some actions print a variable exchange rate as separate text items, e.g. "-X cards → 2x 1 M€".
+// Show the price of one item and keep the full action to explain how many can be spent.
+function actionIcons(rule: PrintedRule | undefined): Pick<Synergy, 'icons' | 'explainAction'> {
+  if (!rule) {
+    return {icons: {condition: [], result: []}, explainAction: true};
+  }
+  const {condition, result} = rule;
+  const [quantity, unit] = condition;
+  const [multiple, reward] = result;
+  if (condition.length === 2 && result.length === 2 &&
+      isICardRenderItem(quantity) && /^-?x$/i.test(quantity.text ?? '') &&
+      isICardRenderItem(unit) && unit.amount === 1 &&
+      isICardRenderItem(multiple) && isICardRenderItem(reward) && reward.type === 'megacredits' && reward.amount === 1) {
+    const rate = /^(\d+)x$/i.exec(multiple.text ?? '');
+    if (rate) {
+      const payout: ICardRenderItem = {...reward, amount: Number(rate[1])};
+      return {icons: {condition: [unit], result: [payout]}, explainAction: true};
+    }
+  }
+  return {icons: rule, explainAction: rule.hasFormula};
+}
+
 export function availableActionBuffs(player: PublicPlayerModel) {
   const names = player.availableBlueCardActions ?? player.tableau
     .filter((card) => !card.isDisabled)
@@ -95,19 +118,26 @@ export function availableActionBuffs(player: PublicPlayerModel) {
     });
   return names.map((source): Synergy => ({
     source, kind: 'action', text: actionText(source),
-    icons: rulesOf(source).find((rule) => rule.action) ?? {condition: [], result: []},
+    ...actionIcons(rulesOf(source).find((rule) => rule.action)),
   }));
 }
 
 // Keep the pictograms on each side of the separator, without captions or the rest of the card.
-function pictograms(items: Array<ItemType>) {
+function pictograms(items: Array<ItemType>, action = false) {
   return items.filter((item) => {
     if (isICardRenderSymbol(item)) {
       return item.type !== ' ' && item.type !== 'vspace' && item.type !== 'nbsp';
     }
-    return (isICardRenderItem(item) && item.type !== 'text' && item.type !== 'nbsp') ||
+    if (isICardRenderItem(item) && item.type === 'text') {
+      return action && /^[+±\-−×x\d][+±\-−–×x\d]*$/i.test(item.text?.trim() ?? '');
+    }
+    return (isICardRenderItem(item) && item.type !== 'nbsp') ||
       isICardRenderProductionBox(item) || isICardRenderTile(item);
   });
+}
+
+function hasFormula(row: Array<ItemType>): boolean {
+  return row.some((item) => isICardRenderItem(item) && item.type === 'text' && /\d|\bx\b/i.test(item.text ?? ''));
 }
 
 function collectRules(node: ItemType, rules: Array<PrintedRule>, previousRow: Array<ItemType> = []) {
@@ -115,8 +145,9 @@ function collectRules(node: ItemType, rules: Array<PrintedRule>, previousRow: Ar
     const [condition, separator, result] = node.rows;
     const texts: Array<string> = [];
     collectEffectContent(result, texts);
-    const rule = {condition: pictograms(condition), result: pictograms(result),
-      action: isICardRenderSymbol(separator[0]) && separator[0].type === '->', text: texts.join(' ').trim()};
+    const action = isICardRenderSymbol(separator[0]) && separator[0].type === '->';
+    const rule = {condition: pictograms(condition, action), result: pictograms(result, action),
+      action, hasFormula: action && (hasFormula(condition) || hasFormula(result)), text: texts.join(' ').trim()};
     // Viral Enhancers prints the alternative tags on a separate line above an empty condition.
     if (!rule.action && !rule.condition.length && isTagPlayEffect(rule.text) && previousRow.length > 0 &&
       previousRow.every((item) => (isICardRenderItem(item) && item.tag) || (isICardRenderSymbol(item) && item.type === '/'))) {
@@ -133,7 +164,8 @@ function collectRules(node: ItemType, rules: Array<PrintedRule>, previousRow: Ar
       // Some older cards print their action inline instead of using an effect box.
       const arrow = row.findIndex((item) => isICardRenderSymbol(item) && item.type === '->');
       if (arrow >= 0) {
-        rules.push({condition: pictograms(row.slice(0, arrow)), result: pictograms(row.slice(arrow + 1)), action: true, text: ''});
+        rules.push({condition: pictograms(row.slice(0, arrow), true), result: pictograms(row.slice(arrow + 1), true),
+          action: true, hasFormula: hasFormula(row), text: ''});
       }
       for (const item of row) {
         collectRules(item, rules, node.rows[index - 1]);

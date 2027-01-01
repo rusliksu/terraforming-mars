@@ -12,7 +12,8 @@ export async function fetchLogs(id: ParticipantId, cursor: LogCursor | undefined
   abortController = new AbortController();
 
   const position = cursor === undefined ? 'from=0' : `from=${cursor.lines}&last=${cursor.timestamp}`;
-  const url = `${paths.API_GAME_LOGS}?id=${id}&${position}`;
+  const canceled = cursor?.canceled ? `&canceled=${cursor.canceled}` : '';
+  const url = `${paths.API_GAME_LOGS}?id=${id}&${position}${canceled}`;
 
   try {
     const resp = await fetch(url, {signal: abortController.signal});

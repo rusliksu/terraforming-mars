@@ -6,6 +6,8 @@ export type LogCursor = {
   lines: number;
   /** The timestamp of the final line. Used to detect an undo. */
   timestamp: number;
+  /** Undo can mark earlier entries without changing their timestamps. Omitted while zero. */
+  canceled?: number;
 };
 
 /**

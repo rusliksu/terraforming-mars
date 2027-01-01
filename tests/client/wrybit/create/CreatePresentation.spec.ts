@@ -29,6 +29,36 @@ const controls = {cube: markRaw(PlayerCube), seat: markRaw(SeatIcon), stepper: m
   toggle: markRaw(SwitchInput), moduleFilter: markRaw(SourceModuleFilter), cardsFilter: markRaw(SourceCardsFilter)};
 
 describe('source creation view with our permanent form owner', () => {
+  it('keeps MarsBot distinct from solo across layouts and restores solar terraforming for two players', async () => {
+    localStorage.clear();
+    vi.stubGlobal('fetch', vi.fn((url: unknown) => Promise.resolve(publicResponse(url))));
+    const view = shallowRef<CreatePresentation>();
+    const wrapper = mount(NativeCreate, {attachTo: document.body, global: {...globalConfig.global,
+      stubs: {PreferencesIcon: true, PageToolbar: true},
+      provide: {[CREATE_PRESENTATION as symbol]: computed(() => view.value)}}});
+    try {
+      await flushPromises();
+      const owner = wrapper.vm.$.proxy as InstanceType<typeof NativeCreate>;
+      owner.playersChoice = 'automa';
+      view.value = markRaw(SourceCreate);
+      await flushPromises();
+      const seats = () => wrapper.findAll('.create-game-segmented--seats button');
+      expect(seats().find((button) => button.attributes('aria-checked') === 'true')?.text()).eq('MarsBot');
+      await seats().find((button) => button.text() === '2')!.trigger('click');
+      expect(owner.automa).is.false;
+      expect(owner.solarPhaseOption).is.true;
+      await seats().find((button) => button.text() === 'MarsBot')!.trigger('click');
+      expect(owner.newGameConfig.automa?.enabled).is.true;
+      await seats()[0].trigger('click');
+      expect(owner.playersChoice).eq(1);
+      expect(owner.newGameConfig.automa?.enabled).is.false;
+    } finally {
+      wrapper.unmount();
+      vi.unstubAllGlobals();
+      localStorage.clear();
+    }
+  });
+
   it('keeps the nested Extras switch independent of the Promo tile', async () => {
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn((url: unknown) => Promise.resolve(publicResponse(url))));

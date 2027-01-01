@@ -521,6 +521,29 @@ describe('ApiGameLogs', () => {
     });
   }
 
+  it('refreshes an earlier cancellation once even when the last timestamp is unchanged', async () => {
+    const [game, player] = testGame(1);
+    await scaffolding.ctx.gameLoader.add(game);
+    game.gameLog.length = 0;
+    game.log('purchase');
+    game.log('another action');
+    game.gameLog[1].timestamp = 1234;
+    game.gameLog[0].canceled = true;
+    game.log('undo');
+
+    scaffolding.url = `/api/game/logs?id=${player.id}&from=2&last=1234`;
+    await scaffolding.get(ApiGameLogs.INSTANCE, res);
+    const update = JSON.parse(res.content);
+    expect(update.from).eq(0);
+    expect(update.messages[0].canceled).is.true;
+    expect(update.cursor.canceled).eq(1);
+
+    scaffolding.url = `/api/game/logs?id=${player.id}&from=3&last=${update.cursor.timestamp}&canceled=1`;
+    const next = new MockResponse();
+    await scaffolding.get(ApiGameLogs.INSTANCE, next);
+    expect(JSON.parse(next.content).from).eq(3);
+  });
+
   it('counts but omits private lines for other players in a log update', async () => {
     const [game, player, player2] = testGame(2);
     await scaffolding.ctx.gameLoader.add(game);

@@ -61,9 +61,22 @@ describe('Wrybit log with our mutable history and access protocol', () => {
         expect(options.cache).eq('no-store');
       }
       expect(wrapper.findAllComponents(LogMessageComponent)).length(2);
-      await wrapper.get('input[type="search"]').setValue('Asteroid');
-      expect(wrapper.findAllComponents(LogMessageComponent)).length(1);
-      await wrapper.get('input[type="search"]').setValue('');
+      const search = wrapper.get('input[type="search"]');
+      await search.setValue('Asteroid');
+      expect(wrapper.findAllComponents(LogMessageComponent)).length(2);
+      expect(wrapper.get('.log-match').text()).contains('Asteroid');
+      await search.setValue('played');
+      expect(wrapper.get('[role="status"]').text()).eq('1 / 2');
+      await search.trigger('keydown.enter');
+      expect(wrapper.get('.log-match').text()).contains('Birds');
+      await wrapper.get('[aria-label="Next match"]').trigger('click');
+      expect(wrapper.get('.log-match').text()).contains('Asteroid');
+      await search.trigger('keydown.enter', {shiftKey: true});
+      expect(wrapper.get('[role="status"]').text()).eq('2 / 2');
+      await wrapper.get('[aria-label="Previous match"]').trigger('click');
+      expect(wrapper.get('[role="status"]').text()).eq('1 / 2');
+      await search.trigger('keydown.esc');
+      expect(wrapper.find('.log-match').exists()).is.false;
       await wrapper.get('.log-player-filter.player-bg-color-red').trigger('click');
       expect(wrapper.findAllComponents(LogMessageComponent)).length(1);
       fetchLogs.mockClear();

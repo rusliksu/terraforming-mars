@@ -32,6 +32,8 @@ export type CustomListBinding = {
 };
 export type CreateEditor = 'players' | 'mars' | 'moon' | 'venus' | CustomListKind | 'colonies' | 'banned' | 'included';
 export type CreatePresentationBinding = ControlledCreateFields & {
+  playersChoice: number | 'automa';
+  setPlayersChoice(choice: number | 'automa'): void;
   hosts: Record<CreateEditor, InputHosts>;
   customLists: ReadonlyArray<CustomListBinding>;
   boards: ReadonlyArray<BoardNameType>;

@@ -3,7 +3,7 @@ import {expect} from 'chai';
 import {vi} from 'vitest';
 import {LogUpdate} from '@/common/models/LogUpdate';
 import {range} from '@/common/utils/utils';
-import {globalConfig} from '../getLocalVue';
+import {globalConfig as testConfig} from '../getLocalVue';
 import LogPanel from '@/client/components/logpanel/LogPanel.vue';
 import {fakeGameModel, fakePublicPlayerModel, fakeViewModel} from '../testHelpers';
 import {Phase} from '@/common/Phase';
@@ -16,6 +16,8 @@ import LogGenerationList from '@/client/components/logpanel/LogGenerationList.vu
 import {CardName} from '@/common/cards/CardName';
 
 type TestResizeObserverCallback = (entries: Array<unknown>, observer: unknown) => void;
+
+const globalConfig = {global: {...testConfig.global, stubs: {LogSearch: false}}};
 
 describe('LogPanel', () => {
   let originalFetch: any;
@@ -253,7 +255,7 @@ describe('LogPanel', () => {
     expect(wrapper.find('.log-panel').element.nextElementSibling).eq(wrapper.find('.log-player-filters').element);
   });
 
-  it('searches fetched messages together with the player filter and clears the query locally', async () => {
+  it('navigates matches in context, respects the player filter and clears locally', async () => {
     const players = [fakePublicPlayerModel({color: 'blue', name: 'Blue'}), fakePublicPlayerModel({color: 'red', name: 'Red'})];
     const viewModel = fakeViewModel({id: 'p-search', game: fakeGameModel({mode: 'multiplayer'}), players});
     const wrapper = shallowMount(LogPanel, {...globalConfig, props: {viewModel}});
@@ -267,11 +269,14 @@ describe('LogPanel', () => {
     (wrapper.vm as any).log.messages = [played, passed];
     await wrapper.vm.$nextTick();
     await wrapper.find('input[type="search"]').setValue('  ENERGY   saving  ');
-    expect(wrapper.findAllComponents(LogMessageComponent).map((row) => row.props('message'))).deep.eq([played]);
+    expect(wrapper.findAllComponents(LogMessageComponent).map((row) => row.props('message'))).deep.eq([played, passed]);
+    expect(wrapper.get('[role="status"]').text()).eq('1 / 1');
+    expect(wrapper.findAllComponents(LogMessageComponent)[0].classes()).contains('log-match');
     await wrapper.find('[data-test="log-player-filter-red"]').trigger('click');
-    expect(wrapper.findAllComponents(LogMessageComponent)).has.length(0);
-    expect(wrapper.find('[role="status"]').text()).eq('No matching logs in this view.');
-    await wrapper.find('.log-search button').trigger('click');
+    expect(wrapper.findAllComponents(LogMessageComponent)).has.length(1);
+    expect(wrapper.get('[role="status"]').text()).eq('0 / 0');
+    expect(wrapper.find('.log-match').exists()).is.false;
+    await wrapper.get('[aria-label="Clear search"]').trigger('click');
     expect(wrapper.findAllComponents(LogMessageComponent).map((row) => row.props('message'))).deep.eq([passed]);
     expect(wrapper.find('[role="status"]').exists()).eq(false);
     expect(fetchCalls).has.length(1);
@@ -771,6 +776,17 @@ describe('Continuous game log', () => {
     await refresh(mounted, {from: 0, messages: messages(90), cursor: {lines: 90, timestamp: 900}});
 
     expect(mounted.wrapper.findAllComponents(LogMessageComponent)).has.length(90);
+  });
+
+  it('replaces canceled lines and sends the new cancellation count on the next refresh', async () => {
+    const mounted = await mountPanel(messages(2));
+    const updated = messages(3);
+    updated[0].canceled = true;
+    const cursor = {lines: 3, timestamp: 2000, canceled: 1};
+    await refresh(mounted, {from: 0, messages: updated, cursor});
+    expect(mounted.wrapper.findAllComponents(LogMessageComponent)[0].props('message').canceled).is.true;
+    await refresh(mounted, {from: 3, messages: [], cursor});
+    expect(fetchCalls[2]).includes('&from=3&last=2000&canceled=1');
   });
 
   it('ignores an update that does not start where the log ends', async () => {

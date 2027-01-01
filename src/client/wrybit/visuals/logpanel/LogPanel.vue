@@ -1,10 +1,7 @@
 <template>
   <div ref="root" class="log-container">
-    <div class="log-search" v-show="!showsMilestonesAwards">
-      <label for="wrybit-log-search" v-i18n>Search displayed logs</label>
-      <input id="wrybit-log-search" class="form-input" type="search" v-model="searchQuery" @keydown.esc.stop.prevent="searchQuery = ''">
-      <button v-if="searchQuery" type="button" class="btn" @click="searchQuery = ''" v-i18n>Clear search</button>
-    </div>
+    <LogSearch v-show="!showsMilestonesAwards" v-model="searchQuery" :messages="searchableMessages"
+      :players="viewModel.players" @select="selectMatch" />
     <LogGenerationList
       ref="generationList"
       :max="viewModel.game.generation"
@@ -26,12 +23,13 @@
       <!-- One continuous stream of all generations; the tabs above follow the scroll position -->
       <div v-show="!showsMilestonesAwards" id="logpanel-scrollable" ref="scrollBody" class="panel-body" @scroll="onScroll" @mouseenter="pointerEntered" @mousemove="pointerMoved" @mouseleave="pointerLeft">
         <p v-if="loadError" role="status"><span v-i18n>Unable to load logs.</span> <button type="button" @click="loadStream(true)" v-i18n>Retry</button></p>
-        <p v-if="searchQuery.trim() && !filteredSections.some((section) => section.messages.length)" role="status" v-i18n>No matching logs in this view.</p>
         <section v-for="section in filteredSections" :key="section.generation" class="log-generation" :data-generation="section.generation">
           <h3 class="log-generation-title">
             <span class="log-generation-marker" aria-hidden="true">{{ section.generation }}</span>{{ generationTitle(section.generation) }}
           </h3>
-          <LogMessageComponent v-for="(message, index) in section.messages" :key="index" :data-log-row="section.generation + '-' + index" :message="message" :viewModel="viewModel" @click="messageClicked(message)" @mouseenter="messageHovered(message, $event)" @spaceClicked="$emit('spaceClicked', $event)" />
+          <LogMessageComponent v-for="(message, index) in section.messages" :key="index"
+            :class="{'log-match': message === activeMatch}" :aria-current="message === activeMatch || undefined"
+            :data-log-row="section.generation + '-' + index" :message="message" :viewModel="viewModel" @click="messageClicked(message)" @mouseenter="messageHovered(message, $event)" @spaceClicked="$emit('spaceClicked', $event)" />
         </section>
       </div>
       <div v-if="hasMilestonesAwards" v-show="showsMilestonesAwards" class="log-milestones">
@@ -67,7 +65,7 @@
 import {defineComponent, markRaw} from 'vue';
 import {Color} from '@/common/Color';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
-import {logSearchText} from '@/client/components/logpanel/logSearchText';
+import LogSearch from '@/client/components/logpanel/LogSearch.vue';
 import {vDockedTab} from '@/client/wrybit/visuals/common/DockedTab';
 import {translateTextWithParams} from '@/client/directives/i18n';
 import {LogMessage} from '@/common/logs/LogMessage';
@@ -138,6 +136,7 @@ type Internals = {
 };
 
 type LogPanelModel = {
+  activeMatch: LogMessage | undefined,
   searchQuery: string,
   selectedPlayerColor: Color | undefined,
   loadError: boolean,
@@ -194,6 +193,7 @@ export default defineComponent({
   data(): LogPanelModel {
     return {
       searchQuery: '',
+      activeMatch: undefined,
       selectedPlayerColor: undefined,
       loadError: false,
       sections: [],
@@ -212,6 +212,7 @@ export default defineComponent({
     dockedTab: vDockedTab,
   },
   components: {
+    LogSearch,
     LogMessageComponent,
     LogMessageInspector,
     LogGenerationList,
@@ -221,6 +222,16 @@ export default defineComponent({
   // drawnCards / drawnCardsClosed: newly drawn cards open by themselves and closed again (mobile switches to the log and back)
   emits: ['spaceClicked', 'drawnCards', 'drawnCardsClosed'],
   methods: {
+    selectMatch(message: LogMessage | undefined): void {
+      this.activeMatch = message;
+      if (message === undefined) {
+        return;
+      }
+      this.following = false;
+      this.$nextTick(() => {
+        this.$el.querySelector('[aria-current="true"].log-match')?.scrollIntoView?.({block: 'center', inline: 'nearest'});
+      });
+    },
     generationTitle(generation: number): string {
       return translateTextWithParams('Generation ${0}', [String(generation)]);
     },
@@ -540,7 +551,7 @@ export default defineComponent({
         this.sections = toSections(stream);
         const appended = appendedLogMessages(previous, this.sections);
         const drawn = keepPosition ? latestDrawnCards(appended, this.viewModel.thisPlayer?.color) : undefined;
-        if (drawn !== undefined) {
+        if (drawn !== undefined && !this.searchQuery.trim()) {
           this.showDrawnCards(drawn);
           return;
         }
@@ -578,16 +589,14 @@ export default defineComponent({
     logSnapshotKey(): string {
       return JSON.stringify([this.viewModel.id, this.generation, this.viewModel.game.gameAge]);
     },
+    searchableMessages(): Array<LogMessage> {
+      return this.filteredSections.flatMap((section) => section.messages);
+    },
     filteredSections(): Array<GenerationLog> {
-      const query = this.searchQuery.trim().toLowerCase().replace(/\s+/g, ' ');
       const player = this.viewModel.players.find((item) => item.color === this.selectedPlayerColor);
       return this.sections.map((section) => ({...section, messages: section.messages.filter((message) => {
-        if (player !== undefined && message.playerId !== player.id && message.type !== LogMessageType.NEW_GENERATION &&
-          !message.data.some((datum) => datum.type === LogMessageDataType.PLAYER && datum.value === player.color)) {
-          return false;
-        }
-        return !query || logSearchText(message, this.viewModel.players, (text) => this.$t(text)).includes(query) ||
-          logSearchText(message, this.viewModel.players, (text) => text).includes(query);
+        return player === undefined || message.playerId === player.id || message.type === LogMessageType.NEW_GENERATION ||
+          message.data.some((datum) => datum.type === LogMessageDataType.PLAYER && datum.value === player.color);
       })}));
     },
     typedRefs(): Refs {

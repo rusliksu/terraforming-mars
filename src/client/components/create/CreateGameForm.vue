@@ -1430,6 +1430,10 @@ export default defineComponent({
           showBoardName: this.isMultiBoardSelection,
           canRedraw: this.isMultiBoardSelection || (this.shuffleMapOption && !this.isCustomBoardSelection),
           redraw: this.redrawBoardPreview},
+        playersChoice: this.playersChoice,
+        setPlayersChoice: (choice) => {
+          this.playersChoice = choice;
+        },
         setField: (key, value) => setCreateField(this, key, value),
         setExpansion: (key, enabled) => {
           this.expansions[key] = enabled;

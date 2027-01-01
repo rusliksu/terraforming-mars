@@ -39,7 +39,8 @@ export class ApiGameLogs extends Handler {
       const from = ctx.urlParams.numberOrUndefined('from');
       if (from !== undefined) {
         const last = ctx.urlParams.numberOrUndefined('last');
-        const cursor = last === undefined ? undefined : {lines: from, timestamp: last};
+        const canceled = ctx.urlParams.numberOrUndefined('canceled');
+        const cursor = last === undefined ? undefined : {lines: from, timestamp: last, canceled};
         responses.writeJson(res, ctx, this.gameLogs.getLogUpdate(id, game, cursor));
         return;
       }

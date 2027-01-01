@@ -16,17 +16,14 @@
         </div>
       </template>
     </LogGenerationList>
-    <div class="log-search">
-      <label for="log-search" v-i18n>Search displayed logs</label>
-      <input id="log-search" class="form-input" type="search" v-model="searchQuery" @keydown.esc.prevent="searchQuery = ''">
-      <button v-if="searchQuery" type="button" class="btn" @click="searchQuery = ''" v-i18n>Clear search</button>
-    </div>
+    <LogSearch v-model="searchQuery" :messages="filteredMessages"
+      :players="viewModel.players" @select="selectMatch" />
     <div class="panel log-panel">
       <div id="logpanel-scrollable" class="panel-body" @scroll="handleScroll">
-        <p v-if="searchQuery.trim() && filteredMessages.length === 0" role="status" v-i18n>No matching logs in this view.</p>
         <ul>
           <LogMessageComponent v-for="(message, index) in filteredMessages" :key="message.timestamp + '-' + index"
-            v-memo="[message]"
+            v-memo="[message, message === activeMatch]"
+            :class="{'log-match': message === activeMatch}" :aria-current="message === activeMatch || undefined"
             :data-generation="generationStarted(message)"
             :message="message" :viewModel="viewModel" @click="messageClicked(message)" @aiRate="rateAi(message, $event)" @spaceClicked="$emit('spaceClicked', $event)" />
         </ul>
@@ -92,7 +89,7 @@ import LogMessageInspector from '@/client/components/logpanel/LogMessageInspecto
 import LogGenerationList from '@/client/components/logpanel/LogGenerationList.vue';
 import {SoundManager} from '@/client/utils/SoundManager';
 import {getPreferences} from '@/client/utils/PreferencesManager';
-import {logSearchText} from '@/client/components/logpanel/logSearchText';
+import LogSearch from '@/client/components/logpanel/LogSearch.vue';
 import AiDecisionDialog from '@/client/components/logpanel/aiAnalysis/AiDecisionDialog.vue';
 import AiAnalysisWelcome from '@/client/components/logpanel/aiAnalysis/AiAnalysisWelcome.vue';
 import {decisionSummaries, loadAiFeedback, openAiDecision, targetOf, AiLogTarget} from '@/client/components/logpanel/aiAnalysis/aiFeedbackState';
@@ -110,6 +107,7 @@ type LogPanelViewState = {
 const logPanelViewStates = new Map<ParticipantId, LogPanelViewState>();
 
 type LogPanelModel = {
+  activeMatch: LogMessage | undefined,
   searchQuery: string,
   log: ClientLog,
   clickedScrollTop: number | undefined,
@@ -142,6 +140,7 @@ export default defineComponent({
   data(): LogPanelModel {
     return {
       searchQuery: '',
+      activeMatch: undefined,
       log: ClientLog.for(this.viewModel.id),
       clickedScrollTop: undefined,
       selectedGeneration: this.viewModel.game.generation,
@@ -154,6 +153,7 @@ export default defineComponent({
     };
   },
   components: {
+    LogSearch,
     LogMessageComponent,
     LogMessageInspector,
     LogGenerationList,
@@ -162,6 +162,16 @@ export default defineComponent({
   },
   emits: ['spaceClicked'],
   methods: {
+    selectMatch(message: LogMessage | undefined): void {
+      this.activeMatch = message;
+      if (message === undefined) {
+        return;
+      }
+      this.stickToBottom = false;
+      this.$nextTick(() => {
+        this.$el.querySelector('[aria-current="true"].log-match')?.scrollIntoView?.({block: 'center', inline: 'nearest'});
+      });
+    },
     aiTargets(): ReadonlyArray<AiLogTarget> {
       return this.log.messages.map(targetOf).filter((target): target is AiLogTarget => target !== undefined);
     },
@@ -257,7 +267,7 @@ export default defineComponent({
       const log = this.log;
       const panel = this.getScrollablePanel();
       const previousTop = restored?.scrollTop ?? panel?.scrollTop ?? 0;
-      const follow = restored?.stickToBottom ?? this.isNearBottom();
+      const follow = !this.searchQuery.trim() && (restored?.stickToBottom ?? this.isNearBottom());
       const update = await fetchLogs(log.id, log.cursor);
       if (update === undefined || log !== this.log) {
         return;
@@ -390,14 +400,9 @@ export default defineComponent({
       return this.viewModel.id;
     },
     filteredMessages(): Array<LogMessage> {
-      const query = this.searchQuery.trim().toLowerCase().replace(/\s+/g, ' ');
       const player = this.players.find((player) => player.color === this.selectedPlayerColor);
       const messages = this.selectedRecentLimit === undefined ? this.log.messages : this.log.messages.slice(-this.selectedRecentLimit);
       return messages.filter((message) => {
-        if (query && !logSearchText(message, this.players, (text) => this.$t(text)).includes(query) &&
-          !logSearchText(message, this.players, (text) => text).includes(query)) {
-          return false;
-        }
         if (this.selectedPlayerColor === undefined) {
           return true;
         }
@@ -412,6 +417,11 @@ export default defineComponent({
     },
   },
   watch: {
+    searchQuery(query: string) {
+      if (query.trim()) {
+        this.selectedRecentLimit = undefined;
+      }
+    },
     viewModel() {
       if (this.viewModel.id !== this.log.id) {
         this.log = ClientLog.for(this.viewModel.id);

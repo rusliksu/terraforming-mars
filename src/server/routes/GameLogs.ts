@@ -222,7 +222,9 @@ export class GameLogs {
     const {gameLog} = game;
     // The caller expects the line at `cursor` to have the cursor's timestamp. If it doesn't, there was
     // an undo, so send the entire log.
-    const isCurrent = cursor !== undefined && gameLog[cursor.lines - 1]?.timestamp === cursor.timestamp;
+    const canceled = gameLog.reduce((count, entry) => entry.canceled ? count + 1 : count, 0);
+    const isCurrent = cursor !== undefined && gameLog[cursor.lines - 1]?.timestamp === cursor.timestamp &&
+      (cursor.canceled ?? 0) === canceled;
     // Some earlier lines become visible when the AI makes a choice or the spectator reaches game end.
     const visibilityMayChange = game.gameOptions.aiAnalysis === true ||
       (game.phase === Phase.END && playerId === game.spectatorId);
@@ -231,7 +233,7 @@ export class GameLogs {
     return {
       from: start,
       messages: this.visibleMessages(playerId, game, gameLog.slice(start)),
-      cursor: finalLine === undefined ? undefined : {lines: gameLog.length, timestamp: finalLine.timestamp},
+      cursor: finalLine === undefined ? undefined : {lines: gameLog.length, timestamp: finalLine.timestamp, canceled: canceled || undefined},
     };
   }
 

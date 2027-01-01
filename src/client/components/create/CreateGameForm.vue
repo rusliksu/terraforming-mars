@@ -884,7 +884,7 @@ import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
 import {decodeCustomBoard, encodeCustomBoard} from '@/common/boards/customBoardCodec';
 import type {CustomBoardDefinition} from '@/common/boards/CustomBoardDefinition';
 import {EpicOptions, supportsEpicOceans} from '@/common/game/EpicOptions';
-import {EPIC_OVAL_CODE, LEGACY_EPIC_OVAL_CODE} from './epicOvalBoard';
+import {EPIC_OVAL_CODE, LEGACY_EPIC_OVAL_CODE, ORIGINAL_OVAL_CODE} from './epicOvalBoard';
 import EpicSettings from './EpicSettings.vue';
 import {decodeSimpleBoard} from '@/common/boards/simpleBoardCodec';
 import {CardName} from '@/common/cards/CardName';
@@ -1322,7 +1322,11 @@ export default defineComponent({
       return undefined;
     },
     epicOvalSelected(): boolean {
-      return this.selectedCustomBoard !== undefined && encodeCustomBoard({...this.selectedCustomBoard, globalParameters: undefined}) === EPIC_OVAL_CODE;
+      if (this.selectedCustomBoard === undefined) {
+        return false;
+      }
+      const code = encodeCustomBoard({...this.selectedCustomBoard, globalParameters: undefined});
+      return code === EPIC_OVAL_CODE || code === ORIGINAL_OVAL_CODE;
     },
     epicOceansAvailable(): boolean {
       return supportsEpicOceans(this.selectedCustomBoard);

@@ -77,3 +77,6 @@ local/
 .beads-credential-key
 .beads.gate.lock
 .beads/proxieddb/
+
+# Optional local TTS artwork, imported before the client build.
+/assets/board/epic-mars-tts.png

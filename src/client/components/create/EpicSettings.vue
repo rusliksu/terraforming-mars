@@ -5,7 +5,7 @@
       <b>{{ $t('Board and global parameters') }}</b>
       <label>
         <input id="epic-oval" type="checkbox" :checked="oval" @change="$emit('oval', !oval)">
-        {{ $t('Great Rift · 167 spaces') }}
+        {{ $t('EPIC Mars · 167 spaces') }}
       </label>
       <template v-for="rule in EPIC_TRACKS" :key="rule">
         <label>

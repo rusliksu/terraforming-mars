@@ -1,4 +1,5 @@
 import {SpaceName} from '../../common/boards/SpaceName';
+import {matchesEpicMars} from '../../common/boards/EpicMarsBoard';
 import {SpaceType} from '../../common/boards/SpaceType';
 import {Space} from './Space';
 import {MarsBoard} from './MarsBoard';
@@ -36,7 +37,10 @@ export class CustomBoard extends MarsBoard {
         maxX: Math.max(...marsSpaces.map((s) => s.x)),
         maxY: Math.max(...marsSpaces.map((s) => s.y)),
       };
-    super(spaces, undefined, extent);
+    const epic = rows === 19 && placementBonusCosts?.ocean === 5 && placementBonusCosts.temperature === 3 && matchesEpicMars(marsSpaces);
+    const noctis = epic ? marsSpaces.find((s) => s.reserved)?.id : undefined;
+    const numbers = epic ? Object.fromEntries(marsSpaces.map((s, i) => [s.id, String(i + 1)])) : undefined;
+    super(spaces, noctis, extent, numbers);
     this.placementBonusCosts = placementBonusCosts;
     // A custom outline has no printed edge; a space is on the edge when it is missing neighbours
     // (the same perimeter rule MarsBoard.getEdges uses).

@@ -85,7 +85,10 @@
       </div>
     </div>
 
-    <div :class="['board', {'board--custom': useFlowTracks, 'board--custom-fit': useStandardTrackLayout, 'board--large': isLargeBoard}]" :style="boardStyle" id="main_board">
+    <div :class="['board', {'board--custom': useFlowTracks, 'board--custom-fit': useStandardTrackLayout,
+                            'board--large': isLargeBoard, 'board--epic-mars': epicMars, 'board--epic-print': showEpicArt}]" :style="boardStyle" id="main_board">
+      <img v-if="epicArtUrl" class="epic-mars-print" :src="epicArtUrl" alt="" draggable="false"
+        @load="epicArtReady = true" @error="epicArtReady = false">
       <BoardSpace
         v-for="curSpace in allSpacesOnMars"
         :key="curSpace.id"
@@ -376,12 +379,19 @@ import {SpaceId} from '@/common/Types';
 import {spacesById} from '@/client/utils/spacesById';
 import {TileView} from '@/client/components/board/TileView';
 import {BoardName} from '@/common/boards/BoardName';
-import {customBoardPixelSize, customSpacePixel} from '@/common/boards/CustomBoardDefinition';
+import {customBoardPixelSize, customSpacePixel, HEX_WIDTH} from '@/common/boards/CustomBoardDefinition';
 import {DEFAULT_GLOBAL_PARAMETERS, GlobalParametersConfig, ParameterTrack} from '@/common/GlobalParameterConfig';
 import {LEGENDS} from '@/client/components/Legends';
 import {SpaceName} from '@/common/boards/SpaceName';
 import {Expansions} from '@/common/cards/GameModule';
 import {parameterBonusDescription} from '@/client/utils/parameterBonusDescription';
+
+// The optional local PNG uses the original 206px hex pitch. Keep one uniform scale
+// for the print, tile centres and pointer targets, including the half-shifted rows.
+declare const __EPIC_MARS_ART__: string;
+const printScale = HEX_WIDTH / 206;
+const printWidth = 4020 * printScale;
+const printHeight = 2100 * printScale;
 
 class GlobalParamLevel {
   constructor(public value: number, public isActive: boolean, public strValue: string) {
@@ -445,8 +455,18 @@ export default defineComponent({
     BoardSpace,
     EpicTracks,
   },
+  data() {
+    return {epicArtReady: false};
+  },
   methods: {
     pixelFor(space: SpaceModel): {left: number, top: number} {
+      if (this.showEpicArt) {
+        const row = space.y - 9;
+        return {
+          left: printWidth / 2 + (space.x - 9 - Math.abs(row) / 2) * HEX_WIDTH - 23,
+          top: printHeight / 2 + row * HEX_WIDTH * Math.sqrt(3) / 2 - 25.5,
+        };
+      }
       const pixel = customSpacePixel(space.x, space.y, this.customExtent.maxY);
       if (this.epicOval) {
         pixel.left -= this.customBounds.left;
@@ -569,6 +589,16 @@ export default defineComponent({
     },
   },
   computed: {
+    epicMars(): boolean {
+      // Only the exact TTS layout gets printed numbers from CustomBoard.
+      return this.epicOval && this.allSpacesOnMars.length === 167 && this.allSpacesOnMars.every((s, i) => s.a9 === String(i + 1));
+    },
+    epicArtUrl(): string {
+      return this.epicMars && typeof __EPIC_MARS_ART__ !== 'undefined' ? __EPIC_MARS_ART__ : '';
+    },
+    showEpicArt(): boolean {
+      return Boolean(this.epicArtUrl) && this.epicArtReady;
+    },
     // The per-map maximum values of the global parameters (the larger maps raise them).
     globalParameterMaximums() {
       return getGlobalParameterMaximums(this.boardName);
@@ -642,7 +672,7 @@ export default defineComponent({
         return undefined;
       }
       if (this.epicOval) {
-        const {width, height} = this.customBounds;
+        const {width, height} = this.showEpicArt ? {width: printWidth, height: printHeight} : this.customBounds;
         return {'width': `${width}px`, 'height': `${height}px`, '--oval-width': `${width}px`};
       }
       if (this.useStandardTrackLayout) {

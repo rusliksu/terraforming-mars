@@ -33,6 +33,13 @@
         </template>
       </template>
     </div>
+    <div class="epic-settings__group">
+      <label>
+        <input id="epic-chairmanRewards" type="checkbox" :checked="active('chairmanRewards')" @change="toggle('chairmanRewards')">
+        <b>{{ $t(labels.chairmanRewards) }}</b>
+      </label>
+      <small>{{ $t(turmoil ? 'The chairman chooses a reward instead of gaining 1 TR.' : 'Enables Turmoil. The chairman chooses a reward instead of gaining 1 TR.') }}</small>
+    </div>
   </section>
 </template>
 
@@ -46,6 +53,7 @@ const props = defineProps<{
   oval: boolean;
   oceans: boolean;
   parliament: boolean;
+  turmoil: boolean;
   available: boolean;
   players: number;
 }>();
@@ -59,6 +67,7 @@ const labels: Record<EpicRule, string> = {
   oxygen: 'Oxygen · +0.5% to 15%',
   oceans: 'Oceans · 21 tiles',
   oceanRequirements: 'Double ocean requirements on cards',
+  chairmanRewards: 'Chairman rewards',
   partyDraft: 'Choose one of two parties at setup',
   openingBids: 'Secret bids for the first government',
   partyAgendas: 'Party leaders choose agendas',
@@ -77,6 +86,7 @@ function active(rule: EpicRule): boolean {
   case 'oxygen': return props.tracks?.oxygen.max === 15 && props.tracks.oxygen.step === 0.5;
   case 'oceans': return props.tracks?.oceans.max === 21;
   case 'oceanRequirements': return props.tracks?.oceans.requirementMultiplier === 2;
+  case 'chairmanRewards': return false;
   default: return true;
   }
 }

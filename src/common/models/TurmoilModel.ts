@@ -1,3 +1,4 @@
+import type {ChairmanRewardKind} from '@/common/turmoil/ChairmanReward';
 import {Color} from '../Color';
 import {PartyName} from '../turmoil/PartyName';
 import {GlobalEventName} from '../turmoil/globalEvents/GlobalEventName';
@@ -8,6 +9,7 @@ export type TurmoilModel = {
   chairman: Color | undefined;
   parties: Array<PartyModel>;
   opposition?: Array<PartyModel>;
+  chairmanClaims?: Partial<Record<ChairmanRewardKind, {color: Color, level: 1 | 2}>>;
   emerging?: PartyName;
   emergingInfluence?: boolean;
   fixedAgendas?: boolean;

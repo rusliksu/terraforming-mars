@@ -179,6 +179,25 @@ describe('CreateGameForm', () => {
     }
   });
 
+  it('enables chairman rewards independently of 6 + 6 and clears them with Turmoil', async () => {
+    const wrapper = mount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    vm.applySettings(createGameSettings({expansions: {...DEFAULT_EXPANSIONS, turmoil: false}}));
+    await flushPromises();
+    const reward = wrapper.get<HTMLInputElement>('#epic-chairmanRewards');
+    expect(reward.element.checked).is.false;
+    await reward.setValue(true);
+    expect(vm.expansions.turmoil).is.true;
+    expect(vm.politicalAgendasExtension).eq('Standard');
+    expect(decodeSettingsHash(encodeSettingsHash(vm))?.epicOptions).deep.eq({chairmanRewards: true});
+    await wrapper.get('#epic-parliament').setValue(true);
+    await wrapper.get('#epic-parliament').setValue(false);
+    expect(reward.element.checked).is.true;
+    await wrapper.get('#turmoil-checkbox').setValue(false);
+    expect(reward.element.checked).is.false;
+    expect(vm.epicOptions?.chairmanRewards).is.false;
+  });
+
   it('keeps the other EPIC rules when removing the oval from a legacy preset', async () => {
     const wrapper = mount(CreateGameForm, {...globalConfig});
     const vm = wrapper.vm;

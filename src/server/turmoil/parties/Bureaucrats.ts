@@ -42,18 +42,16 @@ class BureaucratsBonus01 extends Bonus {
   }
 }
 
-// Adapted: the source also references "every Chairman bonus," an EPIC campaign concept this
-// codebase doesn't model -- dropped, keeping only the influence-based scoring.
 class BureaucratsBonus02 extends Bonus {
   readonly id = 'burb02' as const;
-  readonly description = 'Gain 2 M€ for every influence you have';
+  readonly description = 'Gain 2 M€ per influence and per claimed chairman reward';
 
   getScore(player: IPlayer) {
     const turmoil = player.game.turmoil;
     if (turmoil === undefined) {
       return 0;
     }
-    return turmoil.getInfluence(player);
+    return turmoil.getInfluence(player) + (turmoil.chairmanRewards?.count(player) ?? 0);
   }
 
   grantForPlayer(player: IPlayer): void {

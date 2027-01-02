@@ -189,6 +189,9 @@ export function normalizeExpansionFlags<T extends Partial<GameOptions>>(options:
 }
 
 export function validateEpicParliament(options: GameOptions, playerCount: number): void {
+  if (options.epicOptions?.chairmanRewards && !options.expansions.turmoil) {
+    throw new Error('Chairman rewards require Turmoil.');
+  }
   if (options.politicalAgendasExtension === 'Epic' && !canUseEpicParliament(options.expansions, playerCount)) {
     throw new Error('EPIC parliament requires Turmoil, More Parties, the Moon and 2–6 players.');
   }

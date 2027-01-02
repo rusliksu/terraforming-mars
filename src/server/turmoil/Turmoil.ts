@@ -1,3 +1,4 @@
+import {ChairmanRewards} from './ChairmanRewards';
 import {PartyName} from '../../common/turmoil/PartyName';
 import {IParty} from './parties/IParty';
 import {MarsFirst} from './parties/MarsFirst';
@@ -150,6 +151,7 @@ export class Turmoil {
   /** All parties eligible for card requirements and delegate effects, government first. */
   public parties: ReadonlyArray<IParty>;
   public parliament?: EpicParliament;
+  public chairmanRewards?: ChairmanRewards;
 
   public get government(): ReadonlyArray<IParty> {
     return this.parliament ? this.parties.slice(0, GOVERNMENT_SIZE) : this.parties;
@@ -199,6 +201,9 @@ export class Turmoil {
       turmoil.delegateReserve.add(player, DELEGATES_PER_PLAYER);
     });
     turmoil.delegateReserve.add('NEUTRAL', DELEGATES_FOR_NEUTRAL_PLAYER - (epic ? 0 : 1));
+    if (game.gameOptions.epicOptions?.chairmanRewards) {
+      turmoil.chairmanRewards = new ChairmanRewards();
+    }
     const fixedAgendas = epic && game.gameOptions.epicOptions?.partyAgendas === false;
     turmoil.politicalAgendasData = PoliticalAgendas.newInstance(fixedAgendas ? 'Standard' : agendaStyle, turmoil.parties, game.rng);
     if (epic) {
@@ -588,7 +593,8 @@ export class Turmoil {
     // Finally, award Chairman benefits
     if (this.chairman !== 'NEUTRAL') {
       const chairman = this.chairman;
-      let steps = gainTR ? 1 : 0;
+      const rewards = gainTR ? this.chairmanRewards : undefined;
+      let steps = gainTR && !rewards ? 1 : 0;
       // Tempest Consultancy Hook (gains an additional TR when they become chairman)
       if (chairman.tableau.has(CardName.TEMPEST_CONSULTANCY)) {
         steps += 1;
@@ -602,6 +608,7 @@ export class Turmoil {
         } else {
           game.log('${0} is the new chairman', (b) => b.player(chairman));
         }
+        return rewards?.choose(chairman);
       });
     } else {
       game.log('A neutral delegate is the new chairman.');
@@ -718,10 +725,10 @@ export class Turmoil {
   /**
    * End-game victory points for `player`.
    *
-   * Players get 1 VP at the end of the game for each chairman and party leader they have.
+   * Each chairman and party leader scores 1 VP in addition to any claimed VP spaces.
    */
   public getVictoryPoints(player: IPlayer): number {
-    let victory = 0;
+    let victory = this.chairmanRewards?.points(player) ?? 0;
     if (this.chairman === player) {
       victory++;
     }
@@ -765,6 +772,7 @@ export class Turmoil {
         };
       }),
       parliament: this.parliament?.serialize(),
+      chairmanClaims: this.chairmanRewards?.claims,
       playersInfluenceBonus: Array.from(this.playersInfluenceBonus.entries()),
       globalEventDealer: this.globalEventDealer.serialize(),
       distantGlobalEvent: this.distantGlobalEvent?.name,
@@ -785,6 +793,9 @@ export class Turmoil {
     const partyTable = getPartyTable(gameOptions);
     const parties = d.parties.map((sp) => new partyTable[sp.name]());
     const turmoil = new Turmoil(parties, d.rulingParty, d.parliament ? chairman : chairman ?? 'NEUTRAL', d.dominantParty, dealer);
+    if (gameOptions.epicOptions?.chairmanRewards) {
+      turmoil.chairmanRewards = new ChairmanRewards(d.chairmanClaims);
+    }
     if (d.parliament) {
       turmoil.parliament = new EpicParliament(turmoil, d.parliament);
     }

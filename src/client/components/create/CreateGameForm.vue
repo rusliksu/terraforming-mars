@@ -340,7 +340,7 @@
               :customBoardName="customBoardCode !== undefined ? customBoardName : undefined"
             />
 
-            <EpicSettings v-model:options="epicOptions" :oval="epicOvalSelected" :tracks="selectedCustomBoard?.globalParameters"
+            <EpicSettings :options="epicOptions" :turmoil="expansions.turmoil" @update:options="setEpicOptions" :oval="epicOvalSelected" :tracks="selectedCustomBoard?.globalParameters"
               :oceans="epicOceansAvailable" :players="playersCount" :available="epicParliamentAvailable"
               :parliament="politicalAgendasExtension === 'Epic'" @oval="toggleEpicOval" @parliament="toggleEpicParliament" />
 
@@ -883,7 +883,7 @@ import {boardColorClass} from '@/client/utils/boardColorClass';
 import {RandomBoardOption} from '@/common/boards/RandomBoardOption';
 import {decodeCustomBoard, encodeCustomBoard} from '@/common/boards/customBoardCodec';
 import type {CustomBoardDefinition} from '@/common/boards/CustomBoardDefinition';
-import {supportsEpicOceans} from '@/common/game/EpicOptions';
+import {EpicOptions, supportsEpicOceans} from '@/common/game/EpicOptions';
 import {EPIC_OVAL_CODE, LEGACY_EPIC_OVAL_CODE} from './epicOvalBoard';
 import EpicSettings from './EpicSettings.vue';
 import {decodeSimpleBoard} from '@/common/boards/simpleBoardCodec';
@@ -1122,6 +1122,9 @@ export default defineComponent({
     'expansions.turmoil': function(value: boolean) {
       if (value === false) {
         this.politicalAgendasExtension = 'Standard';
+      }
+      if (!value && this.epicOptions?.chairmanRewards) {
+        this.epicOptions = {...this.epicOptions, chairmanRewards: false};
       }
       this.handleExpansionChanged('turmoil', value);
     },
@@ -1568,6 +1571,12 @@ export default defineComponent({
       }
       this.customBoardCodeInput = code;
       this.applyCustomBoardCode();
+    },
+    setEpicOptions(options: EpicOptions) {
+      if (options.chairmanRewards) {
+        this.expansions.turmoil = true;
+      }
+      this.epicOptions = options;
     },
     toggleEpicParliament(enabled: boolean) {
       if (enabled) {

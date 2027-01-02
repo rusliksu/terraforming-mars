@@ -1,3 +1,4 @@
+import {requestEpicStep} from '../pathfinders/EpicPlanetaryTracks';
 import {IGame} from '../IGame';
 import {Tile} from '../Tile';
 import {MoonBoard} from './MoonBoard';
@@ -120,6 +121,7 @@ export class MoonExpansion {
 
     MoonExpansion.logTilePlacement(player, space, tile.tileType);
 
+    requestEpicStep(player, Tag.MOON);
     game.triggerForAllCards((p, c) => c.onTilePlaced?.(p, player, space, BoardType.MOON));
   }
 

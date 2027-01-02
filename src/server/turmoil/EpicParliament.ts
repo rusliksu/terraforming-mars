@@ -1,5 +1,6 @@
 import {Resource} from '@/common/Resource';
 import {PlayerId} from '@/common/Types';
+import {EPIC_TRACK_LIMIT} from '@/common/pathfinders/EpicPlanetaryTracks';
 import {PLANETARY_TRACKS} from '@/common/pathfinders/PlanetaryTracks';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {GOVERNMENT_SIZE, OPPOSITION_CAPACITY} from '@/common/turmoil/Types';
@@ -226,7 +227,7 @@ export class EpicParliament {
     add('cash', () => player.stock.add(Resource.MEGACREDITS, 4, {log: true}));
     const data = player.game.pathfindersData;
     if (data) {
-      const tracks = PLANETARY_TAGS.filter((tag) => data[tag] >= 0 && data[tag] < PLANETARY_TRACKS[tag].spaces.length - 1);
+      const tracks = PLANETARY_TAGS.filter((tag) => data[tag] >= 0 && data[tag] < (player.game.gameOptions.epicOptions?.planetaryTracks ? EPIC_TRACK_LIMIT : PLANETARY_TRACKS[tag].spaces.length - 1));
       if (tracks.length > 0) {
         add('planet', () => player.defer(new OrOptions(...tracks.map((tag) =>
           new SelectOption(tag).andThen(() => {

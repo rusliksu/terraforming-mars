@@ -1,3 +1,5 @@
+import {EPIC_PLANETS} from '../../common/pathfinders/EpicPlanetaryTracks';
+import {epicLeaders, requestEpicStep} from './EpicPlanetaryTracks';
 import {AddResourcesToCard} from '../deferredActions/AddResourcesToCard';
 import {CardName} from '../../common/cards/CardName';
 import {IGame} from '../IGame';
@@ -28,6 +30,9 @@ export class PathfindersExpansion {
   }
 
   public static initialize(game: IGame): PathfindersData {
+    if (game.gameOptions.epicOptions?.planetaryTracks) {
+      return {earth: -1, moon: 0, venus: 0, mars: 0, jovian: 0, vps: []};
+    }
     return {
       venus: game.tags.includes(Tag.VENUS) ? 0 : -1,
       earth: 0,
@@ -39,6 +44,10 @@ export class PathfindersExpansion {
   }
 
   public static onCardPlayed(player: IPlayer, card: ICard) {
+    if (player.game.gameOptions.epicOptions?.planetaryTracks) {
+      card.tags.filter(isPlanetaryTag).forEach((tag) => requestEpicStep(player, tag));
+      return;
+    }
     if (player.game.gameOptions.expansions.pathfinders === false) {
       return;
     }
@@ -75,7 +84,7 @@ export class PathfindersExpansion {
 
   public static willGainEnergyProductionOnNextMarsTag(player: IPlayer, count: 1 | 2 = 1): boolean {
     const data = player.game.pathfindersData;
-    if (data === undefined) {
+    if (data === undefined || player.game.gameOptions.epicOptions?.planetaryTracks) {
       return false;
     }
     const idx = data[Tag.MARS] + count;
@@ -94,10 +103,19 @@ export class PathfindersExpansion {
   }
 
   public static raiseTrack(tag: PlanetaryTag, player: IPlayer, steps: number = 1): void {
+    if (player.game.gameOptions.epicOptions?.planetaryTracks) {
+      if (steps > 0) {
+        requestEpicStep(player, tag);
+      }
+      return;
+    }
     PathfindersExpansion.raiseTrackEssense(tag, player, player.game, steps, true);
   }
 
   public static raiseTrackForGlobalEvent(tag: PlanetaryTag, name: GlobalEventName, game: IGame, steps: number = 1, gainRewards: boolean = true): void {
+    if (game.gameOptions.epicOptions?.planetaryTracks) {
+      return;
+    }
     PathfindersExpansion.raiseTrackEssense(tag, name, game, steps, gainRewards);
   }
 
@@ -323,6 +341,14 @@ export class PathfindersExpansion {
   public static calculateVictoryPoints(player: IPlayer, builder: VictoryPointsBreakdownBuilder) {
     const data = player.game.pathfindersData;
     if (data === undefined) {
+      return;
+    }
+    if (player.game.gameOptions.epicOptions?.planetaryTracks) {
+      for (const tag of EPIC_PLANETS) {
+        if (epicLeaders(player.game, tag).includes(player)) {
+          builder.setVictoryPoints('planetary tracks', 4, tag);
+        }
+      }
       return;
     }
     data.vps

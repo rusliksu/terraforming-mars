@@ -6,6 +6,7 @@ import * as constants from '../common/constants';
 import {Payment, paymentTotal} from '../common/inputs/Payment';
 import {venusLevelAfterSteps, venusStepsBetween} from './venusNext/venusScale';
 import {BeginnerCorporation} from './cards/corporation/BeginnerCorporation';
+import {countsForMars, requestEpicStep} from './pathfinders/EpicPlanetaryTracks';
 import {Board} from './boards/Board';
 import {getGlobalParameterTracks, GlobalParameterThreshold, GlobalParameterTrackBonus, GlobalParameterTracks, grantGlobalParameterTrackBonuses} from '@/server/boards/GlobalParameterTracks';
 import {CardName} from '../common/cards/CardName';
@@ -602,7 +603,7 @@ export class Game implements IGame, Logger {
       game.venusPhase2Data = VenusPhase2Expansion.initialize(gameOptions, rng);
     }
 
-    if (gameOptions.expansions.pathfinders) {
+    if (gameOptions.expansions.pathfinders || gameOptions.epicOptions?.planetaryTracks) {
       game.pathfindersData = PathfindersExpansion.initialize(game);
     }
 
@@ -2059,6 +2060,9 @@ export class Game implements IGame, Logger {
 
     // Part 5. Collect the bonuses
     if (this.phase !== Phase.SOLAR && !player.isMarsBot) {
+      if (this.gameOptions.epicOptions?.planetaryTracks && countsForMars(space)) {
+        requestEpicStep(player, Tag.MARS);
+      }
       if (options?.placementBonuses !== false) {
         this.grantPlacementBonuses(player, space, coveringExistingTile);
       }
@@ -2658,7 +2662,7 @@ export class Game implements IGame, Logger {
     }
     game.board.restoreFlyingGarden(game.venusPhase2Data?.venusSurface);
 
-    if (d.pathfindersData !== undefined && gameOptions.expansions.pathfinders === true) {
+    if (d.pathfindersData !== undefined && (gameOptions.expansions.pathfinders || gameOptions.epicOptions?.planetaryTracks)) {
       game.pathfindersData = PathfindersData.deserialize(d.pathfindersData);
     }
 

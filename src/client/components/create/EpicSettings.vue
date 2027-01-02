@@ -40,6 +40,13 @@
       </label>
       <small>{{ $t(turmoil ? 'The chairman chooses a reward instead of gaining 1 TR.' : 'Enables Turmoil. The chairman chooses a reward instead of gaining 1 TR.') }}</small>
     </div>
+    <div class="epic-settings__group">
+      <label>
+        <input id="epic-planetaryTracks" type="checkbox" :checked="active('planetaryTracks')" @change="toggle('planetaryTracks')">
+        <b>{{ $t(labels.planetaryTracks) }}</b>
+      </label>
+      <small>{{ $t('Replaces the standard tracks. Full rewards require the Moon, Venus Phase 2, Colonies and Turmoil.') }}</small>
+    </div>
   </section>
 </template>
 
@@ -67,6 +74,7 @@ const labels: Record<EpicRule, string> = {
   oxygen: 'Oxygen · +0.5% to 15%',
   oceans: 'Oceans · 21 tiles',
   oceanRequirements: 'Double ocean requirements on cards',
+  planetaryTracks: 'Pathfinders · EPIC planetary tracks',
   chairmanRewards: 'Chairman rewards',
   partyDraft: 'Choose one of two parties at setup',
   openingBids: 'Secret bids for the first government',
@@ -86,6 +94,7 @@ function active(rule: EpicRule): boolean {
   case 'oxygen': return props.tracks?.oxygen.max === 15 && props.tracks.oxygen.step === 0.5;
   case 'oceans': return props.tracks?.oceans.max === 21;
   case 'oceanRequirements': return props.tracks?.oceans.requirementMultiplier === 2;
+  case 'planetaryTracks':
   case 'chairmanRewards': return false;
   default: return true;
   }

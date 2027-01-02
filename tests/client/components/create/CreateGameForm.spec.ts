@@ -179,6 +179,22 @@ describe('CreateGameForm', () => {
     }
   });
 
+  it('switches EPIC planetary tracks independently from the Pathfinders deck', async () => {
+    const wrapper = mount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    vm.applySettings(createGameSettings({expansions: {...DEFAULT_EXPANSIONS, pathfinders: false}}));
+    await flushPromises();
+    const tracks = wrapper.get<HTMLInputElement>('#epic-planetaryTracks');
+    expect(tracks.element.checked).is.false;
+    await tracks.setValue(true);
+    expect(vm.expansions.pathfinders).is.false;
+    expect(decodeSettingsHash(encodeSettingsHash(vm))?.epicOptions).deep.eq({planetaryTracks: true});
+    await wrapper.get('#pathfinders-checkbox').setValue(true);
+    await tracks.setValue(false);
+    expect(vm.epicOptions?.planetaryTracks).is.false;
+    expect(vm.expansions.pathfinders).is.true;
+  });
+
   it('enables chairman rewards independently of 6 + 6 and clears them with Turmoil', async () => {
     const wrapper = mount(CreateGameForm, {...globalConfig});
     const vm = wrapper.vm;

@@ -1,5 +1,6 @@
 <template>
-  <div v-if="tracks" class="pathfinders-cont">
+  <EpicPlanetaryTracks v-if="tracks?.epicLeaders" :tracks="tracks" />
+  <div v-else-if="tracks" class="pathfinders-cont">
     <div class="track track-background-venus" v-if="tracks.venus >= 0">
       <div class="track-tag track-tag-venus"></div>
       <table class="track-venus">
@@ -50,6 +51,7 @@ import {GameOptionsModel} from '@/common/models/GameOptionsModel';
 import {PathfindersModel} from '@/common/models/PathfindersModel';
 import {Tag} from '@/common/cards/Tag';
 import {range} from '@/common/utils/utils';
+import EpicPlanetaryTracks from './EpicPlanetaryTracks.vue';
 import PlanetaryTrack from '@/client/components/pathfinders/PlanetaryTrack.vue';
 import {PLANETARY_TRACKS} from '@/common/pathfinders/PlanetaryTracks';
 
@@ -65,6 +67,7 @@ export default defineComponent({
     },
   },
   components: {
+    EpicPlanetaryTracks,
     PlanetaryTrack,
   },
   data() {

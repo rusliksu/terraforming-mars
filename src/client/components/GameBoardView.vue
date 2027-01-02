@@ -38,7 +38,7 @@
       :venusScaleMax="game.gameOptions.globalParameters?.venus.max" id="shortkey-venusBoard" />
   </template>
 
-  <template v-if="game.gameOptions.expansions.pathfinders">
+  <template v-if="game.pathfinders">
     <a class="hotkey-target"></a>
     <PlanetaryTracks :tracks="game.pathfinders" :gameOptions="game.gameOptions" />
   </template>

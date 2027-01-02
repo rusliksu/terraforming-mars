@@ -22,7 +22,7 @@ export class JunkVentures extends CorporationCard implements ICorporationCard {
           b.megacredits(43).text('DECK: ').cards(-3);
           b.corpBox('action', (cb) => {
             cb.action(undefined, (eb) => {
-              eb.text('↻').startAction.cards(3).cards(-2);
+              eb.empty().startAction.cards(3).cards(-2);
             });
             cb.br.text('ACTION: SHUFFLE THE DISCARD PILE, THEN DRAW 3 CARDS FROM IT. KEEP 1 AND DISCARD THE OTHER 2.', {size: Size.SMALL, uppercase});
           });

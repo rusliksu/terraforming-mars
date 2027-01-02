@@ -47,7 +47,7 @@ export class TerraCimmeriaBoard extends MarsBoard {
 
   public override spaceCosts(space: Space) {
     const costs = super.spaceCosts(space);
-    if (space.bonus.includes(SpaceBonus.COLONY)) {
+    if (space.tile === undefined && space.bonus.includes(SpaceBonus.COLONY)) {
       costs.megacredits = TERRA_CIMMERIA_COLONY_COST;
     }
     return costs;
@@ -61,7 +61,7 @@ export class TerraCimmeriaBoard extends MarsBoard {
     }
     const cost = (canAffordOptions?.cost ?? 0) + TERRA_CIMMERIA_COLONY_COST;
     return spaces.filter((space) => {
-      if (space.bonus.includes(SpaceBonus.COLONY)) {
+      if (space.tile === undefined && space.bonus.includes(SpaceBonus.COLONY)) {
         if (player.colonies.getPlayableColonies(/* allowDuplicate= */ false, {...canAffordOptions, cost}).length === 0) {
           return false;
         }

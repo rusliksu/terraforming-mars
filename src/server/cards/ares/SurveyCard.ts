@@ -136,6 +136,6 @@ export abstract class SurveyCard extends Card implements IProjectCard {
    * Returns true if the tile just placed gives a bonus of a given type.
    */
   private placedTileGivesBonus(space: Space, bonus: SpaceBonus): boolean {
-    return space.tile?.covers === undefined && space.bonus.includes(bonus);
+    return !AresHandler.printedBonusesAreHidden(space) && space.bonus.includes(bonus);
   }
 }

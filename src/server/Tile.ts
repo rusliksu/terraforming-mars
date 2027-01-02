@@ -8,4 +8,5 @@ export type Tile = {
   protectedHazard?: boolean; // For Desperate Measures
   rotated?: boolean; // For Crashlanding
   covers?: Tile; // For Ares tiles
+  coveredHazard?: boolean; // For a tile that replaced an Ares hazard
 }

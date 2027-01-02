@@ -46,7 +46,7 @@ export class VastitasBorealisBoard extends MarsBoard {
 
   public override spaceCosts(space: Space): SpaceCosts {
     const costs = super.spaceCosts(space);
-    if (space.bonus.includes(SpaceBonus.TEMPERATURE)) {
+    if (space.tile === undefined && space.bonus.includes(SpaceBonus.TEMPERATURE)) {
       costs.megacredits = VASTITAS_BOREALIS_NOVA_BONUS_TEMPERATURE_COST;
       costs.tr.temperature = 1;
     }

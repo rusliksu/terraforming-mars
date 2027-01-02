@@ -75,9 +75,13 @@ export class MiningGuild extends CorporationCard implements ICorporationCard {
   private givesSteelOrTitanium(cardOwner: IPlayer, space: Space): boolean {
     const board = cardOwner.game.board;
     // Ocean upgrades collect fresh adjacency bonuses but not the printed bonus again.
-    return (space.tile?.covers === undefined && space.bonus.some((bonus) => bonus === SpaceBonus.STEEL || bonus === SpaceBonus.TITANIUM)) ||
-      AresHandler.anyAdjacentSpaceGivesBonus(board, space, SpaceBonus.STEEL) ||
-      AresHandler.anyAdjacentSpaceGivesBonus(board, space, SpaceBonus.TITANIUM);
+    const printedBonus = !AresHandler.printedBonusesAreHidden(space) &&
+      space.bonus.some((bonus) => bonus === SpaceBonus.STEEL || bonus === SpaceBonus.TITANIUM);
+    // Claiming a space without a tile does not collect an adjacency bonus.
+    const adjacencyBonus = space.tile !== undefined &&
+      (AresHandler.anyAdjacentSpaceGivesBonus(board, space, SpaceBonus.STEEL) ||
+        AresHandler.anyAdjacentSpaceGivesBonus(board, space, SpaceBonus.TITANIUM));
+    return printedBonus || adjacencyBonus;
   }
 
   public onStandardResourcePlacementBonus(cardOwner: IPlayer, activePlayer: IPlayer, space: Space, resource: Resource) {

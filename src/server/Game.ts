@@ -2146,6 +2146,10 @@ export class Game implements IGame, Logger {
   }
 
   public simpleAddTile(player: IPlayer, space: Space, tile: Tile, options?: {logPlacement?: boolean}) {
+    // A covered hazard hides the resources printed on the space.
+    if (AresHandler.hasHazardTile(space)) {
+      tile.coveredHazard = true;
+    }
     space.tile = tile;
     if (tile.tileType === TileType.OCEAN) {
       space.player = undefined;

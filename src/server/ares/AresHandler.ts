@@ -22,7 +22,6 @@ import {message} from '../logs/MessageBuilder';
 import {Units} from '../../common/Units';
 import {PRODUCTION_MINIMUMS} from '../../common/constants';
 import {sum} from '@/common/utils/utils';
-import {AdjacencyBonus} from '@/server/ares/AdjacencyBonus';
 
 export class AresHandler {
   private constructor() {}
@@ -58,7 +57,7 @@ export class AresHandler {
 
     // A tile placed during the solar phase pays the neighboring tile's owner, but not the player who placed it.
     if (player.game.phase !== Phase.SOLAR) {
-      this.grantPlacerBonuses(newTileSpace, adjacentSpace, adjacentSpace.adjacency, tileType, player);
+      this.grantPlacerBonuses(newTileSpace, adjacentSpace, tileType, player);
     }
 
     if (giveAresTileOwnerBonus) {
@@ -69,7 +68,7 @@ export class AresHandler {
   }
 
   /* Grants `player` the `adjacency` bonus of `adjacentSpace`, for placing a tile at `newTileSpace`. */
-  private static grantPlacerBonuses(newTileSpace: Space, adjacentSpace: Space, adjacency: AdjacencyBonus, tileType: TileType, player: IPlayer): void {
+  private static grantPlacerBonuses(newTileSpace: Space, adjacentSpace: Space, tileType: TileType, player: IPlayer): void {
     let collected = false;
     const addResourceToCard = function(player: IPlayer, resourceType: CardResource, resourceAsText: string) {
       const availableCards = player.getResourceCards(resourceType);
@@ -93,20 +92,8 @@ export class AresHandler {
 
     const bonuses = new MultiSet<SpaceBonus>();
 
-    for (const bonus of adjacency.bonus) {
-      if (bonus !== 'callback') {
-        bonuses.add(bonus);
-        continue;
-      }
-      // Special case for Crashlanding
-      const cardName = adjacentSpace.tile?.card;
-      if (cardName !== CardName.CRASHLANDING) {
-        throw new Error('\'callback\' only applies to Crashlanding now.');
-      }
-      const adjacentBonuses =
-        CrashlandingBonus.onTilePlacedAdjacentToCrashlanding(
-          player.game, adjacentSpace, newTileSpace);
-      adjacentBonuses.forEach((bonus) => bonuses.add(bonus));
+    for (const bonus of AresHandler.adjacencyBonuses(player.game.board, adjacentSpace, newTileSpace)) {
+      bonuses.add(bonus);
     }
 
     for (const [bonus, qty] of bonuses.multiplicities()) {
@@ -176,6 +163,11 @@ export class AresHandler {
 
   public static hasHazardTile(space: Space): boolean {
     return hazardSeverity(space.tile?.tileType) !== 'none';
+  }
+
+  /** Printed bonuses are not collected when a hazard is covered or a tile is overplaced. */
+  public static printedBonusesAreHidden(space: Space): boolean {
+    return space.tile?.coveredHazard === true || space.tile?.covers !== undefined;
   }
 
   public static computePlacementCosts(player: IPlayer, board: Board, space: Space, subjectToHazardAdjacency: boolean): AdjacencyCost {
@@ -294,6 +286,31 @@ export class AresHandler {
   }
 
   public static anyAdjacentSpaceGivesBonus(board: Board, space: Space, bonus: SpaceBonus): boolean {
-    return board.getAdjacentSpaces(space).some((adj) => adj.adjacency?.bonus.includes(bonus));
+    return board.getAdjacentSpaces(space).some((adjacentSpace) =>
+      AresHandler.adjacencyBonuses(board, adjacentSpace, space).includes(bonus));
+  }
+
+  /** The concrete bonuses an existing tile grants when a tile is placed at `newTileSpace`. */
+  private static adjacencyBonuses(board: Board, adjacentSpace: Space, newTileSpace: Space): Array<SpaceBonus> {
+    const result: Array<SpaceBonus> = [];
+    for (const bonus of adjacentSpace.adjacency?.bonus ?? []) {
+      if (bonus !== 'callback') {
+        result.push(bonus);
+        continue;
+      }
+      // Special case for Crashlanding
+      const tile = adjacentSpace.tile;
+      if (tile?.card !== CardName.CRASHLANDING) {
+        throw new Error('\'callback\' only applies to Crashlanding now.');
+      }
+      const position = CrashlandingBonus.getAdjacentPosition(board, adjacentSpace, newTileSpace);
+      if (position === -1) {
+        continue;
+      }
+      result.push(SpaceBonus.DATA);
+      const mod = tile.rotated ? 1 : 0;
+      result.push(position % 2 === mod ? SpaceBonus.STEEL : SpaceBonus.TITANIUM);
+    }
+    return result;
   }
 }

@@ -32,8 +32,9 @@ export class BoomTown extends PreludeCard {
 
   private availableSpaces(player: IPlayer): ReadonlyArray<Space> {
     return player.game.board.getAvailableSpacesForType(player, 'city')
-      .filter((space) => space.bonus.includes(SpaceBonus.STEEL) || space.bonus.includes(SpaceBonus.TITANIUM) ||
-        space.bonus.includes(SpaceBonus.STANDARD_RESOURCE));
+      .filter((space) => space.tile === undefined &&
+        (space.bonus.includes(SpaceBonus.STEEL) || space.bonus.includes(SpaceBonus.TITANIUM) ||
+        space.bonus.includes(SpaceBonus.STANDARD_RESOURCE)));
   }
 
   public override bespokeCanPlay(player: IPlayer): boolean {

@@ -65,7 +65,8 @@ export class CuriosityII extends CorporationCard implements ICorporationCard {
       return;
     }
 
-    if (space.bonus.some((bonus) => eligibleBonuses.includes(bonus)) || space.tile?.covers !== undefined) {
+    const placedOverTile = space.tile?.coveredHazard === true || space.tile?.covers !== undefined;
+    if (space.bonus.some((bonus) => eligibleBonuses.includes(bonus)) || placedOverTile) {
       cardOwner.defer(() => this.corpAction(cardOwner));
     }
   }

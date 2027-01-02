@@ -35,7 +35,7 @@ export class GroundwaterMohole extends PreludeCard implements IProjectCard {
   private availableSpaces(player: IPlayer): Array<Space> {
     const board = player.game.board;
     return [...board.getAvailableSpacesOnLand(player), ...board.getAvailableSpacesForOcean(player)]
-      .filter((space) => space.bonus.includes(SpaceBonus.STEEL));
+      .filter((space) => space.tile === undefined && space.bonus.includes(SpaceBonus.STEEL));
   }
 
   public override bespokeCanPlay(player: IPlayer) {

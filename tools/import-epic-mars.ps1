@@ -1,4 +1,4 @@
-# Local-only Classic artwork. Pass the original 9780x4890 TTS board PNG before building the client.
+# Local-only comparison. Import the original 9780x4890 TTS board PNG, then set EPIC_MARS_PRINT=1 for the comparison build.
 param([Parameter(Mandatory)][string]$BoardPng)
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path -LiteralPath $BoardPng).Path

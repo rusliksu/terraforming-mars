@@ -70,7 +70,8 @@ function segment(index: number, count: number, side: -1 | 1, inner: boolean) {
   const rx = inner ? 664 : 706;
   const ry = inner ? 397 : 445;
   const half = inner ? 13 : 18;
-  const span = (inner ? 57 : 68) * Math.PI / 180;
+  // Keep the end cells of the inner arcs clear of the rounded Classic board.
+  const span = (inner ? 40 : 68) * Math.PI / 180;
   function angle(position: number) {
     const t = 2 * position / count - 1;
     // Allow extra angular room at the steep ends of the oval.

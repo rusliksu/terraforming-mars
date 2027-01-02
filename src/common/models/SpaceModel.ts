@@ -15,6 +15,7 @@ export type SpaceModel = {
   a9?: string;
   spaceType: SpaceType;
   bonus: Array<SpaceBonus>;
+  adjacency?: {bonus: Array<SpaceBonus | 'callback'>, cost?: number};
   color?: Color;
   tileType?: TileType;
   cube?: SpaceCube;

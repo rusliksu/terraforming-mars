@@ -69,16 +69,13 @@ export class MiningGuild extends CorporationCard implements ICorporationCard {
     if (cardOwner.game.nomadSpace === space.id && space.tile === undefined) {
       return false;
     }
-    // Don't grant a bonus if the card is overplaced (like Ares Ocean City)
-    if (space.tile?.covers !== undefined) {
-      return false;
-    }
     return true;
   }
 
   private givesSteelOrTitanium(cardOwner: IPlayer, space: Space): boolean {
     const board = cardOwner.game.board;
-    return space.bonus.some((bonus) => bonus === SpaceBonus.STEEL || bonus === SpaceBonus.TITANIUM) ||
+    // Ocean upgrades collect fresh adjacency bonuses but not the printed bonus again.
+    return (space.tile?.covers === undefined && space.bonus.some((bonus) => bonus === SpaceBonus.STEEL || bonus === SpaceBonus.TITANIUM)) ||
       AresHandler.anyAdjacentSpaceGivesBonus(board, space, SpaceBonus.STEEL) ||
       AresHandler.anyAdjacentSpaceGivesBonus(board, space, SpaceBonus.TITANIUM);
   }

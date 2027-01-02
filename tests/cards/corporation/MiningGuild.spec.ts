@@ -8,6 +8,9 @@ import {formatMessage, maxOutOceans, runAllActions} from '../../TestingUtils';
 import {TestPlayer} from '../../TestPlayer';
 import {BoardType} from '../../../src/server/boards/BoardType';
 import {TileType} from '../../../src/common/TileType';
+import {OceanFarm} from '../../../src/server/cards/ares/OceanFarm';
+import {OceanSanctuary} from '../../../src/server/cards/ares/OceanSanctuary';
+import {Server} from '../../../src/server/models/ServerModel';
 import {OceanCity} from '../../../src/server/cards/ares/OceanCity';
 import {SelectSpace} from '../../../src/server/inputs/SelectSpace';
 import {testGame} from '../../TestGame';
@@ -101,6 +104,36 @@ describe('MiningGuild', () => {
     expect(space.tile?.tileType).equal(TileType.OCEAN_CITY);
     runAllActions(game);
     expect(player.production.steel).to.eq(1);
+  });
+
+  for (const Upgrade of [OceanFarm, OceanCity, OceanSanctuary]) {
+    it('Counts new metal from adjacency when upgrading an ocean with ' + Upgrade.name, () => {
+      const ocean = game.board.getSpaces(SpaceType.OCEAN).find((s) => s.bonus.length === 0)!;
+      game.addOcean(player, ocean);
+      runAllActions(game);
+      const neighbor = game.board.getAdjacentSpaces(ocean).find((s) => s.spaceType === SpaceType.LAND)!;
+      game.simpleAddTile(player2, neighbor, {tileType: TileType.METALLIC_ASTEROID});
+      neighbor.adjacency = {bonus: [SpaceBonus.TITANIUM]};
+      player.production.energy = 2;
+      new Upgrade().play(player);
+      runAllActions(game);
+      cast(player.popWaitingFor(), SelectSpace).cb(ocean);
+      runAllActions(game);
+      expect(player.titanium).eq(1);
+      expect(player.production.steel).eq(1);
+      expect(player2.megaCredits).eq(1);
+    });
+  }
+
+  it('Exposes the placement cost and resource bonus on separate board spaces', () => {
+    const [zone, mine] = game.board.getAvailableSpacesOnLand(player);
+    game.simpleAddTile(player, zone, {tileType: TileType.NUCLEAR_ZONE});
+    zone.adjacency = {bonus: [], cost: 2};
+    game.simpleAddTile(player, mine, {tileType: TileType.MINING_STEEL_BONUS});
+    mine.adjacency = {bonus: [SpaceBonus.STEEL]};
+    const spaces = Server.getSpaces(game.board);
+    expect(spaces.find((s) => s.id === zone.id)?.adjacency).deep.eq({bonus: [], cost: 2});
+    expect(spaces.find((s) => s.id === mine.id)?.adjacency).deep.eq({bonus: [SpaceBonus.STEEL]});
   });
 
   it('Gains bonus from adjacency', () => {

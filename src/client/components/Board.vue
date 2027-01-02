@@ -1,9 +1,13 @@
 <template>
   <div :class="gameBoardClassName">
-    <div v-if="epicOval" class="epic-board-tools">
-      <slot></slot>
-      <button type="button" class="epic-board-toggle" @click="$emit('toggleTileView')" data-test="hide-tiles-button" v-i18n>{{ tileView }} tiles</button>
-    </div>
+    <EpicTracks v-if="epicOval" :temperature="getValuesForParameter('temperature')" :oxygen="getValuesForParameter('oxygen')"
+      :venus="expansions.venus && !expansions.venusPhase2 ? getValuesForParameter('venus') : undefined"
+      :parameters="globalParameters" :oceans="oceans_count" :oceanMax="oceanMax">
+      <div class="epic-board-tools">
+        <slot></slot>
+        <button type="button" class="epic-board-toggle" @click="$emit('toggleTileView')" data-test="hide-tiles-button" v-i18n>{{ tileView }} tiles</button>
+      </div>
+    </EpicTracks>
     <div v-else class="hide-tile-button-container">
       <div class="hide-tile-button" @click="$emit('toggleTileView')" data-test="hide-tiles-button" v-i18n>
         {{ tileView }} tiles
@@ -27,21 +31,21 @@
     </div>
 
     <div class="global-numbers" :class="{'global-numbers--custom': useFlowTracks, 'global-numbers--large': isLargeBoard}">
-      <div class="global-numbers-temperature" :data-label="epicOval ? $t('Temperature') : undefined">
+      <div v-if="!epicOval" class="global-numbers-temperature">
         <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('temperature')" :key="idx" :title="trackBonusTitle('temperature', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-temperature-extra" v-if="extraStepsBeyondOfficial('temperature') > 0">+{{ extraStepsBeyondOfficial('temperature') }}</div>
       </div>
 
-      <div class="global-numbers-oxygen" :data-label="epicOval ? $t('Oxygen') : undefined">
+      <div v-if="!epicOval" class="global-numbers-oxygen">
         <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('oxygen')" :key="idx" :title="trackBonusTitle('oxygen', lvl.value)">{{ lvl.strValue }}</div>
         <div class="global-numbers-oxygen-extra" v-if="extraStepsBeyondOfficial('oxygen') > 0">+{{ extraStepsBeyondOfficial('oxygen') }}</div>
       </div>
 
-      <div class="global-numbers-venus" :data-label="epicOval ? $t('Venus') : undefined" v-if="expansions.venus && !expansions.venusPhase2">
+      <div v-if="!epicOval && expansions.venus && !expansions.venusPhase2" class="global-numbers-venus">
         <div :class="getScaleCSS(lvl)" v-for="(lvl, idx) in getValuesForParameter('venus')" :key="idx">{{ lvl.strValue }}</div>
       </div>
 
-      <div class="global-numbers-oceans" :data-label="epicOval ? $t('Oceans') : undefined">
+      <div v-if="!epicOval" class="global-numbers-oceans">
         <span v-if="oceans_count === oceanMax">
           <img width="26" src="assets/misc/circle-checkmark.png" class="board-ocean-checkmark" :alt="$t('Completed!')">
         </span>
@@ -364,6 +368,7 @@ import {defineComponent} from 'vue';
 import * as constants from '@/common/constants';
 import {getGlobalParameterMaximums} from '@/common/boards/GlobalParameterMaximums';
 import BoardSpace from '@/client/components/BoardSpace.vue';
+import EpicTracks from '@/client/components/epic/EpicTracks.vue';
 import {AresData} from '@/common/ares/AresData';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {SpaceType} from '@/common/boards/SpaceType';
@@ -438,6 +443,7 @@ export default defineComponent({
   },
   components: {
     BoardSpace,
+    EpicTracks,
   },
   methods: {
     pixelFor(space: SpaceModel): {left: number, top: number} {

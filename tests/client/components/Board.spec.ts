@@ -201,7 +201,7 @@ describe('Board', () => {
   it('centres the Classic EPIC oval on the playable rows with either set of tracks', async () => {
     const oval = decodeCustomBoard(EPIC_OVAL_CODE);
     const wrapper = shallowMount(Board, {
-      ...globalConfig,
+      global: {...globalConfig.global, stubs: {EpicTracks: false}},
       props: {
         spaces: [...oval.spaces, spaces[0]], boardName: BoardName.CUSTOM, customBoardRows: oval.rows, epicOval: true,
         expansions: DEFAULT_EXPANSIONS, venusScaleLevel: 0, globalParameters: EPIC_OVAL_PARAMETERS,
@@ -223,7 +223,33 @@ describe('Board', () => {
     await wrapper.setProps({globalParameters: undefined});
     expect(wrapper.classes()).to.include('board-cont--epic');
     expect(grid.style.transform).eq('');
-    expect(wrapper.findAll('.global-numbers-oxygen .global-numbers-value')).to.have.length(15);
+    expect(wrapper.findAll('.epic-tracks .oxygen .tick')).to.have.length(15);
+    expect(wrapper.get('.oxygen .tick:has(img)').text()).eq('8');
+    expect(wrapper.findAll('.water i')).to.have.length(9);
+  });
+
+  it('shows current steps, bonuses and ocean progress on the Classic EPIC tracks', async () => {
+    const wrapper = shallowMount(Board, {
+      global: {...globalConfig.global, stubs: {EpicTracks: false}},
+      props: {
+        spaces: decodeCustomBoard(EPIC_OVAL_CODE).spaces, boardName: BoardName.CUSTOM, customBoardRows: 19, epicOval: true,
+        expansions: {...DEFAULT_EXPANSIONS, venus: true}, venusScaleLevel: 16, globalParameters: EPIC_OVAL_PARAMETERS,
+        temperature: -23, oxygen_level: 6.5, oceans_count: 12,
+      },
+    });
+    const tracks = wrapper.get('.epic-tracks');
+    expect(tracks.findAll('.temperature .tick')).to.have.length(40);
+    expect(tracks.findAll('.temperature .tick:has(img)').map((tick) => tick.text())).deep.eq(['-24', '-20', '0']);
+    expect(tracks.get('.oxygen .tick:has(img)').attributes('title')).eq('6% · Raise temperature one step');
+    expect(tracks.findAll('.tick[aria-current]').map((tick) => tick.text())).deep.eq(['-23', '6.5', '16']);
+    expect(tracks.findAll('.oxygen .reached')).to.have.length(13);
+    expect(tracks.findAll('.water i')).to.have.length(21);
+    expect(tracks.findAll('.water .reached')).to.have.length(12);
+
+    await wrapper.setProps({oceans_count: 21, oxygen_level: 15, expansions: {...DEFAULT_EXPANSIONS, venus: true, venusPhase2: true}});
+    expect(tracks.find('.venus').exists()).is.false;
+    expect(tracks.get('.oxygen .tick:last-child').attributes('aria-current')).eq('step');
+    expect(tracks.findAll('.water .reached')).to.have.length(21);
   });
 
   it('keeps a carved custom board centred on its declared row count', () => {

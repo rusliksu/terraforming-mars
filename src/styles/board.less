@@ -92,7 +92,6 @@
   overflow-anchor: none;
 
   .epic-board-tools {
-    order: -1;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -117,37 +116,6 @@
 
   .global-numbers.global-numbers--custom {
     display: contents;
-
-    > [data-label] {
-      flex: 0 0 100%;
-      justify-content: center;
-      gap: 8px 2px;
-
-      &::before {
-        content: attr(data-label);
-        flex-basis: auto;
-        padding-right: 6px;
-      }
-    }
-
-    .global-numbers-oceans {
-      order: -2;
-      flex-basis: auto;
-      color: #81cfff;
-      font-size: 17px;
-    }
-
-    .global-numbers-value {
-      width: clamp(21px, 2.5cqw - 5px, 30px);
-      font-size: 12px;
-      background: #303c4c;
-    }
-
-    .val-is-active {
-      background: #fad495;
-      color: #281906;
-      box-shadow: 0 0 0 2px #c38947;
-    }
   }
 
   .board--custom {

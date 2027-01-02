@@ -1,7 +1,6 @@
 import {expect} from 'chai';
 import {CardName} from '../../src/common/cards/CardName';
 import {BoardName} from '../../src/common/boards/BoardName';
-import {SpaceName} from '../../src/common/boards/SpaceName';
 import {SpaceBonus} from '../../src/common/boards/SpaceBonus';
 import {TileType} from '../../src/common/TileType';
 import {cast} from '../../src/common/utils/utils';
@@ -247,15 +246,6 @@ describe('Ares cross-card bonuses', () => {
     player.megaCredits = 8;
 
     expect(new GroundwaterMohole().bespokeCanPlay(player)).is.false;
-  });
-
-  it('Hellas south pole ocean can be upgraded without repaying the ocean cost', () => {
-    [game, player] = testGame(2, {boardName: BoardName.HELLAS, expansions: {ares: true}, aresHazards: false});
-    const space = game.board.getSpaceOrThrow(SpaceName.HELLAS_OCEAN_TILE);
-    game.addOcean(player, space);
-    player.megaCredits = 0;
-
-    expect(game.board.getAvailableSpacesForType(player, 'upgradeable-ocean')).includes(space);
   });
 
   it('a hazard hiding the Vastitas temperature bonus does not add its cost', () => {

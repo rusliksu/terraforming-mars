@@ -44,7 +44,7 @@ export class HellasBoard extends MarsBoard {
 
   public override spaceCosts(space: Space): SpaceCosts {
     const costs = super.spaceCosts(space);
-    if (space.tile === undefined && space.id === SpaceName.HELLAS_OCEAN_TILE) {
+    if (space.id === SpaceName.HELLAS_OCEAN_TILE) {
       costs.megacredits = HELLAS_BONUS_OCEAN_COST;
       costs.tr.oceans = 1;
     }

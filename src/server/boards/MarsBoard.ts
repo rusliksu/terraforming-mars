@@ -83,7 +83,6 @@ const MARS_A9 = {
 } as const;
 
 export class MarsBoard extends Board {
-  public readonly A9: Readonly<Partial<Record<SpaceId, string>>> = MARS_A9;
   public readonly max: Readonly<GlobalParameterMaximums>;
   private readonly edges: ReadonlyArray<Space>;
 
@@ -92,7 +91,8 @@ export class MarsBoard extends Board {
     noctisCitySpaceId?: SpaceId | undefined,
     // Custom boards pass their adjacency extent here; board-specific maps (Amazonis Planitia)
     // pass their global-parameter maximums. Both arrive as the third argument.
-    extentOrMax?: {maxX: number, maxY: number} | Readonly<GlobalParameterMaximums>) {
+    extentOrMax?: {maxX: number, maxY: number} | Readonly<GlobalParameterMaximums>,
+    public readonly A9: Readonly<Partial<Record<SpaceId, string>>> = MARS_A9) {
     const isExtent = extentOrMax !== undefined && 'maxX' in extentOrMax;
     super(spaces, noctisCitySpaceId, isExtent ? extentOrMax : undefined);
     this.max = isExtent || extentOrMax === undefined ? getGlobalParameterMaximums(BoardName.THARSIS) : extentOrMax;

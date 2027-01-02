@@ -1,4 +1,6 @@
 import {expect} from 'chai';
+import {EPIC_OVAL_CODE, LEGACY_EPIC_OVAL_CODE} from '@/client/components/create/epicOvalBoard';
+import {decodeCustomBoard} from '@/common/boards/customBoardCodec';
 import {CustomBoard} from '../../src/server/boards/CustomBoard';
 import {Board} from '../../src/server/boards/Board';
 import {BoardName} from '../../src/common/boards/BoardName';
@@ -18,6 +20,45 @@ function build(def: CustomBoardDefinition): CustomBoard {
 }
 
 describe('CustomBoard', () => {
+  it('uses the EPIC TTS borders, printed costs and placement bonuses', () => {
+    const def = decodeCustomBoard(EPIC_OVAL_CODE);
+    const board = build(def);
+    const numbered = (type: SpaceType) => board.spaces.filter((s) => s.spaceType === type).map((s) => Number(s.id) - 99);
+    expect(numbered(SpaceType.OCEAN)).deep.eq([
+      1, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 29, 30, 31, 35, 36, 37, 38, 39, 40, 46, 53, 54, 57, 70, 123, 135, 139, 140,
+    ]);
+    expect(numbered(SpaceType.COVE)).deep.eq([
+      25, 32, 33, 34, 45, 47, 48, 49, 52, 55, 56, 63, 64, 65, 71, 72, 73, 74, 75, 82, 83, 92, 93, 100, 124, 134, 141,
+    ]);
+    expect(board.volcanicSpaceIds).deep.eq(['140', '154', '155', '158', '159', '172', '177', '195']);
+    expect(board.getSpaceOrThrow('100').bonus).deep.eq([SpaceBonus.TITANIUM, SpaceBonus.DRAW_CARD]);
+    expect(board.getSpaceOrThrow('158').bonus).deep.eq(Array(3).fill(SpaceBonus.DRAW_CARD));
+    expect(board.getSpaceOrThrow('160').bonus).deep.eq(Array(5).fill(SpaceBonus.MEGACREDITS));
+    expect(board.getSpaceOrThrow('163').bonus).deep.eq([SpaceBonus.DATA, SpaceBonus.DRAW_CARD, SpaceBonus.DATA]);
+    expect(board.getSpaceOrThrow('182').bonus).deep.eq([SpaceBonus.SCIENCE, SpaceBonus.DRAW_CARD]);
+    expect(board.getSpaceOrThrow('266').bonus).deep.eq([SpaceBonus.DATA, SpaceBonus.TITANIUM]);
+    expect(board.spaceCosts(board.getSpaceOrThrow('104'))).deep.include({megacredits: 3, tr: {temperature: 1}});
+    expect(board.spaceCosts(board.getSpaceOrThrow('261'))).deep.include({megacredits: 5, tr: {oceans: 1}});
+    const mixed = board.getSpaceOrThrow('124');
+    expect(board.getSpaces(SpaceType.OCEAN)).to.include(mixed);
+    expect(board.getNonReservedLandSpaces()).to.include(mixed);
+  });
+
+  it('reserves Noctis on EPIC TTS after reload and leaves other custom boards alone', () => {
+    const def = decodeCustomBoard(EPIC_OVAL_CODE);
+    const board = build(def);
+    const restored = new CustomBoard(Board.deserialize(board.serialize(), []).spaces, def.rows, def.placementBonusCosts);
+    for (const map of [board, restored]) {
+      expect(map.noctisCitySpaceId).eq('178');
+      expect(map.canPlaceTile(map.getSpaceOrThrow('178'))).is.false;
+      expect(map.getSpaceOrThrow('178').bonus).deep.eq([SpaceBonus.PLANT, SpaceBonus.PLANT]);
+      expect(map.A9['178']).eq('79');
+    }
+    def.spaces[0].bonus = [];
+    expect(build(def).noctisCitySpaceId).is.undefined;
+    expect(build(decodeCustomBoard(LEGACY_EPIC_OVAL_CODE)).noctisCitySpaceId).is.undefined;
+  });
+
   it('builds the standard-size hexagon with colony spaces', () => {
     const board = build(blankCustomBoard(9, 'Test'));
     // 61 mars + Ganymede + Phobos

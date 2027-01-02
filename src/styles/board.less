@@ -136,6 +136,76 @@
     }
   }
 
+  .epic-mars-print {
+    display: none;
+  }
+
+  // The standard icons include the prices from Hellas and Vastitas Borealis.
+  .board--epic-mars {
+    .board-space-bonus--bonusocean, .board-space-bonus--bonustemperature4mc {
+      background: url(./assets/tiles/ocean.png) left center / 20px no-repeat;
+
+      &::after {
+        content: '−5';
+        position: absolute;
+        left: 20px;
+        top: 4px;
+        padding: 1px 2px;
+        border-radius: 2px;
+        color: #271500;
+        background: #ffcd36;
+        font: bold 11px / 14px system-ui, sans-serif;
+      }
+    }
+
+    .board-space-bonus--bonustemperature4mc {
+      background-image: url(./assets/global-parameters/temperature.png);
+
+      &::after {
+        content: '−3';
+      }
+    }
+  }
+
+  .board--epic-print {
+    margin: 0 auto;
+
+    &::before {
+      content: none;
+    }
+
+    .epic-mars-print {
+      display: block;
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      clip-path: ellipse(50.5% 56.75%);
+      pointer-events: none;
+    }
+
+    > .board-space {
+      // Fit the 46x51 Classic tile sprites to the printed regular hexes.
+      transform: scale(1.065217, 1.10944);
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+
+      > .board-space-bonuses, > [class*="board-space-type-"] {
+        display: none;
+      }
+
+      &.board-space--available {
+        background-color: #93ffe054;
+
+        &:hover {
+          background: #75ffd4a6 !important;
+        }
+      }
+
+      &.board-space--selected {
+        background-color: #ffdb70ad;
+      }
+    }
+  }
+
   .board-outer-spaces {
     position: static;
     order: 1;

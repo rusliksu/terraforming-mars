@@ -12,7 +12,8 @@ import {SpaceName} from '@/common/boards/SpaceName';
 import {TileType} from '@/common/TileType';
 import {blankCustomBoard} from '@/common/boards/CustomBoardDefinition';
 import {decodeCustomBoard} from '@/common/boards/customBoardCodec';
-import {EPIC_OVAL_CODE} from '@/client/components/create/epicOvalBoard';
+import {EPIC_OVAL_CODE, LEGACY_EPIC_OVAL_CODE} from '@/client/components/create/epicOvalBoard';
+import {vi} from 'vitest';
 
 const spaces: SpaceModel[] = [
   {
@@ -226,6 +227,40 @@ describe('Board', () => {
     expect(wrapper.findAll('.epic-tracks .oxygen .tick')).to.have.length(15);
     expect(wrapper.get('.oxygen .tick:has(img)').text()).eq('8');
     expect(wrapper.findAll('.water i')).to.have.length(9);
+  });
+
+  it('aligns Classic EPIC tiles only with the loaded TTS print and restores fallback on error', async () => {
+    vi.stubGlobal('__EPIC_MARS_ART__', '/assets/board/epic-mars-tts.png');
+    try {
+      const printed = decodeCustomBoard(EPIC_OVAL_CODE).spaces.map((s, i) => ({...s, a9: String(i + 1)}));
+      const wrapper = shallowMount(Board, {
+        ...globalConfig,
+        props: {
+          spaces: printed, boardName: BoardName.CUSTOM, customBoardRows: 19, epicOval: true,
+          expansions: DEFAULT_EXPANSIONS, venusScaleLevel: 0,
+        },
+      });
+      const grid = wrapper.get('#main_board');
+      const art = grid.get('img.epic-mars-print');
+      expect(grid.classes()).not.to.include('board--epic-print');
+      await art.trigger('load');
+      expect(grid.classes()).to.include('board--epic-print');
+      const rect = (grid.element as HTMLElement).style;
+      const cells = wrapper.findAllComponents(BoardSpace);
+      // Centres measured on the 4020 x 2100 print, in source pixels.
+      for (const [index, x, y] of [[0, 1083, 158], [74, 156, 1050], [78, 980, 1050], [92, 3864, 1050], [166, 2937, 1942]]) {
+        const pixel = cells[index].props('pixel')!;
+        expect((pixel.left + 23) * 4020 / parseFloat(rect.width)).closeTo(x, 1);
+        expect((pixel.top + 25.5) * 2100 / parseFloat(rect.height)).closeTo(y, 1);
+      }
+      await art.trigger('error');
+      expect(grid.classes()).not.to.include('board--epic-print');
+      expect(rect.width).eq('928px');
+      await wrapper.setProps({spaces: decodeCustomBoard(LEGACY_EPIC_OVAL_CODE).spaces});
+      expect(grid.find('img.epic-mars-print').exists()).is.false;
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('shows current steps, bonuses and ocean progress on the Classic EPIC tracks', async () => {

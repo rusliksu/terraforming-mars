@@ -1,4 +1,4 @@
-// One keydown listener for all shortcuts of the game view. Buttons and tabs carry data-hotkey="<action id>"
+// One keydown listener for all shortcuts of the game view. Buttons carry data-hotkey="<action id>"
 // (AppButton's hotkey prop, tabs in OrOptions.vue); the dispatcher clicks the visible, enabled element of the
 // pressed action. Because it looks up the binding on every key press, changed keys work immediately.
 import {isTypingTarget} from '@/client/utils/typingTarget';
@@ -37,11 +37,10 @@ function hotkeyTarget(scope: Document | Element, id: string): HTMLElement | unde
   return enabled instanceof HTMLElement ? enabled : undefined;
 }
 
-// Several confirm buttons can be visible (e.g. a dialog next to the tab box): the one of the active group first
+// Several confirm buttons can be visible: the one of the active group first
 function confirmTarget(scope: Document | Element, id: string): HTMLElement | undefined {
   const group = activeHotkeyGroup(scope);
-  const footer = group?.querySelector('.or-tab-footer') ?? undefined;
-  return (footer !== undefined ? hotkeyTarget(footer, id) : undefined) ?? (group !== undefined ? hotkeyTarget(group, id) : undefined) ?? hotkeyTarget(scope, id);
+  return (group !== undefined ? hotkeyTarget(group, id) : undefined) ?? hotkeyTarget(scope, id);
 }
 
 const WRONG_KEY_CLASS = 'hotkey-wrong-key';
@@ -157,33 +156,6 @@ function onHotkeyRelease(event: KeyboardEvent): void {
   }
 }
 
-// N / M: the view of the board below Mars / Moon one step back or on (tiles, bonus, coordinates)
-function stepBoardView(direction: 1 | -1): boolean {
-  const toggle = Array.from(document.querySelectorAll('.tile-view-toggle')).find(isVisible);
-  const options = toggle === undefined ? [] : Array.from(toggle.querySelectorAll<HTMLElement>('[role="radio"]'));
-  if (options.length === 0) {
-    return false;
-  }
-  const current = options.findIndex((option) => option.getAttribute('aria-checked') === 'true');
-  options[(current + direction + options.length) % options.length].click();
-  return true;
-}
-
-function cycleTab(direction: 1 | -1): boolean {
-  const list = Array.from(document.querySelectorAll('[data-hotkey-tabs]')).find(isVisible);
-  const tabs = list === undefined ? [] : Array.from(list.querySelectorAll<HTMLElement>('[role="tab"]')).filter(isVisible);
-  if (tabs.length === 0) {
-    return false;
-  }
-  const selected = tabs.filter((tab) => tab.getAttribute('aria-selected') === 'true');
-  const hand = selected.find((tab) => tab.classList.contains('or-tab--hand'));
-  const current = tabs.indexOf(hand ?? selected[0]);
-  const next = tabs[(current + direction + tabs.length) % tabs.length];
-  next.click();
-  next.focus({preventScroll: true});
-  return true;
-}
-
 function focusLogSearch(): boolean {
   const field = Array.from(document.querySelectorAll('.log-filter-bar input')).find(isVisible);
   if (field instanceof HTMLInputElement) {
@@ -195,14 +167,6 @@ function focusLogSearch(): boolean {
 
 function runAction(id: string): boolean {
   switch (id) {
-  case 'previous-tab':
-    return cycleTab(-1);
-  case 'next-tab':
-    return cycleTab(1);
-  case 'board-view-previous':
-    return stepBoardView(-1);
-  case 'board-view-next':
-    return stepBoardView(1);
   case 'log-search':
     return focusLogSearch();
   default: {

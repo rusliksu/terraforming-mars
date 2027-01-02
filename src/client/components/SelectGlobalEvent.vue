@@ -1,6 +1,5 @@
 <template>
-  <component v-if="eventPresentation !== undefined" :is="eventPresentation" :binding="presentationBinding" />
-  <div v-else data-hotkey-group class="wf-component wf-component--select-global-event">
+  <div data-hotkey-group class="wf-component wf-component--select-global-event">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
     <label v-for="globalEventName in playerinput.globalEventNames" :key="globalEventName" class="cardBox">
       <input type="radio" v-model="selected" :value="globalEventName">
@@ -13,11 +12,9 @@
 </template>
 
 <script lang="ts">
-import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-
+import type {SaveAttempt} from '@/client/components/saveAttempt';
 
 import {defineComponent} from 'vue';
-import {GlobalEventBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import AppButton from '@/client/components/common/AppButton.vue';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import GlobalEvent from '@/client/components/turmoil/GlobalEvent.vue';
@@ -31,9 +28,6 @@ type DataModel = {
 
 export default defineComponent({
   name: 'SelectGlobalEvent',
-  setup() {
-    return {eventPresentation: useInputPresentation('globalEvent')};
-  },
   props: {
     playerView: {
       type: Object as () => PlayerViewModel,
@@ -64,14 +58,6 @@ export default defineComponent({
   components: {
     GlobalEvent,
     AppButton,
-  },
-  computed: {
-    presentationBinding(): GlobalEventBinding {
-      return {playerView: this.playerView, playerinput: this.playerinput, showsave: this.showsave, showtitle: this.showtitle,
-        selected: this.selected, select: (name) => {
-          this.selected = name;
-        }, save: () => this.saveData()};
-    },
   },
   methods: {
     saveData(_attempt?: SaveAttempt, respond?: (response: SelectGlobalEventResponse) => void) {

@@ -91,14 +91,6 @@
     </div>
     <div class="preferences-panel-item">
       <label class="form-switch">
-        <input type="checkbox" @change="updatePreferences" v-model="prefs.experimental_layout" data-test="experimental_layout">
-        <i class="form-icon"></i>
-        <span v-i18n>Experimental layout</span>
-        <span class="tooltip tooltip-left" :data-tooltip="$t('Use a two-column desktop layout and mobile navigation.')">&#9432;</span>
-      </label>
-    </div>
-    <div class="preferences-panel-item">
-      <label class="form-switch">
         <input type="checkbox" @change="updatePreferences" v-model="prefs.debug_view" data-test="debug_view">
         <i class="form-icon"></i>
         <span v-i18n>Debug View</span>
@@ -121,7 +113,6 @@ import {getPreferences, PreferencesManager, Preference} from '@/client/utils/Pre
 import BugReportDialog from '@/client/components/BugReportDialog.vue';
 import {objectKeys} from '@/common/utils/utils';
 
-
 type Refs = {
   bugDialog: InstanceType<typeof BugReportDialog>;
 };
@@ -142,11 +133,6 @@ export default defineComponent({
     return {
       prefs: {...this.preferencesManager.values()},
     };
-  },
-  watch: {
-    experimentalLayout(enabled: boolean) {
-      this.prefs.experimental_layout = enabled;
-    },
   },
   methods: {
     showBugDialog() {
@@ -189,16 +175,12 @@ export default defineComponent({
     },
   },
   computed: {
-    experimentalLayout(): boolean {
-      return this.preferencesManager.values().experimental_layout;
-    },
     typedRefs(): Refs {
       return this.$refs as unknown as Refs;
     },
     getPreferences(): typeof getPreferences {
       return getPreferences;
     },
-
   },
 });
 </script>

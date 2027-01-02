@@ -1,12 +1,5 @@
 import {expect} from 'chai';
-import {
-  CLASSIC_VIEWPORT,
-  DEVICE_VIEWPORT,
-  enforceClassicViewport,
-  releaseDeviceViewport,
-  requestDeviceViewport,
-  resetViewportForTest,
-} from '@/client/utils/viewport';
+import {CLASSIC_VIEWPORT, DEVICE_VIEWPORT, enforceClassicViewport, releaseDeviceViewport, requestDeviceViewport, resetViewportForTest} from '@/client/utils/viewport';
 
 describe('viewport controller', () => {
   let meta: HTMLMetaElement;
@@ -54,26 +47,26 @@ describe('viewport controller', () => {
 
   it('keeps the device width until every owner releases it', () => {
     requestDeviceViewport('start-screen');
-    requestDeviceViewport('wrybit-shell');
+    requestDeviceViewport('responsive-page');
     expect(content()).eq(DEVICE_VIEWPORT);
 
     releaseDeviceViewport('start-screen');
     expect(content()).eq(DEVICE_VIEWPORT);
 
-    releaseDeviceViewport('wrybit-shell');
+    releaseDeviceViewport('responsive-page');
     expect(content()).eq(CLASSIC_VIEWPORT);
   });
 
   it('counts a repeated request from one owner once', () => {
-    requestDeviceViewport('wrybit-shell');
-    requestDeviceViewport('wrybit-shell');
-    releaseDeviceViewport('wrybit-shell');
+    requestDeviceViewport('responsive-page');
+    requestDeviceViewport('responsive-page');
+    releaseDeviceViewport('responsive-page');
 
     expect(content()).eq(CLASSIC_VIEWPORT);
   });
 
   it('ignores a release from an owner that never asked', () => {
-    requestDeviceViewport('wrybit-shell');
+    requestDeviceViewport('responsive-page');
     releaseDeviceViewport('start-screen');
 
     expect(content()).eq(DEVICE_VIEWPORT);
@@ -88,7 +81,7 @@ describe('viewport controller', () => {
   });
 
   it('never overrides a responsive surface that currently owns the tag', () => {
-    requestDeviceViewport('wrybit-shell');
+    requestDeviceViewport('responsive-page');
 
     enforceClassicViewport();
 

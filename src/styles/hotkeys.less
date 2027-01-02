@@ -48,16 +48,6 @@
   stroke-linejoin: round;
 }
 
-// Tabs: smaller caps, the tab name stays the main thing
-.or-tab .hotkey-key {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-bottom-width: 1.5px;
-  border-radius: 4px;
-  font-size: 10px;
-}
-
 .hotkey-key--empty {
   opacity: 0.4;
 }
@@ -104,18 +94,6 @@ html.tm-hotkeys .select-space-zoom-button:has(> .hotkey-keys) {
   transform: translateY(-50%);
 }
 
-// Tabs: smaller caps between title and count
-.or-tab > .hotkey-keys {
-  margin-left: 6px;
-
-  .hotkey-key {
-    min-width: 21px;
-    height: 21px;
-    padding: 0 5px;
-    font-size: 11px;
-  }
-}
-
 // Setup menu button: cap after "Setup", close to the word and to the right edge – the cap sits as far
 // from the right border as from the top and bottom, so the button doesn't look padded on one side
 .game-menu-button > .hotkey-keys {
@@ -144,8 +122,36 @@ html.tm-hotkeys .game-menu-button:has(> .hotkey-keys) {
 
 // ---- Shortcut dialog (HotkeyHelpDialog.vue) ----
 // Law of proximity: rows of a group 2 px apart < group title to rows < between groups < between the columns
+.hotkey-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: #000a;
+}
+
 .hotkey-dialog {
-  // Landscape screens: wide rather than tall – keyboard and four list columns side by side
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  padding: 18px;
+  background: #1c202b;
+  color: #fff;
+  border-radius: 12px;
+
+  .dialog-frame-head, .dialog-frame-foot {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dialog-frame-body {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  // Landscape screens: wide rather than tall – keyboard and two list columns side by side
   width: min(1040px, 94vw);
 }
 
@@ -222,7 +228,7 @@ html.tm-hotkeys .game-menu-button:has(> .hotkey-keys) {
 .hotkey-list {
   display: grid;
   // General + tab switching | selection | tabs always there + ending the turn | tabs depending on the situation
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px;
 }
 
@@ -317,10 +323,6 @@ html.tm-hotkeys .game-menu-button:has(> .hotkey-keys) {
   opacity: 0.5;
 }
 
-// The two tab columns: single keys, so a narrow key column leaves room for longer names ("Corporation action")
-.hotkey-list__column:nth-child(n + 3) .hotkey-row__keys {
-  min-width: 26px;
-}
 
 // ---- Drawn laptop keyboard (HotkeyKeyboard.vue) ----
 // Keys with a shortcut take the color of their group, like the group titles of the list; pass on and end
@@ -446,36 +448,6 @@ html.tm-hotkeys .game-menu-button:has(> .hotkey-keys) {
   color: #fff;
 }
 
-.hotkey-keyboard__key--tabs {
-  background: mix(@hotkey-group-tabs, #2a2c36, 40%);
-  border-bottom-color: mix(@hotkey-group-tabs, #111218, 20%);
-  color: #fff;
-}
-
-.hotkey-keyboard__key--tabs-default {
-  background: mix(@hotkey-group-tabs, #2a2c36, 40%);
-  border-bottom-color: mix(@hotkey-group-tabs, #111218, 20%);
-  color: #fff;
-}
-
-.hotkey-keyboard__key--tabs-context {
-  background: mix(@hotkey-group-context, #2a2c36, 38%);
-  border-bottom-color: mix(@hotkey-group-context, #111218, 20%);
-  color: #fff;
-}
-
-.hotkey-keyboard__key--tabs-expansion {
-  background: mix(@hotkey-group-expansion, #2a2c36, 35%);
-  border-bottom-color: mix(@hotkey-group-expansion, #111218, 20%);
-  color: #fff;
-}
-
-.hotkey-keyboard__key--board {
-  background: mix(@hotkey-group-board, #2a2c36, 35%);
-  border-bottom-color: mix(@hotkey-group-board, #111218, 20%);
-  color: #fff;
-}
-
 .hotkey-keyboard__key--success {
   background: mix(@hotkey-group-success, #2a2c36, 25%);
   border-bottom-color: mix(@hotkey-group-success, #111218, 20%);
@@ -530,46 +502,6 @@ html.tm-hotkeys .game-menu-button:has(> .hotkey-keys) {
   }
 }
 
-.hotkey-list .hotkey-list__title--tabs-default {
-  color: @hotkey-group-tabs;
-
-  .hotkey-list__swatch {
-    background: mix(@hotkey-group-tabs, #2a2c36, 40%);
-  }
-}
-
-.hotkey-list .hotkey-list__title--tabs-context {
-  color: @hotkey-group-context;
-
-  .hotkey-list__swatch {
-    background: mix(@hotkey-group-context, #2a2c36, 38%);
-  }
-}
-
-.hotkey-list .hotkey-list__title--tabs-expansion {
-  color: @hotkey-group-expansion;
-
-  .hotkey-list__swatch {
-    background: mix(@hotkey-group-expansion, #2a2c36, 35%);
-  }
-}
-
-.hotkey-list .hotkey-list__title--board {
-  color: @hotkey-group-board;
-
-  .hotkey-list__swatch {
-    background: mix(@hotkey-group-board, #2a2c36, 35%);
-  }
-}
-
-.hotkey-list .hotkey-list__title--tabs-turn-end {
-  color: @hotkey-group-turn-end;
-
-  .hotkey-list__swatch {
-    background: linear-gradient(90deg, mix(@hotkey-group-success, #2a2c36, 25%) 50%, mix(@hotkey-group-danger, #2a2c36, 32%) 50%);
-  }
-}
-
 .hotkey-list__swatch {
   display: inline-block;
   width: 9px;
@@ -621,28 +553,4 @@ html.tm-hotkeys .game-menu-button:has(> .hotkey-keys) {
   display: flex;
   flex-direction: column;
   gap: 18px;
-}
-
-// N / M beside the tiles / bonus / coordinates switch below Mars and the Moon (TileViewToggle.vue): outside its dark
-// pill, only the options sit inside
-.tile-view-toggle > .tile-view-toggle__keys {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.tile-view-toggle > .tile-view-toggle__keys:first-child {
-  right: calc(100% + 10px);
-}
-
-.tile-view-toggle > .tile-view-toggle__keys:last-child {
-  left: calc(100% + 10px);
-}
-
-// Board tabs (BoardTabs.vue): the cap beside the name, the track lines below keep their room
-.board-tab-head {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
 }

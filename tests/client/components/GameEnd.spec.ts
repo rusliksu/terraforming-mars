@@ -3,7 +3,6 @@ import {expect} from 'chai';
 import {globalConfig} from './getLocalVue';
 import GameEnd from '@/client/components/GameEnd.vue';
 import VictoryPointChart from '@/client/components/gameend/VictoryPointChart.vue';
-import WrybitGameEnd from '@/client/wrybit/pages/GameEnd.vue';
 import {fakeGameModel, fakePlayerViewModel, fakePublicPlayerModel, fakeVictoryPointsBreakdown} from './testHelpers';
 import {ConglomeratesTeamModel} from '@/common/models/ConglomeratesModel';
 import {Difficulty} from '@/common/automa/AutomaTypes';
@@ -251,24 +250,4 @@ describe('GameEnd', () => {
       expect(wrapper.findAll('[data-test="result-place"]').map((cell) => cell.text())).deep.eq(['1', '2']);
     });
   }
-
-  it('Wrybit ranks MarsBot first on a VP tie even when the human has more M€', () => {
-    const participant = fakeAutomaParticipant(20, false, {humanMegacredits: 10});
-    const wrapper = shallowMount(WrybitGameEnd, {...globalConfig, props: {participant}});
-
-    expect(wrapper.get('.game-end-winer-announcement').text()).to.contain('Tie goes to MarsBot!');
-    expect(wrapper.findAll('.game-end-player-cell').map((cell) => cell.text())).deep.eq(['MarsBot', 'blue']);
-    const winnerCell = wrapper.get('.game-end-winner-row .game-end-player-cell');
-    expect(winnerCell.text()).eq('MarsBot');
-    expect(winnerCell.find('a').exists()).is.false;
-  });
-
-  it('Wrybit announces the generation-limit win without ranking MarsBot or highlighting the human', () => {
-    const participant = fakeAutomaParticipant(15, true);
-    const wrapper = shallowMount(WrybitGameEnd, {...globalConfig, props: {participant}});
-
-    expect(wrapper.get('.game-end-winer-announcement').text()).eq('MarsBot wins! (Generation 1 reached)');
-    expect(wrapper.findAll('.game-end-player-cell').map((cell) => cell.text())).deep.eq(['blue']);
-    expect(wrapper.find('.game-end-winner-row').exists()).is.false;
-  });
 });

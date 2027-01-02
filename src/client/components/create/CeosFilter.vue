@@ -1,6 +1,5 @@
 <template>
   <ModuleItemFilter
-    :embedded="embedded"
     title="CEOs"
     :groups="GROUPS"
     :itemsByGroup="ALL_CARDS_BY_MODULE"
@@ -38,7 +37,6 @@ export default defineComponent({
   components: {ModuleItemFilter},
   emits: ['ceo-list-changed', 'close'],
   props: {
-    embedded: {type: Boolean, default: false},
     expansions: {type: Object as () => Expansions, required: true},
     selected: {type: Array as () => Array<CardName>, required: true},
   },

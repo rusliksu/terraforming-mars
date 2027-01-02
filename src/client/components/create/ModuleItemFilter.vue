@@ -1,9 +1,6 @@
 <!-- Generic popup filter for grouped item selection. -->
 <template>
-  <component v-if="embedded && controls?.moduleFilter" :is="controls.moduleFilter" :binding="presentationBinding">
-    <template #item="{itemName, icon: itemIcon}"><slot name="item" :itemName="itemName" :icon="itemIcon"></slot></template>
-  </component>
-  <PopupPanel v-else @close="$emit('close')">
+  <PopupPanel @close="$emit('close')">
     <template #header>
       <div class="corporations-filter-toolbox-cont">
         <h2 v-i18n>{{ title }}</h2>
@@ -45,10 +42,7 @@
 </template>
 
 <script setup lang="ts" generic="T extends string">
-import {computed, type Ref, ref, watch} from 'vue';
-import {translateText as translate} from '@/client/directives/i18n';
-import {useCreateControls} from '@/client/wrybit/create/presentation';
-import type {ModuleFilterBinding} from '@/client/wrybit/create/moduleFilter';
+import {type Ref, ref, watch} from 'vue';
 import PopupPanel from '../common/PopupPanel.vue';
 import {GameModule} from '@/common/cards/GameModule';
 import {expansionIconClass} from '@/client/utils/expansionIcon';
@@ -57,7 +51,6 @@ import {translateText} from '@/client/directives/i18n';
 type Group = {key: GameModule; label: string};
 
 const props = defineProps<{
-  embedded?: boolean;
   title: string;
   groups: Array<Group>;
   itemsByGroup: Record<string, Array<T>>;
@@ -71,34 +64,6 @@ const emit = defineEmits<{
   'close': [];
 }>();
 
-const controls = useCreateControls();
-const presentationBinding = computed((): ModuleFilterBinding => ({
-  groups: props.groups, itemsByGroup: props.itemsByGroup, selected: localSelected.value, filterText: filterText.value,
-  setFilter(value) {
-    filterText.value = value;
-  },
-  toggle(name) {
-    const item = allItems().find((candidate) => candidate === name);
-    if (item === undefined || !isSelectable(item)) {
-      return;
-    }
-    localSelected.value.includes(item) ? removeFromSelection(item) : localSelected.value.push(item);
-  },
-  selectAll, selectNone, invertSelection, showGroup, include, icon,
-  isSelectable(name) {
-    const item = allItems().find((candidate) => candidate === name);
-    return item !== undefined && isSelectable(item);
-  },
-  itemTitle(name) {
-    const item = allItems().find((candidate) => candidate === name);
-    if (item === undefined || isSelectable(item)) {
-      return undefined;
-    }
-    const replacement = props.replacements?.get(item);
-    return replacement === undefined ? translate('Enable required expansions to select this card') :
-      translate('Replaced by') + ' ' + translate(replacement);
-  },
-}));
 const filterText = ref('');
 const localSelected = ref([...props.selected]) as Ref<Array<T>>;
 

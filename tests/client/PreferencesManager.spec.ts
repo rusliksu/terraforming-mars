@@ -1,6 +1,5 @@
 import {expect} from 'chai';
-import {vi} from 'vitest';
-import {FakeLocalStorage, useFakeLocalStorage} from './components/FakeLocalStorage';
+import {useFakeLocalStorage} from './components/FakeLocalStorage';
 import {PreferencesManager} from '../../src/client/utils/PreferencesManager';
 
 describe('PreferencesManager', () => {
@@ -11,10 +10,6 @@ describe('PreferencesManager', () => {
     PreferencesManager.resetForTest();
     instance = PreferencesManager.INSTANCE;
   });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    PreferencesManager.resetForTest();
-  });
 
   it('default values', () => {
     const values = instance.values();
@@ -22,34 +17,6 @@ describe('PreferencesManager', () => {
     expect(values.lang).eq('en');
     expect(values.enable_sounds).eq(true);
     expect(values.animated_title).eq(true);
-    expect(values.experimental_layout).eq(false);
-  });
-
-  it('ignores a previous permanent Wrybit choice', () => {
-    localStorage.setItem('experimental_layout', '1');
-    PreferencesManager.resetForTest();
-    expect(PreferencesManager.INSTANCE.values().experimental_layout).is.false;
-  });
-
-  it('restores Wrybit on reload but starts a fresh session in classic', () => {
-    instance.set('experimental_layout', true);
-    instance.set('lang', 'ru');
-    PreferencesManager.resetForTest();
-    expect(PreferencesManager.INSTANCE.values().experimental_layout).is.true;
-    vi.stubGlobal('sessionStorage', new FakeLocalStorage());
-    PreferencesManager.resetForTest();
-    const values = PreferencesManager.INSTANCE.values();
-    expect(values.experimental_layout).is.false;
-    expect(values.lang).eq('ru');
-  });
-
-  it('allows a temporary layout switch when session storage is disabled', () => {
-    vi.stubGlobal('sessionStorage', undefined);
-    PreferencesManager.resetForTest();
-    const manager = PreferencesManager.INSTANCE;
-    manager.set('experimental_layout', true);
-    expect(manager.values().experimental_layout).is.true;
-    expect(localStorage.getItem('experimental_layout')).is.null;
   });
 
   it('setter updates storage and references', () => {
@@ -100,12 +67,5 @@ describe('PreferencesManager', () => {
     const values = PreferencesManager.INSTANCE.values() as Record<string, unknown>;
 
     expect('hide_top_bar' in values).eq(false);
-  });
-
-  it('restores the optional layout independently of experimental UI', () => {
-    instance.set('experimental_layout', true);
-    PreferencesManager.resetForTest();
-    expect(PreferencesManager.INSTANCE.values().experimental_layout).is.true;
-    expect(PreferencesManager.INSTANCE.values().experimental_ui).is.false;
   });
 });

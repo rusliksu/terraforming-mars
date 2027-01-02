@@ -11,7 +11,7 @@ function mountDialog() {
     props: {open: true},
     global: {
       ...globalConfig.global,
-      stubs: {...globalStubs, SidebarModal: {props: ['open'], template: '<div v-if="open"><slot/></div>'}},
+      stubs: {...globalStubs, teleport: true},
     },
   });
 }
@@ -49,7 +49,7 @@ describe('HotkeyHelpDialog', () => {
   it('cannot finish editing while a key is assigned twice', async () => {
     const wrapper = mountDialog();
     await wrapper.find('[data-test="hotkey-edit"]').trigger('click');
-    setBinding('tab-projects', ['KeyA']);
+    setBinding('rate-ai', ['Slash']);
     await wrapper.vm.$nextTick();
     const done = wrapper.find('[data-test="hotkey-done"]');
     expect(done.attributes('disabled')).to.not.equal(undefined);

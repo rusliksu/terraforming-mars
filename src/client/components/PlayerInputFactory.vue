@@ -10,15 +10,13 @@
 
 <script lang="ts">
 
-import {Component, computed, defineComponent, inject, provide, shallowRef, watch} from 'vue';
-import {INPUT_DEPTH, INPUT_PRESENTATION_INTRO} from '@/client/wrybit/inputs/presentation';
-import {afterSave, copyInputResponse, SAVE_SESSION, useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-import type {CollectedResponse, InputController, MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
-import {getPreferences} from '@/client/utils/PreferencesManager';
+import {Component, defineComponent, inject, provide, shallowRef, watch} from 'vue';
+import {INPUT_DEPTH} from './actionStep';
+import {afterSave, copyInputResponse, SAVE_SESSION, useSaveSession, withSaveAttempt} from '@/client/components/saveAttempt';
+import type {CollectedResponse, InputController, MaybePromise, SaveAttempt, SaveOutcome} from '@/client/components/saveAttempt';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {PlayerInputModel} from '@/common/models/PlayerInputModel';
 import {InputResponse} from '@/common/inputs/InputResponse';
-import type {InputChoice} from './inputChoice';
 import AndOptions from '@/client/components/AndOptions.vue';
 import OrOptions from '@/client/components/OrOptions.vue';
 import SelectAmount from '@/client/components/SelectAmount.vue';
@@ -97,10 +95,9 @@ const draftFields = {
 export default defineComponent({
   name: 'PlayerInputFactory',
   setup(props) {
-    provide(INPUT_DEPTH, inject(INPUT_DEPTH, 0) + 1);
-    provide(INPUT_PRESENTATION_INTRO, computed(() => props.presentationIntro));
     const session = useSaveSession();
     provide(SAVE_SESSION, session);
+    provide(INPUT_DEPTH, inject(INPUT_DEPTH, 0) + 1);
     const childInput = shallowRef<InputController>();
     watch(() => childInput.value === undefined ? undefined : JSON.stringify(draftFields[props.playerinput.type].map((field) => childInput.value?.$data[field])),
       (next, previous) => {
@@ -108,7 +105,6 @@ export default defineComponent({
           session.cancel();
         }
       }, {flush: 'sync'});
-    watch(() => getPreferences().experimental_layout, () => session.cancel(), {flush: 'sync'});
 
     function collectResponse(attempt: SaveAttempt): MaybePromise<CollectedResponse> {
       if (!attempt.isCurrent()) {
@@ -162,10 +158,6 @@ export default defineComponent({
     return {childInput, collectResponse, saveData};
   },
   props: {
-    presentationIntro: {
-      type: Boolean,
-      default: false,
-    },
     playerView: {
       type: Object as () => PlayerViewModel,
       required: true,
@@ -188,38 +180,6 @@ export default defineComponent({
     },
   },
   methods: {
-    selectChoice(choice: InputChoice): boolean {
-      const input = this.playerinput;
-      if (this.childInput === undefined) {
-        return false;
-      }
-      if (input.type === 'player' && choice.type === 'player' && input.players.includes(choice.color)) {
-        const child = this.childInput as InstanceType<typeof SelectPlayer>;
-        child.presentationBinding.select(choice.color);
-        return true;
-      }
-      if (input.type === 'card' && choice.type === 'card' && input.min === 1 && input.max === 1) {
-        const card = input.cards.find((candidate) => candidate.name === choice.name && candidate.isDisabled !== true);
-        if (card !== undefined) {
-          const child = this.childInput as InstanceType<typeof SelectCard>;
-          child.presentationBinding.select([card]);
-          return true;
-        }
-      }
-      return false;
-    },
-    getChoice(): InputChoice | undefined {
-      if (this.playerinput.type === 'player') {
-        const child = this.childInput as InstanceType<typeof SelectPlayer> | undefined;
-        return child?.selectedPlayer === undefined || child.selectedPlayer === 'NEUTRAL' ? undefined : {type: 'player', color: child.selectedPlayer};
-      }
-      if (this.playerinput.type === 'card') {
-        const child = this.childInput as InstanceType<typeof SelectCard> | undefined;
-        const name = child?.getData()[0];
-        return name === undefined ? undefined : {type: 'card', name};
-      }
-      return undefined;
-    },
     canSave(): boolean {
       const canSave = this.typedRefs.childInput.canSave;
       return canSave ? canSave() : true;

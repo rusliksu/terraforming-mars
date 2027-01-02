@@ -38,9 +38,6 @@ const showPopup = ref(false);
 .goal-popup-container {
   display: contents;
 }
-.create-game--wrybit .create-game-page-column {
-  padding: 0;
-}
 .create-game-page-column label.goal-summary {
   height: auto;
   flex-direction: column;

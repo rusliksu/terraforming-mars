@@ -1,28 +1,20 @@
 <template>
-  <component v-if="andPresentation !== undefined" :is="andPresentation" :binding="presentationBinding" v-bind="$attrs" />
-  <div v-else data-hotkey-group class="wf-options" v-bind="$attrs">
+  <div data-hotkey-group class="wf-options" v-bind="$attrs">
     <div v-if="showtitle" class="wf-title">{{ $t(playerinput.title) }}</div>
-    <PresentationHost v-for="(host, idx) in childHosts" :key="idx" :hosts="host" />
+    <PlayerInputFactory v-for="(option, idx) in playerinput.options" :key="idx" ref="childInputs"
+      :playerView="playerView" :playerinput="option"
+      :onsave="playerFactorySaved(idx)" :showsave="false" :showtitle="true" />
     <div v-if="showsave" class="wf-action">
       <AppButton :title="playerinput.buttonLabel" type="submit" size="normal" hotkey="confirm" @click="saveData()" :disabled="!canSave()" />
     </div>
   </div>
-  <InputPortal v-for="(option, idx) in playerinput.options" :key="idx" :target="childHosts[idx].target.value">
-    <PlayerInputFactory ref="childInputs" :playerView="playerView" :playerinput="option"
-      :onsave="playerFactorySaved(idx)" :showsave="false" :showtitle="true" />
-  </InputPortal>
 </template>
 
 <script lang="ts">
 
-import {computed, defineComponent, provide} from 'vue';
-import {COMPOSITE_PRESENTATION, createCompositePresentation} from '@/client/wrybit/inputs/compositePresentation';
-import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
-import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
-import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
-import {AndOptionsBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
-import {afterSave, useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-import type {InputCollector, MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
+import {defineComponent} from 'vue';
+import {afterSave, useSaveSession, withSaveAttempt} from '@/client/components/saveAttempt';
+import type {InputCollector, MaybePromise, SaveAttempt, SaveOutcome} from '@/client/components/saveAttempt';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {AndOptionsModel} from '@/common/models/PlayerInputModel';
 import AppButton from '@/client/components/common/AppButton.vue';
@@ -31,9 +23,8 @@ import {AndOptionsResponse, InputResponse} from '@/common/inputs/InputResponse';
 export default defineComponent({
   name: 'AndOptions',
   inheritAttrs: false,
-  setup(props) {
-    provide(COMPOSITE_PRESENTATION, createCompositePresentation(computed(() => props.playerinput)));
-    return {andPresentation: useInputPresentation('and'), childHosts: props.playerinput.options.map(() => createInputHosts()), saveSession: useSaveSession()};
+  setup() {
+    return {saveSession: useSaveSession()};
   },
   props: {
     playerView: {
@@ -57,14 +48,6 @@ export default defineComponent({
   },
   components: {
     AppButton,
-    InputPortal,
-    PresentationHost,
-  },
-  computed: {
-    presentationBinding(): AndOptionsBinding {
-      return {playerView: this.playerView, playerinput: this.playerinput, showtitle: this.showtitle, showsave: this.showsave,
-        childHosts: this.childHosts, canSave: this.canSave(), save: () => this.saveData()};
-    },
   },
   methods: {
     playerFactorySaved(_idx: number) {

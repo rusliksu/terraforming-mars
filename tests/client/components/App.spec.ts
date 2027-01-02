@@ -29,7 +29,6 @@ describe('App', () => {
   const originalFetch = global.fetch;
   const storage = useFakeLocalStorage();
 
-  // A reused worker can still have Wrybit enabled in memory after the tab storage was cleared.
   beforeEach(() => PreferencesManager.resetForTest());
 
   afterEach(async () => {
@@ -49,6 +48,7 @@ describe('App', () => {
     const wrapper = shallowMount(App, appConfig);
     await wrapper.vm.$nextTick();
     expect(wrapper.find('[data-test="start-screen"]').exists()).to.be.true;
+    expect(wrapper.find('.classic-mode-switch').exists()).to.be.false;
   });
 
   it('routes /map-library to the map-library screen', async () => {

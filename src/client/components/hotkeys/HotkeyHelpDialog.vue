@@ -1,61 +1,62 @@
 <template>
   <!-- Keyboard shortcuts ('?'): an information page; "Edit" lets the player choose own keys (stored on this device,
        export/import as a file). While keys are assigned twice, editing cannot be finished and the dialog stays open. -->
-  <SidebarModal :open="open" :framed="true" @close="requestClose">
-    <div class="dialog-frame hotkey-dialog">
-      <div class="dialog-frame-head">
-        <h2 class="dialog-frame-title hotkey-dialog__title"><span v-i18n>Keyboard Shortcuts</span><HotkeyKeys :fixed="['?']" always /></h2>
-        <button v-if="!editing" type="button" class="btn btn-tone-quiet hotkey-dialog__button" data-test="hotkey-edit" @click="startEditing">
-          <span v-i18n>Edit</span>
-        </button>
-        <button v-else type="button" :class="['btn', 'hotkey-dialog__button', blocked ? 'hotkey-dialog__button--blocked' : 'hotkey-dialog__button--cta']"
-          :disabled="blocked" :title="blocked ? $t('Resolve the keys assigned twice first') : undefined"
-          data-hotkey="proceed" data-test="hotkey-done" @click="finishEditing">
-          <span v-i18n>Done</span><HotkeyKeys action="proceed" always />
-        </button>
-        <button type="button" :class="['btn', 'hotkey-dialog__button', editing ? 'btn-tone-quiet' : 'hotkey-dialog__button--cta']"
-          :aria-label="$t('Close')" data-test="hotkey-close" @click="requestClose">
-          <span aria-hidden="true">✕</span><HotkeyKeys action="cancel" always />
-        </button>
-      </div>
-      <div class="dialog-frame-body hotkey-dialog__body">
-        <HotkeyKeyboard :language="language" :expansions="expansions" :editing="editing" :highlighted="highlighted" :pressed="pressed" :modArmed="modArmed"
-          @hover="hoveredKey = $event" @press="pressVirtualKey" />
-        <HotkeyList :expansions="expansions" :editing="editing" :capturing="capturing" :duplicates="duplicates" :highlighted="highlighted"
-          @capture="capturing = $event" @hover="hoveredRow = $event" />
-      </div>
-      <div class="dialog-frame-foot hotkey-dialog__foot">
-        <template v-if="editing">
-          <span :class="['hotkey-dialog__message', {'hotkey-dialog__message--warning': warning}]">{{ message }}</span>
-          <button type="button" class="btn btn-tone-quiet hotkey-dialog__button" @click="reset"><span v-i18n>Reset</span></button>
-          <label class="btn btn-tone-quiet hotkey-dialog__button">
-            <svg class="hotkey-dialog__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <mask id="hotkey-import-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff" /><path :d="IMPORT_ARROW" stroke="#000" stroke-width="6" /></mask>
-              <polygon mask="url(#hotkey-import-cut)" points="11.5,5.2 18.43,9.2 18.43,17.2 11.5,21.2 4.57,17.2 4.57,9.2" /><path :d="IMPORT_ARROW" />
-            </svg>
-            <span v-i18n>Import</span>
-            <input type="file" accept=".json,application/json" hidden @change="importFile">
-          </label>
-          <button type="button" class="btn btn-tone-quiet hotkey-dialog__button" @click="exportFile">
-            <svg class="hotkey-dialog__icon" viewBox="0 0 24 24" aria-hidden="true">
-              <mask id="hotkey-export-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff" /><path :d="EXPORT_ARROW" stroke="#000" stroke-width="6" /></mask>
-              <polygon class="hotkey-dialog__icon-filled" mask="url(#hotkey-export-cut)" points="12.5,5.2 19.43,9.2 19.43,17.2 12.5,21.2 5.57,17.2 5.57,9.2" /><path :d="EXPORT_ARROW" />
-            </svg>
-            <span v-i18n>Export</span>
+  <Teleport to="body">
+    <div v-if="open" class="hotkey-backdrop" role="dialog" aria-modal="true" @click.self="requestClose">
+      <div class="dialog-frame hotkey-dialog">
+        <div class="dialog-frame-head">
+          <h2 class="dialog-frame-title hotkey-dialog__title"><span v-i18n>Keyboard Shortcuts</span><HotkeyKeys :fixed="['?']" always /></h2>
+          <button v-if="!editing" type="button" class="btn btn-tone-quiet hotkey-dialog__button" data-test="hotkey-edit" @click="startEditing">
+            <span v-i18n>Edit</span>
           </button>
-        </template>
-        <template v-else>
-          <ToggleSwitch :modelValue="hotkeyState.showHints" :label="$t('Show keys in the game')" @update:modelValue="setShowHints" />
-          <span class="hotkey-dialog__message hotkey-dialog__message--end">{{ message }}</span>
-        </template>
+          <button v-else type="button" :class="['btn', 'hotkey-dialog__button', blocked ? 'hotkey-dialog__button--blocked' : 'hotkey-dialog__button--cta']"
+            :disabled="blocked" :title="blocked ? $t('Resolve the keys assigned twice first') : undefined"
+            data-hotkey="proceed" data-test="hotkey-done" @click="finishEditing">
+            <span v-i18n>Done</span><HotkeyKeys action="proceed" always />
+          </button>
+          <button type="button" :class="['btn', 'hotkey-dialog__button', editing ? 'btn-tone-quiet' : 'hotkey-dialog__button--cta']"
+            :aria-label="$t('Close')" data-test="hotkey-close" @click="requestClose">
+            <span aria-hidden="true">✕</span><HotkeyKeys action="cancel" always />
+          </button>
+        </div>
+        <div class="dialog-frame-body hotkey-dialog__body">
+          <HotkeyKeyboard :language="language" :editing="editing" :highlighted="highlighted" :pressed="pressed" :modArmed="modArmed"
+            @hover="hoveredKey = $event" @press="pressVirtualKey" />
+          <HotkeyList :editing="editing" :capturing="capturing" :duplicates="duplicates" :highlighted="highlighted"
+            @capture="capturing = $event" @hover="hoveredRow = $event" />
+        </div>
+        <div class="dialog-frame-foot hotkey-dialog__foot">
+          <template v-if="editing">
+            <span :class="['hotkey-dialog__message', {'hotkey-dialog__message--warning': warning}]">{{ message }}</span>
+            <button type="button" class="btn btn-tone-quiet hotkey-dialog__button" @click="reset"><span v-i18n>Reset</span></button>
+            <label class="btn btn-tone-quiet hotkey-dialog__button">
+              <svg class="hotkey-dialog__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <mask id="hotkey-import-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff" /><path :d="IMPORT_ARROW" stroke="#000" stroke-width="6" /></mask>
+                <polygon mask="url(#hotkey-import-cut)" points="11.5,5.2 18.43,9.2 18.43,17.2 11.5,21.2 4.57,17.2 4.57,9.2" /><path :d="IMPORT_ARROW" />
+              </svg>
+              <span v-i18n>Import</span>
+              <input type="file" accept=".json,application/json" hidden @change="importFile">
+            </label>
+            <button type="button" class="btn btn-tone-quiet hotkey-dialog__button" @click="exportFile">
+              <svg class="hotkey-dialog__icon" viewBox="0 0 24 24" aria-hidden="true">
+                <mask id="hotkey-export-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff" /><path :d="EXPORT_ARROW" stroke="#000" stroke-width="6" /></mask>
+                <polygon class="hotkey-dialog__icon-filled" mask="url(#hotkey-export-cut)" points="12.5,5.2 19.43,9.2 19.43,17.2 12.5,21.2 5.57,17.2 5.57,9.2" /><path :d="EXPORT_ARROW" />
+              </svg>
+              <span v-i18n>Export</span>
+            </button>
+          </template>
+          <template v-else>
+            <ToggleSwitch :modelValue="hotkeyState.showHints" :label="$t('Show keys in the game')" @update:modelValue="setShowHints" />
+            <span class="hotkey-dialog__message hotkey-dialog__message--end">{{ message }}</span>
+          </template>
+        </div>
       </div>
     </div>
-  </SidebarModal>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
 import {computed, onBeforeUnmount, ref, watch} from 'vue';
-import SidebarModal from '@/client/wrybit/visuals/SidebarModal.vue';
 import ToggleSwitch from '@/client/components/common/ToggleSwitch.vue';
 import HotkeyKeys from '@/client/components/hotkeys/HotkeyKeys.vue';
 import HotkeyList from '@/client/components/hotkeys/HotkeyList.vue';
@@ -79,8 +80,6 @@ const PRESS_DURATION = 160;
 
 const props = defineProps<{
   open: boolean;
-  /** Expansions of the game: only their tabs are listed (undefined: all) */
-  expansions?: ReadonlyArray<string>;
 }>();
 
 const emit = defineEmits<{
@@ -110,7 +109,7 @@ const highlighted = computed(() => {
     ids.add(capturing.value);
   }
   if (hoveredKey.value !== undefined) {
-    keyUses(hoveredKey.value, props.expansions).forEach((use) => ids.add(use.id));
+    keyUses(hoveredKey.value).forEach((use) => ids.add(use.id));
   }
   return ids;
 });
@@ -254,6 +253,12 @@ function onCaptureKey(event: KeyboardEvent): void {
   if (!props.open) {
     return;
   }
+  if (event.key === 'Escape' && capturing.value === undefined) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    requestClose();
+    return;
+  }
   holdKeys(event);
   if (!editing.value) {
     return;
@@ -321,7 +326,7 @@ function pressVirtualKey(key: KeyboardKey): void {
     }
     return;
   }
-  const editable = keyUses(key, props.expansions).find((use) => findHotkeyAction(use.id)?.locked !== true && findHotkeyAction(use.id) !== undefined);
+  const editable = keyUses(key).find((use) => findHotkeyAction(use.id)?.locked !== true && findHotkeyAction(use.id) !== undefined);
   if (editable !== undefined) {
     capturing.value = editable.id;
   }

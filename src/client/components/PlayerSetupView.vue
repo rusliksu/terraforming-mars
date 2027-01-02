@@ -47,9 +47,7 @@
     </template>
 
     <DynamicTitle v-if="playerView.pickedCorporationCard.length === 0" title="Select initial cards:" :color="thisPlayer.color" />
-    <InputHost v-if="game.phase !== 'end'">
-      <WaitingFor :playerView="playerView" :waitingfor="playerView.waitingFor" />
-    </InputHost>
+    <WaitingFor v-if="game.phase !== 'end'" :playerView="playerView" :waitingfor="playerView.waitingFor" />
     <div class="player-home-block nofloat" v-if="isInitialDraftingPhase">
       <LogPanel :viewModel="playerView" :color="thisPlayer.color" :step="game.step" />
     </div>
@@ -121,7 +119,6 @@ import DynamicTitle from '@/client/components/common/DynamicTitle.vue';
 import Milestones from '@/client/components/Milestones.vue';
 import Awards from '@/client/components/Awards.vue';
 import WaitingFor from '@/client/components/WaitingFor.vue';
-import InputHost from '@/client/wrybit/shell/InputHost.vue';
 import Turmoil from '@/client/components/turmoil/Turmoil.vue';
 import MoonBoard from '@/client/components/moon/MoonBoard.vue';
 import LogPanel from '@/client/components/logpanel/LogPanel.vue';
@@ -164,7 +161,6 @@ export default defineComponent({
     Card,
     DynamicTitle,
     WaitingFor,
-    InputHost,
     Milestones,
     Awards,
     Turmoil,

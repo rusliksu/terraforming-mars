@@ -1,6 +1,5 @@
 <template>
-  <component v-if="resourcePresentation !== undefined" :is="resourcePresentation" :binding="presentationBinding" />
-  <div v-else data-hotkey-group class="wf-component wf-options">
+  <div data-hotkey-group class="wf-component wf-options">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
     <div class="form-group">
       <label v-for="included in playerinput.include" :key="included" class="form-inline d-flex align-items-center mb-2">
@@ -15,10 +14,9 @@
   </div>
 </template>
 <script lang="ts">
-import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
+import type {SaveAttempt} from '@/client/components/saveAttempt';
 
 import {defineComponent} from 'vue';
-import {ResourceBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import AppButton from '@/client/components/common/AppButton.vue';
 import {SelectResourceModel} from '@/common/models/PlayerInputModel';
 import {SelectResourceResponse} from '@/common/inputs/InputResponse';
@@ -26,9 +24,6 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 
 export default defineComponent({
   name: 'SelectResource',
-  setup() {
-    return {resourcePresentation: useInputPresentation('resource')};
-  },
   props: {
     playerView: {
       type: Object as () => PlayerViewModel,
@@ -56,14 +51,6 @@ export default defineComponent({
   },
   components: {
     AppButton,
-  },
-  computed: {
-    presentationBinding(): ResourceBinding {
-      return {playerView: this.playerView, playerinput: this.playerinput, showsave: this.showsave, showtitle: this.showtitle,
-        selected: this.unit, canSave: this.canSave(), select: (unit) => {
-          this.unit = unit;
-        }, save: () => this.saveData()};
-    },
   },
   methods: {
     canSave() {

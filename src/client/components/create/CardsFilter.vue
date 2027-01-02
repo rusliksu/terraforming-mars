@@ -1,12 +1,11 @@
 <template>
-  <component v-if="presentation !== undefined" :is="presentation" :binding="presentationBinding" />
-  <PopupPanel v-else class="cards-filter" @close="$emit('close')">
+  <PopupPanel class="cards-filter" @close="$emit('close')">
     <template #header>
       <h2 v-i18n>{{ title }}</h2>
     </template>
     <div class="cards-filter-input">
       <div>
-        <PresentationHost :hosts="inputHost" />
+        <input ref="filter" class="form-input" :placeholder="$t(hint)" v-model="searchTerm" @keydown="onFilterKeydown">
       </div>
       <div class="cards-filter-suggest" v-if="searchMatches.length">
         <div class="cards-filter-suggest-item" v-for="(cardName, idx) in searchMatches" :key="cardName"
@@ -36,18 +35,10 @@
       </div>
     </div>
   </PopupPanel>
-  <InputPortal :target="inputHost.target.value">
-    <input ref="filter" class="form-input" :placeholder="$t(hint)" v-model="searchTerm" @keydown="onFilterKeydown">
-  </InputPortal>
 </template>
 
 <script lang="ts">
-import {computed, defineComponent} from 'vue';
-import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
-import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
-import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
-import {useCreateControls} from '@/client/wrybit/create/presentation';
-import type {CardsFilterBinding} from '@/client/wrybit/create/cardsFilter';
+import {defineComponent} from 'vue';
 import {CardName} from '@/common/cards/CardName';
 import AppButton from '@/client/components/common/AppButton.vue';
 import PopupPanel from '@/client/components/common/PopupPanel.vue';
@@ -80,10 +71,6 @@ type Refs = {
 export default defineComponent({
   name: 'CardsFilter',
   emits: ['cards-list-changed', 'close'],
-  setup() {
-    const controls = useCreateControls();
-    return {inputHost: createInputHosts(), presentation: computed(() => controls.value?.cardsFilter)};
-  },
   props: {
     title: {
       type: String,
@@ -107,7 +94,7 @@ export default defineComponent({
     };
   },
   components: {
-    AppButton, InputPortal, PresentationHost, PopupPanel,
+    AppButton, PopupPanel,
   },
   computed: {
     /** Up to MAX_SEARCH_MATCHES unselected cards whose names contain the search term. */
@@ -129,22 +116,6 @@ export default defineComponent({
         }
       }
       return matches;
-    },
-    presentationBinding(): CardsFilterBinding {
-      return {title: this.title, inputHost: this.inputHost, selected: this.selectedCards, searchMatches: this.searchMatches,
-        activeCard: this.searchMatches[this.activeIndex],
-        highlight: (name) => {
-          const index = this.searchMatches.indexOf(name);
-          if (index >= 0) {
-            this.activeIndex = index;
-          }
-        },
-        add: (name) => {
-          if (this.searchMatches.includes(name)) {
-            this.addCard(name);
-          }
-        },
-        remove: this.removeCard};
     },
     typedRefs(): Refs {
       return this.$refs as unknown as Refs;

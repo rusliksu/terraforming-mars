@@ -7,7 +7,7 @@
  * up laid out for a phone.
  *
  * Classic pages assert the classic viewport; responsive surfaces (mobile start
- * screen, create game form, experimental and Wrybit layouts) request the device
+ * screen and create game form) request the device
  * width and release it when they unmount.
  */
 
@@ -64,7 +64,7 @@ export function releaseDeviceViewport(owner: string): void {
 /**
  * Puts the classic viewport back unless a responsive surface currently owns the
  * tag. Classic screens call this on mount so a leftover value can never leak
- * from a Wrybit or experimental surface into the classic layout.
+ * from a responsive page into the classic layout.
  */
 export function enforceClassicViewport(): void {
   if (deviceOwners.size > 0) {

@@ -17,7 +17,7 @@ export type CreateGameModel = {
   bannedCards: Array<CardName>;
   bannedColonies: Array<ColonyName>;
   boards: Array<BoardName>;
-  /** Read-only compatibility alias for single-board Wrybit controls. */
+  /** Compatibility with single-board templates and settings links. */
   board?: BoardName | RandomBoardOption;
   botGame: boolean;
   ceosDraftVariant: boolean | undefined;

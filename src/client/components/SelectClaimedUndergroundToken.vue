@@ -1,6 +1,5 @@
 <template>
-  <component v-if="undergroundPresentation !== undefined" :is="undergroundPresentation" :binding="presentationBinding" />
-  <div v-else data-hotkey-group class="wf-component wf-options">
+  <div data-hotkey-group class="wf-component wf-options">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
     <div class="underground-tokens">
       <label v-for="(token, idx) in playerinput.tokens" :key="idx">
@@ -20,10 +19,9 @@
   </div>
 </template>
 <script lang="ts">
-import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
+import type {SaveAttempt} from '@/client/components/saveAttempt';
 
 import {defineComponent} from 'vue';
-import {UndergroundChoiceBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import AppButton from '@/client/components/common/AppButton.vue';
 import {SelectClaimedUndergroundTokenModel} from '@/common/models/PlayerInputModel';
 import {SelectClaimedUndergroundTokenResponse} from '@/common/inputs/InputResponse';
@@ -36,9 +34,6 @@ type DataModel = {
 
 export default defineComponent({
   name: 'SelectClaimedUndergroundToken',
-  setup() {
-    return {undergroundPresentation: useInputPresentation('claimedUndergroundToken')};
-  },
   props: {
     playerView: {
       type: Object as () => PlayerViewModel,
@@ -67,14 +62,6 @@ export default defineComponent({
   components: {
     AppButton,
     UndergroundToken,
-  },
-  computed: {
-    presentationBinding(): UndergroundChoiceBinding {
-      return {playerView: this.playerView, playerinput: this.playerinput, showsave: this.showsave, showtitle: this.showtitle,
-        selected: this.selected, select: (indices) => {
-          this.selected = indices;
-        }, save: () => this.saveData()};
-    },
   },
   methods: {
     canSave() {

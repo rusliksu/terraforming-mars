@@ -25,6 +25,8 @@ jobs:
       run: |
         ./scripts/test_tm_durable_job_observer.ps1
         ./scripts/test_tm_durable_promotion.ps1
+    - name: Test deployment cleanup with local fixtures
+      run: python3 scripts/tests/test_tm_deploy_cleanup.py
     - run: npm ci
     - run: npm run make:static
     - run: npm run lint

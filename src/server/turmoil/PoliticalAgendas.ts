@@ -64,11 +64,16 @@ export class PoliticalAgendas {
   // The ruling party is already in power, and now it is time for the party to select an agenda.
   // Do not expect the method to return an activated agenda if the current agenda style is chairman
   // And a person is the chairman -- the end of this method will just defer selection until later.
-  public static setNextAgenda(turmoil: Turmoil, game: IGame): void {
+  public static setNextAgenda(turmoil: Turmoil, game: IGame, reelected: boolean = false): void {
     const rulingParty = turmoil.rulingParty;
     const politicalAgendasData = turmoil.politicalAgendasData;
     const chairman = turmoil.chairman;
     if (chairman === undefined) {
+      if (turmoil.parliament) {
+        // A prelude can replace the opening policy, before the first chairman or ruling bonus.
+        turmoil.startRulingPolicy(game);
+        return;
+      }
       throw new Error('Chairman not defined');
     }
 
@@ -87,7 +92,7 @@ export class PoliticalAgendas {
           agenda.policyId = policyId;
           turmoil.onAgendaSelected(game);
         }));
-    } else if (politicalAgendasData.agendaStyle === 'PartyLeaders') {
+    } else if (politicalAgendasData.agendaStyle === 'PartyLeaders' || reelected) {
       // The ruling party's bonus can already change mid-generation via onPartyLeaderChange;
       // its policy is locked until now, when the confirmed chairman picks the next one.
       const agenda = this.getAgenda(turmoil, rulingParty.name);
@@ -112,7 +117,10 @@ export class PoliticalAgendas {
   // unless the party is currently ruling (policy stays locked until the next Chairman
   // election). A neutral leader randomizes the same unlocked parts of the agenda.
   public static onPartyLeaderChange(turmoil: Turmoil, party: IParty, newLeader: Delegate, game: IGame): void {
-    if (turmoil.politicalAgendasData.agendaStyle !== 'PartyLeaders') {
+    if (turmoil.parliament?.opening || turmoil.parliament?.isOutside(party)) {
+      return;
+    }
+    if (turmoil.politicalAgendasData.agendaStyle !== 'PartyLeaders' && !turmoil.parliament) {
       return;
     }
     const agenda = this.getAgenda(turmoil, party.name);

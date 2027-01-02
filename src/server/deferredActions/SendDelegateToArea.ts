@@ -1,5 +1,6 @@
 import {IPlayer} from '../IPlayer';
 import {SelectParty} from '../inputs/SelectParty';
+import {InputError} from '@/server/inputs/InputError';
 import {DeferredAction} from './DeferredAction';
 import {Priority} from './Priority';
 import {SelectPaymentDeferred} from './SelectPaymentDeferred';
@@ -27,9 +28,8 @@ export class SendDelegateToArea extends DeferredAction {
     this.turmoil = Turmoil.getTurmoil(player.game);
   }
 
-  private getAvailableParties() {
-    // All parties are eligible, unless this action is used to replace a delegate.
-    let parties = this.turmoil.parties;
+  private getAvailableParties(count: number) {
+    let parties = this.turmoil.availableParties(count);
     if (this.options.replace) {
       parties = this.turmoil.parties.filter((party) => {
         if (party.delegates.size < 2) {
@@ -53,18 +53,19 @@ export class SendDelegateToArea extends DeferredAction {
   }
 
   public execute() {
-    const availableParties = this.getAvailableParties();
-    if (availableParties.length === 0) {
-      return undefined;
-    }
     // Never sends, logs or counts more delegates than the reserve holds
     const numDelegateToSend = Math.min(this.options.count ?? 1, this.turmoil.delegateReserve.get(this.player));
-    if (numDelegateToSend === 0) {
+    const availableParties = this.getAvailableParties(numDelegateToSend);
+    if (numDelegateToSend === 0 || availableParties.length === 0) {
       return undefined;
     }
 
     const sendDelegate = new SelectParty(this.title, 'Send delegate', availableParties)
       .andThen((partyName) => {
+        if (this.turmoil.parliament && (!this.getAvailableParties(numDelegateToSend).includes(partyName) ||
+            this.turmoil.delegateReserve.get(this.player) < numDelegateToSend)) {
+          throw new InputError('Invalid party selected');
+        }
         if (this.options.cost) {
           this.player.game.defer(new SelectPaymentDeferred(this.player, this.options.cost, {title: 'Select how to pay for send delegate action'}));
         }

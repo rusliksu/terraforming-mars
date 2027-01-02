@@ -6,12 +6,13 @@ import {Delegate, Turmoil} from '../turmoil/Turmoil';
 import {DelegatesModel, PartyModel, PoliticalAgendasModel, TurmoilModel} from '../../common/models/TurmoilModel';
 import {ConglomeratesExpansion} from '../conglomerates/ConglomeratesExpansion';
 import {Agenda} from '../../common/turmoil/Types';
+import {IParty} from '@/server/turmoil/parties/IParty';
 
 // More Parties games randomly select 6 of the 12 available parties (see
 // Turmoil.createParties), so not every PartyName is necessarily in play this game --
 // PoliticalAgendas.getAgenda throws for a party that isn't, so check first.
 function getAgendaIfInPlay(turmoil: Turmoil, partyName: PartyName): Agenda | undefined {
-  if (!turmoil.parties.some((party) => party.name === partyName)) {
+  if (!turmoil.government.some((party) => party.name === partyName)) {
     return undefined;
   }
   return PoliticalAgendas.getAgenda(turmoil, partyName);
@@ -22,14 +23,14 @@ export function getTurmoilModel(game: IGame): TurmoilModel | undefined {
   if (!turmoil) {
     return undefined;
   }
-  const parties = getParties(turmoil);
+  const parties = getParties(turmoil.government);
   let chairman: Color | undefined;
 
   if (turmoil.chairman) {
     chairman = delegateColor(turmoil.chairman);
   }
-  const dominant = turmoil.dominantParty.name;
-  const ruling = turmoil.rulingParty.name;
+  const dominant = turmoil.parliament?.opening ? undefined : turmoil.dominantParty.name;
+  const ruling = turmoil.parliament?.opening ? undefined : turmoil.rulingParty.name;
 
   const reserve: Array<DelegatesModel> = [];
   const lobby: Array<Color> = [];
@@ -77,6 +78,11 @@ export function getTurmoilModel(game: IGame): TurmoilModel | undefined {
     ruling,
     dominant,
     parties,
+    opposition: turmoil.parliament && getParties(turmoil.parliament.opposition),
+    emerging: turmoil.parliament?.emerging?.name,
+    governmentRewards: turmoil.parliament?.seatRewards(game).map(({title, owner}) => ({
+      title, claimedBy: owner === undefined ? undefined : delegateColor(owner),
+    })),
     lobby,
     reserve,
     distant: turmoil.distantGlobalEvent?.name,
@@ -87,8 +93,8 @@ export function getTurmoilModel(game: IGame): TurmoilModel | undefined {
   };
 }
 
-function getParties(turmoil: Turmoil): Array<PartyModel> {
-  return turmoil.parties.map(function(party) {
+function getParties(parties: ReadonlyArray<IParty>): Array<PartyModel> {
+  return parties.map(function(party) {
     const delegates: Array<DelegatesModel> = [];
     for (const player of party.delegates.keys()) {
       const number = party.delegates.count(player);

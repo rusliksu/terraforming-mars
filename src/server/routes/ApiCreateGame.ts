@@ -11,7 +11,7 @@ import {decodeCustomBoard} from '../../common/boards/customBoardCodec';
 import {decodeSimpleBoard} from '../../common/boards/simpleBoardCodec';
 import {Cloner} from '../database/Cloner';
 import {Game} from '../Game';
-import {GameOptions} from '../game/GameOptions';
+import {GameOptions, validateEpicParliament} from '../game/GameOptions';
 import {aiUnsupportedReasons} from '../../common/ai/aiSupport';
 import {aiPlayerName, isAiLevel} from '../../common/ai/AiLevel';
 import {Player} from '../Player';
@@ -434,6 +434,7 @@ export class ApiCreateGame extends Handler {
         }
       };
       try {
+        validateEpicParliament(gameOptions, players.length);
         validateCustomMA(gameOptions.customMA, gameOptions.randomMA);
         validateCustomMAExpansions(gameOptions.customMA, gameOptions.expansions);
       } catch (e) {

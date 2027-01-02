@@ -28,7 +28,8 @@ import {Random} from '@/common/utils/Random';
 import {SerializedDelegate, SerializedTurmoil} from './SerializedTurmoil';
 import {DELEGATES_FOR_NEUTRAL_PLAYER, DELEGATES_PER_PLAYER} from '../../common/constants';
 import {PoliticalAgendasData, PoliticalAgendas} from './PoliticalAgendas';
-import {AgendaStyle, PolicyId} from '../../common/turmoil/Types';
+import {AgendaStyle, GOVERNMENT_SIZE, PolicyId} from '../../common/turmoil/Types';
+import {EpicParliament} from './EpicParliament';
 import {CardName} from '../../common/cards/CardName';
 import {MultiSet} from 'mnemonist';
 import {IPlayer} from '../IPlayer';
@@ -89,8 +90,6 @@ export const MORE_PARTIES_ALL = {
   [PartyName.TRANSHUMANISTS]: Transhumanists,
 } satisfies Record<PartyName, PartyFactory>;
 
-const PARTIES_IN_PLAY = 6;
-
 function isPartyCompatible(name: PartyName, options: GameOptions): boolean {
   return name !== PartyName.SPOME || options.expansions.moon;
 }
@@ -108,7 +107,13 @@ const STANDARD_PARTY_ORDER: ReadonlyArray<PartyName> = [
   PartyName.MARS, PartyName.SCIENTISTS, PartyName.UNITY, PartyName.GREENS, PartyName.REDS, PartyName.KELVINISTS,
 ];
 
-function createParties(gameOptions: GameOptions): ReadonlyArray<IParty> {
+function createParties(game: IGame, epic: boolean): ReadonlyArray<IParty> {
+  const gameOptions = game.gameOptions;
+  const names = Object.keys(MORE_PARTIES_ALL) as Array<PartyName>;
+  if (epic) {
+    inplaceShuffle(names, game.rng);
+    return names.map((name) => new MORE_PARTIES_ALL[name]());
+  }
   if (!gameOptions.expansions.moreParties) {
     const table = getPartyTable(gameOptions);
     return STANDARD_PARTY_ORDER.map((name) => new table[name]());
@@ -116,9 +121,8 @@ function createParties(gameOptions: GameOptions): ReadonlyArray<IParty> {
   // More Parties: the board only has room for 6 party slots, so 6 of the 12 available parties
   // (the 6 official ones plus Populists, Spome, Empower, Bureaucrats, Centrists and
   // Transhumanists) are chosen at random each game, rather than always using all 12.
-  const names = Turmoil.shufflePartyNames(Object.keys(MORE_PARTIES_ALL) as Array<PartyName>);
-  return names.filter((name) => isPartyCompatible(name, gameOptions))
-    .slice(0, PARTIES_IN_PLAY).map((name) => new MORE_PARTIES_ALL[name]());
+  return Turmoil.shufflePartyNames(names).filter((name) => isPartyCompatible(name, gameOptions))
+    .slice(0, GOVERNMENT_SIZE).map((name) => new MORE_PARTIES_ALL[name]());
 }
 
 const UNINITIALIZED_POLITICAL_AGENDAS_DATA: PoliticalAgendasData = {
@@ -129,7 +133,7 @@ const UNINITIALIZED_POLITICAL_AGENDAS_DATA: PoliticalAgendasData = {
 export class Turmoil {
   // Overridable for tests (see PoliticalAgendas.randomElement for the same pattern). Returns
   // the full set of party names shuffled into the order they should be considered -- the first
-  // PARTIES_IN_PLAY become the game's parties.
+  // six become the game's parties.
   public static shufflePartyNames: (names: ReadonlyArray<PartyName>) => ReadonlyArray<PartyName> = Turmoil.defaultShufflePartyNames;
 
   private static defaultShufflePartyNames(names: ReadonlyArray<PartyName>): ReadonlyArray<PartyName> {
@@ -143,7 +147,21 @@ export class Turmoil {
   public dominantParty: IParty;
   public usedFreeDelegateAction = new Set<IPlayer>();
   public delegateReserve = new MultiSet<Delegate>();
+  /** All parties eligible for card requirements and delegate effects, government first. */
   public parties: ReadonlyArray<IParty>;
+  public parliament?: EpicParliament;
+
+  public get government(): ReadonlyArray<IParty> {
+    return this.parliament ? this.parties.slice(0, GOVERNMENT_SIZE) : this.parties;
+  }
+
+  public canAddDelegates(party: IParty, count: number = 1): boolean {
+    return this.parliament === undefined || this.parliament.canAddDelegates(party, count);
+  }
+
+  public availableParties(count: number = 1): ReadonlyArray<IParty> {
+    return this.parliament ? this.parties.filter((party) => this.canAddDelegates(party, count)) : this.parties;
+  }
   public playersInfluenceBonus = new Map<PlayerId, number>();
   public readonly globalEventDealer: GlobalEventDealer;
   public distantGlobalEvent: IGlobalEvent | undefined;
@@ -154,7 +172,7 @@ export class Turmoil {
   private constructor(
     parties: ReadonlyArray<IParty>,
     rulingPartyName: PartyName,
-    chairman: Delegate,
+    chairman: Delegate | undefined,
     dominantPartyName: PartyName,
     globalEventDealer: GlobalEventDealer) {
     this.parties = parties;
@@ -170,22 +188,24 @@ export class Turmoil {
     // The parties list is only randomized here, at true game creation (More Parties picks 6 of
     // 12 parties at random) -- deserialize() must reuse the exact persisted set, never
     // recompute it, or a reloaded game would end up with a different random selection.
-    const parties = createParties(game.gameOptions);
-    // The game begins with Greens in power and a Neutral chairman, or -- if Greens isn't one of
-    // the 6 parties chosen for a More Parties game -- whichever party was chosen first.
-    const startingParty = parties.find((party) => party.name === PartyName.GREENS)?.name ?? parties[0].name;
-    const turmoil = new Turmoil(parties, startingParty, 'NEUTRAL', startingParty, dealer);
-
-    game.log('A neutral delegate is the new chairman.');
-    game.log('${0} are in power in the first generation.', (b) => b.partyName(startingParty));
+    const epic = agendaStyle === 'Epic';
+    const parties = createParties(game, epic);
+    // EPIC reserves a temporary first seat until the opening election. Other modes start
+    // with a neutral chairman and Greens in power, or the first party if Greens are absent.
+    const startingParty = epic ? parties[0].name : parties.find((party) => party.name === PartyName.GREENS)?.name ?? parties[0].name;
+    const turmoil = new Turmoil(parties, startingParty, epic ? undefined : 'NEUTRAL', startingParty, dealer);
 
     game.playersInGenerationOrder.forEach((player) => {
       turmoil.delegateReserve.add(player, DELEGATES_PER_PLAYER);
     });
-    // One Neutral delegate is already Chairman
-    turmoil.delegateReserve.add('NEUTRAL', DELEGATES_FOR_NEUTRAL_PLAYER - 1);
-
+    turmoil.delegateReserve.add('NEUTRAL', DELEGATES_FOR_NEUTRAL_PLAYER - (epic ? 0 : 1));
     turmoil.politicalAgendasData = PoliticalAgendas.newInstance(agendaStyle, turmoil.parties, game.rng);
+    if (epic) {
+      turmoil.parliament = new EpicParliament(turmoil);
+      return turmoil;
+    }
+    game.log('A neutral delegate is the new chairman.');
+    game.log('${0} are in power in the first generation.', (b) => b.partyName(startingParty));
     // Note: this call relies on an instance of Game that will not be fully formed.
     // TODO(kberg): split newInstance into create/set-up so this can be done once the whole thing is ready.
     turmoil.onAgendaSelected(game);
@@ -277,8 +297,14 @@ export class Turmoil {
     }
   }
 
-  public sendDelegateToParty(delegate: Delegate, partyName: PartyName, game: IGame, throwIfError = false): void {
+  public sendDelegateToParty(delegate: Delegate, partyName: PartyName, game: IGame, throwIfError = false): boolean {
     const party = this.getPartyByName(partyName);
+    if (!this.canAddDelegates(party)) {
+      if (throwIfError) {
+        throw new Error('The opposition party is full');
+      }
+      return false;
+    }
     if (this.delegateReserve.has(delegate)) {
       this.delegateReserve.remove(delegate);
     } else {
@@ -287,9 +313,13 @@ export class Turmoil {
       if (throwIfError) {
         throw new Error('No available delegate');
       }
-      return;
+      return false;
     }
+    const alreadyLeading = delegate === party.partyLeader;
     party.sendDelegate(delegate, game);
+    if (this.parliament && alreadyLeading && delegate !== 'NEUTRAL') {
+      PoliticalAgendas.onPartyLeaderChange(this, party, delegate, game);
+    }
     this.checkDominantParty();
     this.updateMarsCoalitionPolicy(game);
     if (delegate !== 'NEUTRAL') {
@@ -301,6 +331,7 @@ export class Turmoil {
       // Turmoil Bureaucrats ruling policy
       TurmoilHandler.applyOnDelegatePlacedEffect(delegate);
     }
+    return true;
   }
 
   /**
@@ -335,53 +366,16 @@ export class Turmoil {
    * Updates the dominant party. Called as part of delegate changes.
    */
   public checkDominantParty(): void {
-    // If there is a dominant party
-    const sortParties = this.parties.toSorted(
-      (p1, p2) => p2.delegates.size - p1.delegates.size,
-    );
-    const max = sortParties[0].delegates.size;
+    this.parliament?.updateEmerging();
+    const max = Math.max(...this.government.map((p) => p.delegates.size));
     if (this.dominantParty.delegates.size !== max) {
       this.setNextPartyAsDominant(this.dominantParty);
     }
   }
 
-  /**
-   * Set the next dominanant party taking into account that
-   * `currentDominantParty` is the current dominant party, taking
-   * clockwise order into account.
-   */
-  // Function to get next dominant party taking into account the clockwise order
+  /** Resolve ties clockwise among the parties in government. */
   private setNextPartyAsDominant(currentDominantParty: IParty) {
-    const sortParties = this.parties.toSorted(
-      (p1, p2) => p2.delegates.size - p1.delegates.size,
-    );
-    const max = sortParties[0].delegates.size;
-
-    const currentIndex = this.parties.indexOf(currentDominantParty);
-
-    let partiesToCheck = [];
-
-    // Manage if it's the first party or the last
-    if (currentIndex === 0) {
-      partiesToCheck = this.parties.slice(currentIndex + 1);
-    } else if (currentIndex === this.parties.length - 1) {
-      partiesToCheck = this.parties.slice(0, currentIndex);
-    } else {
-      const left = this.parties.slice(0, currentIndex);
-      const right = this.parties.slice(currentIndex + 1);
-      partiesToCheck = right.concat(left);
-    }
-
-    // Take the clockwise order
-    const partiesOrdered = partiesToCheck.reverse();
-
-    partiesOrdered.some((newParty) => {
-      if (newParty.delegates.size === max) {
-        this.dominantParty = newParty;
-        return true;
-      }
-      return false;
-    });
+    this.dominantParty = this.findSecondDominantParty(currentDominantParty) ?? currentDominantParty;
   }
 
   /**
@@ -404,9 +398,16 @@ export class Turmoil {
       currentGlobalEvent.resolve(game);
     }
 
-    game.deferredActions.runAll(() => {
+    const finish = () => {
       this.finishTurmoilPhase(game);
       cb();
+    };
+    game.deferredActions.runAll(() => {
+      if (this.parliament?.exchange(game)) {
+        game.deferredActions.runAll(finish);
+      } else {
+        finish();
+      }
     });
   }
 
@@ -432,9 +433,18 @@ export class Turmoil {
     this.addNeutralDelegate(this.currentGlobalEvent?.currentDelegate, game);
     // 4.b - Distant Event is now Coming Event
     this.comingGlobalEvent = this.distantGlobalEvent;
-    // 4.c - Draw the new distant event and add neutral delegate
-    this.distantGlobalEvent = this.globalEventDealer.draw(game);
-    this.addNeutralDelegate(this.distantGlobalEvent?.revealedDelegate, game);
+    // 4.c - In EPIC the choice for the coming event precedes the new reveal.
+    const reveal = () => {
+      this.distantGlobalEvent = this.globalEventDealer.draw(game);
+      this.addNeutralDelegate(this.distantGlobalEvent?.revealedDelegate, game);
+    };
+    if (this.parliament && this.comingGlobalEvent) {
+      this.distantGlobalEvent = undefined;
+      this.parliament.chooseNeutralDelegate(game, this.comingGlobalEvent);
+      game.first.defer(reveal);
+    } else {
+      reveal();
+    }
 
     // Behold The Emperor hook
     game.beholdTheEmperor = false;
@@ -451,8 +461,9 @@ export class Turmoil {
       }
       this.swapInParty(partyName, game);
     }
-    this.sendDelegateToParty('NEUTRAL', partyName, game);
-    game.log('A neutral delegate was added to the ${0} party', (b) => b.partyName(partyName));
+    if (this.sendDelegateToParty('NEUTRAL', partyName, game)) {
+      game.log('A neutral delegate was added to the ${0} party', (b) => b.partyName(partyName));
+    }
   }
 
   /**
@@ -510,6 +521,7 @@ export class Turmoil {
    * Set the next ruling party as part of the Turmoil phase.
    */
   public setRulingParty(game: IGame): void {
+    const previousParty = this.rulingParty;
     this.rulingPolicy().onPolicyEnd?.(game);
 
     // Mars Frontier Alliance ends allied party policy
@@ -555,10 +567,11 @@ export class Turmoil {
       this.rulingParty.partyLeader = undefined;
       this.rulingParty.delegates.clear();
     }
-    this.setNewChairman(newChairman, game, /* setAgenda*/ true);
+    const reelected = this.parliament && previousParty === this.rulingParty && !game.beholdTheEmperor;
+    this.setNewChairman(newChairman, game, reelected ? 'reelected' : true);
   }
 
-  public setNewChairman(newChairman : Delegate, game: IGame, setAgenda: boolean = true, gainTR: boolean = true) {
+  public setNewChairman(newChairman: Delegate, game: IGame, setAgenda: boolean | 'reelected' = true, gainTR: boolean = true) {
     // Change the chairman
     if (this.chairman && game.beholdTheEmperor !== true) {
       // Return the current Chairman to reserve
@@ -568,7 +581,7 @@ export class Turmoil {
 
     // Set Agenda
     if (setAgenda) {
-      PoliticalAgendas.setNextAgenda(this, game);
+      PoliticalAgendas.setNextAgenda(this, game, setAgenda === 'reelected');
     }
 
     // Finally, award Chairman benefits
@@ -594,26 +607,18 @@ export class Turmoil {
     }
   }
 
-  // Returns the second-most dominant party. Used for Mars Frontier Alliance
+  // The next party with the most delegates, also used for Mars Frontier Alliance.
   private findSecondDominantParty(currentDominantParty: IParty): IParty | undefined {
-    const currentIndex = this.parties.indexOf(currentDominantParty);
-
-    let partiesToCheck: Array<IParty> = [];
-    if (currentIndex === 0) {
-      partiesToCheck = this.parties.slice(1);
-    } else if (currentIndex === this.parties.length - 1) {
-      partiesToCheck = this.parties.slice(0, -1);
-    } else {
-      partiesToCheck = [...this.parties.slice(currentIndex + 1), ...this.parties.slice(0, currentIndex)];
+    const parties = this.government;
+    const current = parties.indexOf(currentDominantParty);
+    const max = Math.max(...parties.map((p) => p.delegates.size));
+    for (let offset = 1; offset < parties.length; offset++) {
+      const party = parties[(current + parties.length - offset) % parties.length];
+      if (party.delegates.size === max) {
+        return party;
+      }
     }
-
-    const sortParties = this.parties.toSorted(
-      (p1, p2) => p2.delegates.size - p1.delegates.size,
-    );
-    const first = sortParties[0].delegates.size;
-
-    const partiesOrdered = partiesToCheck.reverse();
-    return partiesOrdered.find((p) => p.delegates.size === first);
+    return undefined;
   }
 
   // Called either directly during generation change, or after asking chairperson player
@@ -652,19 +657,18 @@ export class Turmoil {
       }
     }
     bonus.grant(game);
+    this.startRulingPolicy(game);
+  }
 
-    const policyId = PoliticalAgendas.currentAgenda(this).policyId;
-    const policy = rulingParty.policies.find((p) => p.id === policyId);
-    if (policy === undefined) {
-      throw new Error(`Policy id ${policyId} not found in party ${rulingParty.name}`);
-    }
+  public startRulingPolicy(game: IGame): void {
+    const policy = this.rulingPolicy();
     const description = policyDescription(policy, undefined);
     game.log('The ruling policy is: ${0}', (b) => b.string(description));
     policy.onPolicyStart?.(game);
   }
 
   public getInfluence(player: IPlayer) {
-    let influence = 0;
+    let influence = this.parliament?.emerging?.partyLeader === player ? 1 : 0;
     if (this.chairman === player) {
       influence++;
     }
@@ -759,6 +763,7 @@ export class Turmoil {
           partyLeader: serializeDelegateOrUndefined(p.partyLeader),
         };
       }),
+      parliament: this.parliament?.serialize(),
       playersInfluenceBonus: Array.from(this.playersInfluenceBonus.entries()),
       globalEventDealer: this.globalEventDealer.serialize(),
       distantGlobalEvent: this.distantGlobalEvent?.name,
@@ -778,7 +783,10 @@ export class Turmoil {
     // which would re-randomize a More Parties game's 6-of-12 selection on every load.
     const partyTable = getPartyTable(gameOptions);
     const parties = d.parties.map((sp) => new partyTable[sp.name]());
-    const turmoil = new Turmoil(parties, d.rulingParty, chairman || 'NEUTRAL', d.dominantParty, dealer);
+    const turmoil = new Turmoil(parties, d.rulingParty, d.parliament ? chairman : chairman ?? 'NEUTRAL', d.dominantParty, dealer);
+    if (d.parliament) {
+      turmoil.parliament = new EpicParliament(turmoil, d.parliament);
+    }
 
     turmoil.usedFreeDelegateAction = new Set(d.usedFreeDelegateAction.map((p) => deserializePlayerId(p, players)));
 

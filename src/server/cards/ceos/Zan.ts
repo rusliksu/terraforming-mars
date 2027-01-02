@@ -28,13 +28,13 @@ export class Zan extends CeoCard {
     this.isDisabled = true;
     const game = player.game;
     const turmoil = Turmoil.getTurmoil(game);
-    const totalAvailableDelegates = turmoil.delegateReserve.get(player);
-    while (turmoil.delegateReserve.get(player) > 0) {
-      turmoil.sendDelegateToParty(player, PartyName.REDS, game);
+    let placed = 0;
+    while (turmoil.delegateReserve.has(player) && turmoil.sendDelegateToParty(player, PartyName.REDS, game)) {
+      placed++;
     }
     // If we don't do this player will not get the bonus for POLITICIAN Awards
-    player.totalDelegatesPlaced += totalAvailableDelegates;
-    player.stock.add(Resource.MEGACREDITS, totalAvailableDelegates, {log: true});
+    player.totalDelegatesPlaced += placed;
+    player.stock.add(Resource.MEGACREDITS, placed, {log: true});
     return undefined;
   }
 }

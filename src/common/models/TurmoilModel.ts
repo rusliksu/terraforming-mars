@@ -7,6 +7,9 @@ export type TurmoilModel = {
   ruling: PartyName | undefined;
   chairman: Color | undefined;
   parties: Array<PartyModel>;
+  opposition?: Array<PartyModel>;
+  emerging?: PartyName;
+  governmentRewards?: Array<{title: string, claimedBy?: Color}>;
   lobby: Array<Color>;
   reserve: Array<DelegatesModel>;
   distant: GlobalEventName | undefined;

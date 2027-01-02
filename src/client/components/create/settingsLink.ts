@@ -24,7 +24,7 @@ const COLONY_FIELDS = ['customColonies', 'customColonyExclusions', 'bannedColoni
 const FIELD_TYPES = {...TEMPLATE_SCALAR_FIELD_TYPES, firstIndex: 'number', seed: 'number'} as const;
 const CARD_NAMES: ReadonlySet<string> = new Set(Object.values(CardName));
 const COLONY_NAMES: ReadonlySet<string> = new Set(Object.values(ColonyName));
-const AGENDAS = {Standard: true, Random: true, Chairman: true, PartyLeaders: true} satisfies Record<AgendaStyle, boolean>;
+const AGENDAS = {Standard: true, Random: true, Chairman: true, PartyLeaders: true, Epic: true} satisfies Record<AgendaStyle, boolean>;
 const PLAYER_FIELDS: ReadonlySet<string> = new Set(['name', 'color', 'beginner', 'handicap', 'preludeHandicap', 'first', 'team', 'isBot']);
 const ALLOWED_FIELDS: ReadonlySet<string> = new Set(['players', 'expansions', 'boards', 'customMA', ...Object.keys(FIELD_TYPES), ...CARD_FIELDS, ...COLONY_FIELDS]);
 

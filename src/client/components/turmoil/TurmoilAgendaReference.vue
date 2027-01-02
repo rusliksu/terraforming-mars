@@ -12,8 +12,9 @@
         </button>
       </div>
       <p v-if="agendaStyle === 'Chairman' && !morePartiesExpansion" class="agenda-reference-hint" v-i18n>When you become chairman, choose either a bonus or a policy.</p>
-      <p v-if="activeParty.agenda && (agendaStyle === 'Chairman' || agendaStyle === 'PartyLeaders')" class="agenda-reference-hint" v-i18n>Current selections are marked. Change them through the game prompt.</p>
+      <p v-if="activeParty.agenda && (agendaStyle === 'Chairman' || agendaStyle === 'PartyLeaders' || agendaStyle === 'Epic')" class="agenda-reference-hint" v-i18n>Current selections are marked. Change them through the game prompt.</p>
       <p v-else-if="activeParty.agenda" class="agenda-reference-hint" v-i18n>Current bonuses and policies are marked.</p>
+      <p v-else-if="agendaStyle === 'Epic'" class="agenda-reference-hint" v-i18n>The party chooses its agenda when it enters the government.</p>
       <p v-else class="agenda-reference-hint" v-i18n>This party is not in play. All possible bonuses and policies are shown.</p>
       <p class="agenda-reference-hint" v-i18n>The ruling party's policy is active. Bonuses are granted when a party comes to power.</p>
       <div class="agenda-reference-sections">

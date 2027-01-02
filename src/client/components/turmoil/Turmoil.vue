@@ -14,7 +14,7 @@
           </div>
         </div>
         <div class="dominant-party-name">
-          <div :class="'party-name party-name--'+partyNameToCss(turmoil.ruling)" v-i18n>{{ turmoil.ruling }}</div>
+          <div v-if="turmoil.ruling" :class="'party-name party-name--'+partyNameToCss(turmoil.ruling)" v-i18n>{{ turmoil.ruling }}</div>
         </div>
         <div class="dominant-party-bonus">
           <TurmoilAgenda v-if="turmoil.ruling" :id="getPolicy(turmoil.ruling)" :morePartiesExpansion="morePartiesExpansion" :betterMarsExpansion="betterMarsExpansion" />
@@ -83,6 +83,7 @@
         <div class="turmoil-party-transition-arrow"></div>
       </div>
     </div>
+    <OppositionRow v-if="turmoil.opposition" :turmoil="turmoil" />
   </div>
   <Teleport to="body">
     <PopupPanel v-if="showReference" class="agenda-reference-popup" role="dialog" aria-labelledby="agenda-reference-title" @close="closeReference">
@@ -98,6 +99,7 @@
 
 import {defineComponent} from 'vue';
 import {partyAgenda} from './partyAgenda';
+import OppositionRow from './OppositionRow.vue';
 import {vueRoot} from '@/client/components/vueRoot';
 import {Color, isReservedPlayerColor} from '@/common/Color';
 import {PartyName} from '@/common/turmoil/PartyName';
@@ -193,6 +195,7 @@ export default defineComponent({
     },
   },
   components: {
+    OppositionRow,
     GlobalEvent,
     TurmoilAgenda,
     TurmoilAgendaReference,

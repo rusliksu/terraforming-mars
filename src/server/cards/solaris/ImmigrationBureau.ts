@@ -42,7 +42,7 @@ export class ImmigrationBureau extends Card implements IProjectCard {
     player.stock.add(Resource.MEGACREDITS, 3, {log: true, from: {card: this}});
 
     const turmoil = Turmoil.getTurmoil(player.game);
-    const allParties = turmoil.parties.map((party) => party.name);
+    const allParties = turmoil.availableParties().map((party) => party.name);
     if (allParties.length === 0) {
       return undefined;
     }

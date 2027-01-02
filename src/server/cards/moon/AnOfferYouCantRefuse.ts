@@ -95,7 +95,7 @@ export class AnOfferYouCantRefuse extends Card {
     turmoil.parties.forEach((party) => {
       if (party.name === from) {
         orOptions.options.push(new SelectOption('Do not move'));
-      } else {
+      } else if (turmoil.canAddDelegates(party)) {
         orOptions.options.push(new SelectOption(party.name).andThen(() => {
           turmoil.removeDelegateFromParty(delegate, from, game);
           turmoil.sendDelegateToParty(delegate, party.name, game);

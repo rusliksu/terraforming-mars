@@ -53,7 +53,7 @@ export class NewRome extends ActionCard implements IProjectCard, IActionCard {
   }
 
   private ledParties(player: IPlayer) {
-    return Turmoil.getTurmoil(player.game).parties.filter((party) => party.partyLeader === player);
+    return Turmoil.getTurmoil(player.game).availableParties().filter((party) => party.partyLeader === player);
   }
 
   public override bespokeCanAct(player: IPlayer): boolean {

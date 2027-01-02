@@ -29,11 +29,11 @@
     <g v-for="(row, r) in parliament" :key="row.label" :transform="`translate(0 ${91 + r * 66})`" class="party-line">
       <text x="40" y="33" class="label" :fill="r ? '#b4c6ce' : '#f7bc84'">{{ t(row.label) }}</text>
       <g v-for="(seat, i) in row.seats" :key="seat.name" :transform="`translate(${243 + 255 * i} 0)`" class="party-seat">
-        <rect width="244" height="54" rx="9" :fill="r ? '#122330' : '#20384b'" :stroke="seat.ruling ? '#ffbd70' : '#405667'" :stroke-width="seat.ruling ? 3 : 1" />
-        <circle cx="21" cy="27" r="6" :fill="seat.ruling ? '#ffbd70' : r ? '#557185' : '#84e7cf'" />
+        <rect width="244" height="54" rx="9" :fill="r ? '#122330' : '#20384b'" :stroke="seat.ruling || seat.emerging ? '#ffbd70' : '#405667'" :stroke-width="seat.ruling || seat.emerging ? 3 : 1" />
+        <circle cx="21" cy="27" r="6" :fill="seat.ruling || seat.emerging ? '#ffbd70' : r ? '#557185' : '#84e7cf'" />
         <text x="37" y="33" font-size="18" font-weight="600" :fill="r ? '#b3c5d0' : '#fff7ea'">{{ t(seat.name) }}</text>
-        <text v-if="!r" x="224" y="33" text-anchor="end" class="count">{{ seat.count }}</text>
-        <title>{{ t(seat.name) }} · {{ seat.ruling ? t('Ruling now') : t(row.label) }}<template v-if="!r"> · {{ t('Delegates in party') }}: {{ seat.count }}</template></title>
+        <text v-if="seat.count !== undefined" x="228" y="33" text-anchor="end" :font-size="r ? 18 : 22" font-weight="700">{{ seat.count }}<template v-if="r">/{{ OPPOSITION_CAPACITY }}</template></text>
+        <title>{{ t(seat.name) }} · {{ seat.ruling ? t('Ruling now') : seat.emerging ? t('Emerging party') : t(row.label) }}<template v-if="seat.count !== undefined"> · {{ t('Delegates in party') }}: {{ seat.count }}</template></title>
       </g>
     </g>
     <text v-if="!game.turmoil" x="900" y="162" text-anchor="middle">{{ t('No active module') }}</text>
@@ -116,6 +116,7 @@ import {TileType, tileTypeToString} from '@/common/TileType';
 import {GameModel} from '@/common/models/GameModel';
 import {PartyModel} from '@/common/models/TurmoilModel';
 import {PartyName} from '@/common/turmoil/PartyName';
+import {OPPOSITION_CAPACITY} from '@/common/turmoil/Types';
 import {SpaceModel} from '@/common/models/SpaceModel';
 import {DEFAULT_GLOBAL_PARAMETERS} from '@/common/GlobalParameterConfig';
 import {parameterBonusDescription} from '@/client/utils/parameterBonusDescription';
@@ -141,14 +142,18 @@ const parliament = computed(() => {
   if (!turmoil) {
     return [];
   }
-  const active = turmoil.parties.map((p: PartyModel) => ({
-    name: p.name, ruling: p.name === turmoil.ruling, count: p.delegates.reduce((n, d) => n + d.number, 0),
-  }));
+  const seat = (name: PartyName, delegates?: PartyModel['delegates']) => ({
+    name, ruling: name === turmoil.ruling, emerging: name === turmoil.emerging,
+    count: delegates?.reduce((n, d) => n + d.number, 0),
+  });
+  const active = turmoil.parties.map((p) => seat(p.name, p.delegates));
   const rows = [{label: 'Active coalition', seats: active}];
-  if (gameOptions.expansions.moreParties) {
+  if (turmoil.opposition) {
+    rows.push({label: 'Opposition', seats: turmoil.opposition.map((p) => seat(p.name, p.delegates))});
+  } else if (gameOptions.expansions.moreParties) {
     const reserve = Object.values(PartyName).filter((name) =>
       (name !== PartyName.SPOME || gameOptions.expansions.moon) && !active.some((p) => p.name === name));
-    rows.push({label: 'Epic party reserve', seats: reserve.map((name) => ({name, ruling: false, count: 0}))});
+    rows.push({label: 'Epic party reserve', seats: reserve.map((name) => seat(name))});
   }
   return rows;
 });

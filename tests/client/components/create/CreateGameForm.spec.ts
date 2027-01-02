@@ -178,6 +178,30 @@ describe('CreateGameForm', () => {
     }
   });
 
+  it('round-trips an EPIC government and clears it when a required expansion is missing', async () => {
+    global.fetch = async () => new Response(JSON.stringify({success: true, requireLoginEnabled: false}));
+    const wrapper = mount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    const expansions = {...DEFAULT_EXPANSIONS, turmoil: true, moreParties: true, moon: true};
+    vm.applySettings(createGameSettings({expansions, politicalAgendasExtension: 'Epic'}));
+    await flushPromises();
+    expect(wrapper.get<HTMLInputElement>('#epicAgendaStyle-radio').element.checked).is.true;
+    expect(JSON.parse((await vm.serializeSettings())!).politicalAgendasExtension).eq('Epic');
+    await wrapper.get('#themoon-checkbox').setValue(false);
+    expect(vm.expansions.moon).is.false;
+    expect(vm.epicParliamentAvailable).is.false;
+    expect(vm.politicalAgendasExtension).eq('Chairman');
+    expect(wrapper.find('#epicAgendaStyle-radio').exists()).is.false;
+    vm.applySettings(createGameSettings({expansions: {...expansions, moon: false}, politicalAgendasExtension: 'Epic'}));
+    await flushPromises();
+    expect(vm.newGameConfig.politicalAgendasExtension).eq('Chairman');
+    vm.applySettings(createGameSettings({expansions, politicalAgendasExtension: 'Epic'}));
+    await wrapper.vm.$nextTick();
+    vm.playersCount = 1;
+    await wrapper.vm.$nextTick();
+    expect(vm.politicalAgendasExtension).eq('Chairman');
+  });
+
   it('shows the restored goals and agendas in the form', async () => {
     const wrapper = mount(CreateGameForm, {...globalConfig});
     const vm = wrapper.vm as any;

@@ -14,6 +14,7 @@ import {ICorporationCard} from '@/server/cards/corporation/ICorporationCard';
 import {OrOptions} from '@/server/inputs/OrOptions';
 import {SelectOption} from '@/server/inputs/SelectOption';
 import {SimpleDeferredAction} from '@/server/deferredActions/DeferredAction';
+import {AresHandler} from '@/server/ares/AresHandler';
 
 export class MiningGuildRebalanced extends CorporationCard implements ICorporationCard {
   constructor() {
@@ -60,12 +61,13 @@ export class MiningGuildRebalanced extends CorporationCard implements ICorporati
     if (cardOwner.game.nomadSpace === space.id && space.tile === undefined) {
       return;
     }
-    // Don't grant a bonus if the card is overplaced (like Ares Ocean City)
-    if (space.tile?.covers !== undefined) {
-      return;
-    }
-    const steel = space.bonus.includes(SpaceBonus.STEEL);
-    const titanium = space.bonus.includes(SpaceBonus.TITANIUM);
+    // Printed bonuses under a covered tile (for example, an Ares Ocean City or a hazard tile)
+    // are not collected. Adjacency bonuses from the new tile still apply when a hazard is covered.
+    const printedBonus = !AresHandler.printedBonusesAreHidden(space);
+    const steel = (printedBonus && space.bonus.includes(SpaceBonus.STEEL)) ||
+      (space.tile !== undefined && AresHandler.anyAdjacentSpaceGivesBonus(cardOwner.game.board, space, SpaceBonus.STEEL));
+    const titanium = (printedBonus && space.bonus.includes(SpaceBonus.TITANIUM)) ||
+      (space.tile !== undefined && AresHandler.anyAdjacentSpaceGivesBonus(cardOwner.game.board, space, SpaceBonus.TITANIUM));
     if (steel && titanium) {
       const gain = (resource: Resource) => {
         cardOwner.production.add(resource, 1, {log: true, from: {card: this}});

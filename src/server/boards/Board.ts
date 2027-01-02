@@ -225,6 +225,10 @@ export abstract class Board {
    * placement-cost payments. MarsBoard adds the ocean-adjacency bonus on top.
    */
   protected placementMegacredits(_player: IPlayer, space: Space): number {
+    // A tile already on the space has collected or hidden its printed bonuses.
+    if (space.tile !== undefined) {
+      return 0;
+    }
     let megacredits = space.undergroundResources === 'place6mc' ? 6 : 0;
     megacredits += space.bonus.filter((bonus) => bonus === SpaceBonus.MEGACREDITS).length;
     return megacredits;

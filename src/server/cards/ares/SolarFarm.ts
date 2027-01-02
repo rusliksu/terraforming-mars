@@ -12,6 +12,7 @@ import {message} from '../../logs/MessageBuilder';
 import {Units} from '../../../common/Units';
 import {Resource} from '../../../common/Resource';
 import {Space} from '../../boards/Space';
+import {AresHandler} from '../../ares/AresHandler';
 
 export class SolarFarm extends Card implements IProjectCard {
   constructor() {
@@ -42,7 +43,10 @@ export class SolarFarm extends Card implements IProjectCard {
     if (space === undefined) {
       throw new Error('Solar Farm space not found');
     }
-    const plantsOnSpace = space.bonus.filter((b) => b === SpaceBonus.PLANT).length;
+    // Resources printed on a space hidden by a hazard are not placement bonuses.
+    const plantsOnSpace = AresHandler.printedBonusesAreHidden(space) ?
+      0 :
+      space.bonus.filter((b) => b === SpaceBonus.PLANT).length;
     return Units.of({energy: plantsOnSpace});
   }
 

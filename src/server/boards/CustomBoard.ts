@@ -59,6 +59,9 @@ export class CustomBoard extends MarsBoard {
 
   public override spaceCosts(space: Space): SpaceCosts {
     const costs = super.spaceCosts(space);
+    if (space.tile !== undefined) {
+      return costs;
+    }
     if (space.bonus.includes(SpaceBonus.OCEAN)) {
       costs.megacredits += this.oceanBonusCost();
       costs.tr.oceans = (costs.tr.oceans ?? 0) + 1;

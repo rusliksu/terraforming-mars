@@ -323,9 +323,12 @@ export class MarsBoard extends Board {
 
   protected override placementMegacredits(player: IPlayer, space: Space): number {
     let megacredits = this.megacreditsFromOceanPlacement(player, space);
-    megacredits += space.bonus.filter((bonus) => bonus === SpaceBonus.MEGACREDITS).length;
-    if (space.bonus.includes(SpaceBonus.OCEAN) && player.game.canAddOcean()) {
-      megacredits += this.maxOceanPlacementMegacredits(player);
+    // A tile already on the space has collected or hidden its printed bonuses.
+    if (space.tile === undefined) {
+      megacredits += space.bonus.filter((bonus) => bonus === SpaceBonus.MEGACREDITS).length;
+      if (space.bonus.includes(SpaceBonus.OCEAN) && player.game.canAddOcean()) {
+        megacredits += this.maxOceanPlacementMegacredits(player);
+      }
     }
     return megacredits;
   }

@@ -102,14 +102,17 @@ export class SQLiteArchiveRetention {
     requireArchive(!overlaps(file, root), 'SOURCE_UNSUPPORTED');
     const journal = this.db.prepare('PRAGMA journal_mode').get() as {journal_mode: string};
     const sync = this.db.prepare('PRAGMA synchronous').get() as {synchronous: number};
-    requireArchive(journal.journal_mode === 'delete' && sync.synchronous >= 2, 'SOURCE_UNSUPPORTED');
+    requireArchive((journal.journal_mode === 'delete' || journal.journal_mode === 'wal') &&
+      sync.synchronous >= 2, 'SOURCE_UNSUPPORTED');
     return root;
   }
 
   private async operation<T>(work: () => Promise<T>): Promise<T> {
     requireArchive(!working && !this.db.inTransaction, 'ARCHIVE_CONFLICT');
     working = true;
+    let previousBusyTimeout = 5000;
     try {
+      previousBusyTimeout = this.db.pragma('busy_timeout', {simple: true}) as number;
       this.db.pragma('busy_timeout = 5000');
       return await work();
     } catch (error) {
@@ -118,7 +121,11 @@ export class SQLiteArchiveRetention {
       }
       throw new ArchiveError(object(error) && (error.code === 'SQLITE_BUSY' || error.code === 'SQLITE_LOCKED') ? 'ARCHIVE_CONFLICT' : 'IO_FAILURE');
     } finally {
-      working = false;
+      try {
+        this.db.pragma(`busy_timeout = ${previousBusyTimeout}`);
+      } finally {
+        working = false;
+      }
     }
   }
 

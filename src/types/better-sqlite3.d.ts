@@ -15,14 +15,14 @@ declare module 'better-sqlite3' {
     readonly name: string;
     readonly inTransaction: boolean;
     prepare(sql: string): Statement;
-    pragma(source: string): unknown;
+    pragma(source: string, options?: {simple?: boolean}): unknown;
     exec(source: string): this;
     transaction<T>(operation: () => T): {(): T; immediate(): T};
     close(): this;
   }
 
   interface BetterSqlite3Constructor {
-    new(filename: string, options?: {readonly?: boolean; fileMustExist?: boolean}): Database;
+    new(filename: string, options?: {readonly?: boolean; fileMustExist?: boolean; timeout?: number}): Database;
   }
 
   const BetterSqlite3: BetterSqlite3Constructor;

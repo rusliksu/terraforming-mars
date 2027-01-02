@@ -42,10 +42,11 @@ In both contexts the archive remains inside its independently validated private
 workspace, outside serving/runtime paths and checkouts. Linux requires ownership
 and mode 0700 on that workspace. The archive directory must already exist. Do not
 use a symlink, move the database or change permissions to bypass a refusal.
-The file must use DELETE journal mode and synchronous FULL or stronger;
-the tool never converts WAL or another backend. Library retention and hydration
-set a five-second busy timeout which remains on that connection until changed or
-closed. The operator connection closes after the invocation.
+The file must use DELETE or WAL journal mode and synchronous FULL or stronger;
+the tool never converts the journal mode or another backend. Library retention and
+hydration temporarily apply a five-second busy timeout for each operation and
+restore the connection's previous busy timeout afterward. The operator connection
+closes after the invocation.
 
 Fixed limits remain: one worker, one game, 4096 states, 8 MiB per state,
 20 states and 64 MiB per group, 512 MiB total decoded data, and 128 MiB compressed

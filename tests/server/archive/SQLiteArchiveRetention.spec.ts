@@ -173,6 +173,24 @@ const supported = process.platform === 'win32' || (process.platform === 'linux' 
     expect(liveIds()).deep.eq([0, 2, 7, 9]);
   }).timeout(12000);
 
+  it('archives a completed history when the source connection uses WAL', async () => {
+    expect(db.pragma('journal_mode = WAL')).deep.eq([{journal_mode: 'wal'}]);
+    db.pragma('synchronous = FULL');
+    db.pragma('busy_timeout = 10000');
+    const plan = await retention.preview(gameId);
+    expect(plan.status).eq('READY');
+    expect(plan.prunableRows).eq(2);
+    const result = await retention.apply(gameId, plan.sourceRevision, true);
+    expect(result.status).eq('ARCHIVED');
+    expect(result.removedRows).eq(2);
+    expect(liveIds()).deep.eq([0, 9]);
+    expect(db.pragma('synchronous', {simple: true})).eq(2);
+    expect(db.pragma('busy_timeout', {simple: true})).eq(10000);
+    for (const state of states) {
+      expect(await retention.catalog.getGameVersion(gameId, state.lastSaveId)).deep.eq(state);
+    }
+  });
+
   it('leaves a final-only history unchanged instead of creating an unnecessary binding', async () => {
     db.prepare('DELETE FROM games WHERE game_id = ? AND save_id < 9').run(gameId);
     const before = await fs.readFile(filename);

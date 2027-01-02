@@ -390,9 +390,9 @@
     }
   }
 
-  // Keep the wheel on the page as the log passes under the pointer.
+  // Let the wheel pass through to the page without hiding the log's scrollbar.
   [data-page-scrolling] #logpanel-scrollable:not(:focus-within) {
-    overflow-y: hidden;
+    pointer-events: none;
   }
 
   // Show the colony tooltip once the pointer has settled on a colony.

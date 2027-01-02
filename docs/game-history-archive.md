@@ -79,8 +79,11 @@ maintenance is commissioned.
 
 The retention component receives an already-open SQLite connection and its exact
 file path. It checks that the capacity path matches that connection, rejects links,
-requires DELETE journaling and FULL-or-stronger synchronous commits, and validates
-the separate private archive root. It does not discover or open a production DB.
+requires DELETE or WAL journaling and FULL-or-stronger synchronous commits, and
+validates the separate private archive root. Normal SQLite initialization uses WAL
+for file-backed databases and explicitly keeps synchronous FULL because the bundled
+SQLite defaults WAL connections to synchronous NORMAL. The component does not
+discover or open a production DB.
 The standalone export CLI keeps its stricter offline source/workspace exclusions.
 An operator caller must establish exclusive ownership before invoking apply; a
 boolean declaration or missing lock is not evidence that an old server is stopped.
@@ -103,9 +106,10 @@ capacity or transaction failure leaves the prior stored branch intact. The origi
 immutable archive remains available but is never automatically rebound.
 
 No filesystem await occurs inside the shared SQLite transaction. Retention/hydration
-use one process worker and a five-second SQLite busy timeout, without retry loops.
-Capacity admission applies the same conservative total budget to archive storage
-and the DB/journal filesystem. Available capacity is the smaller of those two
+use one process worker and temporarily apply a five-second SQLite busy timeout for
+each operation, restoring the connection's previous timeout afterward, without retry
+loops. Capacity admission applies the same conservative total budget to archive
+storage and the DB/journal filesystem. Available capacity is the smaller of those two
 values; unrelated processes can still consume space after the check.
 
 `LoadGame` waits for rollback before loading/responding. Historical `getGameAt`

@@ -168,6 +168,23 @@ describe('LogMessageComponent', () => {
     }
   });
 
+  it('shows the megacredits icon for a saved Suitable Infrastructure reward', () => {
+    const message = new LogMessage(LogMessageType.DEFAULT, '${0} gained ${1} ${2} from ${3}', [
+      {type: LogMessageDataType.PLAYER, value: 'blue'},
+      {type: LogMessageDataType.RAW_STRING, value: '2'},
+      {type: LogMessageDataType.STRING, value: 'M€'},
+      {type: LogMessageDataType.CARD, value: CardName.SUITABLE_INFRASTRUCTURE},
+    ]);
+    const wrapper = mount(LogMessageComponent, {...globalConfig, props: {message, viewModel: fakeViewModel()}});
+
+    expect(wrapper.find('.markdown-resource.resource-icon--megacredits').exists()).is.true;
+    expect(wrapper.text()).contains('gained 2');
+    expect(wrapper.text()).contains('Suitable Infrastructure');
+    expect(wrapper.text()).not.to.contain('M€');
+    expect(message.message).eq('${0} gained ${1} ${2} from ${3}');
+    expect(message.data[2]).deep.eq({type: LogMessageDataType.STRING, value: 'M€'});
+  });
+
   it('names a tile icon for assistive technology', () => {
     const message = new LogMessage(LogMessageType.DEFAULT, '${0} placed a :i:greenery: at ${1}', [
       {type: LogMessageDataType.PLAYER, value: 'blue'},

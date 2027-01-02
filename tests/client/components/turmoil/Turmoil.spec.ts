@@ -2,6 +2,7 @@ import {mount, shallowMount} from '@vue/test-utils';
 import {nextTick} from 'vue';
 import {expect} from 'chai';
 import {globalConfig} from '../getLocalVue';
+import OppositionRow from '@/client/components/turmoil/OppositionRow.vue';
 import Turmoil from '@/client/components/turmoil/Turmoil.vue';
 import {PartyName} from '@/common/turmoil/PartyName';
 import {fakePoliticalAgendasModel} from '../testHelpers';
@@ -10,6 +11,30 @@ import {GlobalEventName} from '@/common/turmoil/globalEvents/GlobalEventName';
 import TurmoilAgendaReference from '@/client/components/turmoil/TurmoilAgendaReference.vue';
 
 describe('Turmoil', () => {
+  it('uses the Classic banners and seats the opposition leader exactly once', () => {
+    const wrapper = mount(OppositionRow, {
+      ...globalConfig,
+      props: {
+        classic: true,
+        turmoil: {
+          dominant: undefined, ruling: undefined, chairman: undefined, parties: [], lobby: [], reserve: [],
+          distant: undefined, coming: undefined, current: undefined, politicalAgendas: undefined, policyActionUsers: [],
+          opposition: [
+            {name: PartyName.SCIENTISTS, partyLeader: 'red', delegates: [{color: 'red', number: 2}, {color: 'blue', number: 1}]},
+            {name: PartyName.BUREAUCRATS, partyLeader: undefined, delegates: []},
+          ],
+          emerging: PartyName.SCIENTISTS,
+        },
+      },
+    });
+    const party = wrapper.get('.epic-opposition__party--emerging');
+    expect(party.get('.party-name--scientists').text()).eq('Scientists');
+    expect(party.findAll('.player-token.red')).to.have.length(2);
+    expect(party.get('.epic-opposition__leader .player-token').classes()).to.include('red');
+    expect(party.findAll('.player-token.blue')).to.have.length(1);
+    expect(wrapper.get('.party-name--bureaucrats').text()).eq('Bureaucrats');
+  });
+
   it('mounts without errors', () => {
     const wrapper = shallowMount(Turmoil, {
       ...globalConfig,

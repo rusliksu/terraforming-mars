@@ -88,6 +88,11 @@ type Refs = {
   confirmation: InstanceType<typeof ConfirmDialog>;
 };
 
+// Project 10 refunds the entire starting hand when the first corporation resolves.
+function initialCardCost(corporation: ClientCard): number {
+  return corporation.name === CardName.PROJECT_TEN ? 0 : corporation.cardCost ?? constants.CARD_COST;
+}
+
 export default defineComponent({
   name: 'SelectInitialCards',
   inheritAttrs: false,
@@ -298,8 +303,7 @@ export default defineComponent({
       // The ?? 0 is only because ClientCard applies to _all_ cards.
 
       let starting = corporation.startingMegaCredits ?? 0;
-      const cardCost = corporation.cardCost === undefined ? constants.CARD_COST : corporation.cardCost;
-      starting -= this.selectedCards.length * cardCost;
+      starting -= this.selectedCards.length * initialCardCost(corporation);
 
       if (corpName === CardName.SAGITTA_FRONTIER_SERVICES) {
         // Effect for playing itself.
@@ -433,7 +437,7 @@ export default defineComponent({
       }
       sections.push(section('projects', this.projectCardOption, this.selectedCards.length, false));
       const corporation = this.selectedCorporations.length === 1 ? getCardOrThrow(this.selectedCorporations[0]) : undefined;
-      const cardCost = corporation === undefined ? undefined : corporation.cardCost ?? constants.CARD_COST;
+      const cardCost = corporation === undefined ? undefined : initialCardCost(corporation);
       const purchase = cardCost === undefined ? undefined : this.selectedCards.length * cardCost;
       const afterPurchase = corporation === undefined ? undefined : this.getStartingMegacredits();
       const preludes = this.hasPrelude ? this.getAfterPreludes() : undefined;

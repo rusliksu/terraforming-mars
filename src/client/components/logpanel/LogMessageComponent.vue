@@ -83,6 +83,13 @@ import {AI_RATING_CHOICES} from '@/client/components/logpanel/aiAnalysis/aiRatin
 
 // Keep stored log entries intact, including old games with plain-text counts.
 function withLogIcons({message, data}: Message): Message {
+  if (data.some((datum) => datum.type === LogMessageDataType.STRING && datum.value === 'M€')) {
+    return {
+      message,
+      data: data.map((datum) => datum.type === LogMessageDataType.STRING && datum.value === 'M€' ?
+        {type: LogMessageDataType.RESOURCE, value: Resource.MEGACREDITS} : datum),
+    };
+  }
   if (message === '${0} spent 1 ${1} to gain 7 M€' && data[1]?.type === LogMessageDataType.STRING) {
     const spent = data[1].value;
     if (spent === 'plant' || spent === 'steel') {

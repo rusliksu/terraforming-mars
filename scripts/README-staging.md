@@ -67,6 +67,21 @@ or failed validation stop deployment; there is no fallback to another commit
 or to a local build. Wait for successful CI or restore the artifact with a
 successful main workflow run for that commit.
 
+## Temporary deployment files
+
+The remote shell in `deploy_tm_server.ps1` cleans up its own upload, extraction
+directory and temporary dependency install on exit, including a failed
+`npm ci` and handled HUP, INT or TERM signals. It checks ownership and file
+identity before removal. A busy deploy lock leaves the other job's metadata
+intact. The published release, shared dependency cache and database stay
+outside this cleanup.
+
+An interrupted upload before the remote shell starts, SIGKILL or a host crash
+can still leave files behind. Check the run token and the deploy lock before
+investigating leftovers. Exercise the shell locally on Linux with
+`python3 scripts/tests/test_tm_deploy_cleanup.py`. The tests use temporary
+files and simulated services.
+
 ## Service Sync
 
 Sync versioned VPS service units before rollout:

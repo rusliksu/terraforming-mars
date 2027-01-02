@@ -462,6 +462,54 @@ try {
 $remoteScript = @'
 set -euo pipefail
 
+archive="__ARCHIVE__"
+if [ ! -f "$archive" ] || [ -L "$archive" ] || [ ! -O "$archive" ]; then
+  echo "Expected an owned, regular deployment archive." >&2
+  exit 1
+fi
+archive_id="$(stat -c '%d:%i' -- "$archive")"
+release_root=""
+release_root_id=""
+deps_tmp=""
+deps_tmp_id=""
+deploy_lock_held=0
+
+# A path can be replaced while npm runs. Match the original device and inode
+# before removing anything, and leave the published release to rollback().
+remove_deploy_temp() {
+  local path="$1" identity="$2"
+  if [ -z "$path" ] || [ -z "$identity" ]; then
+    return
+  fi
+  if [ -L "$path" ] || [ ! -O "$path" ] || [ "$(stat -c '%d:%i' -- "$path")" != "$identity" ]; then
+    echo "Skipping changed deployment path: $path" >&2
+    return
+  fi
+  if [ "$path" = "$archive" ]; then
+    rm -f -- "$path"
+  else
+    rm -rf --one-file-system -- "$path"
+  fi
+}
+
+cleanup_deploy() {
+  local status=$?
+  trap - EXIT
+  trap '' HUP INT TERM
+  set +e
+  remove_deploy_temp "$deps_tmp" "$deps_tmp_id"
+  remove_deploy_temp "$release_root" "$release_root_id"
+  remove_deploy_temp "$archive" "$archive_id"
+  if [ "$deploy_lock_held" = 1 ]; then
+    rm -f -- "$deploy_lock_info"
+  fi
+  exit "$status"
+}
+trap cleanup_deploy EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 node_bin_dir="__NODE_BIN_DIR__"
 if [ -n "$node_bin_dir" ]; then
   export PATH="$node_bin_dir:$PATH"
@@ -469,7 +517,6 @@ fi
 command -v node >/dev/null 2>&1 || { echo "node not found on PATH (node_bin_dir=$node_bin_dir)" >&2; exit 1; }
 node_version="$(node -v)"
 
-archive="__ARCHIVE__"
 runtime_root="__RUNTIME_ROOT__"
 current_link="__CURRENT_LINK__"
 legacy_root="__LEGACY_ROOT__"
@@ -488,8 +535,6 @@ expected_release_baseline_b64="__EXPECTED_RELEASE_BASELINE_B64__"
 run_token="__RUN_TOKEN__"
 release_url="${health_url%/}/release.json"
 release_url_fallback="${health_url%/}/assets/release.json"
-release_root="/tmp/__ARCHIVE_BASE__"
-release_unpack_dir="$release_root/release"
 releases_root="$runtime_root/releases"
 shared_root="$runtime_root/shared"
 deps_root="$shared_root/deps"
@@ -668,9 +713,9 @@ if ! flock -n 9; then
   if [ -f "$deploy_lock_info" ]; then
     cat "$deploy_lock_info" >&2 || true
   fi
-  rm -f "$archive"
   exit 75
 fi
+deploy_lock_held=1
 {
   echo "operation=deploy"
   echo "environment=__ENV__"
@@ -680,14 +725,12 @@ fi
   echo "started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   echo "pid=$$"
 } > "$deploy_lock_info"
-trap 'rm -f "$deploy_lock_info"' EXIT
 
 set +e
 assert_release_cas "$expected_release_baseline_b64" "/home/openclaw/tm-runtime"
 cas_exit=$?
 set -e
 if [ "$cas_exit" -ne 0 ]; then
-  rm -f "$archive"
   exit 46
 fi
 
@@ -731,8 +774,6 @@ if [ "$environment" = "staging" ] && [ "$force_redeploy" != "1" ] && [ "$candida
       echo "environment=$environment"
       echo "reason=staging already serves the exact clean source SHA and artifact"
       echo "git_sha=$expected_git_sha"
-      rm -rf "$release_root"
-      rm -f "$archive"
       exit 0
     fi
   fi
@@ -761,8 +802,10 @@ elif [ -d "$legacy_root" ]; then
   previous_current="$legacy_root"
 fi
 
-rm -rf "$release_root"
-mkdir -p "$release_unpack_dir"
+release_root="$(mktemp -d -- "/tmp/__ARCHIVE_BASE__.XXXXXXXX")"
+release_root_id="$(stat -c '%d:%i' -- "$release_root")"
+release_unpack_dir="$release_root/release"
+mkdir "$release_unpack_dir"
 if [ "$environment" = "staging" ]; then
   printf '%s  %s\n' "$expected_artifact_sha" "$archive" | sha256sum --check --status
 fi
@@ -786,9 +829,8 @@ test -f "$release_unpack_dir/CHANGELOG.md"
 
 deps_dir="$deps_root/$dependency_sha"
 if [ ! -d "$deps_dir/node_modules" ]; then
-  deps_tmp="$deps_root/.tmp-$dependency_sha-$$"
-  rm -rf "$deps_tmp"
-  mkdir -p "$deps_tmp"
+  deps_tmp="$(mktemp -d -- "$deps_root/.tmp-$dependency_sha-XXXXXXXX")"
+  deps_tmp_id="$(stat -c '%d:%i' -- "$deps_tmp")"
   cp "$release_unpack_dir/package.json" "$deps_tmp/package.json"
   cp "$release_unpack_dir/package-lock.json" "$deps_tmp/package-lock.json"
   (
@@ -799,7 +841,6 @@ if [ ! -d "$deps_dir/node_modules" ]; then
   mv "$deps_tmp/node_modules" "$deps_dir/node_modules"
   cp "$deps_tmp/package.json" "$deps_dir/package.json"
   cp "$deps_tmp/package-lock.json" "$deps_dir/package-lock.json"
-  rm -rf "$deps_tmp"
 fi
 
 ts="$(date +%Y%m%d%H%M%S)"
@@ -957,9 +998,6 @@ fi
 echo "release_url=$release_url"
 echo "artifact_sha=$served_artifact_sha"
 echo "git_sha=$served_git_sha"
-
-rm -rf "$release_root"
-rm -f "$archive"
 '@
 
 $remoteScript = $remoteScript.Replace("__ARCHIVE__", $remoteArchive)

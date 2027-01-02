@@ -576,6 +576,9 @@ export class Server {
       const tileType = space.tile?.tileType;
       if (tileType !== undefined) {
         model.tileType = tileType;
+        if (space.adjacency !== undefined) {
+          model.adjacency = space.adjacency;
+        }
       }
       if (space.cube !== undefined) {
         model.cube = space.cube;

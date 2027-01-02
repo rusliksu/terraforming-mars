@@ -27,7 +27,7 @@ export function planetaryRewards(effects: ProjectEffects, source: TRSource) {
   const {player, card} = effects;
   const {game} = player;
   const data = game.pathfindersData;
-  if (!data || !game.gameOptions.expansions.pathfinders) {
+  if (!data || !game.gameOptions.expansions.pathfinders || game.gameOptions.epicOptions?.planetaryTracks) {
     return;
   }
   const positions = {...data};

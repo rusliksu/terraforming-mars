@@ -296,7 +296,7 @@
             :tileView="tileView"
             @toggleTileView="cycleTileView()" />
           <MoonBoard v-if="game.moon !== undefined" :model="game.moon" :tileView="tileView" />
-          <div v-if="game.gameOptions.expansions.pathfinders">
+          <div v-if="game.pathfinders">
             <PlanetaryTracks :tracks="game.pathfinders" :gameOptions="game.gameOptions" />
           </div>
           <DeltaProjectBoard v-if="game.gameOptions.expansions.deltaProject" :players="participant.players" />

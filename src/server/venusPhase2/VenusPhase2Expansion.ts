@@ -1,3 +1,5 @@
+import {requestEpicStep} from '../pathfinders/EpicPlanetaryTracks';
+import {Tag} from '../../common/cards/Tag';
 import {IGame} from '../IGame';
 import {Tile} from '../Tile';
 import {VenusSurfaceBoard} from './VenusSurfaceBoard';
@@ -119,6 +121,7 @@ export class VenusPhase2Expansion {
         game.log('${0} placed a ${1} tile at ${2}', (b) => b.player(player).tileType(tile.tileType).space(space));
       }
 
+      requestEpicStep(player, Tag.VENUS);
       game.triggerForAllCards((p, c) => c.onTilePlaced?.(p, player, space, BoardType.VENUS));
     });
   }
@@ -135,6 +138,7 @@ export class VenusPhase2Expansion {
       }
       space.tile = {tileType: TileType.CITY, card: cardName};
       space.player = player;
+      requestEpicStep(player, Tag.VENUS);
       game.triggerForAllCards((p, c) => c.onTilePlaced?.(p, player, space, BoardType.VENUS));
       TurmoilHandler.applyOnCityTilePlacedEffect(player);
     });

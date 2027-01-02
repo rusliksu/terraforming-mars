@@ -1,4 +1,5 @@
 import {Units} from '../../../common/Units';
+import {EPIC_PLANETS} from '@/common/pathfinders/EpicPlanetaryTracks';
 import {isPlanetaryTag} from '../../pathfinders/PathfindersData';
 import {IProjectCard} from '../IProjectCard';
 import {Card} from '../Card';
@@ -36,7 +37,7 @@ export class WanderingStationHermes extends Card implements IProjectCard {
     if (data === undefined) {
       return Units.EMPTY;
     }
-    const tags = player.game.tags.filter(isPlanetaryTag);
+    const tags = player.game.gameOptions.epicOptions?.planetaryTracks ? EPIC_PLANETS : player.game.tags.filter(isPlanetaryTag);
     const lowest = Math.min(...tags.map((tag) => data[tag]));
     const alreadyPlayed = player.tableau.has(this.name);
     const megacredits = Math.max(0, ...tags.filter((tag) => data[tag] === lowest)

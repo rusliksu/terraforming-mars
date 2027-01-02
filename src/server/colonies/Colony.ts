@@ -1,3 +1,4 @@
+import {requestEpicStep} from '../pathfinders/EpicPlanetaryTracks';
 import {AddResourcesToCard} from '../deferredActions/AddResourcesToCard';
 import {ColonyBenefit} from '../../common/colonies/ColonyBenefit';
 import {IDeferredAction, SimpleDeferredAction} from '../deferredActions/DeferredAction';
@@ -96,6 +97,7 @@ export abstract class Colony implements IColony {
     }
 
     this.colonies.push(player.id);
+    requestEpicStep(player, Tag.JOVIAN);
     if (this.trackPosition < this.colonies.length) {
       this.trackPosition = this.colonies.length;
     }

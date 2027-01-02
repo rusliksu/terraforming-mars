@@ -45,7 +45,7 @@ export class Shara extends CeoCard {
     player.game.defer(new DeclareCloneTag(player, this))
       .andThen((tag) => {
         // const value = data[tag] - player.game.generation;
-        const value = data[tag];
+        const value = Math.max(0, data[tag]);
         player.stock.add(Resource.MEGACREDITS, value, {log: true});
       });
     return undefined;

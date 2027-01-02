@@ -9,6 +9,7 @@ import {PathfindersExpansion} from '../../pathfinders/PathfindersExpansion';
 import {Tag} from '../../../common/cards/Tag';
 import {Size} from '../../../common/cards/render/Size';
 import {PathfindersData} from '../../pathfinders/PathfindersData';
+import {EPIC_PLANETS} from '@/common/pathfinders/EpicPlanetaryTracks';
 import {PLANETARY_TRACKS} from '@/common/pathfinders/PlanetaryTracks';
 
 export class EconomicHelp extends Card implements IProjectCard {
@@ -48,6 +49,11 @@ export class EconomicHelp extends Card implements IProjectCard {
   public override bespokePlay(player: IPlayer) {
     const data = player.game.pathfindersData;
     if (data === undefined) {
+      return undefined;
+    }
+    if (player.game.gameOptions.epicOptions?.planetaryTracks) {
+      const lowest = Math.min(...EPIC_PLANETS.map((tag) => data[tag]));
+      EPIC_PLANETS.filter((tag) => data[tag] === lowest).forEach((tag) => PathfindersExpansion.raiseTrack(tag, player));
       return undefined;
     }
     const tags = player.game.tags.filter(isPlanetaryTag);

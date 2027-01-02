@@ -92,7 +92,7 @@
 
         <Turmoil v-if="game.turmoil" :turmoil="game.turmoil" :morePartiesExpansion="game.gameOptions.expansions.moreParties" :betterMarsExpansion="game.gameOptions.expansions.betterMars" :agendaStyle="game.gameOptions.politicalAgendasExtension" />
 
-        <PlanetaryTracks v-if="game.gameOptions.expansions.pathfinders" :tracks="game.pathfinders" :gameOptions="game.gameOptions" />
+        <PlanetaryTracks v-if="game.pathfinders" :tracks="game.pathfinders" :gameOptions="game.gameOptions" />
 
         <a name="moonBoard" class="player-home-anchor"></a>
         <MoonBoard v-if="game.moon !== undefined" :model="game.moon" :tileView="tileView" />

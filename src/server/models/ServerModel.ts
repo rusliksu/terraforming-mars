@@ -654,6 +654,7 @@ export class Server {
       turnBasedGame: options.turnBasedGame === true,
       preludeDraftVariant: options.preludeDraftVariant,
       ceosDraftVariant: options.ceosDraftVariant,
+      epicOptions: options.epicOptions,
       politicalAgendasExtension: options.politicalAgendasExtension,
       removeNegativeGlobalEvents: options.removeNegativeGlobalEventsOption,
       showVP: options.showVP,

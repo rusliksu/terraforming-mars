@@ -9,7 +9,8 @@ export class SelectParty extends BasePlayerInput<PartyName> {
   constructor(
     title: string | Message,
     buttonLabel: string = 'Send delegate',
-    public parties: Array<PartyName>) {
+    public parties: Array<PartyName>,
+    public lastDelegate?: boolean) {
     super('party', title);
     this.buttonLabel = buttonLabel;
   }
@@ -20,6 +21,7 @@ export class SelectParty extends BasePlayerInput<PartyName> {
       buttonLabel: this.buttonLabel,
       type: 'party',
       parties: this.parties,
+      lastDelegate: this.lastDelegate,
     };
   }
 

@@ -187,6 +187,9 @@ export class TemplateManager {
     if (target === 'lastGame' && model.automa && model.playersCount === 1) {
       state.automa = {enabled: true};
     }
+    if (model.epicOptions !== undefined) {
+      state.epicOptions = {...model.epicOptions};
+    }
 
     const simpleFields = [
       'draftVariant', 'showOtherPlayersVP', 'firstIndex', 'solarPhaseOption',

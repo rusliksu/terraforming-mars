@@ -14,7 +14,7 @@
             <span v-if="party.seats[n-1]" class="epic-delegate" :class="delegateColorClass(party.seats[n-1])"></span>
           </span>
         </div>
-        <small v-if="turmoil.emerging === party.name">{{ $t('Emerging party') }} · +1 {{ $t('Influence') }}</small>
+        <small v-if="turmoil.emerging === party.name">{{ $t('Emerging party') }}<template v-if="turmoil.emergingInfluence !== false"> · +1 {{ $t('Influence') }}</template></small>
       </div>
     </div>
     <div v-if="turmoil.governmentRewards?.length" class="epic-opposition__rewards">

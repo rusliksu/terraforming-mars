@@ -37,6 +37,56 @@ function choose(player: IPlayer, index: number = 0) {
 }
 
 describe('EPIC parliament', () => {
+  it('allows the draft without bids or agenda choices and keeps switches on reload', () => {
+    const epicOptions = {openingBids: false, partyAgendas: false, seatRewards: false, emergingInfluence: false};
+    const [game, first, second] = testGame(2, {
+      expansions, politicalAgendasExtension: 'Epic', epicOptions, skipInitialCardSelection: false,
+      startingCorporations: 1, customCorporationsList: [CardName.CREDICOR, CardName.HELION],
+    });
+    const party = game.turmoil!.parliament!.opposition[0];
+    for (const player of [first, second]) {
+      player.process({type: 'initialCards', responses: [
+        {type: 'card', cards: [player.dealtCorporationCards[0].name]},
+        {type: 'card', cards: []},
+      ]});
+    }
+    const cash = game.players.map((p) => p.megaCredits);
+    choose(first, 1);
+    choose(second);
+    expect(game.phase).eq(Phase.ACTION);
+    expect(game.players.map((p) => p.megaCredits)).deep.eq(cash);
+    expect(game.turmoil!.rulingParty).eq(party);
+    const resumed = reload(game);
+    expect(resumed.gameOptions.epicOptions).deep.eq(epicOptions);
+    const turmoil = Turmoil.getTurmoil(resumed);
+    expect(turmoil.politicalAgendasData.agendaStyle).eq('Standard');
+    expect(getTurmoilModel(resumed)?.governmentRewards).deep.eq([]);
+    const outside = turmoil.parliament!.opposition.find((p) => p.delegates.size === 0)!;
+    turmoil.sendDelegateToParty(resumed.players[0], outside.name, resumed);
+    turmoil.sendDelegateToParty(resumed.players[0], outside.name, resumed);
+    expect(turmoil.getInfluence(resumed.players[0])).eq(0);
+    expect(turmoil.parliament!.exchange(resumed)).is.true;
+    expect(resumed.deferredActions.length).eq(0);
+  });
+
+  it('warns on the last free delegate and can leave all seven in opposition', () => {
+    const {game, player, other, turmoil, parliament} = setup();
+    for (const party of turmoil.government) {
+      for (const delegate of [other, 'NEUTRAL', 'NEUTRAL'] as const) {
+        expect(turmoil.sendDelegateToParty(delegate, party.name, game)).is.true;
+      }
+    }
+    const send = () => cast(new SendDelegateToArea(player).execute(), SelectParty);
+    for (let i = 0; i < 7; i++) {
+      const input = send();
+      expect(input.toModel().lastDelegate).eq(i === 6);
+      input.process({type: 'party', partyName: parliament.opposition[Math.floor(i / 3)].name});
+    }
+    expect(parliament.exchange(game)).is.false;
+    expect(turmoil.delegateReserve.get(player)).eq(0);
+    expect(new SendDelegateToArea(player).execute()).is.undefined;
+  });
+
   it('only uses twelve seats in the selected multiplayer variant with all parties available', () => {
     const {game, turmoil, parliament} = setup();
     expect(turmoil.government).has.length(6);
@@ -206,6 +256,26 @@ describe('EPIC parliament', () => {
     expect(parliament.claimed.get('cash')).eq(player.id);
     expect(getTurmoilModel(game)?.governmentRewards?.find((r) => r.title === 'Gain 4 M€')?.claimedBy).eq(player.color);
     expect(reload(game).turmoil!.parliament!.claimed.get('cash')).eq(player.id);
+  });
+
+  it('can skip the extra delegate while keeping the normal event reveal', () => {
+    const [game, player] = testGame(2, {expansions, politicalAgendasExtension: 'Epic', epicOptions: {neutralDelegate: false}});
+    const turmoil = Turmoil.getTurmoil(game);
+    turmoil.parliament!.opening = false;
+    const [a, b] = turmoil.parliament!.opposition;
+    const event = new Revolution();
+    const next = {
+      name: event.name, renderData: event.renderData, description: event.description,
+      revealedDelegate: a.name, currentDelegate: b.name, resolve: () => {},
+    };
+    turmoil.globalEventDealer.deck.drawPile.splice(0, turmoil.globalEventDealer.deck.drawPile.length, next);
+    turmoil.distantGlobalEvent = {...next};
+    turmoil.runTurmoilPhase(game);
+    game.deferredActions.runAll(() => {});
+    expect(player.getWaitingFor()?.type).not.eq('party');
+    expect(turmoil.distantGlobalEvent).eq(next);
+    expect(a.delegates.get('NEUTRAL')).eq(1);
+    expect(b.delegates.get('NEUTRAL')).eq(0);
   });
 
   it('places neutral delegates without an immediate swap, including the first player’s choice', () => {

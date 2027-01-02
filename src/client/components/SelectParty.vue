@@ -1,13 +1,14 @@
 <template>
   <div data-hotkey-group class="wf-component wf-component--select-party">
     <div v-if="showtitle === true" class="nofloat wf-component-title">{{ $t(playerinput.title) }}</div>
+    <strong v-if="playerinput.lastDelegate" v-i18n>Last available delegate. Opposition delegates do not return automatically at the end of a generation.</strong>
     <template v-for="row in partyRows" :key="row.label">
       <div v-if="turmoil?.opposition" class="wf-component-title">{{ $t(row.label) }}</div>
       <div class="wf-component--list-party" :class="{'epic-party-options': turmoil?.opposition}">
         <label v-for="party in row.parties" :key="party.name">
           <input type="radio" v-model="selectedParty" :value="party.name" v-if="partyAvailableToSelect(party.name)">
           <Party :party="party" :isDominant="isDominant(party.name)" :isAvailable="partyAvailableToSelect(party.name)" />
-          <small v-if="party.name === turmoil?.emerging">{{ $t('Emerging party') }} · +1</small>
+          <small v-if="party.name === turmoil?.emerging">{{ $t('Emerging party') }}<template v-if="turmoil?.emergingInfluence !== false"> · +1</template></small>
         </label>
       </div>
     </template>

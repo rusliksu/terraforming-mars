@@ -1,3 +1,4 @@
+import {parseEpicOptions} from '@/common/game/EpicOptions';
 import * as json_constants from '@/client/components/create/json';
 import {DEFAULT_EXPANSIONS, Expansion} from '@/common/cards/GameModule';
 import {JSONObject, JSONValue} from '../../../common/Types';
@@ -137,6 +138,7 @@ export class JSONProcessor {
     this.model.bannedCards = set(json_constants.BANNED_CARDS);
     this.model.includedCards = set(json_constants.INCLUDED_CARDS);
 
+    this.model.epicOptions = parseEpicOptions(json.epicOptions);
     this.model.customBoardCode = undefined;
     this.model.customMoonBoardCode = undefined;
     this.model.customVenusSurfaceBoardCode = undefined;
@@ -251,7 +253,7 @@ export class JSONProcessor {
       'randomMA',
       'modularMA',
       'includeFanMA',
-      'customMA'];
+      'epicOptions', 'customMA'];
     for (const k in json) {
       if (ignoredFields.includes(k)) {
         continue;

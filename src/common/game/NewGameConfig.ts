@@ -1,4 +1,5 @@
 import {Difficulty} from '../automa/AutomaTypes';
+import type {EpicOptions} from '@/common/game/EpicOptions';
 import {BoardName} from '../boards/BoardName';
 import {RandomBoardOption} from '../boards/RandomBoardOption';
 import {CardName} from '../cards/CardName';
@@ -127,6 +128,7 @@ export type NewGameConfig = {
   // Extensions
   // aresHazards: boolean;
   aresExtremeVariant: boolean;
+  epicOptions?: EpicOptions;
   politicalAgendasExtension: AgendaStyle;
   solarPhaseOption: boolean;
   removeNegativeGlobalEventsOption: boolean;

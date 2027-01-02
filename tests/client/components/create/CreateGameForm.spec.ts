@@ -5,8 +5,9 @@ import CreateGameForm from '@/client/components/create/CreateGameForm.vue';
 import GoalPopup from '@/client/components/create/goals/GoalPopup.vue';
 import BoardSelector from '@/client/components/create/BoardSelector.vue';
 import {CreateGameSettingsStorage} from '@/client/components/create/CreateGameSettingsStorage';
+import {LEGACY_EPIC_OVAL_CODE} from '@/client/components/create/epicOvalBoard';
 import {defaultCreateGameModel} from '@/client/components/create/defaultCreateGameModel';
-import {encodeSettingsHash} from '@/client/components/create/settingsLink';
+import {decodeSettingsHash, encodeSettingsHash} from '@/client/components/create/settingsLink';
 import {sharedEloState} from '@/client/utils/elo';
 import {ColonyName} from '@/common/colonies/ColonyName';
 import {CardName} from '@/common/cards/CardName';
@@ -176,6 +177,50 @@ describe('CreateGameForm', () => {
       const link = wrapper.find(`#${id}`).element.nextElementSibling!.querySelector('a');
       expect(link?.getAttribute('href')).to.eq(`https://github.com/JessyIsCute/terraforming-mars/wiki/${page}`);
     }
+  });
+
+  it('keeps the other EPIC rules when removing the oval from a legacy preset', async () => {
+    const wrapper = mount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    vm.applySettings(createGameSettings({boards: [BoardName.CUSTOM], customBoardCode: LEGACY_EPIC_OVAL_CODE}));
+    await flushPromises();
+    await wrapper.get('#epic-oval').setValue(false);
+    expect(vm.boards).deep.eq([BoardName.THARSIS]);
+    expect(vm.epicOptions).deep.eq({temperature: true, oxygen: true, oceans: false, oceanRequirements: true});
+  });
+
+  it('keeps EPIC map, tracks and government rules independent across a settings link', async () => {
+    global.fetch = async () => new Response(JSON.stringify({success: true, requireLoginEnabled: false}));
+    const wrapper = mount(CreateGameForm, {...globalConfig});
+    const vm = wrapper.vm;
+    vm.applySettings(createGameSettings({expansions: {...DEFAULT_EXPANSIONS}}));
+    await flushPromises();
+    const boards = [...vm.boards];
+    expect(wrapper.get<HTMLInputElement>('#epic-oceans').element.disabled).is.true;
+    await wrapper.get('#epic-oval').setValue(true);
+    expect(vm.boards).deep.eq([BoardName.CUSTOM]);
+    expect(vm.epicOptions).is.undefined;
+    await wrapper.get('#epic-oceans').setValue(true);
+    await wrapper.get('#epic-oxygen').setValue(true);
+    await wrapper.get('#epic-parliament').setValue(true);
+    await wrapper.get('#epic-openingBids').setValue(false);
+    const expected = {oceans: true, oxygen: true, openingBids: false};
+    expect(vm.epicOptions).deep.eq(expected);
+    expect(JSON.parse((await vm.serializeSettings())!).epicOptions).deep.eq(expected);
+    const link = encodeSettingsHash(vm);
+    await wrapper.get('#epic-oval').setValue(false);
+    expect(vm.boards).deep.eq(boards);
+    expect(vm.epicOptions?.oceans).is.false;
+    expect(vm.epicOptions?.oxygen).is.true;
+    expect(vm.politicalAgendasExtension).eq('Epic');
+    vm.applySettings(decodeSettingsHash(link)!);
+    await flushPromises();
+    expect(vm.epicOptions).deep.eq(expected);
+    expect(wrapper.get<HTMLInputElement>('#epic-openingBids').element.checked).is.false;
+    await wrapper.get('#epic-parliament').setValue(false);
+    expect(vm.politicalAgendasExtension).eq('Chairman');
+    expect(vm.epicOvalSelected).is.true;
+    expect(vm.newGameConfig.epicOptions?.oxygen).is.true;
   });
 
   it('round-trips an EPIC government and clears it when a required expansion is missing', async () => {

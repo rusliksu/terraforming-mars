@@ -80,6 +80,8 @@ export function getTurmoilModel(game: IGame): TurmoilModel | undefined {
     parties,
     opposition: turmoil.parliament && getParties(turmoil.parliament.opposition),
     emerging: turmoil.parliament?.emerging?.name,
+    fixedAgendas: turmoil.parliament && turmoil.politicalAgendasData.agendaStyle === 'Standard',
+    emergingInfluence: turmoil.parliament && game.gameOptions.epicOptions?.emergingInfluence !== false,
     governmentRewards: turmoil.parliament?.seatRewards(game).map(({title, owner}) => ({
       title, claimedBy: owner === undefined ? undefined : delegateColor(owner),
     })),

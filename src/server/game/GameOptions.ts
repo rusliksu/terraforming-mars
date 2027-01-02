@@ -1,3 +1,4 @@
+import type {EpicOptions} from '@/common/game/EpicOptions';
 import * as constants from '../../common/constants';
 import {BoardName} from '../../common/boards/BoardName';
 import {CardName} from '../../common/cards/CardName';
@@ -83,6 +84,7 @@ export type GameOptions = {
   // Expansion options
   aresHazards: boolean;
   aresExtremeVariant: boolean;
+  epicOptions?: EpicOptions;
   politicalAgendasExtension: AgendaStyle;
   solarPhaseOption: boolean;
   removeNegativeGlobalEventsOption: boolean;

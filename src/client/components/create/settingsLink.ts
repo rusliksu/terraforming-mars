@@ -1,3 +1,4 @@
+import {parseEpicOptions} from '@/common/game/EpicOptions';
 import type {JSONObject, JSONValue} from '@/common/Types';
 import type {CreateGameModel} from './CreateGameModel';
 import {defaultCreateGameModel} from './defaultCreateGameModel';
@@ -26,7 +27,7 @@ const CARD_NAMES: ReadonlySet<string> = new Set(Object.values(CardName));
 const COLONY_NAMES: ReadonlySet<string> = new Set(Object.values(ColonyName));
 const AGENDAS = {Standard: true, Random: true, Chairman: true, PartyLeaders: true, Epic: true} satisfies Record<AgendaStyle, boolean>;
 const PLAYER_FIELDS: ReadonlySet<string> = new Set(['name', 'color', 'beginner', 'handicap', 'preludeHandicap', 'first', 'team', 'isBot']);
-const ALLOWED_FIELDS: ReadonlySet<string> = new Set(['players', 'expansions', 'boards', 'customMA', ...Object.keys(FIELD_TYPES), ...CARD_FIELDS, ...COLONY_FIELDS]);
+const ALLOWED_FIELDS: ReadonlySet<string> = new Set(['epicOptions', 'players', 'expansions', 'boards', 'customMA', ...Object.keys(FIELD_TYPES), ...CARD_FIELDS, ...COLONY_FIELDS]);
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -101,6 +102,9 @@ function validateSettings(value: unknown): JSONObject {
     enabled[key] = active;
   }
   result.expansions = enabled;
+  if (value.epicOptions !== undefined) {
+    result.epicOptions = {...parseEpicOptions(value.epicOptions)};
+  }
   for (const key of [...CARD_FIELDS, ...COLONY_FIELDS]) {
     const names = value[key];
     // Older links predate the optional colony bans, so keep them decodable.

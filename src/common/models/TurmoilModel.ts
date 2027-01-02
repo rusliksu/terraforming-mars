@@ -9,6 +9,8 @@ export type TurmoilModel = {
   parties: Array<PartyModel>;
   opposition?: Array<PartyModel>;
   emerging?: PartyName;
+  emergingInfluence?: boolean;
+  fixedAgendas?: boolean;
   governmentRewards?: Array<{title: string, claimedBy?: Color}>;
   lobby: Array<Color>;
   reserve: Array<DelegatesModel>;

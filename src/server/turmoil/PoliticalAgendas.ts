@@ -92,7 +92,7 @@ export class PoliticalAgendas {
           agenda.policyId = policyId;
           turmoil.onAgendaSelected(game);
         }));
-    } else if (politicalAgendasData.agendaStyle === 'PartyLeaders' || reelected) {
+    } else if (politicalAgendasData.agendaStyle === 'PartyLeaders' || (reelected && politicalAgendasData.agendaStyle === 'Epic')) {
       // The ruling party's bonus can already change mid-generation via onPartyLeaderChange;
       // its policy is locked until now, when the confirmed chairman picks the next one.
       const agenda = this.getAgenda(turmoil, rulingParty.name);
@@ -120,7 +120,7 @@ export class PoliticalAgendas {
     if (turmoil.parliament?.opening || turmoil.parliament?.isOutside(party)) {
       return;
     }
-    if (turmoil.politicalAgendasData.agendaStyle !== 'PartyLeaders' && !turmoil.parliament) {
+    if (turmoil.politicalAgendasData.agendaStyle !== 'PartyLeaders' && turmoil.politicalAgendasData.agendaStyle !== 'Epic') {
       return;
     }
     const agenda = this.getAgenda(turmoil, party.name);

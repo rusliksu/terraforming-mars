@@ -1,3 +1,4 @@
+import type {EpicOptions} from '@/common/game/EpicOptions';
 import {BoardName} from '../boards/BoardName';
 import {GlobalParametersConfig} from '../GlobalParameterConfig';
 import {RandomMAOptionType} from '../ma/RandomMAOptionType';
@@ -34,6 +35,7 @@ export type GameOptionsModel = {
   turnBasedGame: boolean,
   preludeDraftVariant: boolean,
   ceosDraftVariant: boolean,
+  epicOptions?: EpicOptions,
   politicalAgendasExtension: AgendaStyle,
   removeNegativeGlobalEvents: boolean,
   showVP: ShowVP,

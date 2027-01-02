@@ -199,7 +199,8 @@ export class Turmoil {
       turmoil.delegateReserve.add(player, DELEGATES_PER_PLAYER);
     });
     turmoil.delegateReserve.add('NEUTRAL', DELEGATES_FOR_NEUTRAL_PLAYER - (epic ? 0 : 1));
-    turmoil.politicalAgendasData = PoliticalAgendas.newInstance(agendaStyle, turmoil.parties, game.rng);
+    const fixedAgendas = epic && game.gameOptions.epicOptions?.partyAgendas === false;
+    turmoil.politicalAgendasData = PoliticalAgendas.newInstance(fixedAgendas ? 'Standard' : agendaStyle, turmoil.parties, game.rng);
     if (epic) {
       turmoil.parliament = new EpicParliament(turmoil);
       return turmoil;
@@ -438,7 +439,7 @@ export class Turmoil {
       this.distantGlobalEvent = this.globalEventDealer.draw(game);
       this.addNeutralDelegate(this.distantGlobalEvent?.revealedDelegate, game);
     };
-    if (this.parliament && this.comingGlobalEvent) {
+    if (this.parliament && this.comingGlobalEvent && game.gameOptions.epicOptions?.neutralDelegate !== false) {
       this.distantGlobalEvent = undefined;
       this.parliament.chooseNeutralDelegate(game, this.comingGlobalEvent);
       game.first.defer(reveal);
@@ -668,7 +669,7 @@ export class Turmoil {
   }
 
   public getInfluence(player: IPlayer) {
-    let influence = this.parliament?.emerging?.partyLeader === player ? 1 : 0;
+    let influence = this.parliament?.emerging?.partyLeader === player && player.game.gameOptions.epicOptions?.emergingInfluence !== false ? 1 : 0;
     if (this.chairman === player) {
       influence++;
     }

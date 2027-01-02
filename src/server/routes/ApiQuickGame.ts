@@ -1,3 +1,4 @@
+import {epicParameters, parseEpicOptions} from '@/common/game/EpicOptions';
 import {getAutomationCompatibility} from '../bot/AutomationCompatibility';
 import {showVPFromLegacy} from '@/common/game/ShowVP';
 import {decodeCustomBoard} from '../../common/boards/customBoardCodec';
@@ -146,6 +147,7 @@ export class ApiQuickGame extends Handler {
       players,
       expansions,
       boards,
+      epicOptions: settings.epicOptions,
       customBoardCode: settings.customBoardCode,
       customMoonBoardCode: settings.customMoonBoardCode,
       customVenusSurfaceBoardCode: settings.customVenusSurfaceBoardCode,
@@ -259,11 +261,21 @@ export class ApiQuickGame extends Handler {
         throw new Error('Expected a Venus map.');
       }
 
+      let epicOptions;
+      let globalParameters;
+      try {
+        epicOptions = parseEpicOptions(gameReq.epicOptions);
+        globalParameters = epicParameters(customBoard, epicOptions, resolvedBoard);
+      } catch (error) {
+        responses.badRequest(req, res, error instanceof Error ? error.message : String(error));
+        return;
+      }
       const gameOptions: GameOptions = {
         customBoard, customMoonBoard, customVenusSurfaceBoard,
         aiAnalysis: false,
         automa: {...DEFAULT_GAME_OPTIONS.automa},
-        globalParameters: customBoard?.globalParameters,
+        epicOptions,
+        globalParameters,
         conglomeratesTeamAssignments: gameReq.expansions.conglomerates ? gameReq.players.map((p) => p.team ?? 0) : undefined,
         altVenusBoard: gameReq.altVenusBoard,
         aresHazards: true,

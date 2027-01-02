@@ -7,11 +7,12 @@
     <PointsPerTag v-if="score" :points="score" />
     <template #popup>
       <section v-if="score" class="tag-score">
-        <div class="tag-score-line tag-score-heading">
-          <span>{{ $t(score.title) }}</span>
-          <b v-if="score.total !== undefined" class="card-impact-vp">{{ score.total }} {{ $t('VP') }}</b>
+        <div class="tag-score-heading">{{ $t(score.title) }}</div>
+        <div v-if="score.total !== undefined && !singleTagScore" class="tag-score-line tag-score-current">
+          <span>{{ $t('Total now') }}</span>
+          <b class="card-impact-vp">{{ score.total }} {{ $t('VP') }}</b>
         </div>
-        <template v-if="score.next !== undefined">
+        <template v-if="score.nextLabel && score.next !== undefined">
           <div v-if="!score.adjacent || score.sources.length > 1" class="tag-score-line tag-score-next">
             <span>{{ $t(score.nextLabel) }}</span>
             <b :class="{'tag-score-loss': score.next < 0}">{{ score.next > 0 ? '+' : '' }}{{ score.next }} {{ $t('VP') }}</b>
@@ -23,9 +24,9 @@
         <div v-for="(row, index) in score.sources" :key="index" class="tag-score-line tag-score-source">
           <div>
             <span>{{ $t(row.name) }}</span>
-            <small v-if="row.scope || row.per > 1 || row.each > 1 || row.current === undefined">{{ scoreRule(row) }}</small>
+            <small v-if="row.scope || row.per > 1 || (row.each > 1 && row.count !== 1) || row.current === undefined">{{ scoreRule(row) }}</small>
           </div>
-          <b v-if="row.current !== undefined">{{ row.current }} {{ $t('VP') }}</b>
+          <b v-if="row.current !== undefined" :class="{'card-impact-vp': singleTagScore}">{{ row.current }} {{ $t('VP') }}</b>
         </div>
       </section>
       <span v-else class="tag-buffs-description">{{ $t(label) }}</span>
@@ -93,13 +94,19 @@ const spaceEvent = computed(() => props.buffs.some((buff) => buff.kind === 'spac
 const protectedTag = computed(() => props.buffs.some((buff) => buff.kind === 'protection'));
 const needsHint = computed(() => props.buffs.some(needsTagHint));
 const enabled = computed(() => !!props.score || props.buffs.length > 0);
+const singleTagScore = computed(() => {
+  const rows = props.score?.sources;
+  return rows?.length === 1 && !rows[0].scope && rows[0].count === 1;
+});
 
 function scoreRule(row: TagScore['sources'][number]): string {
   const parts: Array<string> = [];
   if (row.scope) {
     parts.push(translateText(row.scope));
   }
-  if (row.scope && row.count !== undefined) {
+  if (!row.scope && row.per === 1 && row.count !== undefined && row.count * row.each === row.current) {
+    parts.push(`${row.count} × ${row.each} ${translateText('VP')}`);
+  } else if (row.scope && row.count !== undefined) {
     parts.push(row.remaining ? `${row.count} / ${row.count + row.remaining}` : String(row.count));
   } else {
     if (row.each && (!row.scope || row.current === undefined)) {
@@ -207,7 +214,7 @@ const sources = computed(() => {
 
 .tag-score {
   box-sizing: border-box;
-  width: min(250px, calc(100vw - 24px));
+  width: min(276px, calc(100vw - 24px));
   max-width: 100%;
   padding: 10px 12px;
   display: grid;
@@ -233,6 +240,8 @@ const sources = computed(() => {
   font-size: 17px;
   font-weight: bold;
 }
+
+.tag-score-current {font-size: 16px;}
 
 .tag-score-next {
   b {color: #78dbbb; font-size: 15px;}

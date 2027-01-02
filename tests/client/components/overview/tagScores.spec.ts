@@ -18,40 +18,49 @@ describe('Player tag scoring', () => {
     return {player, view, score};
   }
 
+  it('sums the played Galactic multipliers without predicting another card', () => {
+    const {player, view, score} = scenario([[CardName.EINSTEIN_ROSEN_GATEWAY, 6], [CardName.STELLATRON, 6]]);
+    view.game.tags = [Tag.GALACTIC];
+    player.tags[Tag.GALACTIC] = 2;
+    const galactic = score(Tag.GALACTIC)!;
+    expect(galactic).to.include({total: 12, next: undefined, nextLabel: undefined});
+    expect(galactic.sources.map((row) => row.current)).deep.eq([6, 6]);
+  });
+
   it('sums only the variable VP from cards scoring Jovian tags', () => {
     const {player, score} = scenario([
       [CardName.GANYMEDE_COLONY, 4], [CardName.WATER_IMPORT_FROM_EUROPA, 4], [CardName.ASTEROID_MINING, 2], [CardName.SATURN_SYSTEMS, 0],
     ]);
     player.tags[Tag.JOVIAN] = 4;
     const jovian = score(Tag.JOVIAN)!;
-    expect(jovian).to.include({total: 8, next: 2, points: 2});
+    expect(jovian).to.include({total: 8, next: undefined, points: 2});
     expect(jovian.sources.map((row) => row.current)).deep.eq([4, 4]);
     expect(score(Tag.SPACE)).eq(undefined);
   });
 
   for (const run of [
-    {count: 3, expected: {total: 4, next: 2, needed: 1}},
-    {count: 4, expected: {total: 6, next: 1, needed: 2}},
+    {count: 3, expected: {total: 4, needed: 1}},
+    {count: 4, expected: {total: 6, needed: 2}},
   ]) {
     it('combines full and half points at ' + run.count + ' Jovian tags', () => {
       const {player, score} = scenario([[CardName.GANYMEDE_COLONY, run.count], [CardName.FIRST_MISSION_TO_GANYMEDE, Math.floor(run.count / 2)]]);
       player.tags[Tag.JOVIAN] = run.count;
       const jovian = score(Tag.JOVIAN)!;
-      expect(jovian).to.include({total: run.expected.total, next: run.expected.next});
+      expect(jovian.total).eq(run.expected.total);
       expect(jovian.sources[1].remaining).eq(run.expected.needed);
     });
   }
 
   for (const run of [
-    {count: 4, expected: {total: 6, next: 0}},
-    {count: 5, expected: {total: 6, next: 3}},
+    {count: 4, expected: {total: 6, needed: 2}},
+    {count: 5, expected: {total: 6, needed: 1}},
   ]) {
     it('rounds each of the three Venus cards independently at ' + run.count + ' tags', () => {
       const {player, score} = scenario([[CardName.CULTIVATION_OF_VENUS, 2], [CardName.VENERA_BASE, 2], [CardName.TROPOSPHERIC_CITY, 2]]);
       player.tags[Tag.VENUS] = run.count;
       const venus = score(Tag.VENUS)!;
-      expect(venus).to.include({...run.expected, halfPoints: 3});
-      expect(venus.sources).to.have.length(3);
+      expect(venus).to.include({total: run.expected.total, halfPoints: 3, next: undefined});
+      expect(venus.sources.map((row) => row.remaining)).deep.eq(Array(3).fill(run.expected.needed));
     });
   }
 
@@ -81,7 +90,8 @@ describe('Player tag scoring', () => {
   it('uses the played-event counter for the archive', () => {
     const {player, score} = scenario([[CardName.HISTORICAL_VIDEOGRAPHIC_ARCHIVE, 1]]);
     player.tags[Tag.EVENT] = 5;
-    expect(score(Tag.EVENT)).to.include({total: 1, next: 1});
+    expect(score(Tag.EVENT)).to.include({total: 1, next: undefined});
+    expect(score(Tag.EVENT)?.sources[0].remaining).eq(1);
   });
 
   it('shows an active Vermin penalty even when the scoring player does not own it', () => {
@@ -95,8 +105,8 @@ describe('Player tag scoring', () => {
     const {player, view, score} = scenario([[CardName.AGRICOLA_INC, -2]]);
     view.game.tags = [Tag.SCIENCE, Tag.ANIMAL, Tag.WILD, Tag.EVENT];
     player.tags[Tag.SCIENCE] = 2;
-    expect(score(Tag.SCIENCE)).to.include({total: 0, next: 1});
-    expect(score(Tag.ANIMAL)).to.include({total: -2, next: 2});
+    expect(score(Tag.SCIENCE)).to.include({total: 0, next: undefined});
+    expect(score(Tag.ANIMAL)).to.include({total: -2, next: undefined});
     expect(score(Tag.WILD)).eq(undefined);
     expect(score(Tag.EVENT)).eq(undefined);
   });
@@ -113,6 +123,6 @@ describe('Player tag scoring', () => {
     view.game.gameOptions.showVP = 'none';
     expect(score(Tag.JOVIAN)?.total).eq(undefined);
     view.game.phase = Phase.END;
-    expect(score(Tag.JOVIAN)).to.include({total: 2, next: 1});
+    expect(score(Tag.JOVIAN)).to.include({total: 2, next: undefined});
   });
 });

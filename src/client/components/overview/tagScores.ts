@@ -48,7 +48,7 @@ type ScoreSource = {
 
 export type TagScore = {
   title: string;
-  nextLabel: string;
+  nextLabel?: string;
   sources: Array<ScoreSource>;
   total?: number;
   next?: number;
@@ -57,15 +57,6 @@ export type TagScore = {
   halfPoints: number;
   asterisk: boolean;
 };
-
-function nextLabel(counter: Counter): string {
-  switch (counter) {
-  case CITIES: return 'One more city';
-  case COLONIES: return 'One more colony of yours';
-  case Tag.EVENT: return 'One more event';
-  default: return 'One more tag';
-  }
-}
 
 function agricolaPoints(count: number): number {
   if (count === 0) {
@@ -91,10 +82,12 @@ export function buildTagScores(player: PublicPlayerModel, view: ViewModel, hidde
   const add = (counter: Counter, source: ScoreSource, delta: number, conditional = false) => {
     let score = scores.get(counter);
     if (!score) {
+      // A new tag can also bring another scoring card. Only project board placements.
+      const nextLabel = counter === CITIES ? 'One more city' : counter === COLONIES ? 'One more colony of yours' : undefined;
       score = {
-        title: titles[counter], nextLabel: nextLabel(counter), sources: [],
+        title: titles[counter], nextLabel, sources: [],
         points: 0, halfPoints: 0, asterisk: false, adjacent: 0,
-        total: hidden ? undefined : 0, next: hidden ? undefined : 0,
+        total: hidden ? undefined : 0, next: hidden || !nextLabel ? undefined : 0,
       };
       scores.set(counter, score);
     }
@@ -111,7 +104,9 @@ export function buildTagScores(player: PublicPlayerModel, view: ViewModel, hidde
       score.sources.push(source);
       if (score.total !== undefined && source.current !== undefined) {
         score.total += source.current;
-        score.next = (score.next ?? 0) + delta;
+        if (score.next !== undefined) {
+          score.next += delta;
+        }
       } else {
         score.total = score.next = undefined;
       }
@@ -140,9 +135,7 @@ export function buildTagScores(player: PublicPlayerModel, view: ViewModel, hidde
         // Each tag contributes only its own tier, never the corporation's score for the entire tableau.
         const count = player.tags[tag] ?? 0;
         const remaining = [1, 3, 5].find((threshold) => threshold > count);
-        const points = agricolaPoints(count);
-        add(tag, {name, current: points, each: 0, per: 1, scope: 'Tag thresholds', remaining: remaining && remaining - count},
-          agricolaPoints(count + 1) - points, true);
+        add(tag, {name, current: agricolaPoints(count), each: 0, per: 1, scope: 'Tag thresholds', remaining: remaining && remaining - count}, 0, true);
       }
       continue;
     }

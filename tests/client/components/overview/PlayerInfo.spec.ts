@@ -123,16 +123,25 @@ describe('PlayerInfo', () => {
     const wrapper = mount(PlayedCardCounts, {...globalConfig, props: {cards: tableau}});
     try {
       expect(wrapper.get('[data-test="played-event"]').text()).eq('1');
-      await wrapper.get('[data-test="played-effects"]').trigger('focus');
-      const rows = Array.from(document.querySelectorAll('.played-group-row'), (row) => row.textContent);
+      expect(wrapper.text()).not.contains('∞');
+      await wrapper.get('[data-test="played-active"]').trigger('focus');
+      expect(document.querySelectorAll('.played-group-row')).to.have.length(6);
+      document.querySelector<HTMLButtonElement>('.played-switch')!.click();
+      await nextTick();
+      const rows = Array.from(document.querySelectorAll('.played-group-row'));
       expect(rows).to.have.length(5);
-      expect(rows[0]).contains('Earth Office').contains('3 M€ less');
-      expect(rows[1]).contains('Solar Logistics').contains('2 M€ less').contains('space event, draw a card');
-      expect(rows[2]).contains('Olympus Conference').contains('remove a science resource');
-      expect(rows[3]).contains('Dirigibles').contains('3M€ each').not.contains('Action:');
-      expect(rows[4]).contains('Protected Habitats').contains('plants, animals or microbes');
+      expect(rows[0].querySelector('.played-rule .tag-earth')).not.eq(null);
+      expect(rows[1].textContent).contains('Solar Logistics').not.contains('Effect:');
+      expect(rows[1].querySelectorAll('.played-rule')).to.have.length(2);
+      expect(rows[1].querySelector('.played-rule .tag-space')).not.eq(null);
+      expect(rows[1].querySelector('.played-rule .tag-event')).not.eq(null);
+      expect(rows[1].querySelector('.played-rules')?.getAttribute('aria-label')).contains('space event, draw a card');
+      expect(rows[2].querySelector('.played-rule .tag-science')).not.eq(null);
+      expect(rows[3].querySelector('.played-rule .tag-venus')).not.eq(null);
+      expect(rows[3].querySelector('.card-red-arrow')).eq(null);
+      expect(rows[4].querySelector('.shield-icon')).not.eq(null);
       await wrapper.setProps({cards: []});
-      expect(wrapper.find('[data-test="played-effects"]').exists()).is.false;
+      expect(document.querySelector('.played-group-popup')).eq(null);
     } finally {
       wrapper.unmount();
     }

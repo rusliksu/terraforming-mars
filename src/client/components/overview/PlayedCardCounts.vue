@@ -1,9 +1,7 @@
 <template>
   <div class="played-card-summary" :class="{'played-card-summary--compact': compact}" role="group" :aria-label="$t('Played Cards')">
-    <PlayedCardGroup v-for="group in colors" :key="group.type" v-bind="group" class="played-card-tile"
+    <PlayedCardGroup v-for="group in colors" :key="group.type" v-bind="group" :effects="group.type === 'active' ? effects : undefined" class="played-card-tile"
       :class="['played-card-' + group.type, {'played-card-tile--wide': group.cards.length >= 100}]" :data-test="'played-' + group.type" />
-    <PlayedCardGroup v-if="effects.length" type="effects" label="Ongoing effects" :cards="effects.map((entry) => entry.card)"
-      :rules="effects.map((entry) => entry.rules)" class="played-card-effects" data-test="played-effects" />
     <SynergyTooltip v-if="!compact" enabled hasBadge anchorToParent class="played-cards-count" :class="{'played-cards-count--wide': cards.length >= 100}"
       :aria-label="$t('Played Cards') + ' ' + cards.length" popupClass="played-card-popup">
       {{ cards.length }}
@@ -32,6 +30,7 @@ import {getClientCard} from '@/client/cards/CustomCardAdapter';
 import {CardName} from '@/common/cards/CardName';
 import {getCardsByType} from '@/client/utils/CardUtils';
 import {hasActiveEffects} from './discounts';
+import {ongoingEffects} from './ongoingEffects';
 import {collectEffectContent} from './tagBuffs';
 import PlayedCardGroup from '@/client/components/overview/PlayedCardGroup.vue';
 import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
@@ -85,7 +84,7 @@ const effects = computed(() => props.cards.flatMap((card) => {
       rules.push(text);
     }
   }
-  return rules.length ? [{card, rules}] : [];
+  return rules.length ? [{card, rules, lines: ongoingEffects(card.name, info.metadata.renderData)}] : [];
 }).reverse());
 const colors = computed(() => [
   {type: 'active', label: 'Active cards', cards: groups.value.active},
@@ -122,12 +121,6 @@ const extras = computed(() => [
 :global(.played-card-event) {background: linear-gradient(#e45239, #ad281f);}
 
 :global(.played-card-prelude) {background: linear-gradient(#ac62ba, #753584);}
-
-.played-card-effects {
-  color: #b7dafb;
-  font: bold 22px / 1 Arial, sans-serif;
-  padding: 0 2px;
-}
 
 .played-card-tile {
   display: grid;

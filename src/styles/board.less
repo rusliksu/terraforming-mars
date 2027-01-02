@@ -79,19 +79,20 @@
   container-type: inline-size;
   box-sizing: border-box;
   width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
-  padding: 12px;
+  gap: 6px;
+  padding: 8px;
   margin: 0 0 20px;
-  border: 1px solid #443e3d;
-  border-radius: 12px;
-  background: linear-gradient(#1b222c, #090e16 35%, #090e16 80%, #151e2a);
+  border: 2px solid #827468;
+  border-radius: 9px;
+  background: radial-gradient(ellipse at center, #60402b, #261e1b 65%, #151515 85%);
+  box-shadow: inset 0 0 0 2px #241d18;
   overflow-anchor: none;
 
   .epic-board-tools {
+    margin-left: auto;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -101,15 +102,15 @@
       position: static;
       margin: 0;
       padding: 5px 10px;
-      border: 1px solid #637385;
-      border-radius: 6px;
-      background: #222f40;
+      border: 1px solid #a48d74;
+      border-radius: 4px;
+      background: linear-gradient(#645345, #3e3027);
       color: #fff;
-      font: 13px / 1.35 system-ui, sans-serif;
+      font: 14px / 1.35 Prototype, sans-serif;
       cursor: pointer;
 
       &:hover {
-        background: #35485d;
+        background: #795840;
       }
     }
   }
@@ -120,16 +121,17 @@
 
   .board--custom {
     position: relative;
-    flex: none;
-    margin: 2% auto;
+    grid-area: 2 / 1;
+    margin: 0 auto;
     // tan(atan2(a, b)) gives the unitless width ratio in browsers without CSS length division.
-    zoom: ~"tan(atan2(100cqw, var(--oval-width)))";
+    // The remaining width makes room for the lateral ends of the tracks.
+    zoom: ~"tan(atan2(100cqw * 1240 / 1440, var(--oval-width)))";
 
     &::before {
       content: '';
       position: absolute;
       inset: -3% -0.5%;
-      border-radius: 40% / 32%;
+      border-radius: 50%;
       background: linear-gradient(#1b0c0433, #150c0826), url(./assets/wrybit/board/mars-planet.png) 53% 52% / 162% 185% no-repeat;
       box-shadow: inset 0 0 24px 4px #160e0a, inset 0 0 2px 2px #fbc097;
       pointer-events: none;
@@ -168,8 +170,6 @@
   }
 
   .board--epic-print {
-    margin: 0 auto;
-
     &::before {
       content: none;
     }
@@ -192,30 +192,36 @@
         display: none;
       }
 
-      &.board-space--available {
-        background-color: #93ffe054;
-
-        &:hover {
-          background: #75ffd4a6 !important;
-        }
-      }
-
       &.board-space--selected {
         background-color: #ffdb70ad;
       }
     }
   }
 
+  .board--custom > .board-space--available {
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    background-color: #97ffc550;
+    animation: epic-placement-pulse 3.2s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+
+    &:hover {
+      animation: none;
+      background: #75ffd4a6 !important;
+    }
+  }
+
   .board-outer-spaces {
     position: static;
-    order: 1;
-    flex: 0 0 100%;
+    grid-area: 3 / 1;
     display: flex;
     flex-wrap: wrap;
     justify-content: space-evenly;
     gap: 8px;
     padding-top: 10px;
-    border-top: 1px solid #344456;
+    border-top: 1px solid #806c5d;
 
     &:empty {
       display: none;
@@ -1276,6 +1282,11 @@
       background-color: white;
     }
   }
+}
+
+@keyframes epic-placement-pulse {
+  from { background-color: #a7ffd938; }
+  to { background-color: #a7ffd96e; }
 }
 
 @keyframes board-tile-blink-animation {

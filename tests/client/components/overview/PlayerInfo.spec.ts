@@ -68,14 +68,14 @@ describe('PlayerInfo', () => {
   it('lists only the played cards in the chosen filter and lets the player browse them', async () => {
     const {tableau} = fakePublicPlayerModel({tableau: [
       {name: CardName.HELION}, {name: CardName.ASIMOV}, {name: CardName.FOCUSED_ORGANIZATION},
-      {name: CardName.BIRDS}, {name: CardName.ALLIED_BANK}, {name: CardName.MICRO_MILLS}, {name: CardName.ASTEROID},
+      {name: CardName.PETS}, {name: CardName.BIRDS}, {name: CardName.ALLIED_BANK}, {name: CardName.MICRO_MILLS}, {name: CardName.ASTEROID},
     ]});
     const wrapper = mount(PlayedCardCounts, {...globalConfig, attachTo: document.body, props: {cards: tableau, compact: true}});
     const names = () => Array.from(document.querySelectorAll('.played-group-row > span:first-child'), (node) => node.textContent);
     try {
       const active = wrapper.get('[data-test="played-active"]');
       await active.trigger('pointerenter', {pointerType: 'mouse'});
-      expect(names()).deep.eq([CardName.BIRDS, CardName.FOCUSED_ORGANIZATION]);
+      expect(names()).deep.eq([CardName.BIRDS, CardName.PETS]);
       expect(document.querySelector('.played-card-popup')).eq(null);
       const row = document.querySelector<HTMLButtonElement>('.played-group-row');
       row?.click();
@@ -96,8 +96,12 @@ describe('PlayerInfo', () => {
 
       const green = wrapper.get('[data-test="played-automated"]');
       await green.trigger('focus');
-      expect(names()).deep.eq([CardName.MICRO_MILLS, CardName.ALLIED_BANK]);
+      expect(names()).deep.eq([CardName.MICRO_MILLS]);
       await green.trigger('keydown', {key: 'Escape'});
+      const preludes = wrapper.get('[data-test="played-prelude"]');
+      await preludes.trigger('focus');
+      expect(names()).deep.eq([CardName.ALLIED_BANK, CardName.FOCUSED_ORGANIZATION]);
+      await preludes.trigger('keydown', {key: 'Escape'});
       const events = wrapper.get('[data-test="played-event"]');
       await events.trigger('pointerenter', {pointerType: 'touch'});
       expect(names()).deep.eq([]);
@@ -110,7 +114,40 @@ describe('PlayerInfo', () => {
     }
   });
 
-  it('counts preludes with their table filters and explains the rest of the tableau on focus', async () => {
+  it('shows ongoing rules independently of available actions and counts a flipped Pharmacy Union as an event', async () => {
+    const {tableau} = fakePublicPlayerModel({tableau: [
+      {name: CardName.PROTECTED_HABITATS}, {name: CardName.DIRIGIBLES},
+      {name: CardName.PHARMACY_UNION, isDisabled: true}, {name: CardName.BIRDS}, {name: CardName.FOCUSED_ORGANIZATION},
+      {name: CardName.OLYMPUS_CONFERENCE}, {name: CardName.SOLAR_LOGISTICS}, {name: CardName.EARTH_OFFICE},
+    ]});
+    const wrapper = mount(PlayedCardCounts, {...globalConfig, props: {cards: tableau}});
+    try {
+      expect(wrapper.get('[data-test="played-event"]').text()).eq('1');
+      expect(wrapper.text()).not.contains('∞');
+      await wrapper.get('[data-test="played-active"]').trigger('focus');
+      expect(document.querySelectorAll('.played-group-row')).to.have.length(6);
+      document.querySelector<HTMLButtonElement>('.played-switch')!.click();
+      await nextTick();
+      const rows = Array.from(document.querySelectorAll('.played-group-row'));
+      expect(rows).to.have.length(5);
+      expect(rows[0].querySelector('.played-rule .tag-earth')).not.eq(null);
+      expect(rows[1].textContent).contains('Solar Logistics').not.contains('Effect:');
+      expect(rows[1].querySelectorAll('.played-rule')).to.have.length(2);
+      expect(rows[1].querySelector('.played-rule .tag-space')).not.eq(null);
+      expect(rows[1].querySelector('.played-rule .tag-event')).not.eq(null);
+      expect(rows[1].querySelector('.played-rules')?.getAttribute('aria-label')).contains('space event, draw a card');
+      expect(rows[2].querySelector('.played-rule .tag-science')).not.eq(null);
+      expect(rows[3].querySelector('.played-rule .tag-venus')).not.eq(null);
+      expect(rows[3].querySelector('.card-red-arrow')).eq(null);
+      expect(rows[4].querySelector('.shield-icon')).not.eq(null);
+      await wrapper.setProps({cards: []});
+      expect(document.querySelector('.played-group-popup')).eq(null);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
+  it('separates preludes from Collector projects and explains the rest of the tableau on focus', async () => {
     const {tableau} = fakePublicPlayerModel({tableau: [
       {name: CardName.HELION}, {name: CardName.ASIMOV},
       {name: CardName.ALBEDO_PLANTS}, {name: CardName.FOCUSED_ORGANIZATION}, {name: CardName.ALLIED_BANK},
@@ -118,13 +155,13 @@ describe('PlayerInfo', () => {
     ]});
     const counts = mount(PlayedCardCounts, {...globalConfig, props: {cards: tableau}});
     try {
-      expect(counts.findAll('.played-card-tile').map((tile) => tile.text())).deep.eq(['3', '2', '1']);
+      expect(counts.findAll('.played-card-tile').map((tile) => tile.text())).deep.eq(['1', '1', '1', '3']);
       expect(counts.get('.played-cards-count').text()).eq('8');
       expect(counts.find('.synergy-hint').exists()).is.false;
       await counts.get('.played-cards-count').trigger('focus');
       const popup = document.querySelector('.played-card-popup')!;
       expect(popup.textContent).contains('Corporations').contains('CEOs').contains('Preludes');
-      expect(Array.from(popup.querySelectorAll('b'), (node) => node.textContent)).deep.eq(['3', '2', '1', '1', '1', '8']);
+      expect(Array.from(popup.querySelectorAll('b'), (node) => node.textContent)).deep.eq(['1', '1', '1', '3', '1', '1', '8']);
 
       await counts.setProps({cards: []});
       expect(counts.findAll('.played-card-tile').map((tile) => tile.text())).deep.eq(['0', '0', '0']);

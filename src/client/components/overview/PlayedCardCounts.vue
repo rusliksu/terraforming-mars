@@ -1,6 +1,6 @@
 <template>
   <div class="played-card-summary" :class="{'played-card-summary--compact': compact}" role="group" :aria-label="$t('Played Cards')">
-    <PlayedCardGroup v-for="group in colors" :key="group.type" v-bind="group" class="played-card-tile"
+    <PlayedCardGroup v-for="group in colors" :key="group.type" v-bind="group" :effects="group.type === 'active' ? effects : undefined" class="played-card-tile"
       :class="['played-card-' + group.type, {'played-card-tile--wide': group.cards.length >= 100}]" :data-test="'played-' + group.type" />
     <SynergyTooltip v-if="!compact" enabled hasBadge anchorToParent class="played-cards-count" :class="{'played-cards-count--wide': cards.length >= 100}"
       :aria-label="$t('Played Cards') + ' ' + cards.length" popupClass="played-card-popup">
@@ -16,7 +16,6 @@
             {{ $t(group.label) }} <b>{{ group.count }}</b>
           </div>
           <div class="played-card-line played-card-total">{{ $t('Total') }} <b>{{ cards.length }}</b></div>
-          <small v-if="hasPreludes">{{ $t('Preludes are included in the blue and green counts.') }}</small>
         </div>
       </template>
     </SynergyTooltip>
@@ -28,7 +27,11 @@ import {computed} from 'vue';
 import {CardModel} from '@/common/models/CardModel';
 import {CardType} from '@/common/cards/CardType';
 import {getClientCard} from '@/client/cards/CustomCardAdapter';
-import {getPlayedCardGroups} from '@/client/utils/CardUtils';
+import {CardName} from '@/common/cards/CardName';
+import {getCardsByType} from '@/client/utils/CardUtils';
+import {hasActiveEffects} from './discounts';
+import {ongoingEffects} from './ongoingEffects';
+import {collectEffectContent} from './tagBuffs';
 import PlayedCardGroup from '@/client/components/overview/PlayedCardGroup.vue';
 import SynergyTooltip from '@/client/components/overview/SynergyTooltip.vue';
 
@@ -37,18 +40,64 @@ const props = defineProps<{
   compact?: boolean;
 }>();
 
-const groups = computed(() => getPlayedCardGroups(props.cards));
+const groups = computed(() => {
+  const byType = (type: CardType) => getCardsByType(props.cards, [type]);
+  const flipped = (card: CardModel) => card.name === CardName.PHARMACY_UNION && card.isDisabled;
+  return {
+    active: byType(CardType.ACTIVE),
+    automated: byType(CardType.AUTOMATED),
+    events: getCardsByType(props.cards, [CardType.EVENT, CardType.CORPORATION])
+      .filter((card) => flipped(card) || getClientCard(card)?.type === CardType.EVENT),
+    preludes: byType(CardType.PRELUDE),
+    corporations: byType(CardType.CORPORATION).filter((card) => !flipped(card)),
+    ceos: byType(CardType.CEO),
+  };
+});
+
+// These cards print the protected resources or adjacency bonus as symbols.
+const symbolRules: Partial<Record<CardName, string>> = {
+  [CardName.PROTECTED_HABITATS]: 'Opponents cannot remove your plants, animals or microbes.',
+  [CardName.PROTECTED_HABITATS_BETTER_MARS]: 'Opponents cannot remove your plants, animals or microbes.',
+  [CardName.MARTIAN_RANGERS]: 'Opponents cannot remove your animals.',
+  [CardName.LUNAR_SECURITY_STATIONS]: 'Opponents cannot remove your steel, titanium or their production.',
+  [CardName.PRIVATE_SECURITY]: 'Opponents may not remove your basic resource production',
+  [CardName.OCEAN_SANCTUARY]: 'Adjacency bonus: 1 animal.',
+};
+
+const effects = computed(() => props.cards.flatMap((card) => {
+  const info = getClientCard(card);
+  if (!info || !hasActiveEffects(card) || info.type === CardType.EVENT) {
+    return [];
+  }
+  const texts: Array<string> = [];
+  collectEffectContent(info.metadata.renderData, texts);
+  const rules = [...new Set(texts.filter((text) => /^\(?effect:/i.test(text)))];
+  // Some cards, including Olympus Conference, print their trigger only in the description.
+  const symbolRule = symbolRules[card.name];
+  if (symbolRule) {
+    rules.push(symbolRule);
+  }
+  if (!rules.length && (info.hasEffect || (info.type === CardType.ACTIVE && !info.hasAction))) {
+    const description = info.metadata.description;
+    const text = typeof description === 'string' ? description : description?.text;
+    if (text && (card.name === CardName.EXCESS_WATER || /\b(when|whenever|whoever|each time)\b/i.test(text))) {
+      rules.push(text);
+    }
+  }
+  return rules.length ? [{card, rules, lines: ongoingEffects(card.name, info.metadata.renderData)}] : [];
+}).reverse());
 const colors = computed(() => [
   {type: 'active', label: 'Active cards', cards: groups.value.active},
   {type: 'automated', label: 'Automated cards', cards: groups.value.automated},
   {type: 'event', label: 'Event cards', cards: groups.value.events},
+  ...(groups.value.preludes.length ? [{type: 'prelude', label: 'Preludes', cards: groups.value.preludes}] : []),
 ]);
 const extras = computed(() => [
   {label: 'Corporations', count: groups.value.corporations.length},
   {label: 'CEOs', count: groups.value.ceos.length},
   {label: 'Others', count: props.cards.length - Object.values(groups.value).reduce((sum, group) => sum + group.length, 0)},
 ].filter((group) => group.count > 0));
-const hasPreludes = computed(() => props.cards.some((card) => getClientCard(card)?.type === CardType.PRELUDE));
+
 </script>
 
 <style scoped lang="less">
@@ -70,6 +119,8 @@ const hasPreludes = computed(() => props.cards.some((card) => getClientCard(card
 :global(.played-card-active) {background: linear-gradient(#2785d2, #115398);}
 :global(.played-card-automated) {background: linear-gradient(#26a34b, #0b672d);}
 :global(.played-card-event) {background: linear-gradient(#e45239, #ad281f);}
+
+:global(.played-card-prelude) {background: linear-gradient(#ac62ba, #753584);}
 
 .played-card-tile {
   display: grid;
@@ -117,7 +168,6 @@ const hasPreludes = computed(() => props.cards.some((card) => getClientCard(card
   text-align: left;
 
   strong {color: #b7dafb;}
-  small {color: #c3cede;}
 }
 
 .played-card-line {

@@ -73,6 +73,129 @@
   }
 }
 
+// The occupied oval fills its own row. Keep the tracks and the off-world spaces
+// in normal flow so neither can cover a playable hex.
+.board-cont--epic {
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  margin: 0 0 20px;
+  border: 1px solid #443e3d;
+  border-radius: 12px;
+  background: linear-gradient(#1b222c, #090e16 35%, #090e16 80%, #151e2a);
+  overflow-anchor: none;
+
+  .epic-board-tools {
+    order: -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+
+    .epic-table-launcher, .epic-board-toggle {
+      position: static;
+      margin: 0;
+      padding: 5px 10px;
+      border: 1px solid #637385;
+      border-radius: 6px;
+      background: #222f40;
+      color: #fff;
+      font: 13px / 1.35 system-ui, sans-serif;
+      cursor: pointer;
+
+      &:hover {
+        background: #35485d;
+      }
+    }
+  }
+
+  .global-numbers.global-numbers--custom {
+    display: contents;
+
+    > [data-label] {
+      flex: 0 0 100%;
+      justify-content: center;
+      gap: 8px 2px;
+
+      &::before {
+        content: attr(data-label);
+        flex-basis: auto;
+        padding-right: 6px;
+      }
+    }
+
+    .global-numbers-oceans {
+      order: -2;
+      flex-basis: auto;
+      color: #81cfff;
+      font-size: 17px;
+    }
+
+    .global-numbers-value {
+      width: clamp(21px, 2.5cqw - 5px, 30px);
+      font-size: 12px;
+      background: #303c4c;
+    }
+
+    .val-is-active {
+      background: #fad495;
+      color: #281906;
+      box-shadow: 0 0 0 2px #c38947;
+    }
+  }
+
+  .board--custom {
+    position: relative;
+    flex: none;
+    margin: 2% auto;
+    // tan(atan2(a, b)) gives the unitless width ratio in browsers without CSS length division.
+    zoom: ~"tan(atan2(100cqw, var(--oval-width)))";
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -3% -0.5%;
+      border-radius: 40% / 32%;
+      background: linear-gradient(#1b0c0433, #150c0826), url(./assets/wrybit/board/mars-planet.png) 53% 52% / 162% 185% no-repeat;
+      box-shadow: inset 0 0 24px 4px #160e0a, inset 0 0 2px 2px #fbc097;
+      pointer-events: none;
+    }
+  }
+
+  .board-outer-spaces {
+    position: static;
+    order: 1;
+    flex: 0 0 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #344456;
+
+    &:empty {
+      display: none;
+    }
+
+    > .board-space {
+      position: relative;
+      margin: 0 24px 32px;
+
+      .board-space-text {
+        width: 96px;
+        margin: 54px 0 0 -25px;
+        line-height: 13px;
+      }
+    }
+  }
+}
+
 // A custom board that uses the standard parameter tracks keeps the normal painted-Mars
 // container; only the hex grid is transformed (see Board.vue fitTransform) to fit the curve.
 // Same scroll-anchoring opt-out as .board-cont--custom: a big board that scales/re-layouts

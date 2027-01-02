@@ -282,6 +282,9 @@
           />
           <h2 v-i18n>Final situation on the board</h2>
           <Board
+            :epicOval="isEpicOval(game)"
+            :customBoardRows="game.gameOptions.customBoardRows"
+            :globalParameters="game.gameOptions.globalParameters"
             :spaces="game.spaces"
             :expansions="game.gameOptions.expansions"
             :venusScaleLevel="game.venusScaleLevel"
@@ -318,6 +321,7 @@ import {paths} from '@/common/app/paths';
 import {GameModel} from '@/common/models/GameModel';
 import {PublicPlayerModel, ViewModel} from '@/common/models/PlayerModel';
 import Board from '@/client/components/Board.vue';
+import {isEpicOval} from '@/client/components/epic/epicOval';
 import MoonBoard from '@/client/components/moon/MoonBoard.vue';
 import {nextTileView, TileView} from '@/client/components/board/TileView';
 import PlanetaryTracks from '@/client/components/pathfinders/PlanetaryTracks.vue';
@@ -488,6 +492,7 @@ export default defineComponent({
     }
   },
   methods: {
+    isEpicOval,
     cycleTileView(): void {
       this.tileView = nextTileView(this.tileView);
     },

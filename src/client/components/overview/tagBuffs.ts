@@ -83,7 +83,7 @@ function collectEffectContent(value: unknown, texts: Array<string>): void {
 export function actionText(name: CardName): string {
   const texts: Array<string> = [];
   collectEffectContent(getCard(name)?.metadata.renderData, texts);
-  return texts.find((text) => text.startsWith('Action:')) ?? '';
+  return texts.find((text) => /^action:/i.test(text)) ?? '';
 }
 
 // Some actions print a variable exchange rate as separate text items, e.g. "-X cards → 2x 1 M€".

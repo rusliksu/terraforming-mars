@@ -60,7 +60,7 @@
       <a :href="'/spectator?id=' +game.spectatorId" target="_blank" rel="noopener noreferrer" v-i18n>Spectator link</a>
     </div>
     <PurgeWarning :expectedPurgeTimeMs="game.expectedPurgeTimeMs" />
-    <HotkeyHelpDialog :open="keyboardShortcutOpened" :expansions="hotkeyExpansions" @close="keyboardShortcutOpened = false" />
+    <HotkeyHelpDialog :open="keyboardShortcutOpened" @close="keyboardShortcutOpened = false" />
   </div>
 </template>
 
@@ -78,7 +78,6 @@ import WaitingFor from '@/client/components/WaitingFor.vue';
 import PlayersOverview from '@/client/components/overview/PlayersOverview.vue';
 import PurgeWarning from '@/client/components/common/PurgeWarning.vue';
 import HotkeyHelpDialog from '@/client/components/hotkeys/HotkeyHelpDialog.vue';
-import {gameExpansions} from '@/client/hotkeys/hotkeyActions';
 import {range} from '@/common/utils/utils';
 import {HomeMixin} from '@/client/mixins/HomeMixin';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
@@ -95,9 +94,6 @@ export default defineComponent({
   computed: {
     game(): GameModel {
       return this.spectator.game;
-    },
-    hotkeyExpansions(): Array<string> {
-      return gameExpansions(this.game.gameOptions.expansions);
     },
   },
   components: {

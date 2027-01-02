@@ -1,6 +1,6 @@
 import {expect} from 'chai';
 import {onHotkey, stopHoldScroll} from '@/client/hotkeys/hotkeyDispatcher';
-import {labelConfirmHotkey, tabConfirmHotkey} from '@/client/hotkeys/confirmHotkeys';
+import {labelConfirmHotkey} from '@/client/hotkeys/confirmHotkeys';
 import {ITEM_NAV_CLASS, resetHotkeyNavigation} from '@/client/hotkeys/hotkeyItems';
 
 // jsdom lays nothing out: every element counts as visible for the dispatcher
@@ -97,8 +97,6 @@ describe('hotkeyDispatcher', () => {
   });
 
   it('knows which steps are binding', () => {
-    expect(tabConfirmHotkey('tab-pass')).to.equal('confirm');
-    expect(tabConfirmHotkey('tab-actions')).to.equal('proceed');
     expect(labelConfirmHotkey('Discard')).to.equal('confirm');
     expect(labelConfirmHotkey('Add resource')).to.equal('proceed');
   });

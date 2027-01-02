@@ -3,7 +3,6 @@ import {nextTick, ref} from 'vue';
 import {globalConfig} from '../getLocalVue';
 import {expect} from 'chai';
 import CardRequirementComponent from '@/client/components/card/CardRequirementComponent.vue';
-import WrybitRequirement from '@/client/wrybit/visuals/card/CardRequirementComponent.vue';
 import {OCEAN_REQUIREMENT_MULTIPLIER} from '@/client/components/card/cardRequirementContext';
 import {Tag} from '@/common/cards/Tag';
 import {Resource} from '@/common/Resource';
@@ -20,34 +19,32 @@ describe('CardRequirementComponent', () => {
     });
   }
 
-  for (const [layout, component] of [['Classic', CardRequirementComponent], ['Wrybit', WrybitRequirement]] as const) {
-    it(`scales only ocean requirements in ${layout} when the game supplies a multiplier`, async () => {
-      const multiplier = ref(2);
-      const wrapper = shallowMount(component, {
-        ...globalConfig,
-        global: {...globalConfig.global, provide: {[OCEAN_REQUIREMENT_MULTIPLIER as symbol]: multiplier}},
-        props: {requirement: {oceans: 1, count: 1}},
-      });
-      expect(wrapper.text()).to.eq('2');
-      expect(wrapper.findAll('.card-ocean--req')).to.have.length(1);
-
-      await wrapper.setProps({requirement: {oceans: 3, count: 3, max: true}});
-      expect(wrapper.text().replace(/\s+/g, '')).to.eq('max6');
-      expect(wrapper.findAll('.card-ocean--req')).to.have.length(1);
-
-      await wrapper.setProps({requirement: {oxygen: 8, count: 8}});
-      expect(wrapper.text()).to.eq('8%');
-      await wrapper.setProps({requirement: {temperature: -14, count: -14}});
-      expect(wrapper.text()).to.eq('-14°C');
-
-      await wrapper.setProps({requirement: {oceans: 3, count: 3}});
-      expect(wrapper.text()).to.eq('6');
-      multiplier.value = 1;
-      await nextTick();
-      expect(wrapper.text()).to.eq('');
-      expect(wrapper.findAll('.card-ocean--req')).to.have.length(3);
+  it('scales only ocean requirements when the game supplies a multiplier', async () => {
+    const multiplier = ref(2);
+    const wrapper = shallowMount(CardRequirementComponent, {
+      ...globalConfig,
+      global: {...globalConfig.global, provide: {[OCEAN_REQUIREMENT_MULTIPLIER as symbol]: multiplier}},
+      props: {requirement: {oceans: 1, count: 1}},
     });
-  }
+    expect(wrapper.text()).to.eq('2');
+    expect(wrapper.findAll('.card-ocean--req')).to.have.length(1);
+
+    await wrapper.setProps({requirement: {oceans: 3, count: 3, max: true}});
+    expect(wrapper.text().replace(/\s+/g, '')).to.eq('max6');
+    expect(wrapper.findAll('.card-ocean--req')).to.have.length(1);
+
+    await wrapper.setProps({requirement: {oxygen: 8, count: 8}});
+    expect(wrapper.text()).to.eq('8%');
+    await wrapper.setProps({requirement: {temperature: -14, count: -14}});
+    expect(wrapper.text()).to.eq('-14°C');
+
+    await wrapper.setProps({requirement: {oceans: 3, count: 3}});
+    expect(wrapper.text()).to.eq('6');
+    multiplier.value = 1;
+    await nextTick();
+    expect(wrapper.text()).to.eq('');
+    expect(wrapper.findAll('.card-ocean--req')).to.have.length(3);
+  });
 
   it('renders temperature requirement', () => {
     const wrapper = shallowMount(CardRequirementComponent, {

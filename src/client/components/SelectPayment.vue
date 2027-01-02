@@ -26,8 +26,8 @@ import {SelectPaymentResponse} from '@/common/inputs/InputResponse';
 import PaymentForm from '@/client/components/PaymentForm.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
 import {Units} from '@/common/Units';
-import {useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-import type {MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
+import {useSaveSession, withSaveAttempt} from '@/client/components/saveAttempt';
+import type {MaybePromise, SaveAttempt, SaveOutcome} from '@/client/components/saveAttempt';
 
 export default defineComponent({
   name: 'SelectPayment',

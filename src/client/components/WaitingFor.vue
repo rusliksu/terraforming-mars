@@ -1,68 +1,59 @@
 <template>
   <div>
-    <component v-if="waitingPresentation !== undefined && presentationBinding !== undefined" :is="waitingPresentation" :binding="presentationBinding" />
-    <PresentationHost v-else :hosts="bodyHost" />
-    <InputPortal :target="bodyHost.target.value">
-      <div v-if="waitingfor === undefined || waitingfor.optional" class="wf-waiting-status">
-        <template v-if="waitingfor === undefined">
-          {{ $t('Not your turn to take any actions') }}
-        </template>
-        <template v-else>
-          {{ $t('Waiting for other players') }}
-        </template>
-        <template v-if="playersWaitingFor.length > 0">
-          (⌛ <span v-for="color in playersWaitingFor" class="log-player" :class="playerColorClass(color, 'bg')" :key="color">{{ getPlayerName(color) }}</span>)
-        </template>
-      </div>
-      <div v-if="showTurnUndo()" class="wf-options wf-undo-controls">
-        <AppButton title="Take back last action" type="submit" size="normal" @click="undoHandoff" />
-      </div>
-      <div v-if="showResearchPurchaseUndo()" v-show="waitingPresentation === undefined || presentationBinding === undefined" class="wf-options wf-undo-controls">
-        <AppButton title="Undo card purchase (experimental)" type="submit" size="normal" @click="undoResearchPurchase" />
-      </div>
-      <div v-if="waitingfor !== undefined" class="wf-root">
-        <template v-if="preferences().experimental_ui && playerView.game.phase === Phase.ACTION">
-          <input type="checkbox" name="suspend" id="suspend-checkbox" v-model="suspend" @change="updateSuspend">
-          <label for="suspend-checkbox">
-            <span v-i18n>Pause updates</span>
-          </label>
-          <div v-if="showRefresh()">Refresh<span class="reset"></span></div>
-        </template>
-        <PlayerInputFactory :players="playerView.players"
-          :playerView="playerView"
-          :playerinput="playerinputWithStepBack()"
-          :onsave="onsavePlayerInput"
-          :showsave="true"
-          :showtitle="true" />
-      </div>
-      <div v-if="showUndoFooter()" v-show="waitingPresentation === undefined || presentationBinding === undefined" class="wf-options wf-undo-controls">
-        <label v-if="showUndoAction()" class="form-radio">
-          <input v-model="undoChoice" type="radio" :name="undoRadioElementName" value="action">
-          <i class="form-icon"></i>
-          <span v-i18n>Undo action</span>
+    <div v-if="waitingfor === undefined || waitingfor.optional" class="wf-waiting-status">
+      <template v-if="waitingfor === undefined">
+        {{ $t('Not your turn to take any actions') }}
+      </template>
+      <template v-else>
+        {{ $t('Waiting for other players') }}
+      </template>
+      <template v-if="playersWaitingFor.length > 0">
+        (⌛ <span v-for="color in playersWaitingFor" class="log-player" :class="playerColorClass(color, 'bg')" :key="color">{{ getPlayerName(color) }}</span>)
+      </template>
+    </div>
+    <div v-if="showTurnUndo()" class="wf-options wf-undo-controls">
+      <AppButton title="Take back last action" type="submit" size="normal" @click="undoHandoff" />
+    </div>
+    <div v-if="showResearchPurchaseUndo()" class="wf-options wf-undo-controls">
+      <AppButton title="Undo card purchase (experimental)" type="submit" size="normal" @click="undoResearchPurchase" />
+    </div>
+    <div v-if="waitingfor !== undefined" class="wf-root">
+      <template v-if="preferences().experimental_ui && playerView.game.phase === Phase.ACTION">
+        <input type="checkbox" name="suspend" id="suspend-checkbox" v-model="suspend" @change="updateSuspend">
+        <label for="suspend-checkbox">
+          <span v-i18n>Pause updates</span>
         </label>
-        <label v-if="showStepBack()" class="form-radio">
-          <input v-model="undoChoice" type="radio" :name="undoRadioElementName" value="step">
-          <i class="form-icon"></i>
-          <span v-i18n>Undo one step (experimental)</span>
-        </label>
-        <div v-if="undoChoice" style="margin: 5px 30px 10px" class="wf-action">
-          <AppButton title="Undo" type="submit" size="normal" @click="undoSelected" />
-        </div>
+        <div v-if="showRefresh()">Refresh<span class="reset"></span></div>
+      </template>
+      <PlayerInputFactory :players="playerView.players"
+        :playerView="playerView"
+        :playerinput="playerinputWithStepBack()"
+        :onsave="onsavePlayerInput"
+        :showsave="true"
+        :showtitle="true" />
+    </div>
+    <div v-if="showUndoFooter()" class="wf-options wf-undo-controls">
+      <label v-if="showUndoAction()" class="form-radio">
+        <input v-model="undoChoice" type="radio" :name="undoRadioElementName" value="action">
+        <i class="form-icon"></i>
+        <span v-i18n>Undo action</span>
+      </label>
+      <label v-if="showStepBack()" class="form-radio">
+        <input v-model="undoChoice" type="radio" :name="undoRadioElementName" value="step">
+        <i class="form-icon"></i>
+        <span v-i18n>Undo one step (experimental)</span>
+      </label>
+      <div v-if="undoChoice" style="margin: 5px 30px 10px" class="wf-action">
+        <AppButton title="Undo" type="submit" size="normal" @click="undoSelected" />
       </div>
-    </InputPortal>
+    </div>
   </div>
 </template>
 
 <script lang="ts">
 /* global RequestInit */
 
-import {computed, defineComponent, markRaw, provide} from 'vue';
-import {WAITING_UNDO, UndoMode, UndoPresentation} from '@/client/wrybit/inputs/undoPresentation';
-import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
-import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
-import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
-import {INPUT_FOOTER, ROOT_INPUT_FOOTER, InputPresentationBindings, useInputPresentation} from '@/client/wrybit/inputs/presentation';
+import {defineComponent, markRaw} from 'vue';
 import * as constants from '@/common/constants';
 import raw_settings from '@/genfiles/settings.json';
 import {vueRoot} from '@/client/components/vueRoot';
@@ -130,15 +121,6 @@ const WAITING_FOR_POLL_RETRY_MESSAGE = 'Waiting-for poll failed; retrying.';
 
 export default defineComponent({
   name: 'WaitingFor',
-  setup() {
-    const footerHost = createInputHosts();
-    provide(INPUT_FOOTER, footerHost.target);
-    provide(ROOT_INPUT_FOOTER, footerHost.target);
-    return {bodyHost: createInputHosts(), footerHost, waitingPresentation: useInputPresentation('waitingFor')};
-  },
-  provide() {
-    return {[WAITING_UNDO as symbol]: computed(() => this.undoPresentation)};
-  },
   props: {
     playerView: {
       type: Object as () => ViewModel,
@@ -168,14 +150,10 @@ export default defineComponent({
   },
   components: {
     AppButton,
-    InputPortal,
-    PresentationHost,
   },
   watch: {
     waitingfor() {
-      if (!getPreferences().experimental_layout) {
-        this.undoChoice = '';
-      }
+      this.undoChoice = '';
     },
     playerView() {
       this.startWaiting();
@@ -263,19 +241,6 @@ export default defineComponent({
       if (this.undoChoice === 'step') {
         this.stepBack();
       } else if (this.undoChoice === 'action') {
-        this.reset();
-      }
-    },
-    runPresentationUndo(mode: UndoMode) {
-      if (!this.active || this.waitingPresentation === undefined || this.presentationBinding === undefined ||
-          !this.undoPresentation.actions.some((action) => action.mode === mode)) {
-        return;
-      }
-      if (mode === 'research') {
-        this.undoResearchPurchase();
-      } else if (mode === 'step') {
-        this.stepBack();
-      } else {
         this.reset();
       }
     },
@@ -631,29 +596,6 @@ export default defineComponent({
     window.clearInterval(this.timers.title);
   },
   computed: {
-    undoPresentation(): UndoPresentation {
-      const actions: Array<{mode: UndoMode, title: string}> = [];
-      if (this.showResearchPurchaseUndo()) {
-        actions.push({mode: 'research', title: 'Undo card purchase (experimental)'});
-      }
-      if (this.showUndoFooter()) {
-        if (this.showUndoAction()) {
-          actions.push({mode: 'action', title: 'Undo action'});
-        }
-        if (this.showStepBack()) {
-          actions.push({mode: 'step', title: 'Undo one step (experimental)'});
-        }
-      }
-      return {actions, run: this.runPresentationUndo};
-    },
-    presentationBinding(): InputPresentationBindings['waitingFor'] | undefined {
-      if (this.waitingfor === undefined || this.playerView.thisPlayer === undefined) {
-        return undefined;
-      }
-      // Pending inputs belong to our actor view; spectator views have no input.
-      return {playerView: this.playerView as PlayerViewModel, playerinput: this.waitingfor,
-        bodyHost: this.bodyHost, footerHost: this.footerHost};
-    },
     Phase(): typeof Phase {
       return Phase;
     },

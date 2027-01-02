@@ -1,6 +1,6 @@
 import {shallowMount} from '@vue/test-utils';
 import {expect} from 'chai';
-import {creationTransport, globalConfig} from './creationTestConfig';
+import {globalConfig} from '../getLocalVue';
 import CreateGameForm from '@/client/components/create/CreateGameForm.vue';
 import {TemplateManager} from '@/client/components/create/TemplateManager';
 import {defaultCreateGameModel} from '@/client/components/create/defaultCreateGameModel';
@@ -23,7 +23,7 @@ describe('Fanmade setup in the custom form', () => {
     const wrapper = shallowMount(CreateGameForm, {
       ...globalConfig,
       attachTo: document.body,
-      global: {...globalConfig.global, stubs: {...creationTransport, ExpansionHelp: false, PopupPanel: false, Teleport: false}},
+      global: {...globalConfig.global, stubs: {ExpansionHelp: false, PopupPanel: false, Teleport: false}},
     });
     const vm = wrapper.vm as any;
     vm.playersCount = 3;

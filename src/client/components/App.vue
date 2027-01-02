@@ -1,5 +1,5 @@
 <template>
-  <div :class="['topmost-'+screen, {'wrybit-ui': wrybitMode && wrybitReady}]">
+  <div :class="'topmost-'+screen">
     <section>
       <dialog id="alert-dialog" class="alert-dialog">
         <form method="dialog">
@@ -11,57 +11,44 @@
         </form>
       </dialog>
     </section>
-    <WrybitBoundary :enabled="wrybitMode" :screen="screen" @classic="useClassicInterface" @active="wrybitReady = $event" @views="wrybitViews = $event" />
-    <aside v-if="!wrybitMode && screen !== 'cards'" class="classic-mode-switch">
-      <button type="button" class="btn" data-test="wrybit-layout" @click="useWrybitInterface" v-i18n>Wrybit layout</button>
-    </aside>
-    <div class="main-container" :class="{'wrybit-booting': wrybitMode && !wrybitReady}">
-      <div v-if="wrybitMode && !wrybitReady" class="wrybit-boot" role="status" aria-live="polite">
-        <div class="wrybit-boot__spinner"></div>
-      </div>
-      <component :is="wrybitMode && wrybitReady && wrybitViews.startScreen ? wrybitViews.startScreen : 'StartScreen'" v-if="screen === 'start-screen'" />
+    <div class="main-container">
+      <StartScreen v-if="screen === 'start-screen'" />
       <CreateGameForm
         v-else-if="screen === 'create-game-form'"
       />
-      <component :is="wrybitMode && wrybitReady && wrybitViews.loadGame ? wrybitViews.loadGame : 'LoadGameForm'" v-else-if="screen === 'load'" />
+      <LoadGameForm v-else-if="screen === 'load'" />
       <GameHome
         v-else-if="screen === 'game-home' && game !== undefined"
         :game="game"
       />
-      <component :is="wrybitMode && wrybitReady && wrybitViews.playerHome ? wrybitViews.playerHome : 'PlayerHome'"
+      <PlayerHome
         v-else-if="screen === 'player-home' && playerView !== undefined"
         :player-view="playerView"
         :key="playerkey"
       />
-      <component :is="wrybitMode && wrybitReady && wrybitViews.spectatorHome ? wrybitViews.spectatorHome : 'SpectatorHome'"
+      <SpectatorHome
         v-else-if="screen === 'spectator-home' && spectator !== undefined"
         :spectator="spectator"
         :key="spectator.id"
       />
-      <component
-        :is="wrybitMode && wrybitReady && wrybitViews.gameEnd ? wrybitViews.gameEnd : 'GameEnd'"
+      <GameEnd
         v-else-if="screen === 'the-end' && participant !== undefined"
         :participant="participant"
       />
       <ReplayHome v-else-if="screen === 'replay'" />
-      <component :is="wrybitMode && wrybitReady && wrybitViews.gamesOverview ? wrybitViews.gamesOverview : 'GamesOverview'" v-else-if="screen === 'games-overview'" />
-      <component v-else-if="screen === 'cards'" :is="wrybitMode && wrybitReady && wrybitViews.cards ? wrybitViews.cards : 'CardList'" />
+      <GamesOverview v-else-if="screen === 'games-overview'" />
+      <CardList v-else-if="screen === 'cards'" />
       <CardMaker v-else-if="screen === 'card-maker'" />
       <AssemblerWorkshop v-else-if="screen === 'assembler'" />
       <CardLibrary v-else-if="screen === 'card-library'" />
       <MapEditor v-else-if="screen === 'map-editor'" />
       <MapLibrary v-else-if="screen === 'map-library'" />
-      <component :is="wrybitMode && wrybitReady && wrybitViews.adminHome ? wrybitViews.adminHome : 'AdminHome'" v-else-if="screen === 'admin'" />
-      <component :is="wrybitMode && wrybitReady && wrybitViews.loginHome ? wrybitViews.loginHome : 'LoginHome'" v-else-if="screen === 'login-home'" />
-      <component :is="wrybitMode && wrybitReady && wrybitViews.help ? wrybitViews.help : 'Help'" v-else-if="screen === 'help'" />
-      <component :is="wrybitViews.stats ?? 'StartScreen'" v-else-if="screen === 'stats'" />
+      <AdminHome v-else-if="screen === 'admin'" />
+      <LoginHome v-else-if="screen === 'login-home'" />
+      <Help v-else-if="screen === 'help'" />
       <MyAccount v-else-if="screen === 'my-account'" />
       <MyGames v-else-if="screen === 'my-games'" />
     </div>
-    <InputPortal v-if="screen === 'player-home' && playerView !== undefined && playerView.game.phase !== 'end'"
-      :target="inputHosts.target.value">
-      <WaitingFor :key="inputRevision" :player-view="playerView" :waitingfor="playerView.waitingFor" />
-    </InputPortal>
     <div class="notice" v-i18n>
       Not affiliated with FryxGames, Asmodee Digital or Steam in any way.
     </div>
@@ -69,8 +56,7 @@
 </template>
 
 <script lang="ts">
-import {computed, defineAsyncComponent, defineComponent, provide, ref, shallowRef} from 'vue';
-import {CREATE_CONTROLS, CREATE_PRESENTATION} from '@/client/wrybit/create/presentation';
+import {computed, defineAsyncComponent, defineComponent} from 'vue';
 import * as constants from '@/common/constants';
 
 const AdminHome = defineAsyncComponent(() => import(/* webpackChunkName: "admin" */ '@/client/components/admin/AdminHome.vue'));
@@ -107,20 +93,12 @@ import {isPlayerId, isSpectatorId, PlayerId} from '@/common/Types';
 import {hasShowModal, showModal, windowHasHTMLDialogElement} from './HTMLDialogElementCompatibility';
 import {getLoadErrorMessage} from '@/client/utils/loadErrorMessage';
 import {redirectToLogin} from '@/client/utils/loginRedirect';
-import {getPreferences, PreferencesManager} from '@/client/utils/PreferencesManager';
+import {getPreferences} from '@/client/utils/PreferencesManager';
 import {loadHotkeys} from '@/client/hotkeys/hotkeyStore';
 import {startHotkeyAvailability} from '@/client/hotkeys/hotkeyAvailability';
 import {startKeyLabelDetection} from '@/client/hotkeys/hotkeyKeyLabels';
 import {installHotkeys} from '@/client/hotkeys/hotkeyDispatcher';
-import WrybitBoundary from '@/client/wrybit/shell/WrybitBoundary.vue';
-import type {WrybitViews} from '@/client/wrybit/shell/presentationViews';
-import {inputContext} from '@/client/wrybit/shell/inputContext';
-import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
-import WaitingFor from '@/client/components/WaitingFor.vue';
 import {OCEAN_REQUIREMENT_MULTIPLIER} from '@/client/components/card/cardRequirementContext';
-import {createInputHosts, INPUT_HOSTS} from '@/client/wrybit/shell/inputHosts';
-import {INPUT_PRESENTATIONS} from '@/client/wrybit/inputs/presentation';
-import {createInputBridge, INPUT_BRIDGE} from '@/client/wrybit/shell/inputBridge';
 
 import dialogPolyfill from 'dialog-polyfill';
 import {setDocumentTitle} from '../utils/documentTitle';
@@ -146,7 +124,6 @@ type Screen = 'admin' |
             'replay' |
             'spectator-home' |
             'start-screen' |
-            'stats' |
             'the-end';
 export type MainAppData = {
     screen: Screen;
@@ -162,7 +139,6 @@ export type MainAppData = {
     // playerKey might seem to serve no function, but it is an arbitrary value used
     // to force a rerender / refresh.
     playerkey: number;
-    inputRevision: number;
     refreshRevision: number;
     checkingTurn: boolean;
     isServerSideRequestInProgress: boolean;
@@ -220,17 +196,6 @@ class AppFetchError extends Error {
 
 export default defineComponent({
   name: 'App',
-  setup() {
-    const inputHosts = createInputHosts();
-    provide(INPUT_HOSTS, inputHosts);
-    provide(INPUT_BRIDGE, createInputBridge());
-    const wrybitReady = ref(false);
-    const wrybitViews = shallowRef<WrybitViews>({});
-    provide(INPUT_PRESENTATIONS, computed(() => getPreferences().experimental_layout && wrybitReady.value ? wrybitViews.value.inputs : undefined));
-    provide(CREATE_PRESENTATION, computed(() => getPreferences().experimental_layout && wrybitReady.value ? wrybitViews.value.create : undefined));
-    provide(CREATE_CONTROLS, computed(() => getPreferences().experimental_layout && wrybitReady.value ? wrybitViews.value.createControls : undefined));
-    return {inputHosts, wrybitReady, wrybitViews};
-  },
   provide() {
     return {[OCEAN_REQUIREMENT_MULTIPLIER as symbol]: computed(() => {
       if (this.screen === 'player-home' || this.screen === 'spectator-home' || this.screen === 'the-end') {
@@ -244,7 +209,6 @@ export default defineComponent({
     return {
       screen: restoredGameShell.playerHome ? 'player-home' : 'empty',
       playerkey: restoredGameShell.playerkey,
-      inputRevision: 0,
       refreshRevision: 0,
       checkingTurn: false,
       isServerSideRequestInProgress: false,
@@ -268,9 +232,6 @@ export default defineComponent({
     };
   },
   components: {
-    WrybitBoundary,
-    InputPortal,
-    WaitingFor,
     StartScreen,
     MapEditor,
     MapLibrary,
@@ -293,26 +254,16 @@ export default defineComponent({
     MyGames,
   },
   computed: {
-    wrybitMode(): boolean {
-      return getPreferences().experimental_layout;
-    },
     participant(): ViewModel | undefined {
       return this.playerView ?? this.spectator;
     },
   },
   watch: {
     screen() {
-      // Classic screens always lay out for the classic canvas: a device-width viewport
-      // left behind by a Wrybit or experimental surface must not follow them here.
-      this.$nextTick(() => {
-        if (!this.wrybitMode) {
-          enforceClassicViewport();
-        }
-      });
+      this.$nextTick(enforceClassicViewport);
     },
     playerkey() {
-      if (this.screen !== 'spectator-home' &&
-          (this.screen !== 'player-home' || getPreferences().experimental_layout)) {
+      if (this.screen !== 'spectator-home' && this.screen !== 'player-home') {
         return;
       }
       const {scrollX, scrollY} = window;
@@ -326,21 +277,11 @@ export default defineComponent({
       if (acceptedInput) {
         this.refreshRevision++;
       }
-      const previousContext = inputContext(this.playerView);
-      if (!this.wrybitMode || acceptedInput || previousContext === undefined || previousContext !== inputContext(next)) {
-        this.inputRevision++;
-      }
       this.playerView = next;
       this.playerkey++;
       if (next !== undefined) {
         setTranslationContext(next);
       }
-    },
-    useClassicInterface(): void {
-      PreferencesManager.INSTANCE.set('experimental_layout', false);
-    },
-    useWrybitInterface(): void {
-      PreferencesManager.INSTANCE.set('experimental_layout', true);
     },
     showAlert(title: string, message: string, cb: () => void = () => {}): void {
       const dialogElement: HTMLElement | null = document.getElementById('alert-dialog');
@@ -444,7 +385,6 @@ export default defineComponent({
               app.playerView = playerView;
               setTranslationContext(playerView);
               applyFetchedPlayerView(app, playerView);
-              app.inputRevision++;
             } else {
               this.applyPlayerView(playerView);
             }
@@ -513,7 +453,7 @@ export default defineComponent({
     },
   },
   created() {
-    // Apply translated card styles before titles are measured. Wrybit mounts settings only when opened.
+    // Apply translated card styles before titles are measured.
     document.getElementById('ts-preferences-target')?.classList.add('language-' + getPreferences().lang);
 
     // Keyboard shortcuts: own bindings, availability and one global listener (hotkeyDispatcher.ts).
@@ -600,11 +540,7 @@ export default defineComponent({
     } else if (currentPathname === paths.HELP) {
       app.screen = 'help';
     } else if (currentPathname === paths.STATS) {
-      if (getPreferences().experimental_layout) {
-        app.screen = 'stats';
-      } else {
-        window.location.replace('/elo/');
-      }
+      window.location.replace('/elo/');
     } else if (currentPathname === paths.SPECTATOR) {
       app.updateSpectator();
     } else if (currentPathname === paths.REPLAY) {
@@ -633,58 +569,7 @@ export default defineComponent({
 </script>
 
 <style scoped>
-.classic-mode-switch {
-  position: fixed;
-  top: 8px;
-  right: 8px;
-  z-index: 201;
-}
-
-@media (max-width: 700px) {
-  .classic-mode-switch {
-    top: 6px;
-    right: 6px;
-
-    .btn {
-      min-width: 0;
-      height: 34px;
-      padding: 0 8px;
-      font-size: 10px;
-    }
-  }
-}
-
 .topmost-replay > .main-container { margin: 0; }
 .topmost-replay > .notice { position: static; margin: 24px; }
 
-/* While the optional Wrybit chunk loads, keep the classic page mounted but out of
-   the way; otherwise it flashes before the new layout replaces it. */
-.main-container.wrybit-booting > :not(.wrybit-boot) {
-  visibility: hidden;
-  pointer-events: none;
-}
-.wrybit-boot {
-  display: grid;
-  min-height: 70vh;
-  place-items: center;
-}
-
-.wrybit-boot__spinner {
-  width: 34px;
-  height: 34px;
-  border: 2px solid rgba(255, 255, 255, 0.18);
-  border-top-color: #b9adff;
-  border-radius: 50%;
-  animation: wrybit-boot-spin 0.8s linear infinite;
-}
-
-@keyframes wrybit-boot-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wrybit-boot__spinner {
-    animation: none;
-  }
-}
 </style>

@@ -1,6 +1,5 @@
 <template>
-  <component v-if="orPresentation !== undefined" :is="orPresentation" :binding="presentationBinding" v-bind="$attrs" />
-  <div v-else data-hotkey-group class="wf-options" v-bind="$attrs">
+  <div data-hotkey-group class="wf-options" v-bind="$attrs">
     <label v-if="showtitle"><div><PlayerInputTitle :title="playerinput.title" :playerView="playerView" /></div></label>
     <label v-if="playerinput.warning !== undefined" class="card-warning"><div>({{ $t(playerinput.warning) }})</div></label>
     <div v-for="(option, idx) in displayedOptions"
@@ -14,36 +13,28 @@
       </label>
       <div v-if="selectedIdx === idx" style="margin-left: 30px">
         <ActionStepChips v-if="turnStep && showsave && option.type === 'card' && showChildSaveButton(option)" :step="turnStep" />
-        <PresentationHost :hosts="childHost" />
+        <PlayerInputFactory v-if="selectedOption !== undefined" ref="inputfactory" :key="selectedIdx"
+          :playerView="playerView" :playerinput="selectedOption" :onsave="playerFactorySaved(selectedIdx)"
+          :showsave="showsave && showChildSaveButton(selectedOption)" :showtitle="false" />
       </div>
     </div>
     <div v-if="showsave && selectedOption && !showChildSaveButton(selectedOption)">
       <div style="margin: 5px 30px 10px" class="wf-action">
         <ActionStepChips v-if="turnStep" :step="turnStep" />
-        <PresentationHost v-if="asTabs && hasColonyChoice" :hosts="footerHost" class="colony-action-details" />
+        <div v-if="topLevel && hasColonyChoice" ref="colonyFooter" class="colony-action-details"></div>
         <AppButton :title="$t(selectedOption.buttonLabel)" type="submit" size="normal" hotkey="confirm" @click="saveData()" />
       </div>
     </div>
   </div>
-  <InputPortal :target="childHost.target.value">
-    <PlayerInputFactory v-if="selectedOption !== undefined" ref="inputfactory" :key="selectedIdx"
-      :playerView="playerView" :playerinput="selectedOption" :onsave="playerFactorySaved(selectedIdx)"
-      :presentationIntro="asTabs"
-      :showsave="showsave && showChildSaveButton(selectedOption)" :showtitle="false" />
-  </InputPortal>
 </template>
 
 <script lang="ts">
 
 import {computed, defineComponent, inject, provide, shallowRef} from 'vue';
-import {createInputHosts, INPUT_HOSTS} from '@/client/wrybit/shell/inputHosts';
-import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
-import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
-import {INPUT_DEPTH, INPUT_FOOTER, INPUT_TURN_STEP, OrOptionsBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
-import ActionStepChips from '@/client/wrybit/inputs/ActionStepChips.vue';
-import {actionStep} from '@/client/wrybit/inputs/actionStep';
-import {afterSave, useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-import type {InputCollector, MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
+import ActionStepChips from './ActionStepChips.vue';
+import {actionStep, COLONY_FOOTER, INPUT_DEPTH, INPUT_TURN_STEP} from './actionStep';
+import {afterSave, useSaveSession, withSaveAttempt} from '@/client/components/saveAttempt';
+import type {InputCollector, MaybePromise, SaveAttempt, SaveOutcome} from '@/client/components/saveAttempt';
 import AppButton from '@/client/components/common/AppButton.vue';
 import PlayerInputTitle from '@/client/components/PlayerInputTitle.vue';
 import {isHTMLElement} from '@/client/utils/vueUtils';
@@ -53,8 +44,6 @@ import {getPreferences} from '@/client/utils/PreferencesManager';
 import {InputResponse, OrOptionsResponse} from '@/common/inputs/InputResponse';
 import {Message} from '@/common/logs/Message';
 import {SpaceId} from '@/common/Types';
-import type {InputChoice, InputChoiceEditor} from './inputChoice';
-import {partyCardDetails} from './turmoil/partyCardDetails';
 
 let unique = 0;
 type QuickGreeneryHandler = {tile: HTMLElement, handler: (event: Event) => void};
@@ -63,16 +52,14 @@ export default defineComponent({
   name: 'OrOptions',
   inheritAttrs: false,
   setup(props) {
-    const asTabs = inject(INPUT_DEPTH, 1) === 1;
-    const turnStep = computed(() => asTabs ? actionStep(props.playerinput) : undefined);
+    const topLevel = inject(INPUT_DEPTH, 1) === 1;
+    const turnStep = computed(() => topLevel ? actionStep(props.playerinput) : undefined);
     provide(INPUT_TURN_STEP, turnStep);
-    const footerHost = createInputHosts();
-    if (asTabs) {
-      provide(INPUT_FOOTER, footerHost.target);
+    const colonyFooter = shallowRef<HTMLElement | null>(null);
+    if (topLevel) {
+      provide(COLONY_FOOTER, colonyFooter);
     }
-    return {inputHost: inject(INPUT_HOSTS, undefined)?.target, asTabs, footerHost, turnStep,
-      childHost: createInputHosts(), orPresentation: useInputPresentation('or'), saveSession: useSaveSession(),
-      inputfactory: shallowRef<InputChoiceEditor>()};
+    return {saveSession: useSaveSession(), turnStep, topLevel, colonyFooter};
   },
   props: {
     playerView: {
@@ -97,11 +84,13 @@ export default defineComponent({
   components: {
     ActionStepChips,
     AppButton,
-    InputPortal,
-    PresentationHost,
     PlayerInputTitle,
   },
   computed: {
+    hasColonyChoice(): boolean {
+      const option = this.selectedOption;
+      return option?.type === 'colony' || (option?.type === 'and' && option.options.some((child) => child.type === 'colony'));
+    },
     displayedOptions(): Array<PlayerInputModel> {
       return this.playerinput.options.filter((option) => {
         return !(option.type === 'card' && option.showOnlyInLearnerMode !== false && !getPreferences().learner_mode);
@@ -109,31 +98,6 @@ export default defineComponent({
     },
     originalIndices(): Array<number> {
       return this.displayedOptions.map((option) => this.playerinput.options.indexOf(option));
-    },
-    hasColonyChoice(): boolean {
-      const option = this.selectedOption;
-      return option?.type === 'colony' || (option?.type === 'and' && option.options.some((child) => child.type === 'colony'));
-    },
-    presentationBinding(): OrOptionsBinding {
-      const turmoil = this.playerView.game.turmoil;
-      return {
-        asTabs: this.asTabs, playerView: this.playerView, playerinput: this.playerinput, showsave: this.showsave, showtitle: this.showtitle,
-        displayedOptions: this.displayedOptions, selectedOption: this.selectedOption, selectedIdx: this.selectedIdx,
-        selectedChoice: this.inputfactory?.getChoice(),
-        partyCards: turmoil === undefined ? [] : turmoil.parties.map((party) => partyCardDetails(turmoil, party, this.playerView.game.gameOptions.expansions.moreParties, this.playerView.game.gameOptions.expansions.betterMars)),
-        radioElementName: this.radioElementName, childHost: this.childHost, footerHost: this.footerHost,
-        select: (option) => {
-          this.selectedOption = option;
-        }, selectChoice: this.selectChoice, chooseAndSave: this.chooseAndSave, showChildSaveButton: (option) => this.showChildSaveButton(option),
-        registerLabel: (index, element) => {
-          if (element === null) {
-            this.presentationLabels.delete(index);
-          } else {
-            this.presentationLabels.set(index, element);
-          }
-        },
-        save: () => this.saveData(),
-      };
     },
   },
   data() {
@@ -155,12 +119,10 @@ export default defineComponent({
       selectedIdx = initialIdx + 1;
     }
     return {
-      active: true,
       radioElementName: 'selectOption' + unique++,
       selectedOption: displayedOptions[selectedIdx],
       selectedIdx,
       quickGreeneryHandlers: [] as Array<QuickGreeneryHandler>,
-      presentationLabels: new Map<number, HTMLElement>(),
     };
   },
   watch: {
@@ -172,9 +134,6 @@ export default defineComponent({
       } else {
         this.selectedOption = newOptions[this.selectedIdx];
       }
-    },
-    inputHost() {
-      this.$nextTick(() => this.setupQuickGreeneryPlacement());
     },
     selectedOption(newOption: PlayerInputModel) {
       const index = this.displayedOptions.indexOf(newOption);
@@ -203,27 +162,6 @@ export default defineComponent({
   methods: {
     selectOption(index: number) {
       this.selectedIdx = index;
-    },
-    async chooseAndSave(option: PlayerInputModel) {
-      if (!this.active || !this.showsave || option.type !== 'option' || !this.displayedOptions.includes(option) || this.orPresentation === undefined) {
-        return;
-      }
-      this.selectedIdx = this.displayedOptions.indexOf(option);
-      this.selectedOption = option;
-      await this.$nextTick();
-      if (this.active && this.orPresentation !== undefined) {
-        await this.saveData();
-      }
-    },
-    async selectChoice(option: PlayerInputModel, choice: InputChoice) {
-      if (!this.displayedOptions.includes(option) || this.orPresentation === undefined) {
-        return;
-      }
-      this.selectedOption = option;
-      await this.$nextTick();
-      if (this.selectedOption === option && this.orPresentation !== undefined) {
-        this.inputfactory?.selectChoice(choice);
-      }
     },
     clearQuickGreeneryHandlers() {
       for (const entry of this.quickGreeneryHandlers) {
@@ -303,9 +241,6 @@ export default defineComponent({
     },
     getSelectedOptionLabelElement(): HTMLElement | undefined {
       const idx = this.selectedIdx;
-      if (this.orPresentation !== undefined) {
-        return this.presentationLabels.get(idx);
-      }
       const optionLabels = this.$refs.optionLabels as HTMLElement | HTMLElement[] | undefined;
       if (idx === -1 || !optionLabels) {
         return undefined;
@@ -324,10 +259,9 @@ export default defineComponent({
         });
       };
     },
-    // Classic keeps the play button with the payment. Wrybit owns its footer.
     showChildSaveButton(option: PlayerInputModel): boolean {
       if (option.type === 'projectCard') {
-        return this.orPresentation === undefined && option.cards.some((card) => card.standardProjectCanPayWith === undefined);
+        return option.cards.some((card) => card.standardProjectCanPayWith === undefined);
       }
       return option.type === 'card' && !(option.max === 1 && option.min === 1);
     },
@@ -366,9 +300,6 @@ export default defineComponent({
   },
   unmounted() {
     this.clearQuickGreeneryHandlers();
-  },
-  beforeUnmount() {
-    this.active = false;
   },
 });
 

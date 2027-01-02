@@ -1,6 +1,5 @@
 <template>
-  <component v-if="projectPresentation !== undefined" :is="projectPresentation" :binding="presentationBinding" v-bind="$attrs" />
-  <div v-else data-hotkey-group class="payments-cont" v-bind="$attrs">
+  <div data-hotkey-group class="payments-cont" v-bind="$attrs">
     <div v-if="showtitle === true">{{ $t(playerinput.title) }}</div>
     <template v-for="c in cards" :key="c.name">
       <label v-if="isVisible(c)" class="payments_cards">
@@ -31,26 +30,23 @@
     <WarningsComponent v-if="card !== undefined" :warnings="card.warnings" />
 
     <div :class="{'project-checkout': isProjectCard}">
-      <PresentationHost :hosts="paymentHost" />
+      <PaymentForm
+        v-if="showPaymentSection"
+        ref="paymentForm"
+        :key="cardName"
+        :project="isProjectCard"
+        :projectCard="card"
+        :cost="cost"
+        :order="order"
+        :ledger="ledger"
+        :projectStock="isProjectCard ? playerView.thisPlayer : undefined"
+        :showsave="showsave"
+        :buttonLabel="playerinput.buttonLabel"
+        :itemName="cardName"
+        @change="(p) => payment = p"
+        @save="doSave" />
     </div>
   </div>
-  <InputPortal :target="paymentHost.target.value">
-    <PaymentForm
-      v-if="showPaymentSection"
-      ref="paymentForm"
-      :key="cardName"
-      :project="isProjectCard"
-      :projectCard="card"
-      :cost="cost"
-      :order="order"
-      :ledger="ledger"
-      :projectStock="isProjectCard ? playerView.thisPlayer : undefined"
-      :showsave="showsave"
-      :buttonLabel="playerinput.buttonLabel"
-      :itemName="cardName"
-      @change="(p) => payment = p"
-      @save="doSave" />
-  </InputPortal>
 </template>
 
 <script lang="ts">
@@ -70,20 +66,16 @@ import {SelectProjectCardToPlayResponse} from '@/common/inputs/InputResponse';
 import WarningsComponent from '@/client/components/WarningsComponent.vue';
 import PaymentForm from '@/client/components/PaymentForm.vue';
 import {Ledger} from '@/client/components/PaymentLedger';
-import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
-import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
-import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
-import {ProjectCardBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import {Payment} from '@/common/inputs/Payment';
-import {useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-import type {MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
+import {useSaveSession, withSaveAttempt} from '@/client/components/saveAttempt';
+import type {MaybePromise, SaveAttempt, SaveOutcome} from '@/client/components/saveAttempt';
 import {getPreferences} from '@/client/utils/PreferencesManager';
 
 export default defineComponent({
   name: 'SelectProjectCardToPlay',
   inheritAttrs: false,
   setup() {
-    return {projectPresentation: useInputPresentation('projectCard'), paymentHost: createInputHosts(), saveSession: useSaveSession()};
+    return {saveSession: useSaveSession()};
   },
   mixins: [PaymentWidgetMixin],
   props: {
@@ -107,19 +99,6 @@ export default defineComponent({
     },
   },
   computed: {
-    presentationBinding(): ProjectCardBinding {
-      return {
-        playerView: this.playerView, playerinput: this.playerinput, showtitle: this.showtitle,
-        cards: this.cards, card: this.card, cardName: this.cardName, paymentHost: this.paymentHost,
-        select: (name) => {
-          this.cardName = name;
-        },
-        clearSelection: () => {
-          this.cardName = undefined;
-          this.card = undefined;
-        },
-      };
-    },
     order(): ReadonlyArray<SpendableResource> {
       return ([
         'steel',
@@ -197,8 +176,6 @@ export default defineComponent({
     };
   },
   components: {
-    PresentationHost,
-    InputPortal,
     Card,
     PaymentForm,
     WarningsComponent,

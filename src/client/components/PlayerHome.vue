@@ -1,10 +1,5 @@
 <template>
-  <div id="player-home" :class="{'with-turmoil': game.turmoil, 'player-home--experimental': experimentalLayout, 'player-home--placing': hasSpaceInput(playerView.waitingFor)}"
-    :data-active-panel="layoutPanel" :style="{'--player-layout-board-scale': layoutBoardScale}">
-    <div v-if="experimentalLayout" class="player-layout-toolbar">
-      <div><strong>{{ thisPlayer.name }}</strong> · {{ thisPlayer.megacredits }} M€ <small v-i18n>Experimental layout</small></div>
-      <button type="button" class="btn" data-test="classic-layout" @click="useClassicLayout" v-i18n>Classic layout</button>
-    </div>
+  <div id="player-home" :class="{'with-turmoil': game.turmoil}">
     <TopBar :playerView="playerView" />
     <div v-if="game.phase === 'end'">
       <div class="player-home-block">
@@ -32,7 +27,7 @@
       :otherDeckSizes="game.otherDeckSizes" />
 
     <div v-if="thisPlayer.tableau.length > 0" data-player-panels>
-      <div class="player-home-block player-layout-board" data-layout-panel="board">
+      <div class="player-home-block">
         <GameBoardView
           ref="gameBoardView"
           :game="game"
@@ -43,23 +38,21 @@
       </div>
 
       <a class="hotkey-target"></a>
-      <PlayersOverview class="player-home-block player-home-block--players nofloat" data-layout-panel="players" :playerView="playerView" id="shortkey-playersoverview" />
+      <PlayersOverview class="player-home-block player-home-block--players nofloat" :playerView="playerView" id="shortkey-playersoverview" />
 
       <a class="hotkey-target"></a>
-      <div class="player-home-block nofloat player-layout-log" data-layout-panel="log" v-if="!isInitialDraftingPhase">
+      <div class="player-home-block nofloat" v-if="!isInitialDraftingPhase">
         <LogPanel :viewModel="playerView" :step="game.step" @spaceClicked="onSpaceClicked" />
       </div>
 
       <a class="hotkey-target"></a>
-      <div class="player-home-block player-home-block--actions nofloat" data-layout-panel="actions">
+      <div class="player-home-block player-home-block--actions nofloat">
         <a name="actions" class="player-home-anchor"></a>
         <DynamicTitle title="Actions" :color="thisPlayer.color" />
-        <InputHost v-if="game.phase !== 'end'">
-          <WaitingFor :playerView="playerView" :waitingfor="playerView.waitingFor" :requestId="playerView.requestId" />
-        </InputHost>
+        <WaitingFor v-if="game.phase !== 'end'" :playerView="playerView" :waitingfor="playerView.waitingFor" :requestId="playerView.requestId" />
       </div>
 
-      <div class="player-home-block player-home-block--hand" data-layout-panel="cards" v-if="playerView.draftedCards.length > 0">
+      <div class="player-home-block player-home-block--hand" v-if="playerView.draftedCards.length > 0">
         <DynamicTitle title="Drafted cards" :color="thisPlayer.color" />
         <div v-for="card in playerView.draftedCards" :key="card.name" class="cardbox">
           <Card :card="card" />
@@ -67,7 +60,7 @@
       </div>
 
       <a name="cards" class="player-home-anchor"></a>
-      <div class="player-home-block player-home-block--hand" data-layout-panel="cards" v-if="cardsInHandCount > 0" id="shortkey-hand">
+      <div class="player-home-block player-home-block--hand" v-if="cardsInHandCount > 0" id="shortkey-hand">
         <div class="hiding-card-button-row">
           <DynamicTitle title="Cards In Hand" :color="thisPlayer.color" />
           <div :class="getHideButtonClass('HAND')" @click.prevent="toggle('HAND')">
@@ -83,7 +76,7 @@
             .concat(playerView.cardsInHand)" v-model:sortOrder="handSortOrder" />
       </div>
 
-      <div class="player-home-block player-home-block--cards" data-layout-panel="cards">
+      <div class="player-home-block player-home-block--cards">
         <div class="hiding-card-button-row">
           <DynamicTitle title="Played Cards" :color="thisPlayer.color" />
           <div class="played-cards-filters">
@@ -118,7 +111,7 @@
 
       </div>
 
-      <div v-if="thisPlayer.selfReplicatingRobotsCards.length > 0" class="player-home-block" data-layout-panel="cards">
+      <div v-if="thisPlayer.selfReplicatingRobotsCards.length > 0" class="player-home-block">
         <DynamicTitle title="Self-replicating Robots cards" :color="thisPlayer.color" />
         <div>
           <div v-for="card in thisPlayer.selfReplicatingRobotsCards" :key="card.name" class="cardbox">
@@ -128,7 +121,7 @@
       </div>
     </div>
 
-    <div v-if="thisPlayer.underworldData.tokens.length > 0" data-layout-panel="cards">
+    <div v-if="thisPlayer.underworldData.tokens.length > 0">
       <DynamicTitle title="Claimed Underground Resource Tokens" :color="thisPlayer.color" />
       <UndergroundTokens :underworldData="thisPlayer.underworldData" />
     </div>
@@ -137,7 +130,7 @@
       <PlayerSetupView :playerView="playerView" :tileView="tileView" @toggleTileView="cycleTileView()" />
     </template>
 
-    <div v-if="game.colonies.length > 0" class="player-home-block" data-layout-panel="board" ref="colonies" id="shortkey-colonies">
+    <div v-if="game.colonies.length > 0" class="player-home-block" ref="colonies" id="shortkey-colonies">
       <a name="colonies" class="player-home-anchor hotkey-target"></a>
       <DynamicTitle title="Colonies" :color="thisPlayer.color" />
       <div class="colonies-fleets-cont">
@@ -156,9 +149,7 @@
       <a :href="'/spectator?id=' +game.spectatorId" target="_blank" rel="noopener noreferrer" v-i18n>Spectator link</a>
     </div>
     <PurgeWarning :expectedPurgeTimeMs="game.expectedPurgeTimeMs" />
-    <ExperimentalPlayerNavigation v-if="experimentalLayout && thisPlayer.tableau.length > 0"
-      :activePanel="layoutPanel" :cardCount="cardsInHandCount" @navigate="navigateLayout" />
-    <HotkeyHelpDialog :open="keyboardShortcutOpened" :expansions="hotkeyExpansions" @close="keyboardShortcutOpened = false" />
+    <HotkeyHelpDialog :open="keyboardShortcutOpened" @close="keyboardShortcutOpened = false" />
   </div>
 </template>
 
@@ -168,7 +159,6 @@ import {defineComponent} from 'vue';
 import Card from '@/client/components/card/Card.vue';
 import PlayersOverview from '@/client/components/overview/PlayersOverview.vue';
 import WaitingFor from '@/client/components/WaitingFor.vue';
-import InputHost from '@/client/wrybit/shell/InputHost.vue';
 import Sidebar from '@/client/components/Sidebar.vue';
 import Colony from '@/client/components/colonies/Colony.vue';
 import LogPanel from '@/client/components/logpanel/LogPanel.vue';
@@ -183,7 +173,6 @@ import StackedCards from '@/client/components/StackedCards.vue';
 import PurgeWarning from '@/client/components/common/PurgeWarning.vue';
 import UndergroundTokens from '@/client/components/underworld/UndergroundTokens.vue';
 import HotkeyHelpDialog from '@/client/components/hotkeys/HotkeyHelpDialog.vue';
-import {gameExpansions} from '@/client/hotkeys/hotkeyActions';
 import {getPreferences, Preferences, PreferencesManager} from '@/client/utils/PreferencesManager';
 import {GameModel} from '@/common/models/GameModel';
 import {PlayerViewModel, PublicPlayerModel} from '@/common/models/PlayerModel';
@@ -192,11 +181,8 @@ import {sortActiveCards} from '@/client/utils/ActiveCardsSortingOrder';
 import {Phase} from '@/common/Phase';
 import {HomeMixin} from '@/client/mixins/HomeMixin';
 import {setDocumentTitle} from '@/client/utils/documentTitle';
-import ExperimentalPlayerNavigation, {PlayerLayoutPanel} from '@/client/components/ExperimentalPlayerNavigation.vue';
-import {PlayerInputModel} from '@/common/models/PlayerInputModel';
-import {KeyboardNavigation} from '@/client/components/KeyboardNavigation';
 import {SpaceId} from '@/common/Types';
-import {enforceClassicViewport, releaseDeviceViewport, requestDeviceViewport} from '@/client/utils/viewport';
+import {enforceClassicViewport} from '@/client/utils/viewport';
 
 type PlayerHomeModel = {
   showHand: boolean;
@@ -205,8 +191,6 @@ type PlayerHomeModel = {
   showEventCards: boolean;
   /** Current sort order of the hand, or undefined before the player picks one and after they reorder by hand. */
   handSortOrder: SortOrder | undefined;
-  layoutPanel: PlayerLayoutPanel;
-  layoutWidth: number;
   magnifiedCard: HTMLElement | undefined;
   scrollTimer: number | undefined;
 }
@@ -220,13 +204,6 @@ const typeToDataModel: Record<ToggleableCardType, {key: 'showHand' | 'showActive
   EVENT: {key: 'showEventCards', preference: 'hide_event_cards'},
 } as const;
 
-const EXPERIMENTAL_LAYOUT_VIEWPORT_OWNER = 'classic-experimental-layout';
-
-function hasSpaceInput(input: PlayerInputModel | undefined): boolean {
-  return input !== undefined && (input.type === 'space' ||
-    ((input.type === 'and' || input.type === 'or') && input.options.some(hasSpaceInput)));
-}
-
 export default defineComponent({
   name: 'PlayerHome',
   mixins: [HomeMixin],
@@ -238,22 +215,11 @@ export default defineComponent({
       showAutomatedCards: !preferences.hide_automated_cards,
       showEventCards: !preferences.hide_event_cards,
       handSortOrder: undefined,
-      layoutPanel: this.playerView.waitingFor === undefined || hasSpaceInput(this.playerView.waitingFor) ? 'board' : 'actions',
-      layoutWidth: window.innerWidth,
       magnifiedCard: undefined,
       scrollTimer: undefined,
     };
   },
   watch: {
-    experimentalLayout: {
-      handler: 'updateLayoutViewport',
-      immediate: true,
-    },
-    'playerView.waitingFor'(input: PlayerInputModel | undefined, previous: PlayerInputModel | undefined) {
-      if (this.experimentalLayout && input !== undefined && !input.optional && input.type !== previous?.type) {
-        this.navigateLayout(hasSpaceInput(input) ? 'board' : 'actions');
-      }
-    },
     showHand: function hide_hand() {
       PreferencesManager.INSTANCE.set('hide_hand', !this.showHand);
     },
@@ -274,20 +240,11 @@ export default defineComponent({
     },
   },
   computed: {
-    experimentalLayout(): boolean {
-      return getPreferences().experimental_layout;
-    },
-    layoutBoardScale(): number {
-      return Math.min(1, Math.max(0.3, (this.layoutWidth - 48) / 670));
-    },
     thisPlayer(): PublicPlayerModel {
       return this.playerView.thisPlayer;
     },
     game(): GameModel {
       return this.playerView.game;
-    },
-    hotkeyExpansions(): Array<string> {
-      return gameExpansions(this.game.gameOptions.expansions);
     },
     playedCards() {
       return getPlayedCardGroups(this.thisPlayer.tableau);
@@ -312,7 +269,6 @@ export default defineComponent({
     Card,
     PlayersOverview,
     WaitingFor,
-    InputHost,
     Sidebar,
     Colony,
     LogPanel,
@@ -325,28 +281,21 @@ export default defineComponent({
     PurgeWarning,
     UndergroundTokens,
     HotkeyHelpDialog,
-    ExperimentalPlayerNavigation,
   },
   mounted() {
     setDocumentTitle(this.game.name);
-    window.addEventListener('resize', this.updateLayoutWidth);
+    enforceClassicViewport();
     if (!window.matchMedia?.('(hover: none)').matches) {
       this.$el.addEventListener('transitionrun', this.onCardTransition);
       window.addEventListener('scroll', this.onPageScroll, {passive: true});
     }
-    if (this.experimentalLayout && hasSpaceInput(this.playerView.waitingFor)) {
-      this.navigateLayout('board');
-    }
   },
   beforeUnmount() {
-    window.removeEventListener('resize', this.updateLayoutWidth);
     this.$el.removeEventListener('transitionrun', this.onCardTransition);
     window.removeEventListener('scroll', this.onPageScroll);
     window.clearTimeout(this.scrollTimer);
-    this.updateLayoutViewport(false);
   },
   methods: {
-    hasSpaceInput,
     // A wheel tick can put a different card under the pointer before scroll fires.
     onCardTransition(event: TransitionEvent) {
       const card = event.target;
@@ -361,9 +310,6 @@ export default defineComponent({
       }
     },
     onPageScroll() {
-      if (this.experimentalLayout) {
-        return;
-      }
       if (this.scrollTimer === undefined) {
         if (getPreferences().magnify_cards) {
           this.magnifiedCard?.setAttribute('data-scroll-origin', '');
@@ -379,50 +325,8 @@ export default defineComponent({
         this.scrollTimer = undefined;
       }, 220);
     },
-    navigateLayout(panel: PlayerLayoutPanel) {
-      this.layoutPanel = panel;
-      if (this.layoutWidth < 1400) {
-        this.$nextTick(() => this.$el.querySelector(`[data-layout-panel="${panel}"]`)?.scrollIntoView({block: 'start'}));
-      }
-    },
-    navigatePage(event: KeyboardEvent) {
-      const panels: Partial<Record<string, PlayerLayoutPanel>> = {
-        [KeyboardNavigation.GAMEBOARD]: 'board',
-        [KeyboardNavigation.PLAYERSOVERVIEW]: 'players',
-        [KeyboardNavigation.HAND]: 'cards',
-        [KeyboardNavigation.COLONIES]: 'board',
-      };
-      const panel = panels[event.code];
-      if (this.experimentalLayout && panel !== undefined && !event.shiftKey && !event.ctrlKey && !event.metaKey && !event.altKey &&
-        event.target instanceof HTMLElement && event.target.tagName !== 'INPUT') {
-        this.layoutPanel = panel;
-        this.$nextTick(() => HomeMixin.methods?.navigatePage.call(this, event));
-      } else {
-        HomeMixin.methods?.navigatePage.call(this, event);
-      }
-    },
     onSpaceClicked(spaceId: SpaceId) {
-      if (this.experimentalLayout) {
-        this.layoutPanel = 'board';
-      }
       this.$nextTick(() => HomeMixin.methods?.onSpaceClicked.call(this, spaceId));
-    },
-    updateLayoutWidth() {
-      this.layoutWidth = window.innerWidth;
-    },
-    updateLayoutViewport(enabled: boolean) {
-      if (enabled) {
-        requestDeviceViewport(EXPERIMENTAL_LAYOUT_VIEWPORT_OWNER);
-      } else {
-        releaseDeviceViewport(EXPERIMENTAL_LAYOUT_VIEWPORT_OWNER);
-        // A classic page always lays out for the classic canvas, even if a Wrybit or
-        // experimental surface left the tag at the device width.
-        enforceClassicViewport();
-      }
-      this.updateLayoutWidth();
-    },
-    useClassicLayout() {
-      PreferencesManager.INSTANCE.set('experimental_layout', false);
     },
     isPlayerActing(playerView: PlayerViewModel) : boolean {
       return playerView.game.mode === 'multiplayer' && playerView.waitingFor !== undefined;

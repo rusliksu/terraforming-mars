@@ -1,6 +1,5 @@
 <template>
-  <component v-if="spacePresentation !== undefined" :is="spacePresentation" :binding="presentationBinding" v-bind="$attrs" />
-  <div v-else class="select_space_cont" v-bind="$attrs">
+  <div class="select_space_cont" v-bind="$attrs">
     <div v-if="showtitle" class="wf-select-space">
       {{ $t(playerinput.title) }}
       <GoToMap :playerinput="playerinput" />
@@ -20,11 +19,9 @@
 </template>
 
 <script lang="ts">
-import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
+import type {SaveAttempt} from '@/client/components/saveAttempt';
 
-import {defineComponent, inject} from 'vue';
-import {SpaceBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
-import {INPUT_HOSTS} from '@/client/wrybit/shell/inputHosts';
+import {defineComponent} from 'vue';
 import {SelectSpaceModel} from '@/common/models/PlayerInputModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
 import {getPreferences, PreferencesManager} from '@/client/utils/PreferencesManager';
@@ -32,7 +29,6 @@ import {SelectSpaceResponse} from '@/common/inputs/InputResponse';
 import ConfirmDialog from '@/client/components/common/ConfirmDialog.vue';
 import GoToMap from '@/client/components/waitingFor/GoToMap.vue';
 import {SpaceId} from '@/common/Types';
-
 
 type Refs = {
   confirmation: InstanceType<typeof ConfirmDialog>;
@@ -43,19 +39,13 @@ type DataModel = {
   selectedTile: HTMLElement | undefined,
   selectedSpaceId: SpaceId | undefined;
   boundTiles: Array<{tile: HTMLElement, handler: () => void}>;
-  submitted: boolean;
   spaceId: SpaceId | undefined;
   warning: string | undefined;
-  confirmationPending: boolean;
-  confirmationAutomatic: boolean;
 };
 
 export default defineComponent({
   name: 'SelectSpace',
   inheritAttrs: false,
-  setup() {
-    return {inputHost: inject(INPUT_HOSTS, undefined)?.target, spacePresentation: useInputPresentation('space')};
-  },
   props: {
     playerView: {
       type: Object as () => PlayerViewModel,
@@ -84,11 +74,8 @@ export default defineComponent({
       selectedTile: undefined,
       selectedSpaceId: undefined,
       boundTiles: [],
-      submitted: false,
       spaceId: undefined,
       warning: undefined,
-      confirmationPending: false,
-      confirmationAutomatic: false,
     };
   },
   components: {
@@ -96,37 +83,8 @@ export default defineComponent({
     GoToMap,
   },
   computed: {
-    presentationBinding(): SpaceBinding {
-      const anchor = this.selectedTile;
-      const current = () => this.confirmationPending && anchor === this.selectedTile && !this.submitted;
-      return {playerView: this.playerView, playerinput: this.playerinput, showsave: this.showsave, showtitle: this.showtitle,
-        anchor: this.confirmationPending && !this.submitted ? anchor : undefined, automatic: this.confirmationAutomatic, warning: this.warning,
-        accept: () => {
-          if (current()) {
-            this.confirmPlacement();
-          }
-        }, dismiss: () => {
-          if (current()) {
-            this.cancelPlacement();
-          }
-        },
-        hide: (hide) => this.hideDialog(hide), save: () => this.saveData()};
-    },
     typedRefs(): Refs {
       return this.$refs as unknown as Refs;
-    },
-  },
-  watch: {
-    spacePresentation(presentation) {
-      if (presentation !== undefined) {
-        this.typedRefs.confirmation.close();
-      } else if (this.confirmationPending) {
-        this.typedRefs.confirmation.show();
-      }
-      this.$nextTick(() => this.bindBoard());
-    },
-    inputHost() {
-      this.$nextTick(() => this.bindBoard());
     },
   },
   methods: {
@@ -142,15 +100,8 @@ export default defineComponent({
     bindBoard() {
       this.clearBoardHandlers();
       const tiles = this.getSelectableSpaces();
-      this.selectedTile = tiles.find((tile) => tile.getAttribute('data_space_id') === this.selectedSpaceId);
-      if (this.submitted) {
-        this.selectedTile?.classList.add('board-space--selected');
-        return;
-      }
       this.disableAnimation();
-      if (this.selectedTile === undefined) {
-        this.animateSpaces(tiles);
-      }
+      this.animateSpaces(tiles);
       for (const tile of tiles) {
         const spaceId = tile.getAttribute('data_space_id') as SpaceId | null;
         if (spaceId === null || !this.spaces.has(spaceId)) {
@@ -177,8 +128,6 @@ export default defineComponent({
       });
     },
     cancelPlacement() {
-      this.confirmationPending = false;
-      this.confirmationAutomatic = false;
       if (this.selectedTile === undefined) {
         throw new Error('unexpected, no tile selected!');
       }
@@ -188,8 +137,6 @@ export default defineComponent({
       this.animateSpaces(this.getSelectableSpaces());
     },
     confirmPlacement() {
-      this.confirmationPending = false;
-      this.confirmationAutomatic = false;
       this.clearBoardHandlers();
 
       if (this.selectedTile === undefined) {
@@ -200,7 +147,6 @@ export default defineComponent({
         throw new Error('unexpected, space has no id');
       }
       this.spaceId = spaceId;
-      this.submitted = true;
       this.selectedTile.classList.add('board-space--selected');
       this.saveData();
     },
@@ -235,15 +181,10 @@ export default defineComponent({
       this.disableAnimation();
       this.animateSpace(tile, true);
       tile.classList.remove('board-space--available');
-      const hideTileConfirmation = getPreferences().hide_tile_confirmation;
-      this.confirmationAutomatic = hideTileConfirmation && this.spacePresentation !== undefined;
-      if (hideTileConfirmation && !this.confirmationAutomatic) {
+      if (getPreferences().hide_tile_confirmation) {
         this.confirmPlacement();
       } else {
-        this.confirmationPending = true;
-        if (this.spacePresentation === undefined) {
-          this.typedRefs.confirmation.show();
-        }
+        this.typedRefs.confirmation.show();
       }
     },
     saveData(_attempt?: SaveAttempt, respond?: (response: SelectSpaceResponse) => void) {

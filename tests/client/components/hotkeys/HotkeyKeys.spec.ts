@@ -12,8 +12,8 @@ describe('HotkeyKeys', () => {
   });
 
   it('writes letters as text', () => {
-    const wrapper = mount(HotkeyKeys, {...globalConfig, props: {action: 'tab-projects'}});
-    expect(wrapper.find('kbd').text()).to.equal('E');
+    const wrapper = mount(HotkeyKeys, {...globalConfig, props: {action: 'rate-ai'}});
+    expect(wrapper.find('kbd').text()).to.equal('I');
   });
 
   it('renders nothing for an action without keys', () => {

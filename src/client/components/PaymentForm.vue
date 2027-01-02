@@ -1,7 +1,6 @@
 <template>
-  <CardImpactPanel v-if="!paymentPresentation && (project || projectCard)" :card="projectCard" :balances="project ? balances : undefined" :descriptions="descriptions" />
-  <component v-if="paymentPresentation !== undefined" :is="paymentPresentation" :binding="presentationBinding" />
-  <section v-else :class="{'project-payment': project}">
+  <CardImpactPanel v-if="project || projectCard" :card="projectCard" :balances="project ? balances : undefined" :descriptions="descriptions" />
+  <section :class="{'project-payment': project}">
     <table class="payments-table" data-payment-balances>
       <thead v-if="project && availableUnits.length">
         <tr>
@@ -74,7 +73,9 @@
 </template>
 
 <script lang="ts">
-import {defineComponent, inject, PropType, markRaw, watch} from 'vue';
+import {defineComponent, inject, PropType, watch} from 'vue';
+import ActionStepChips from './ActionStepChips.vue';
+import {INPUT_TURN_STEP} from './actionStep';
 import {Payment} from '@/common/inputs/Payment';
 import {SpendableResource} from '@/common/inputs/Spendable';
 import {getPreferences} from '@/client/utils/PreferencesManager';
@@ -89,10 +90,8 @@ import {computeDefaultPayment} from '@/client/components/PaymentDefaults';
 import {sum} from '@/common/utils/utils';
 import {Message} from '@/common/logs/Message';
 import {LogMessageDataType} from '@/common/logs/LogMessageDataType';
-import {INPUT_TURN_STEP, PaymentFormBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
-import ActionStepChips from '@/client/wrybit/inputs/ActionStepChips.vue';
-import {useSaveSession, withSaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-import type {MaybePromise, SaveAttempt, SaveOutcome} from '@/client/wrybit/inputs/saveAttempt';
+import {useSaveSession, withSaveAttempt} from '@/client/components/saveAttempt';
+import type {MaybePromise, SaveAttempt, SaveOutcome} from '@/client/components/saveAttempt';
 
 const DESCRIPTIONS: Record<SpendableResource, string> = {
   steel: 'Steel',
@@ -127,30 +126,18 @@ const IN_SENTENCE_DESCRIPTIONS: Record<SpendableResource, string> = {
 type DataModel = {
   payment: Payment;
   warning: string | Message | undefined;
-  pendingOverpayment: PendingOverpayment | undefined;
-};
-
-type PendingOverpayment = {
-  attempt: SaveAttempt;
-  signature: string;
-  display: NonNullable<PaymentFormBinding['confirmation']>;
-  respond: ((payment: Payment) => void) | undefined;
-  resolve(outcome: SaveOutcome): void;
-  cleanup(): void;
 };
 
 export default defineComponent({
   name: 'PaymentForm',
   setup() {
     const saveSession = useSaveSession();
-    const paymentPresentation = useInputPresentation('paymentForm');
-    watch(paymentPresentation, () => saveSession.cancel(), {flush: 'sync'});
     watch(() => getPreferences().show_alerts, () => saveSession.cancel(), {flush: 'sync'});
-    return {paymentPresentation, saveSession, turnStep: inject(INPUT_TURN_STEP, undefined)};
+    return {saveSession, turnStep: inject(INPUT_TURN_STEP, undefined)};
   },
   components: {
-    CardImpactPanel,
     ActionStepChips,
+    CardImpactPanel,
     AppButton,
     PaymentUnitComponent,
     PaymentRemainder,
@@ -188,7 +175,6 @@ export default defineComponent({
     return {
       payment: computeDefaultPayment(this.cost, this.order, this.ledger, /* reserveMegacredits=*/ false),
       warning: undefined,
-      pendingOverpayment: undefined,
     };
   },
   computed: {
@@ -200,33 +186,6 @@ export default defineComponent({
     },
     balances() {
       return paymentBalances(this.availableUnits, this.ledger, this.payment, this.projectCard, this.projectStock);
-    },
-    presentationBinding(): PaymentFormBinding {
-      const pending = this.pendingOverpayment;
-      return {
-        confirmation: pending?.display,
-        acceptOverpayment: () => {
-          if (pending !== undefined) {
-            this.acceptOverpayment(pending);
-          }
-        },
-        dismissOverpayment: () => {
-          if (pending !== undefined) {
-            this.dismissOverpayment(pending);
-          }
-        },
-        project: this.project, projectCard: this.projectCard, cost: this.cost, order: this.order,
-        ledger: this.ledger, payment: this.payment, balances: this.balances,
-        descriptions: this.descriptions, warning: this.warning, showsave: this.showsave, buttonLabel: this.buttonLabel,
-        total: this.total, totalClass: this.totalSpentClass(), totalTitle: this.totalSpentTitle(),
-        target: (unit) => this.maxTarget(unit),
-        plusLimit: (unit) => unit === 'megacredits' ? this.getMegaCreditsMax() : this.ledger[unit].available,
-        setValue: (unit, value) => {
-          this.payment[unit] = value;
-        },
-        plus: (unit) => this.addValue(unit), minus: (unit) => this.reduceValue(unit), max: (unit) => this.maxValue(unit),
-        save: () => this.handleSave(),
-      };
     },
     descriptions(): Record<SpendableResource, string> {
       return DESCRIPTIONS;
@@ -242,9 +201,6 @@ export default defineComponent({
       handler() {
         if (this.project) {
           this.warning = undefined;
-        }
-        if (this.pendingOverpayment !== undefined) {
-          this.saveSession.cancel();
         }
       },
     },
@@ -319,7 +275,7 @@ export default defineComponent({
     handleSave(attempt?: SaveAttempt, respond?: (payment: Payment) => void): MaybePromise<SaveOutcome> {
       return withSaveAttempt(this.saveSession, attempt, (current) => this.validateAndSave(current, respond));
     },
-    validateAndSave(current: SaveAttempt, respond?: (payment: Payment) => void, approvedSignature?: string): MaybePromise<SaveOutcome> {
+    validateAndSave(current: SaveAttempt, respond?: (payment: Payment) => void): MaybePromise<SaveOutcome> {
       if (!current.isCurrent()) {
         return 'cancelled';
       }
@@ -360,10 +316,7 @@ export default defineComponent({
             return 'invalid';
           }
         }
-        if (getPreferences().show_alerts && approvedSignature !== this.paymentContext) {
-          if (this.paymentPresentation !== undefined) {
-            return this.requestOverpayment(current, respond);
-          }
+        if (getPreferences().show_alerts) {
           if (!confirm('Warning: You are overpaying by ' + delta + ' M€')) {
             this.warning = 'Please adjust payment amount';
             return 'cancelled';
@@ -371,57 +324,6 @@ export default defineComponent({
         }
       }
       return publish();
-    },
-    requestOverpayment(attempt: SaveAttempt, respond?: (payment: Payment) => void): Promise<SaveOutcome> {
-      const signature = this.paymentContext;
-      const ledger: Ledger = {...this.ledger};
-      for (const unit of this.order) {
-        ledger[unit] = {...this.ledger[unit]};
-      }
-      return new Promise((resolve) => {
-        const abort = () => this.finishConfirmation('cancelled', pending);
-        const pending: PendingOverpayment = markRaw({attempt, signature, respond, resolve,
-          display: {cost: this.cost, payment: {...this.payment}, order: [...this.order], ledger, itemName: this.itemName},
-          cleanup: () => attempt.signal.removeEventListener('abort', abort)});
-        this.pendingOverpayment = pending;
-        attempt.signal.addEventListener('abort', abort, {once: true});
-      });
-    },
-    finishConfirmation(outcome: SaveOutcome, expected?: PendingOverpayment): void {
-      const pending = this.pendingOverpayment;
-      if (pending === undefined || (expected !== undefined && expected !== pending)) {
-        return;
-      }
-      this.pendingOverpayment = undefined;
-      pending.cleanup();
-      if (outcome !== 'saved' && pending.attempt.isCurrent()) {
-        this.saveSession.cancel();
-      }
-      pending.resolve(outcome);
-    },
-    acceptOverpayment(expected?: PendingOverpayment): void {
-      const pending = this.pendingOverpayment;
-      if (pending === undefined || (expected !== undefined && expected !== pending)) {
-        return;
-      }
-      if (!pending.attempt.isCurrent() || pending.signature !== this.paymentContext) {
-        this.finishConfirmation('cancelled', pending);
-        return;
-      }
-      // Validate again against the current ledger, skipping only this exact confirmed snapshot.
-      const result = this.validateAndSave(pending.attempt, pending.respond, pending.signature);
-      if (result instanceof Promise) {
-        result.then((outcome) => this.finishConfirmation(outcome, pending));
-      } else {
-        this.finishConfirmation(result, pending);
-      }
-    },
-    dismissOverpayment(expected?: PendingOverpayment): void {
-      if (this.pendingOverpayment === undefined || (expected !== undefined && expected !== this.pendingOverpayment)) {
-        return;
-      }
-      this.warning = 'Please adjust payment amount';
-      this.finishConfirmation('cancelled', expected);
     },
     totalSpentClass(): string {
       const total = this.totalSpent();

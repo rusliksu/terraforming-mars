@@ -1,6 +1,6 @@
 // Which shortcuts lie on a key of the drawn keyboard (shortcut dialog): colors the key by group and links key and
 // row on hover. Reads the current bindings, so the keyboard follows every change at once.
-import {FIXED_HOTKEYS, HOTKEY_ACTIONS, HotkeyGroup, isActionShown} from '@/client/hotkeys/hotkeyActions';
+import {FIXED_HOTKEYS, HOTKEY_ACTIONS, HotkeyGroup} from '@/client/hotkeys/hotkeyActions';
 import {codeLabel} from '@/client/hotkeys/hotkeyKeyLabels';
 import {KeyboardKey} from '@/client/hotkeys/hotkeyKeyboardLayouts';
 import {keysOf} from '@/client/hotkeys/hotkeyStore';
@@ -8,19 +8,15 @@ import {keysOf} from '@/client/hotkeys/hotkeyStore';
 export type KeyUse = {
   id: string;
   group: HotkeyGroup;
-  /** Color on the keyboard: the group, pass on and end generation their own (green, red) */
+  /** Key color */
   color: string;
   /** Short label on the key (English, translated by the keyboard) */
   short: string;
   usesMod: boolean;
 };
 
-/**
- * Every shortcut with its keys (without 'Mod'), including the fixed ones and those of extensions; expansions limit
- * the tabs to those of the game
- */
-export function allKeyUses(expansions?: ReadonlyArray<string>): Array<KeyUse & {keys: ReadonlyArray<string>}> {
-  const uses: Array<KeyUse & {keys: ReadonlyArray<string>}> = HOTKEY_ACTIONS.filter((action) => isActionShown(action, expansions)).map((action) => {
+export function allKeyUses(): Array<KeyUse & {keys: ReadonlyArray<string>}> {
+  const uses: Array<KeyUse & {keys: ReadonlyArray<string>}> = HOTKEY_ACTIONS.map((action) => {
     const keys: ReadonlyArray<string> = keysOf(action.id);
     return {
       id: action.id,
@@ -41,11 +37,11 @@ export function drawnCharacter(key: KeyboardKey): string | undefined {
 }
 
 // Single keys match the position, combinations the character, the help its "?" (Shift character of the key)
-export function keyUses(key: KeyboardKey, expansions?: ReadonlyArray<string>): Array<KeyUse> {
+export function keyUses(key: KeyboardKey): Array<KeyUse> {
   if (key.code === undefined) {
     return [];
   }
   const character = drawnCharacter(key);
-  return allKeyUses(expansions).filter((use) => use.keys.some((value) =>
+  return allKeyUses().filter((use) => use.keys.some((value) =>
     use.usesMod ? value === character : value === key.code || (value === '?' && key.shiftValue === '?')));
 }

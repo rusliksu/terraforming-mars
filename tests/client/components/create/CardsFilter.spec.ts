@@ -1,12 +1,12 @@
-import {mount, shallowMount} from '@vue/test-utils';
-import {globalConfig} from './creationTestConfig';
+import {mount} from '@vue/test-utils';
+import {globalConfig} from '../getLocalVue';
 import {expect} from 'chai';
 import CardsFilter from '@/client/components/create/CardsFilter.vue';
 import {CardName} from '@/common/cards/CardName';
 
 describe('CardsFilter', () => {
   it('deep watcher detects array mutation', async () => {
-    const wrapper = shallowMount(CardsFilter, {...globalConfig, props: {title: 'title', hint: 'hint'}, attachTo: document.body});
+    const wrapper = mount(CardsFilter, {...globalConfig, props: {title: 'title', hint: 'hint'}, attachTo: document.body});
     wrapper.vm.addCard(CardName.ACQUIRED_COMPANY);
     await wrapper.vm.$nextTick();
     await wrapper.vm.$nextTick();
@@ -20,7 +20,7 @@ describe('CardsFilter', () => {
   });
 
   it('emits', async () => {
-    const wrapper = shallowMount(CardsFilter, {...globalConfig, props: {title: 'title', hint: 'hint'}, attachTo: document.body});
+    const wrapper = mount(CardsFilter, {...globalConfig, props: {title: 'title', hint: 'hint'}, attachTo: document.body});
     wrapper.vm.addCard(CardName.ACQUIRED_COMPANY);
 
     await wrapper.vm.$nextTick();

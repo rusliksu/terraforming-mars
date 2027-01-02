@@ -30,7 +30,7 @@ describe('SpectatorHome', () => {
     expect(wrapper.get('a[href^="replay?"]').attributes('href')).eq('replay?id=s-spectator-id');
   });
 
-  it('opens the shared hotkey help dialog with the game expansions', async () => {
+  it('opens and closes the shared hotkey help dialog', async () => {
     const player = fakePublicPlayerModel();
     const gameOptions = fakeGameOptionsModel({expansions: {...fakeGameOptionsModel().expansions, colonies: true}});
     const wrapper = shallowMount(SpectatorHome, {
@@ -53,7 +53,6 @@ describe('SpectatorHome', () => {
       const dialog = wrapper.findComponent(HotkeyHelpDialog);
       expect(dialog.exists()).to.be.true;
       expect(dialog.props('open')).to.equal(false);
-      expect(dialog.props('expansions')).to.include('colonies');
       const vm = wrapper.vm as unknown as {keyboardShortcutOpened: boolean};
       vm.keyboardShortcutOpened = true;
       await wrapper.vm.$nextTick();

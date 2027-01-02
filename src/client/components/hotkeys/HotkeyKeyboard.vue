@@ -30,8 +30,6 @@ import {translateText} from '@/client/directives/i18n';
 const props = defineProps<{
   language: string;
   editing: boolean;
-  /** Expansions of the game: keys of other expansions' tabs stay blank (undefined: all) */
-  expansions?: ReadonlyArray<string>;
   /** Rows the player points at: their keys light up */
   highlighted: ReadonlySet<string>;
   /** Keys pressed right now (physical keyboard or click), by id */
@@ -51,7 +49,7 @@ const rows = computed(() => keyboardLayout(props.language, isMac()));
 const highlightedUsesMod = computed(() => {
   // Touch the reactive bindings so this updates while editing
   void hotkeyState.bindings;
-  return allKeyUses(props.expansions).some((use) => props.highlighted.has(use.id) && use.usesMod);
+  return allKeyUses().some((use) => props.highlighted.has(use.id) && use.usesMod);
 });
 
 // Windows keyboards in German say "Strg" instead of "Ctrl" – the same word as in the key caps of the list
@@ -71,7 +69,7 @@ function shiftLabel(key: KeyboardKey): string | undefined {
 // Shortcuts that name and color a key: the key alone before ⌘ / Ctrl combinations (Z is "sell", ⌘Z only undo), the
 // help on ß / ? only where nothing else lies
 function mainUses(key: KeyboardKey): Array<KeyUse> {
-  const uses = keyUses(key, props.expansions);
+  const uses = keyUses(key);
   const plain = uses.filter((use) => !use.usesMod && use.id !== 'help');
   const own = uses.filter((use) => use.id !== 'help');
   return plain.length > 0 ? plain : own.length > 0 ? own : uses;
@@ -88,7 +86,7 @@ function useLabel(key: KeyboardKey): string {
 
 function keyClass(key: KeyboardKey): Array<string | Record<string, boolean>> {
   void hotkeyState.bindings;
-  const uses = keyUses(key, props.expansions);
+  const uses = keyUses(key);
   const group = mainUses(key)[0]?.color;
   const lit = uses.some((use) => props.highlighted.has(use.id)) || (key.mod === true && highlightedUsesMod.value);
   return ['hotkey-keyboard__key', group !== undefined ? 'hotkey-keyboard__key--' + group : '', {

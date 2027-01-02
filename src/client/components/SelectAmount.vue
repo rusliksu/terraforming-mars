@@ -1,6 +1,5 @@
 <template>
-  <component v-if="amountPresentation !== undefined" :is="amountPresentation" :binding="presentationBinding" />
-  <div v-else>
+  <div>
     <div v-if="showtitle === true">{{ $t(playerinput.title) }}</div>
     <div class="flex">
       <input type="number" class="nes-input" value="playerinput.min" :min="playerinput.min" :max="playerinput.max" v-model="amount">
@@ -13,10 +12,9 @@
 </template>
 
 <script lang="ts">
-import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
+import type {SaveAttempt} from '@/client/components/saveAttempt';
 
 import {defineComponent} from 'vue';
-import {AmountBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import AppButton from '@/client/components/common/AppButton.vue';
 import {SelectAmountModel} from '@/common/models/PlayerInputModel';
 import {PlayerViewModel} from '@/common/models/PlayerModel';
@@ -29,9 +27,6 @@ interface DataModel {
 
 export default defineComponent({
   name: 'SelectAmount',
-  setup() {
-    return {amountPresentation: useInputPresentation('amount')};
-  },
   components: {
     AppButton,
   },
@@ -59,14 +54,6 @@ export default defineComponent({
     return {
       amount: this.playerinput.maxByDefault ? String(this.playerinput.max) : String(this.playerinput.min),
     };
-  },
-  computed: {
-    presentationBinding(): AmountBinding {
-      return {playerView: this.playerView, playerinput: this.playerinput, showsave: this.showsave, showtitle: this.showtitle,
-        amount: parseInt(this.amount), select: (value) => {
-          this.amount = String(value);
-        }, save: () => this.saveData()};
-    },
   },
   methods: {
     saveData(_attempt?: SaveAttempt, respond?: (response: SelectAmountResponse) => void) {

@@ -1,6 +1,5 @@
 <template>
-  <component v-if="cardPresentation !== undefined" :is="cardPresentation" :binding="presentationBinding" />
-  <div v-else data-hotkey-group class="wf-component wf-component--select-card select-card-tools">
+  <div data-hotkey-group class="wf-component wf-component--select-card select-card-tools">
     <template v-if="showtitle === true">
       <div v-if="introSourceCard !== undefined" class="nofloat select-card-intro">
         <div class="select-card-intro-card">
@@ -41,7 +40,7 @@
 </template>
 
 <script lang="ts">
-import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
+import type {SaveAttempt} from '@/client/components/saveAttempt';
 
 import {defineComponent} from 'vue';
 import AppButton from '@/client/components/common/AppButton.vue';
@@ -59,11 +58,9 @@ import {SelectCardModel} from '@/common/models/PlayerInputModel';
 import {sortActiveCards} from '@/client/utils/ActiveCardsSortingOrder';
 import {SelectCardResponse} from '@/common/inputs/InputResponse';
 import {Warning} from '@/common/cards/Warning';
-import {CardSelectionBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import {partition} from '@/common/utils/utils';
-import {cardDescriptionText, inputSourceCard, isGenericTitle} from '@/client/wrybit/inputs/inputSourceCard';
-import {fullTabTitle} from '@/client/wrybit/inputs/orOptionsShortLabels';
-import {currentDraftPicks, isDraftInput, keepDraftCardOrder, rememberDraftSelection, restoreDraftSelection} from '@/client/wrybit/inputs/draftCards';
+import {cardDescriptionText, inputSourceCard, isGenericTitle} from '@/client/components/inputSourceCard';
+import {currentDraftPicks, isDraftInput, keepDraftCardOrder, rememberDraftSelection, restoreDraftSelection} from '@/client/components/draftCards';
 
 type Owner = {
   name: string;
@@ -82,9 +79,6 @@ type WidgetDataModel = {
 export default defineComponent({
   name: 'SelectCard',
   emits: ['cardschanged'],
-  setup() {
-    return {cardPresentation: useInputPresentation('card')};
-  },
   props: {
     playerView: {
       type: Object as () => PlayerViewModel,
@@ -280,7 +274,8 @@ export default defineComponent({
       return this.introSourceCard === undefined ? undefined : cardDescriptionText(this.introSourceCard);
     },
     introTitle(): string | Message {
-      return fullTabTitle(this.playerinput.title);
+      const title = this.playerinput.title;
+      return typeof title === 'string' ? title : {...title};
     },
     isGenericIntroTitle(): boolean {
       return isGenericTitle(this.introTitle);
@@ -326,21 +321,6 @@ export default defineComponent({
         return new Set();
       }
       return currentDraftPicks(this.playerView, this.playerinput);
-    },
-    presentationBinding(): CardSelectionBinding {
-      const orderedCards = this.orderedCards;
-      this.hasCardWarning();
-      return {
-        playerView: this.playerView, playerinput: this.playerinput, showtitle: this.showtitle, showsave: this.showsave,
-        orderedCards, selected: this.cards, count: this.cardsSelected(),
-        showSkip: this.showSkip, showSelectAll: this.showSelectAll, allSelected: this.allSelected,
-        buttonLabel: this.buttonLabel(), warning: this.warning, warnings: this.warnings,
-        owner: (card) => this.getOwner(card), robotCard: (card) => this.robotCard(card),
-        canSave: this.canSave(), selectionFull: this.selectionFull, select: (cards) => {
-          this.selection = cards;
-        },
-        toggleAll: () => this.toggleSelectAll(), save: () => this.saveData(), skip: () => this.skip(),
-      };
     },
     showSkip(): boolean {
       return this.playerinput.min === 0 && (this.playerinput.max > 1 || this.selectionExpired);

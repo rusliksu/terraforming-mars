@@ -8,7 +8,6 @@ import CardTitle from '@/client/components/card/CardTitle.vue';
 import GlobalEvent from '@/client/components/turmoil/GlobalEvent.vue';
 import {setTranslationsForTest} from '@/client/directives/i18n';
 import {PreferencesManager} from '@/client/utils/PreferencesManager';
-import WrybitCard from '@/client/wrybit/visuals/card/Card.vue';
 import {CardName} from '@/common/cards/CardName';
 import {CardType} from '@/common/cards/CardType';
 import {GlobalEventName} from '@/common/turmoil/globalEvents/GlobalEventName';
@@ -36,19 +35,17 @@ describe('Russian card text', () => {
     PreferencesManager.resetForTest();
   });
 
-  for (const component of [Card, WrybitCard]) {
-    it(`localizes the title and metadata-only help in ${component.name}`, async () => {
-      const wrapper = mount(component, {...globalConfig, props: {card: {name: CardName.RED_CITY}}});
-      try {
-        expect(wrapper.get('.card-title .card-title').text()).eq('Красный город');
-        await wrapper.get('.card-help-icon').trigger('click');
-        expect(document.querySelector('.popup-header h2')?.textContent).eq('Красный город');
-        expect(document.querySelector('.card-help-text')?.textContent).contains('ограничения «Красного города»');
-      } finally {
-        wrapper.unmount();
-      }
-    });
-  }
+  it('localizes the title and metadata-only help', async () => {
+    const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.RED_CITY}}});
+    try {
+      expect(wrapper.get('.card-title .card-title').text()).eq('Красный город');
+      await wrapper.get('.card-help-icon').trigger('click');
+      expect(document.querySelector('.popup-header h2')?.textContent).eq('Красный город');
+      expect(document.querySelector('.card-help-text')?.textContent).contains('ограничения «Красного города»');
+    } finally {
+      wrapper.unmount();
+    }
+  });
 
   it('translates the whole corporation name without translating fragments of a wordmark', () => {
     const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.IN_SPIRE}}});

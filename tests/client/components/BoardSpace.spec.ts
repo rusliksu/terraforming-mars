@@ -2,7 +2,6 @@ import {mount} from '@vue/test-utils';
 import {globalConfig} from './getLocalVue';
 import {expect} from 'chai';
 import BoardSpace from '@/client/components/BoardSpace.vue';
-import WrybitBoardSpace from '@/client/wrybit/visuals/BoardSpace.vue';
 import {TileType} from '@/common/TileType';
 import {SpaceName} from '@/common/boards/SpaceName';
 import {SpaceModel} from '@/common/models/SpaceModel';
@@ -10,24 +9,22 @@ import {SpaceType} from '@/common/boards/SpaceType';
 import {SpaceBonus} from '@/common/boards/SpaceBonus';
 
 describe('BoardSpace', () => {
-  for (const [layout, component] of [['Classic', BoardSpace], ['Wrybit', WrybitBoardSpace]] as const) {
-    it(`keeps Flying Garden and the city selectable as two spaces in ${layout}`, async () => {
-      const colony = {x: -1, y: -1, bonus: [], spaceType: SpaceType.COLONY};
-      const space: SpaceModel = {
-        ...colony, id: SpaceName.GANYMEDE_COLONY, tileType: TileType.CITY, color: 'red',
-        flyingGarden: {...colony, id: SpaceName.FLYING_GARDEN, tileType: TileType.GREENERY, color: 'blue'},
-      };
-      const wrapper = mount(component, {...globalConfig, props: {space, tileView: 'show'}});
-      expect(wrapper.attributes('data_space_id')).eq(SpaceName.GANYMEDE_COLONY);
-      const garden = wrapper.get('.board-flying-garden.board-space-selectable');
-      expect(garden.attributes('data_space_id')).eq(SpaceName.FLYING_GARDEN);
-      expect(garden.find('.board-cube').exists()).is.true;
-      expect(wrapper.findAll('.board-cube')).to.have.lengthOf(2);
-      await wrapper.setProps({tileView: 'hide'});
-      expect(wrapper.find('.board-flying-garden').exists()).is.false;
-      wrapper.unmount();
-    });
-  }
+  it('keeps Flying Garden and the city selectable as two spaces', async () => {
+    const colony = {x: -1, y: -1, bonus: [], spaceType: SpaceType.COLONY};
+    const space: SpaceModel = {
+      ...colony, id: SpaceName.GANYMEDE_COLONY, tileType: TileType.CITY, color: 'red',
+      flyingGarden: {...colony, id: SpaceName.FLYING_GARDEN, tileType: TileType.GREENERY, color: 'blue'},
+    };
+    const wrapper = mount(BoardSpace, {...globalConfig, props: {space, tileView: 'show'}});
+    expect(wrapper.attributes('data_space_id')).eq(SpaceName.GANYMEDE_COLONY);
+    const garden = wrapper.get('.board-flying-garden.board-space-selectable');
+    expect(garden.attributes('data_space_id')).eq(SpaceName.FLYING_GARDEN);
+    expect(garden.find('.board-cube').exists()).is.true;
+    expect(wrapper.findAll('.board-cube')).to.have.lengthOf(2);
+    await wrapper.setProps({tileView: 'hide'});
+    expect(wrapper.find('.board-flying-garden').exists()).is.false;
+    wrapper.unmount();
+  });
 
   it('has visible tile', async () => {
     const wrapper = mount(BoardSpace, {

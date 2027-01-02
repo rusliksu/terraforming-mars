@@ -1,8 +1,4 @@
 <template>
-  <!-- All shortcuts in four columns for a landscape screen: general and tab switching | selection | tabs that are
-       always there and ending the turn | tabs depending on the situation and expansions of this game. Group titles
-       carry the colors of the drawn keyboard. Read-only by default (help overlay); in edit mode every editable row is
-       a button that waits for a new key. -->
   <div class="hotkey-list">
     <div v-for="(column, columnIndex) in columns" :key="columnIndex" class="hotkey-list__column">
       <section v-for="group in column" :key="group.title" class="hotkey-list__group">
@@ -17,19 +13,16 @@
 
 <script setup lang="ts">
 import {computed} from 'vue';
-import {HOTKEY_ACTIONS, HotkeyAction, HotkeyGroup, isActionShown} from '@/client/hotkeys/hotkeyActions';
+import {HOTKEY_ACTIONS, HotkeyAction, HotkeyGroup} from '@/client/hotkeys/hotkeyActions';
 import HotkeyRow from '@/client/components/hotkeys/HotkeyRow.vue';
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   editing?: boolean;
-  /** Expansions of the game: tabs of other expansions are left out (undefined: all) */
-  expansions?: ReadonlyArray<string>;
   capturing?: string;
   duplicates?: Set<string>;
   highlighted?: ReadonlySet<string>;
 }>(), {
   editing: false,
-  expansions: undefined,
   capturing: undefined,
   duplicates: () => new Set<string>(),
   highlighted: () => new Set<string>(),
@@ -44,28 +37,17 @@ defineEmits<{
 const extensionRows = computed<Array<HotkeyAction>>(() => []);
 
 function rowsOf(group: HotkeyGroup): Array<HotkeyAction> {
-  return HOTKEY_ACTIONS.filter((action) => action.group === group && isActionShown(action, props.expansions));
+  return HOTKEY_ACTIONS.filter((action) => action.group === group);
 }
 
 type ListGroup = {title: string, color: string, rows: Array<HotkeyAction>};
 
-// Groups without a row (no expansion tab in this game) are left out
 const columns = computed<Array<Array<ListGroup>>>(() => [
   [
     {title: 'General shortcuts', color: 'general', rows: [...rowsOf('general'), ...extensionRows.value]},
-    {title: 'Action tabs', color: 'tabs-default', rows: rowsOf('tabs')},
   ],
   [
     {title: 'Selection', color: 'selection', rows: rowsOf('selection')},
   ],
-  [
-    {title: 'Always there', color: 'tabs-default', rows: rowsOf('tabs-default')},
-    {title: 'End the turn', color: 'tabs-turn-end', rows: rowsOf('tabs-turn-end')},
-  ],
-  [
-    {title: 'Depending on the situation', color: 'tabs-context', rows: rowsOf('tabs-context')},
-    {title: 'Expansions', color: 'tabs-expansion', rows: rowsOf('tabs-expansion')},
-    {title: 'Board', color: 'board', rows: rowsOf('board')},
-  ],
-].map((column) => column.filter((group) => group.rows.length > 0)));
+]);
 </script>

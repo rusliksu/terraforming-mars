@@ -1,7 +1,6 @@
 <template>
-  <component v-if="initialPresentation !== undefined" :is="initialPresentation" :binding="presentationBinding" v-bind="$attrs" />
-  <div v-else data-hotkey-group class="select-initial-cards" v-bind="$attrs">
-    <PresentationHost :hosts="initialHosts.corporation" />
+  <div data-hotkey-group class="select-initial-cards" v-bind="$attrs">
+    <SelectCard :playerView="playerView" :playerinput="corpCardOption" :showtitle="true" :onsave="noop" @cardschanged="corporationChanged" />
     <div v-if="playerCanChooseAridor" class="player-home-colony-cont">
       <div v-i18n>These are the colony tiles Aridor may choose from:</div>
       <div class="discarded-colonies-for-aridor">
@@ -10,9 +9,9 @@
         </div>
       </div>
     </div>
-    <PresentationHost v-if="hasPrelude" :hosts="initialHosts.prelude" />
-    <PresentationHost v-if="hasCeo" :hosts="initialHosts.ceo" />
-    <PresentationHost :hosts="initialHosts.projects" />
+    <SelectCard v-if="hasPrelude" :playerView="playerView" :playerinput="preludeCardOption" :showtitle="true" :onsave="noop" @cardschanged="preludesChanged" />
+    <SelectCard v-if="hasCeo" :playerView="playerView" :playerinput="ceoCardOption" :showtitle="true" :onsave="noop" @cardschanged="ceosChanged" />
+    <SelectCard :playerView="playerView" :playerinput="projectCardOption" :showtitle="true" :onsave="noop" @cardschanged="cardsChanged" />
     <template v-if="selectedCorporations.length === 1">
       <div><span v-i18n>Starting M€:</span> <div class="starting-megacredits">{{ getStartingMegacredits() }}</div></div>
       <div v-if="hasPrelude"><span v-i18n>After Preludes:</span> <div class="starting-megacredits">{{ getStartingMegacredits() + getAfterPreludes() }}</div></div>
@@ -24,29 +23,12 @@
     <AppButton :disabled="!valid" v-if="showsave" hotkey="confirm" @click="saveIfConfirmed" type="submit" :title="playerinput.buttonLabel" />
   </div>
   <ConfirmDialog message="Continue without buying any project cards?" ref="confirmation" @accept="confirmSelection" />
-  <InputPortal :target="initialHosts.corporation.target.value">
-    <SelectCard :playerView="playerView" :playerinput="corpCardOption" :showtitle="initialPresentation === undefined" :onsave="noop" @cardschanged="corporationChanged" />
-  </InputPortal>
-  <InputPortal v-if="hasPrelude" :target="initialHosts.prelude.target.value">
-    <SelectCard :playerView="playerView" :playerinput="preludeCardOption" :showtitle="initialPresentation === undefined" :onsave="noop" @cardschanged="preludesChanged" />
-  </InputPortal>
-  <InputPortal v-if="hasCeo" :target="initialHosts.ceo.target.value">
-    <SelectCard :playerView="playerView" :playerinput="ceoCardOption" :showtitle="initialPresentation === undefined" :onsave="noop" @cardschanged="ceosChanged" />
-  </InputPortal>
-  <InputPortal :target="initialHosts.projects.target.value">
-    <SelectCard :playerView="playerView" :playerinput="projectCardOption" :showtitle="initialPresentation === undefined" :onsave="noop" @cardschanged="cardsChanged" />
-  </InputPortal>
 </template>
 
 <script lang="ts">
-import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
-
+import type {SaveAttempt} from '@/client/components/saveAttempt';
 
 import {defineComponent} from 'vue';
-import {createInputHosts} from '@/client/wrybit/shell/inputHosts';
-import InputPortal from '@/client/wrybit/shell/InputPortal.vue';
-import PresentationHost from '@/client/wrybit/inputs/PresentationHost.vue';
-import {InitialCardsBinding, InitialSectionKey, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 
 import AppButton from '@/client/components/common/AppButton.vue';
 import {getCard, getCardOrThrow} from '@/client/cards/ClientCardManifest';
@@ -70,7 +52,6 @@ import {CardModel} from '@/common/models/CardModel';
 import {ClientCard} from '@/common/cards/ClientCard';
 import {CardDiscount} from '@/common/cards/Types';
 
-
 type DataModel = {
   selectedCards: Array<CardName>,
   // End result will be a single CEO, but the player may select multiple while deciding what to keep.
@@ -91,11 +72,6 @@ type Refs = {
 export default defineComponent({
   name: 'SelectInitialCards',
   inheritAttrs: false,
-  setup() {
-    return {initialPresentation: useInputPresentation('initialCards'), initialHosts: {
-      corporation: createInputHosts(), prelude: createInputHosts(), ceo: createInputHosts(), projects: createInputHosts(),
-    }};
-  },
   props: {
     playerView: {
       type: Object as () => PlayerViewModel,
@@ -123,8 +99,6 @@ export default defineComponent({
     },
   },
   components: {
-    InputPortal,
-    PresentationHost,
     AppButton,
     SelectCard,
     ConfirmDialog,
@@ -420,29 +394,6 @@ export default defineComponent({
     },
   },
   computed: {
-    presentationBinding(): InitialCardsBinding {
-      const section = (key: InitialSectionKey, input: SelectCardModel, count: number, done: boolean) =>
-        ({key, title: input.title, badge: input.min > 0 ? count + '/' + input.min : String(count), done, host: this.initialHosts[key]});
-      const sections = [section('corporation', this.corpCardOption, this.selectedCorporations.length, this.selectedCorporations.length === 1)];
-      if (this.hasPrelude) {
-        sections.push(section('prelude', this.preludeCardOption, this.selectedPreludes.length,
-          this.selectedPreludes.length >= this.preludeCardOption.min && this.selectedPreludes.length <= this.preludeCardOption.max));
-      }
-      if (this.hasCeo) {
-        sections.push(section('ceo', this.ceoCardOption, this.selectedCeos.length, this.selectedCeos.length === 1));
-      }
-      sections.push(section('projects', this.projectCardOption, this.selectedCards.length, false));
-      const corporation = this.selectedCorporations.length === 1 ? getCardOrThrow(this.selectedCorporations[0]) : undefined;
-      const cardCost = corporation === undefined ? undefined : corporation.cardCost ?? constants.CARD_COST;
-      const purchase = cardCost === undefined ? undefined : this.selectedCards.length * cardCost;
-      const afterPurchase = corporation === undefined ? undefined : this.getStartingMegacredits();
-      const preludes = this.hasPrelude ? this.getAfterPreludes() : undefined;
-      return {playerView: this.playerView, playerinput: this.playerinput, showtitle: this.showtitle, showsave: this.showsave,
-        sections, aridorColonies: this.playerCanChooseAridor ? this.playerView.game.discardedColonies.map(this.getColony) : undefined,
-        starting: afterPurchase === undefined ? undefined : afterPurchase + (purchase ?? 0), preludes, purchase,
-        remaining: afterPurchase === undefined ? undefined : afterPurchase + (preludes ?? 0), cardCost, purchasedCount: this.selectedCards.length,
-        valid: this.valid, warning: this.warning, save: () => this.saveIfConfirmed()};
-    },
     typedRefs(): Refs {
       return this.$refs as Refs;
     },

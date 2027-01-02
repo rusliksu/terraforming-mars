@@ -1,6 +1,5 @@
 <template>
-  <component v-if="delegatePresentation !== undefined" :is="delegatePresentation" :binding="presentationBinding" />
-  <div v-else data-hotkey-group>
+  <div data-hotkey-group>
     <div v-if="showtitle === true">{{ $t(playerinput.title) }}</div>
     <label v-for="player in (playerinput.players || [])" :key="player" class="form-radio form-inline">
       <input type="radio" v-model="selectedPlayer" :value="player">
@@ -13,10 +12,9 @@
 </template>
 
 <script lang="ts">
-import type {SaveAttempt} from '@/client/wrybit/inputs/saveAttempt';
+import type {SaveAttempt} from '@/client/components/saveAttempt';
 
 import {defineComponent} from 'vue';
-import {DelegateBinding, useInputPresentation} from '@/client/wrybit/inputs/presentation';
 import AppButton from '@/client/components/common/AppButton.vue';
 import {Color, ColorWithNeutral} from '@/common/Color';
 import {SelectDelegateModel} from '@/common/models/PlayerInputModel';
@@ -24,7 +22,7 @@ import {PlayerViewModel} from '@/common/models/PlayerModel';
 import SelectPlayerRow from '@/client/components/SelectPlayerRow.vue';
 import {SelectDelegateResponse} from '@/common/inputs/InputResponse';
 import {getPlayer} from '@/client/utils/modelUtils';
-import { definedOrThrow } from '@/common/utils/utils';
+import {definedOrThrow} from '@/common/utils/utils';
 
 interface DataModel {
   selectedPlayer: ColorWithNeutral | undefined;
@@ -32,9 +30,6 @@ interface DataModel {
 
 export default defineComponent({
   name: 'SelectDelegate',
-  setup() {
-    return {delegatePresentation: useInputPresentation('delegate')};
-  },
   props: {
     playerView: {
       type: Object as () => PlayerViewModel,
@@ -63,14 +58,6 @@ export default defineComponent({
   components: {
     AppButton,
     SelectPlayerRow,
-  },
-  computed: {
-    presentationBinding(): DelegateBinding {
-      return {playerView: this.playerView, playerinput: this.playerinput, showsave: this.showsave, showtitle: this.showtitle,
-        selected: this.selectedPlayer, select: (color) => {
-          this.selectedPlayer = color;
-        }, save: () => this.saveData()};
-    },
   },
   methods: {
     saveData(_attempt?: SaveAttempt, respond?: (response: SelectDelegateResponse) => void) {

@@ -1,5 +1,5 @@
 import {flushPromises, mount, shallowMount} from '@vue/test-utils';
-import {creationTransport, globalConfig} from './creationTestConfig';
+import {globalConfig} from '../getLocalVue';
 import {expect} from 'chai';
 import CreateGameForm from '@/client/components/create/CreateGameForm.vue';
 import GoalPopup from '@/client/components/create/goals/GoalPopup.vue';
@@ -231,6 +231,8 @@ describe('CreateGameForm', () => {
     expect((wrapper.vm as any).boards).deep.eq([BoardName.CUSTOM]);
     expect((wrapper.vm as any).customBoardCode).to.eq(code);
     expect((wrapper.vm as any).customBoardName).to.eq('Pasted Map');
+    const payload = JSON.parse(await (wrapper.vm as any).serializeSettings());
+    expect(payload.customBoardCode).to.eq(code);
 
     await field.setValue('garbage');
     expect((wrapper.vm as any).customBoardCode).to.be.undefined;
@@ -671,7 +673,6 @@ describe('CreateGameForm', () => {
       global: {
         ...globalConfig.global,
         stubs: {
-          ...creationTransport,
           ColoniesFilter: false,
         },
       },

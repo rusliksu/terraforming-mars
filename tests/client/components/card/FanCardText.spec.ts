@@ -7,14 +7,10 @@ import Card from '@/client/components/card/Card.vue';
 import {SearchIndex} from '@/client/components/cardlist/SearchIndex';
 import {setTranslationsForTest} from '@/client/directives/i18n';
 import {PreferencesManager} from '@/client/utils/PreferencesManager';
-import WrybitCard from '@/client/wrybit/visuals/card/Card.vue';
 import {CardMetadata} from '@/common/cards/CardMetadata';
 import {CardName} from '@/common/cards/CardName';
 import {GameModule} from '@/common/cards/GameModule';
-import {
-  isICardRenderCorpBoxAction, isICardRenderCorpBoxEffect, isICardRenderCorpBoxEffectAction,
-  isICardRenderEffect, isICardRenderItem, isICardRenderRoot, ItemType,
-} from '@/common/cards/render/Types';
+import {isICardRenderCorpBoxAction, isICardRenderCorpBoxEffect, isICardRenderCorpBoxEffectAction, isICardRenderEffect, isICardRenderItem, isICardRenderRoot, ItemType} from '@/common/cards/render/Types';
 import captionsRu from '@/locales/ru/fan_card_captions.json';
 import solaris from '@/locales/ru/solaris_cards.json';
 import ides from '@/locales/ru/ides_of_mars_cards.json';
@@ -56,72 +52,70 @@ describe('Fan card captions', () => {
     PreferencesManager.resetForTest();
   });
 
-  for (const component of [Card, WrybitCard]) {
-    it(`stacks the Flying Garden energy loss above the plant gain in ${component.name}`, () => {
-      const wrapper = mount(component, {...globalConfig, props: {card: {name: CardName.FLYING_GARDEN}}});
-      const rows = wrapper.findAll('.card-production-box-row');
-      expect(rows).to.have.lengthOf(2);
-      expect(rows[0].find('.card-minus').exists()).is.true;
-      expect(rows[0].find('.card-resource-energy').exists()).is.true;
-      expect(rows[1].find('.card-plus').exists()).is.true;
-      expect(rows[1].find('.card-resource-plant').exists()).is.true;
-      expect(wrapper.find('.city-tile.card-tile--touches-next').exists()).is.true;
-      expect(wrapper.find('.greenery-tile').exists()).is.true;
-      wrapper.unmount();
-    });
+  it('stacks the Flying Garden energy loss above the plant gain', () => {
+    const wrapper = mount(Card, {...globalConfig, props: {card: {name: CardName.FLYING_GARDEN}}});
+    const rows = wrapper.findAll('.card-production-box-row');
+    expect(rows).to.have.lengthOf(2);
+    expect(rows[0].find('.card-minus').exists()).is.true;
+    expect(rows[0].find('.card-resource-energy').exists()).is.true;
+    expect(rows[1].find('.card-plus').exists()).is.true;
+    expect(rows[1].find('.card-resource-plant').exists()).is.true;
+    expect(wrapper.find('.city-tile.card-tile--touches-next').exists()).is.true;
+    expect(wrapper.find('.greenery-tile').exists()).is.true;
+    wrapper.unmount();
+  });
 
-    it(`shows both fighter outcomes and opens the complete Russian rules in ${component.name}`, async () => {
-      PreferencesManager.INSTANCE.set('lang', 'ru');
-      setTranslationsForTest({...solaris, ...ides, ...help, ...ui, ...labels, ...captionsRu});
-      const wrapper = mount(component, {...globalConfig, attachTo: document.body, props: {card: {name: CardName.ACE_VETERAN_SQUAD}}});
-      try {
-        const rows = wrapper.findAll('.card-effect-box-row');
-        expect(rows).to.have.lengthOf(2);
-        expect(rows[0].find('.card-red-arrow').exists()).is.true;
-        expect(rows[0].find('.tag-space').exists()).is.false;
-        expect(rows[0].find('.card-res-amount').exists()).is.false;
-        expect(rows[0].find('.card-resource-fighter').exists()).is.true;
-        const alternative = rows[1];
-        expect(alternative.get('.card-or').text()).eq('ИЛИ');
-        const arrow = alternative.get('.card-red-arrow');
-        const condition = alternative.get('.tag-space');
-        expect(arrow.element.compareDocumentPosition(condition.element) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.ok;
-        expect(alternative.findAll('.card-res-amount').map((item) => item.text())).deep.eq(['5', '2']);
-        expect(alternative.find('.card-colon').exists()).is.true;
-        expect(alternative.find('.card-resource-fighter').exists()).is.true;
-        const face = wrapper.get('.card-content');
-        const explanation = face.get('.card-description');
-        expect(explanation.text()).contains('Действие: добавьте сюда 1 истребитель, а при 5+ метках космоса — 2.');
-        expect(face.findAll('.card-description')).to.have.lengthOf(1);
-        expect(rows[1].element.compareDocumentPosition(explanation.element) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.ok;
-        expect(face.find('.card-production-box .card-resource-titanium').exists()).is.true;
-        expect(face.text()).contains('При розыгрыше +1 к производству титана. 1 ПО за каждые 2 истребителя на карте.');
-        expect(document.querySelector('.card-help-text')).eq(null);
-        expect(wrapper.get('.card-points').text()).eq('1/2');
-        expect(wrapper.find('.card-points .card-resource-fighter').exists()).is.true;
-        const button = wrapper.get('button.card-rules-button');
-        expect(button.attributes('aria-label')).contains('Эскадрилья опытных асов');
-        let selected = false;
-        wrapper.element.addEventListener('click', () => {
-          selected = true;
-        });
-        await button.trigger('click');
-        expect(selected).is.false;
-        const text = document.querySelector('.card-help-text')?.textContent;
-        expect(text).contains('5 меток космоса');
-        expect(text).contains('Повысьте производство титана на 1.');
-        expect(text).contains('1 ПО за каждые 2 истребителя');
-        await wrapper.vm.$nextTick();
-        expect(document.activeElement).eq(document.querySelector('[role="dialog"] h2'));
-        window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-        await wrapper.vm.$nextTick();
-        expect(document.querySelector('.card-help-text')).eq(null);
-        expect(document.activeElement).eq(button.element);
-      } finally {
-        wrapper.unmount();
-      }
-    });
-  }
+  it('shows both fighter outcomes and opens the complete Russian rules', async () => {
+    PreferencesManager.INSTANCE.set('lang', 'ru');
+    setTranslationsForTest({...solaris, ...ides, ...help, ...ui, ...labels, ...captionsRu});
+    const wrapper = mount(Card, {...globalConfig, attachTo: document.body, props: {card: {name: CardName.ACE_VETERAN_SQUAD}}});
+    try {
+      const rows = wrapper.findAll('.card-effect-box-row');
+      expect(rows).to.have.lengthOf(2);
+      expect(rows[0].find('.card-red-arrow').exists()).is.true;
+      expect(rows[0].find('.tag-space').exists()).is.false;
+      expect(rows[0].find('.card-res-amount').exists()).is.false;
+      expect(rows[0].find('.card-resource-fighter').exists()).is.true;
+      const alternative = rows[1];
+      expect(alternative.get('.card-or').text()).eq('ИЛИ');
+      const arrow = alternative.get('.card-red-arrow');
+      const condition = alternative.get('.tag-space');
+      expect(arrow.element.compareDocumentPosition(condition.element) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.ok;
+      expect(alternative.findAll('.card-res-amount').map((item) => item.text())).deep.eq(['5', '2']);
+      expect(alternative.find('.card-colon').exists()).is.true;
+      expect(alternative.find('.card-resource-fighter').exists()).is.true;
+      const face = wrapper.get('.card-content');
+      const explanation = face.get('.card-description');
+      expect(explanation.text()).contains('Действие: добавьте сюда 1 истребитель, а при 5+ метках космоса — 2.');
+      expect(face.findAll('.card-description')).to.have.lengthOf(1);
+      expect(rows[1].element.compareDocumentPosition(explanation.element) & Node.DOCUMENT_POSITION_FOLLOWING).to.be.ok;
+      expect(face.find('.card-production-box .card-resource-titanium').exists()).is.true;
+      expect(face.text()).contains('При розыгрыше +1 к производству титана. 1 ПО за каждые 2 истребителя на карте.');
+      expect(document.querySelector('.card-help-text')).eq(null);
+      expect(wrapper.get('.card-points').text()).eq('1/2');
+      expect(wrapper.find('.card-points .card-resource-fighter').exists()).is.true;
+      const button = wrapper.get('button.card-rules-button');
+      expect(button.attributes('aria-label')).contains('Эскадрилья опытных асов');
+      let selected = false;
+      wrapper.element.addEventListener('click', () => {
+        selected = true;
+      });
+      await button.trigger('click');
+      expect(selected).is.false;
+      const text = document.querySelector('.card-help-text')?.textContent;
+      expect(text).contains('5 меток космоса');
+      expect(text).contains('Повысьте производство титана на 1.');
+      expect(text).contains('1 ПО за каждые 2 истребителя');
+      await wrapper.vm.$nextTick();
+      expect(document.activeElement).eq(document.querySelector('[role="dialog"] h2'));
+      window.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+      await wrapper.vm.$nextTick();
+      expect(document.querySelector('.card-help-text')).eq(null);
+      expect(document.activeElement).eq(button.element);
+    } finally {
+      wrapper.unmount();
+    }
+  });
 
   it('retains the original action and scoring text in catalog search', () => {
     const card = getCardOrThrow(CardName.ACE_VETERAN_SQUAD);
